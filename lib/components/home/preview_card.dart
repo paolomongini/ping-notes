@@ -16,6 +16,7 @@ import 'package:saber/i18n/strings.g.dart';
 import 'package:saber/pages/editor/editor.dart';
 import 'package:saber/pin/app/notebook_screen.dart';
 import 'package:saber/pin/app/pin_app.dart';
+import 'package:saber/pin/app/pin_card_title.dart';
 import 'package:saber/pin/app/pin_library.dart';
 
 class PreviewCard extends StatefulWidget {
@@ -215,15 +216,8 @@ class _PreviewCardState extends State<PreviewCard> {
             ),
             Padding(
               padding: const .all(8),
-              child: Text(
-                PinLibrary.isNotebookPath(widget.filePath)
-                    ? PinLibrary.displayName(widget.filePath) // Pin
-                    : widget.filePath.substring(
-                        widget.filePath.lastIndexOf('/') + 1,
-                      ),
-                maxLines: 2,
-                overflow: .ellipsis,
-              ),
+              // Pin: name plus a "Pin" / "Saber" label.
+              child: PinCardTitle(filePath: widget.filePath),
             ),
           ],
         ),

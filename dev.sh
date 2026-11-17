@@ -12,13 +12,19 @@ set -e
 cd "$(dirname "$0")"
 export PATH="$PWD/submodules/flutter/bin:$HOME/.cargo/bin:$PATH"
 
-# Runs a command with a memory ceiling (PIN_TEST_MEM, default 4G) in its own
+# Runs a command with a memory ceiling (PIN_TEST_MEM, default 5G) in its own
 # cgroup: a runaway test is killed on its own instead of the kernel's OOM
 # killer picking the editor or the desktop.
 capped() {
   if command -v systemd-run >/dev/null && systemctl --user is-active -q default.target 2>/dev/null; then
+    local status=0
     systemd-run --user --scope --quiet --same-dir \
-      -p MemoryMax="${PIN_TEST_MEM:-4G}" -p MemorySwapMax=0 -- "$@"
+      -p MemoryMax="${PIN_TEST_MEM:-5G}" -p MemorySwapMax=0 -- "$@" || status=$?
+    if [ "$status" -eq 137 ]; then
+      echo "dev.sh: stopped by the memory limit (PIN_TEST_MEM=${PIN_TEST_MEM:-5G})." >&2
+      echo "        Retry with fewer jobs (PIN_TEST_JOBS=1) or a higher limit." >&2
+    fi
+    return "$status"
   else
     "$@"
   fi
@@ -26,14 +32,14 @@ capped() {
 
 case "${1:-run}" in
   run)     shift || true; exec flutter run -d linux "$@" ;;
-  test)    shift; capped flutter test --concurrency="${PIN_TEST_JOBS:-3}" "$@"; exit ;;
+  test)    shift; capped flutter test --concurrency="${PIN_TEST_JOBS:-2}" "$@"; exit ;;
   analyze) exec flutter analyze ;;
   check)
     echo '== format'; dart format --output=none --set-exit-if-changed lib test
     echo '== analyze'; flutter analyze
     # Limited concurrency: the full suite in parallel can exhaust RAM on a
     # 16 GB machine with an editor open (override with PIN_TEST_JOBS).
-    echo '== test'; capped flutter test --concurrency="${PIN_TEST_JOBS:-3}"
+    echo '== test'; capped flutter test --concurrency="${PIN_TEST_JOBS:-2}"
     echo '== OK' ;;
   probe)   exec flutter run -d linux -t lib/pin/debug/pointer_probe_main.dart ;;
   demo)    exec flutter run -d linux --profile -t lib/pin/debug/viewport_demo_main.dart \
