@@ -13,6 +13,7 @@
         "**/.flutter-plugins-dependencies": true,
         "**/*.iml": true
     },
+    "dart.flutterSdkPath": "submodules/flutter",
     "editor.defaultFormatter": "Dart-Code.dart-code",
     "editor.formatOnSave": true,
     "dart.doNotFormat": [
