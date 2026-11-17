@@ -202,6 +202,12 @@ String _escape(String text, {required bool atLineStart}) {
     (m) => '\\${m[0]}',
   );
   if (atLineStart) {
+    // Leading spaces would turn the paragraph into an indented code block;
+    // non-breaking spaces look the same but are not indentation.
+    escaped = escaped.replaceFirstMapped(
+      RegExp(r'^[ \t]+'),
+      (m) => m[0]!.replaceAll('\t', '    ').replaceAll(' ', '\u00a0'),
+    );
     // A backslash only escapes punctuation: `\#` works, `\1.` would not,
     // so numbered-list lookalikes escape the dot instead (`1\.`).
     escaped = escaped

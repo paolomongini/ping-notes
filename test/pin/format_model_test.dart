@@ -55,10 +55,13 @@ void main() {
       expect(sampleStroke().toJson()['color'], '#ff1a1a1a');
     });
 
-    test('stroke points that are not triplets are rejected', () {
+    test('stroke points that are not triplets: rejected, element kept', () {
       final json = sampleStroke().toJson()
         ..['points'] = base64Encode(Uint8List(8));
-      expect(() => standardElements.decode(json), throwsFormatException);
+      expect(() => StrokeElement.fromJson(json), throwsFormatException);
+      final element = standardElements.decode(json);
+      expect(element, isA<UnknownElement>());
+      expect(element.toJson(), json);
     });
 
     test('image round-trips', () {
@@ -90,7 +93,7 @@ void main() {
       expect(freeBack.rect, const PinRect(620, 120, 180));
     });
 
-    test('markdown free without rect is rejected', () {
+    test('markdown free without rect: rejected, element kept', () {
       final json = {
         'id': PinId.element(),
         'type': 'markdown',
@@ -98,7 +101,8 @@ void main() {
         'layout': 'free',
         'source': 'x',
       };
-      expect(() => standardElements.decode(json), throwsFormatException);
+      expect(() => MarkdownElement.fromJson(json), throwsFormatException);
+      expect(standardElements.decode(json), isA<UnknownElement>());
     });
 
     test('unknown type is kept unchanged', () {
@@ -130,6 +134,27 @@ void main() {
       final back = standardElements.decode(roundTripJson(json));
       expect(back, isA<StrokeElement>());
       expect(back.toJson()['futureField'], {'x': 1});
+    });
+
+    test('a known type its decoder cannot read is kept unchanged', () {
+      // e.g. a shape kind added by a newer Pin without bumping the version.
+      final json = sampleStroke().toJson()
+        ..['shape'] = {
+          'kind': 'arrow',
+          'from': [0, 0],
+          'to': [1, 1],
+        };
+      final element = standardElements.decode(roundTripJson(json));
+      expect(element, isA<UnknownElement>());
+      expect(element.toJson(), roundTripJson(json));
+    });
+
+    test('unknown fields of shapes survive a round trip', () {
+      final json = sampleStroke().toJson()
+        ..['shape'] = {'kind': 'circle', 'cx': 1, 'cy': 2, 'r': 3, 'dash': 4};
+      final back = standardElements.decode(roundTripJson(json));
+      expect(back, isA<StrokeElement>());
+      expect((back.toJson()['shape']! as Json)['dash'], 4);
     });
 
     test('element without id, type or v is rejected', () {
@@ -191,6 +216,35 @@ void main() {
       final changed = page.copyWith(elements: page.elements.sublist(1));
       expect(changed.contentHash, isNot(page.contentHash));
       expect(page.fileName, '${page.id}.${page.contentHash}.json');
+    });
+
+    test('one unreadable element does not hide the rest of the page', () {
+      final json = samplePage().toJson();
+      (json['elements']! as List).add({
+        'id': 'el_bad',
+        'type': 'stroke',
+        'v': 1,
+        'color': 'not a color',
+      });
+      final back = PageData.fromJson(roundTripJson(json), standardElements);
+      expect(back.elements, hasLength(3));
+      expect(back.elements.last, isA<UnknownElement>());
+    });
+
+    test('unknown background kinds and fields are kept unchanged', () {
+      for (final background in [
+        {'image': 'abc.png', 'fit': 'cover'},
+        {'pattern': 'grid', 'color': null, 'spacing': 12},
+        {
+          'pdf': 'x.pdf',
+          'page': 2,
+          'crop': [0, 0, 1, 1],
+        },
+      ]) {
+        final json = samplePage().toJson()..['background'] = background;
+        final back = PageData.fromJson(roundTripJson(json), standardElements);
+        expect(back.toJson()['background'], background);
+      }
     });
 
     test('unknown page fields survive a round trip', () {
@@ -298,6 +352,27 @@ void main() {
       final json = sampleManifest().toJson()..['format'] = 2;
       expect(Manifest.fromJson(roundTripJson(json)).isNewerFormat, isTrue);
       expect(sampleManifest().isNewerFormat, isFalse);
+    });
+
+    test('unknown fields of page entries and bookmarks survive', () {
+      final json = sampleManifest().toJson();
+      ((json['pages']! as Json)['pg_a']! as Json)['syncedHash'] = 'abc';
+      ((json['bookmarks']! as List).first as Json)['color'] = 'red';
+      final back = Manifest.fromJson(roundTripJson(json));
+      expect(back.toJson(), roundTripJson(json));
+    });
+
+    test('the revision hash identifies the content', () {
+      final manifest = sampleManifest();
+      expect(manifest.revisionHash, hasLength(16));
+      expect(
+        manifest.revisionHash,
+        Manifest.decode(manifest.encode()).revisionHash,
+      );
+      expect(
+        manifest.copyWith(title: 'x').revisionHash,
+        isNot(manifest.revisionHash),
+      );
     });
 
     test('unknown fields (e.g. tags) survive a round trip', () {

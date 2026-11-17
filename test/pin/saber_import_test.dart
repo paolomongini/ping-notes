@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -372,6 +373,18 @@ void main() {
       expect(p.basename(second.root.path), 'Penne (2).pin');
     });
 
+    test('titles that are not valid folder names still import', () async {
+      final note = await load('v19_pens.sbn2');
+      final (notebook, _) = await importSaberNote(
+        note: note,
+        title: 'Fisica 1/2: onde?',
+        parent: temp,
+      );
+      expect(notebook.root.parent.path, temp.path);
+      expect(p.basename(notebook.root.path), 'Fisica 1_2_ onde_.pin');
+      expect((await notebook.readManifest()).title, 'Fisica 1/2: onde?');
+    });
+
     test('a failed import leaves no folder behind', () async {
       // The asset file is missing, so reading it fails mid-import.
       final copy = File(p.join(temp.path, 'note.sbn2'));
@@ -389,5 +402,16 @@ void main() {
       );
       expect(out.listSync(), isEmpty);
     });
+  });
+
+  test('safeFolderName', () {
+    expect(safeFolderName('Analisi 2'), 'Analisi 2');
+    expect(safeFolderName(r'a/b\c:d*e?f"g<h>i|j'), 'a_b_c_d_e_f_g_h_i_j');
+    expect(safeFolderName('  fine.  '), 'fine');
+    expect(safeFolderName('...'), 'Quaderno');
+    expect(safeFolderName('CON'), 'CON_');
+    expect(safeFolderName('nul.txt'), 'nul.txt_');
+    final long = safeFolderName('è' * 300);
+    expect(utf8.encode(long).length, lessThanOrEqualTo(200));
   });
 }

@@ -6,6 +6,8 @@ import 'package:path/path.dart' as p;
 import 'package:saber/pin/elements/markdown/markdown_element.dart';
 import 'package:saber/pin/elements/stroke/stroke_element.dart';
 import 'package:saber/pin/model/geometry.dart';
+import 'package:saber/pin/model/manifest.dart';
+import 'package:saber/pin/model/manifest_repair.dart';
 import 'package:saber/pin/model/outline.dart';
 import 'package:saber/pin/model/page_data.dart';
 import 'package:saber/pin/model/pin_id.dart';
@@ -280,5 +282,143 @@ void main() {
     final handle = await store.open(root);
     expect(handle.notebook.outline.title, 'Analisi');
     await handle.close();
+  });
+
+  group('damaged notebooks', () {
+    /// Rewrites the manifest on disk with [change] applied to its JSON.
+    void editManifest(void Function(Map<String, Object?> json) change) {
+      final file = File(p.join(root.path, 'manifest.json'));
+      final json = Manifest.decode(file.readAsBytesSync()).toJson();
+      change(json);
+      file.writeAsBytesSync(Manifest.fromJson(json).encode());
+    }
+
+    test('a page in no chapter is recovered and its file kept', () async {
+      // Add a page file and an entry, but forget to put it in a chapter.
+      final lost = PageData(
+        id: PinId.page(),
+        size: PageSize.a4Portrait,
+        elements: [stroke()],
+      );
+      final lostFile = await NotebookDirectory(root).writePage(lost);
+      editManifest(
+        (json) => (json['pages']! as Map)[lost.id] = {'file': lostFile},
+      );
+
+      final handle = await store.open(root);
+      expect(handle.notebook.outline.pageIds, contains(lost.id));
+      expect(
+        handle.notebook.outline.chapters.last.title,
+        recoveredChapterTitle,
+      );
+      handle.notebook.rename('modificato');
+      await handle.close();
+
+      final after = await onDisk();
+      expect((after['pages']! as Map)[lost.id], lost.toJson());
+      expect(File(p.join(root.path, 'pages', lostFile)).existsSync(), isTrue);
+    });
+
+    test(
+      'a chapter pointing to a missing page does not block saving',
+      () async {
+        editManifest((json) {
+          final chapter = (json['chapters']! as List).first as Map;
+          (chapter['items']! as List).add({'page': 'pg_ghost'});
+        });
+        final handle = await store.open(root);
+        expect(handle.notebook.outline.pageIds, isNot(contains('pg_ghost')));
+        handle.notebook.rename('salvabile');
+        await handle.close();
+        expect(((await onDisk())['outline']! as Map)['title'], 'salvabile');
+      },
+    );
+
+    test('a missing page file does not block saving the rest', () async {
+      final handle = await store.open(root);
+      final pageId = firstPage(handle);
+      handle.notebook.insertPages([
+        PageData(id: PinId.page(), size: PageSize.a4Portrait),
+      ], Position(firstChapter(handle)));
+      await handle.flush();
+      await handle.close();
+
+      final entry = Manifest.decode(
+        File(p.join(root.path, 'manifest.json')).readAsBytesSync(),
+      ).pages[pageId]!;
+      File(p.join(root.path, 'pages', entry.file)).deleteSync();
+
+      final again = await store.open(root);
+      await expectLater(
+        again.notebook.page(pageId),
+        throwsA(isA<PageUnreadableException>()),
+      );
+      again.notebook.rename('ancora salvabile');
+      await again.close();
+      final reopened = await store.open(root);
+      expect(reopened.notebook.outline.title, 'ancora salvabile');
+      expect(reopened.notebook.outline.pageIds, contains(pageId));
+      await reopened.close();
+    });
+  });
+
+  test('each commit records the hash of the one before', () async {
+    final handle = await store.open(root);
+    final first = handle.session.saver.committed;
+    handle.notebook.rename('uno');
+    await handle.flush();
+    final second = handle.session.saver.committed;
+    handle.notebook.rename('due');
+    await handle.flush();
+    final third = handle.session.saver.committed;
+    expect(second.parentRevisionHash, first.revisionHash);
+    expect(third.parentRevisionHash, second.revisionHash);
+    await handle.close();
+  });
+
+  test('flushAll saves every notebook even if one fails', () async {
+    final otherRoot = Directory(p.join(temp.path, 'Altro.pin'));
+    await NotebookDirectory.create(otherRoot, title: 'Altro');
+    final slowStore = NotebookStore(saveDelay: const Duration(hours: 1));
+    final broken = await slowStore.open(root);
+    final fine = await slowStore.open(otherRoot);
+
+    final pageId = firstPage(broken);
+    await broken.notebook.page(pageId);
+    broken.notebook.addElements(pageId, [stroke()]);
+    fine.notebook.rename('salvato comunque');
+    await Process.run('chmod', ['a-w', p.join(root.path, 'pages')]);
+
+    await expectLater(
+      slowStore.flushAll(),
+      throwsA(isA<FileSystemException>()),
+    );
+    expect(fine.notebook.hasUnsavedChanges, isFalse);
+    expect(broken.notebook.hasUnsavedChanges, isTrue);
+
+    await Process.run('chmod', ['u+w', p.join(root.path, 'pages')]);
+    await broken.close();
+    await fine.close();
+  }, skip: Platform.isWindows ? 'chmod is POSIX only' : false);
+
+  test('overlapping closes keep every edit and free the notebook', () async {
+    final a = await store.open(root);
+    a.notebook.rename('da A');
+    final closingA = a.close();
+
+    // Another pane opens while A is still saving, edits and closes too.
+    final b = await store.open(root);
+    expect(identical(b.notebook, a.notebook), isTrue);
+    final pageId = firstPage(b);
+    await b.notebook.page(pageId);
+    b.notebook.addElements(pageId, [stroke()]);
+    final closingB = b.close();
+
+    await Future.wait([closingA, closingB]);
+    expect(store.isOpen(root), isFalse);
+    final disk = await onDisk();
+    expect((disk['outline']! as Map)['title'], 'da A');
+    final elements = ((disk['pages']! as Map)[pageId]! as Map)['elements'];
+    expect(elements, hasLength(1));
   });
 }

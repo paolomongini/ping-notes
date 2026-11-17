@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -293,7 +294,7 @@ Future<(NotebookDirectory, SaberImportReport)> importSaberNote({
 }) async {
   final (json, assets) = note.toJson();
   final temp = Directory(
-    p.join(parent.path, '.$title.${PinId.generate('import')}.tmp'),
+    p.join(parent.path, '.${PinId.generate('import')}.tmp'),
   );
   try {
     final staging = await NotebookDirectory.prepare(temp);
@@ -333,11 +334,35 @@ Future<(NotebookDirectory, SaberImportReport)> importSaberNote({
 }
 
 Directory _uniqueFolder(Directory parent, String title) {
+  final base = safeFolderName(title);
   for (var n = 1; ; n++) {
-    final name = n == 1 ? title : '$title ($n)';
+    final name = n == 1 ? base : '$base ($n)';
     final dir = Directory(
       p.join(parent.path, '$name${NotebookDirectory.extension}'),
     );
     if (!dir.existsSync()) return dir;
   }
+}
+
+/// A folder name that is valid on every platform Pin runs on: characters
+/// Windows or POSIX forbid become `_`, Windows device names get a suffix,
+/// and the name stays well under the 255-byte limit. The notebook's real
+/// title is kept in its manifest.
+String safeFolderName(String title) {
+  var name = title
+      .replaceAll(RegExp(r'[/\\:*?"<>|\x00-\x1f]'), '_')
+      .trim()
+      .replaceAll(RegExp(r'[. ]+$'), '');
+  if (name.isEmpty) name = 'Quaderno';
+  if (RegExp(
+    r'^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\.|$)',
+    caseSensitive: false,
+  ).hasMatch(name)) {
+    name = '${name}_';
+  }
+  // Leave room for " (99).pin" within 255 bytes.
+  while (utf8.encode(name).length > 200) {
+    name = String.fromCharCodes(name.runes.take(name.runes.length - 1));
+  }
+  return name;
 }

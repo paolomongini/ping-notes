@@ -165,6 +165,14 @@ void main() {
     expect(result.lost, isEmpty);
   });
 
+  test('indented text stays a paragraph, not a code block', () {
+    expect(
+      md([t('Uno\n    rientrato *x*\n\tcon tab\n')]),
+      'Uno\n\n\u00a0\u00a0\u00a0\u00a0rientrato \\*x\\*\n\n'
+      '\u00a0\u00a0\u00a0\u00a0con tab\n',
+    );
+  });
+
   test('text without a final newline is kept', () {
     expect(md([t('ultima')]), 'ultima\n');
   });

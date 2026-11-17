@@ -22,11 +22,13 @@ final class NotebookOutline {
     List<Chapter> chapters = const [],
     List<Bookmark> bookmarks = const [],
     Set<String> conflicts = const {},
+    Map<String, Json> pageEntryExtras = const {},
     this.settings = const {},
     this.extra = const {},
   }) : chapters = List.unmodifiable(chapters),
        bookmarks = List.unmodifiable(bookmarks),
-       conflicts = Set.unmodifiable(conflicts);
+       conflicts = Set.unmodifiable(conflicts),
+       pageEntryExtras = Map.unmodifiable(pageEntryExtras);
 
   final String id;
   final String title;
@@ -35,6 +37,10 @@ final class NotebookOutline {
 
   /// Pages created by a sync conflict, shown with a yellow background.
   final Set<String> conflicts;
+
+  /// Unknown fields of manifest page entries (from a newer Pin), so they
+  /// survive the manifest being rebuilt on save.
+  final Map<String, Json> pageEntryExtras;
 
   final Json settings;
   final Json extra;
@@ -47,6 +53,10 @@ final class NotebookOutline {
     conflicts: {
       for (final MapEntry(:key, :value) in manifest.pages.entries)
         if (value.conflict) key,
+    },
+    pageEntryExtras: {
+      for (final MapEntry(:key, :value) in manifest.pages.entries)
+        if (value.extra.isNotEmpty) key: value.extra,
     },
     settings: manifest.settings,
     extra: manifest.extra,
@@ -73,6 +83,7 @@ final class NotebookOutline {
           pageId: PageEntry(
             file: files[pageId]!,
             conflict: conflicts.contains(pageId),
+            extra: pageEntryExtras[pageId] ?? const {},
           ),
       },
       bookmarks: bookmarks,
@@ -139,6 +150,7 @@ final class NotebookOutline {
     chapters: chapters ?? this.chapters,
     bookmarks: bookmarks ?? this.bookmarks,
     conflicts: conflicts ?? this.conflicts,
+    pageEntryExtras: pageEntryExtras,
     settings: settings ?? this.settings,
     extra: extra,
   );
@@ -208,6 +220,7 @@ final class NotebookOutline {
     'chapters': [for (final chapter in chapters) chapter.toChapterJson()],
     'bookmarks': [for (final bookmark in bookmarks) bookmark.toJson()],
     'conflicts': conflicts.toList()..sort(),
+    'pageEntryExtras': pageEntryExtras,
     'settings': settings,
     'extra': extra,
   };

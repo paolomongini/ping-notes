@@ -159,14 +159,23 @@ class NotebookDirectory {
   }
 
   /// Makes [manifest] the current state of the notebook, atomically.
-  /// Every page file it lists must already be written.
-  Future<void> commit(Manifest manifest) async {
+  ///
+  /// Every page file it lists must exist, except files [previous] (the
+  /// manifest being replaced) already listed: a page whose file went missing
+  /// (e.g. a bad sync) must not stop the rest of the notebook from saving.
+  Future<void> commit(Manifest manifest, {Manifest? previous}) async {
     if (manifest.isNewerFormat) {
       throw NotebookReadOnlyException(manifest.format);
     }
+    final alreadyListed = {
+      for (final entry in previous?.pages.values ?? const <PageEntry>[])
+        entry.file,
+    };
     final missing = [
       for (final entry in manifest.pages.values)
-        if (!pageFile(entry.file).existsSync()) entry.file,
+        if (!alreadyListed.contains(entry.file) &&
+            !pageFile(entry.file).existsSync())
+          entry.file,
     ];
     if (missing.isNotEmpty) {
       throw StateError('Commit references unwritten page files: $missing');

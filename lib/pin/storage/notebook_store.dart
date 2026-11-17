@@ -5,6 +5,7 @@ import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
 import 'package:saber/pin/elements/pin_element.dart';
 import 'package:saber/pin/elements/standard_elements.dart';
+import 'package:saber/pin/model/manifest_repair.dart';
 import 'package:saber/pin/model/open_notebook.dart';
 import 'package:saber/pin/model/outline.dart';
 import 'package:saber/pin/storage/notebook_directory.dart';
@@ -20,6 +21,10 @@ class NotebookSession {
   final NotebookSaver saver;
 
   var _users = 0;
+
+  /// Incremented by every release that brings [_users] to zero. Only the
+  /// latest such release may tear the session down.
+  var _releases = 0;
 }
 
 /// A user of an open notebook (a pane, a search, an export…).
@@ -84,13 +89,20 @@ class NotebookStore {
 
   Future<NotebookSession> _load(String key) async {
     final directory = NotebookDirectory(Directory(key));
-    final manifest = await directory.readManifest();
-    for (final problem in manifest.problems()) {
-      log.warning('${manifest.id}: $problem');
-    }
+    final original = await directory.readManifest();
+    final readOnly = original.isNewerFormat;
 
-    final readOnly = manifest.isNewerFormat;
+    // Repair before anything else: cleanup below deletes page files the
+    // manifest does not reference, so pages in no chapter must be recovered
+    // into one first.
+    final (manifest, repairs) = repairManifest(original);
+    for (final repair in repairs) {
+      log.warning('${manifest.id}: $repair');
+    }
     if (!readOnly) {
+      if (repairs.isNotEmpty) {
+        await directory.commit(manifest, previous: original);
+      }
       // Leftovers of an interrupted save.
       final deleted = await directory.deleteUnreferencedPageFiles([manifest]);
       if (deleted.isNotEmpty) log.info('Cleaned up $deleted');
@@ -122,24 +134,38 @@ class NotebookStore {
     final session = await _sessions[key]!;
     session._users--;
     if (session._users > 0) return;
+    final release = ++session._releases;
 
     // If this save fails, the error reaches the caller and the session stays
     // in memory with its unsaved changes: never drop data we could not write.
     await session.saver.flush();
 
-    // Saving is async: someone may have reopened the notebook meanwhile.
-    // They joined this same session, so only tear it down if nobody did.
-    if (session._users == 0 && _sessions.containsKey(key)) {
+    // While saving, someone may have reopened the notebook (they joined this
+    // session) and maybe closed it again, queueing a later save. Only the
+    // latest release tears down, and only once everything is on disk.
+    if (session._users == 0 &&
+        release == session._releases &&
+        !session.notebook.hasUnsavedChanges &&
+        _sessions.containsKey(key)) {
       _sessions.remove(key);
       session.saver.dispose();
       session.notebook.dispose();
     }
   }
 
-  /// Saves every open notebook now.
+  /// Saves every open notebook now. Every notebook is attempted even if
+  /// some fail; then the first error is rethrown.
   Future<void> flushAll() async {
+    final errors = <(Object, StackTrace)>[];
     for (final future in _sessions.values.toList()) {
-      await (await future).saver.flush();
+      try {
+        await (await future).saver.flush();
+      } catch (e, st) {
+        errors.add((e, st));
+      }
+    }
+    if (errors.isNotEmpty) {
+      Error.throwWithStackTrace(errors.first.$1, errors.first.$2);
     }
   }
 }

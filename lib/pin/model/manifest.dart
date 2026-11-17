@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
+
 import 'package:saber/pin/elements/pin_element.dart';
 
 /// An entry in a chapter: a page or a nested chapter.
@@ -78,7 +80,7 @@ final class Chapter extends ChapterItem {
 
 /// Where the current version of a page is stored.
 final class PageEntry {
-  const new({required this.file, this.conflict = false});
+  const new({required this.file, this.conflict = false, this.extra = const {}});
 
   /// File name inside `pages/`.
   final String file;
@@ -87,11 +89,17 @@ final class PageEntry {
   /// Shown with a yellow background until the user resolves it.
   final bool conflict;
 
-  Json toJson() => {'file': file, 'conflict': conflict};
+  /// Unknown fields, written back unchanged.
+  final Json extra;
+
+  static const _keys = {'file', 'conflict'};
+
+  Json toJson() => {...extra, 'file': file, 'conflict': conflict};
 
   factory fromJson(Json json) => PageEntry(
     file: json['file']! as String,
     conflict: json['conflict'] as bool? ?? false,
+    extra: extraFields(json, _keys),
   );
 }
 
@@ -101,6 +109,7 @@ final class Bookmark {
     required this.pageId,
     required this.title,
     this.y = 0,
+    this.extra = const {},
   });
 
   final String id;
@@ -110,13 +119,19 @@ final class Bookmark {
   /// Vertical position on the page, in points.
   final double y;
 
-  Json toJson() => {'id': id, 'page': pageId, 'title': title, 'y': y};
+  /// Unknown fields, written back unchanged.
+  final Json extra;
+
+  static const _keys = {'id', 'page', 'title', 'y'};
+
+  Json toJson() => {...extra, 'id': id, 'page': pageId, 'title': title, 'y': y};
 
   factory fromJson(Json json) => Bookmark(
     id: json['id']! as String,
     pageId: json['page']! as String,
     title: json['title']! as String,
     y: (json['y'] as num? ?? 0).toDouble(),
+    extra: extraFields(json, _keys),
   );
 }
 
@@ -163,6 +178,12 @@ final class Manifest {
 
   /// Unknown fields (e.g. tags, until they are designed), written back as is.
   final Json extra;
+
+  /// First 16 hex digits of the SHA-256 of [encode]. The next commit stores
+  /// it as its [parentRevisionHash], chaining versions so sync can find the
+  /// common ancestor of two copies.
+  String get revisionHash =>
+      sha256.convert(encode()).toString().substring(0, 16);
 
   /// Written by a newer Pin: open read-only, never write it back.
   bool get isNewerFormat => format > currentFormat;

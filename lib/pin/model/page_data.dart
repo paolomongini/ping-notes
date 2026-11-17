@@ -6,30 +6,58 @@ import 'package:saber/pin/model/geometry.dart';
 
 /// What is drawn under the elements of a page.
 sealed class PageBackground {
-  const new();
+  const new({this.extra = const {}});
+
+  /// Unknown fields, written back unchanged.
+  final Json extra;
 
   Json toJson();
 
+  /// A background this Pin does not recognise becomes an
+  /// [UnknownBackground], kept as is.
   factory fromJson(Json json) {
-    if (json.containsKey('pdf')) {
-      return PdfBackground(
-        asset: json['pdf']! as String,
-        page: json['page']! as int,
-      );
+    try {
+      if (json.containsKey('pdf')) {
+        return PdfBackground(
+          asset: json['pdf']! as String,
+          page: json['page']! as int,
+          extra: extraFields(json, PdfBackground._keys),
+        );
+      }
+      if (json.containsKey('pattern')) {
+        final color = json['color'] as String?;
+        return PatternBackground(
+          pattern: json['pattern']! as String,
+          color: color == null
+              ? null
+              : int.parse(color.substring(1), radix: 16),
+          extra: extraFields(json, PatternBackground._keys),
+        );
+      }
+    } on Object {
+      // Fall through: keep what we cannot read.
     }
-    final color = json['color'] as String?;
-    return PatternBackground(
-      pattern: json['pattern'] as String? ?? PatternBackground.none,
-      color: color == null ? null : int.parse(color.substring(1), radix: 16),
-    );
+    return UnknownBackground(json);
   }
+}
+
+/// A background from a newer Pin (or one this Pin cannot read). Drawn as a
+/// plain sheet; written back unchanged.
+final class UnknownBackground extends PageBackground {
+  new(Json json) : _json = Map.unmodifiable(json);
+
+  final Json _json;
+
+  @override
+  Json toJson() => _json;
 }
 
 /// A plain sheet: lines, grid, dots, … (Saber's background pattern names).
 final class PatternBackground extends PageBackground {
-  const new({this.pattern = none, this.color});
+  const new({this.pattern = none, this.color, super.extra});
 
   static const none = 'none';
+  static const _keys = {'pattern', 'color'};
 
   final String pattern;
 
@@ -38,6 +66,7 @@ final class PatternBackground extends PageBackground {
 
   @override
   Json toJson() => {
+    ...extra,
     'pattern': pattern,
     'color': color == null
         ? null
@@ -56,7 +85,9 @@ final class PatternBackground extends PageBackground {
 
 /// A page of a PDF stored in `assets/`, drawn as vectors.
 final class PdfBackground extends PageBackground {
-  const new({required this.asset, required this.page});
+  const new({required this.asset, required this.page, super.extra});
+
+  static const _keys = {'pdf', 'page'};
 
   /// Asset file name, `<sha256>.pdf`.
   final String asset;
@@ -65,7 +96,7 @@ final class PdfBackground extends PageBackground {
   final int page;
 
   @override
-  Json toJson() => {'pdf': asset, 'page': page};
+  Json toJson() => {...extra, 'pdf': asset, 'page': page};
 
   @override
   bool operator ==(Object other) =>
@@ -130,8 +161,10 @@ final class PageData {
     extra: extraFields(json, _keys),
   );
 
-  /// The exact bytes written to disk.
-  List<int> encode() => utf8.encode(jsonEncode(toJson()));
+  /// The exact bytes written to disk. Computed once: the page is immutable.
+  late final List<int> _encoded = utf8.encode(jsonEncode(toJson()));
+
+  List<int> encode() => _encoded;
 
   factory decode(List<int> bytes, ElementRegistry registry) {
     final json = jsonDecode(utf8.decode(bytes));
@@ -141,8 +174,10 @@ final class PageData {
 
   /// First 16 hex digits of the SHA-256 of [encode]. Equal content gives an
   /// equal hash, so an unchanged page is never written twice.
-  String get contentHash =>
-      sha256.convert(encode()).toString().substring(0, 16);
+  late final String contentHash = sha256
+      .convert(_encoded)
+      .toString()
+      .substring(0, 16);
 
   String get fileName => '$id.$contentHash.json';
 

@@ -1,3 +1,5 @@
+import 'package:logging/logging.dart';
+
 typedef Json = Map<String, Object?>;
 
 /// Something placed on a page: a stroke, an image, a Markdown block, …
@@ -63,8 +65,12 @@ class ElementRegistry {
 
   bool knows(String type) => _types.containsKey(type);
 
-  /// Decodes [json]. Unknown types, and versions newer than this Pin
-  /// supports, become an [UnknownElement] so no data is lost.
+  static final log = Logger('ElementRegistry');
+
+  /// Decodes [json]. Unknown types, versions newer than this Pin supports,
+  /// and elements its decoder cannot read (e.g. a shape kind added later)
+  /// become an [UnknownElement]: one unreadable element never makes the rest
+  /// of the page unreadable, and its data is written back unchanged.
   ///
   /// Throws [FormatException] if `id`, `type` or `v` are missing.
   PinElement decode(Json json) {
@@ -76,7 +82,13 @@ class ElementRegistry {
     }
     final entry = _types[type];
     if (entry == null || version > entry.version) return UnknownElement(json);
-    return entry.decode(json);
+    try {
+      return entry.decode(json);
+    } on Object catch (e) {
+      // FormatException for bad values, TypeError for wrong field types.
+      log.warning('Keeping unreadable $type element $id as is: $e');
+      return UnknownElement(json);
+    }
   }
 }
 

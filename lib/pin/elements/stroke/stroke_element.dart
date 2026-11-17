@@ -7,39 +7,63 @@ import 'package:saber/pin/model/geometry.dart';
 /// A geometric shape drawn with the shape pen, kept as a shape (not points)
 /// so it stays exact when scaled.
 sealed class StrokeShape {
-  const new();
+  const new({this.extra = const {}});
+
+  /// Unknown fields, written back unchanged.
+  final Json extra;
 
   Json toJson();
 
+  /// Throws [FormatException] for a kind this Pin does not know; the
+  /// [ElementRegistry] then keeps the whole stroke unchanged.
   factory fromJson(Json json) => switch (json['kind']) {
     'circle' => CircleShape(
       cx: (json['cx']! as num).toDouble(),
       cy: (json['cy']! as num).toDouble(),
       radius: (json['r']! as num).toDouble(),
+      extra: extraFields(json, CircleShape._keys),
     ),
-    'rect' => RectShape(PinRect.fromJson(json['rect'])),
+    'rect' => RectShape(
+      PinRect.fromJson(json['rect']),
+      extra: extraFields(json, RectShape._keys),
+    ),
     _ => throw FormatException('Unknown stroke shape: $json'),
   };
 }
 
 final class CircleShape extends StrokeShape {
-  const new({required this.cx, required this.cy, required this.radius});
+  const new({
+    required this.cx,
+    required this.cy,
+    required this.radius,
+    super.extra,
+  });
+
+  static const _keys = {'kind', 'cx', 'cy', 'r'};
 
   final double cx;
   final double cy;
   final double radius;
 
   @override
-  Json toJson() => {'kind': 'circle', 'cx': cx, 'cy': cy, 'r': radius};
+  Json toJson() => {
+    ...extra,
+    'kind': 'circle',
+    'cx': cx,
+    'cy': cy,
+    'r': radius,
+  };
 }
 
 final class RectShape extends StrokeShape {
-  const new(this.rect);
+  const new(this.rect, {super.extra});
+
+  static const _keys = {'kind', 'rect'};
 
   final PinRect rect;
 
   @override
-  Json toJson() => {'kind': 'rect', 'rect': rect.toJson()};
+  Json toJson() => {...extra, 'kind': 'rect', 'rect': rect.toJson()};
 }
 
 /// A pen, pencil, highlighter or shape stroke.

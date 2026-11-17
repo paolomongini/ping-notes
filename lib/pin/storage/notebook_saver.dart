@@ -83,9 +83,9 @@ class NotebookSaver {
       final manifest = outline.toManifest(
         files: files,
         revision: _committed.revision + 1,
-        parentRevisionHash: _committed.parentRevisionHash,
+        parentRevisionHash: _committed.revisionHash,
       );
-      await directory.commit(manifest);
+      await directory.commit(manifest, previous: _committed);
       _committed = manifest;
       notebook.markSaved(savedPages: pages, savedOutline: outline);
       lastError.value = null;
