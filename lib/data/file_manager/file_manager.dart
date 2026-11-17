@@ -616,6 +616,11 @@ class FileManager {
         .toList();
 
     for (final child in allChildren) {
+      // Pin: a notebook folder is listed as a note, not as a folder.
+      if (child.endsWith('.pin')) {
+        files.add(child);
+        continue;
+      }
       if (FileManager.isDirectory(directory + child) &&
           !directories.contains(child)) {
         directories.add(child);
@@ -683,7 +688,8 @@ class FileManager {
     if (!stows.recentFiles.loaded) await stows.recentFiles.waitUntilRead();
     // Delete entries for files that have been deleted outside of Saber
     for (final file in stows.recentFiles.value.toList()) {
-      if (!doesFileExist(file)) _removeReferences(file);
+      // Pin: notebooks are folders, so check for a directory too.
+      if (!doesFileExist(file) && !isDirectory(file)) _removeReferences(file);
     }
     return stows.recentFiles.value
         .map((String filePath) {

@@ -14,6 +14,9 @@ import 'package:saber/data/prefs.dart';
 import 'package:saber/data/routes.dart';
 import 'package:saber/i18n/strings.g.dart';
 import 'package:saber/pages/editor/editor.dart';
+import 'package:saber/pin/app/notebook_screen.dart';
+import 'package:saber/pin/app/pin_app.dart';
+import 'package:saber/pin/app/pin_library.dart';
 
 class PreviewCard extends StatefulWidget {
   new({
@@ -51,7 +54,10 @@ class _PreviewCardState extends State<PreviewCard> {
     super.didChangeDependencies();
 
     final imageFile = FileManager.getFile(
-      '${widget.filePath}${Editor.extension}.p',
+      // Pin: notebooks keep their preview inside the notebook folder.
+      PinLibrary.isNotebookPath(widget.filePath)
+          ? PinLibrary.thumbnailPath(widget.filePath)
+          : '${widget.filePath}${Editor.extension}.p',
     );
     if (isThisATest) {
       // Avoid FileImages in tests
@@ -210,7 +216,11 @@ class _PreviewCardState extends State<PreviewCard> {
             Padding(
               padding: const .all(8),
               child: Text(
-                widget.filePath.substring(widget.filePath.lastIndexOf('/') + 1),
+                PinLibrary.isNotebookPath(widget.filePath)
+                    ? PinLibrary.displayName(widget.filePath) // Pin
+                    : widget.filePath.substring(
+                        widget.filePath.lastIndexOf('/') + 1,
+                      ),
                 maxLines: 2,
                 overflow: .ellipsis,
               ),
@@ -238,10 +248,15 @@ class _PreviewCardState extends State<PreviewCard> {
           closedElevation: 0,
           closedBuilder: (context, action) => card,
           openColor: colorScheme.surface,
-          openBuilder: (context, action) => Editor(path: widget.filePath),
+          openBuilder: (context, action) =>
+              PinLibrary.isNotebookPath(widget.filePath)
+              ? PinNotebookScreen(path: widget.filePath) // Pin
+              : Editor(path: widget.filePath),
           transitionDuration: transitionDuration,
           routeSettings: RouteSettings(
-            name: RoutePaths.editFilePath(widget.filePath),
+            name: PinLibrary.isNotebookPath(widget.filePath)
+                ? PinRoutes.notebookPath(widget.filePath) // Pin
+                : RoutePaths.editFilePath(widget.filePath),
           ),
           onClosed: (_) => _refreshThumbnailAfterDelay(),
         );

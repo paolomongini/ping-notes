@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/pin/app/pin_app.dart';
+import 'package:saber/pin/app/pin_library.dart';
 import 'package:saber/pin/storage/notebook_store.dart';
 import 'package:saber/pin/viewport/pdf/pdf_rasterizer.dart';
 import 'package:saber/pin/viewport/pdf/tile_cache.dart';
@@ -48,6 +49,12 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
         await handle.close();
         return;
       }
+      PinLibrary.markRecentlyOpened(widget.path);
+      final directory = handle.session.directory;
+      if (!File(p.join(directory.root.path, PinLibrary.thumbnailName))
+          .existsSync()) {
+        PinLibrary.updateThumbnail(directory).ignore();
+      }
       final rasterizer = PdfRasterizer(
         (asset) => handle.session.directory.assetFile(asset).path,
       );
@@ -74,7 +81,14 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     _lifecycle.dispose();
     _tiles?.dispose();
     _rasterizer?.dispose().ignore();
-    _handle?.close().ignore();
+    final handle = _handle;
+    if (handle != null) {
+      // Save, then refresh the preview Saber's home screens show.
+      handle
+          .close()
+          .then((_) => PinLibrary.updateThumbnail(handle.session.directory))
+          .ignore();
+    }
     _camera.dispose();
     super.dispose();
   }

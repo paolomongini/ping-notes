@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 import 'package:saber/data/editor/editor_core_info.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/pin/app/pin_app.dart';
+import 'package:saber/pin/app/pin_library.dart';
 import 'package:saber/pin/import/pdf_import.dart';
 import 'package:saber/pin/import/saber_import.dart';
 import 'package:saber/pin/storage/notebook_directory.dart';
@@ -66,15 +67,14 @@ Future<void> pinImportFromPicker(BuildContext context, String? path) async {
       return;
     }
 
+    await PinLibrary.updateThumbnail(notebook);
     if (warning != null) {
       messenger.showSnackBar(SnackBar(content: Text(warning)));
     }
     if (!context.mounted) return;
-    final relative = p.relative(
-      notebook.root.path,
-      from: FileManager.documentsDirectory,
+    context.push(
+      PinRoutes.notebookPath(PinLibrary.relativePath(notebook.root)),
     );
-    context.push(PinRoutes.notebookPath('/$relative'));
   } catch (e) {
     messenger.showSnackBar(SnackBar(content: Text('Import non riuscito: $e')));
   }
