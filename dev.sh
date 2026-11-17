@@ -4,6 +4,7 @@
 #   ./dev.sh test     run the test suite (extra args are passed to flutter test)
 #   ./dev.sh analyze  static analysis
 #   ./dev.sh check    format check + analyze + all tests (required before merging into pin)
+#   ./dev.sh probe    pen/tablet probe: what Flutter reports for each device
 #   ./dev.sh build    release build -> build/linux/x64/release/bundle/saber
 #   ./dev.sh <args>   any other flutter command, e.g. ./dev.sh pub get
 set -e
@@ -21,6 +22,7 @@ case "${1:-run}" in
     # 16 GB machine with an editor open (override with PIN_TEST_JOBS).
     echo '== test'; flutter test --concurrency="${PIN_TEST_JOBS:-3}"
     echo '== OK' ;;
+  probe)   exec flutter run -d linux -t lib/pin/debug/pointer_probe_main.dart ;;
   build)   exec flutter build linux --release ;;
   *)       exec flutter "$@" ;;
 esac
