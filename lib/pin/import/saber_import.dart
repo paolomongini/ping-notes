@@ -202,7 +202,7 @@ class SaberConverter {
   /// defaults. Pin stores every value with a readable key.
   static Map<String, Object?> _penOptions(Map<String, Object?> json) => {
     'thinning': _double(json['t']) ?? 0.5,
-    'smoothing': _double(json['sm']) ?? 0,
+    'smoothing': _double(json['sm']) ?? 0.0,
     'streamline': _double(json['sl']) ?? 0.5,
     'simulatePressure': json['sp'] as bool? ?? true,
     'taperStart': _double(json['ts']),

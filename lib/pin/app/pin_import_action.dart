@@ -35,9 +35,14 @@ Future<void> pinImportFromPicker(BuildContext context, String? path) async {
     } else if (lower.endsWith('.sbn') ||
         lower.endsWith('.sbn2') ||
         lower.endsWith('.sba')) {
-      // Saber's own import copies the note (and its assets) into the
-      // library; Pin then converts that copy. The picked file is untouched.
-      final saberPath = await FileManager.importFile(filePath, '$folder/');
+      // A note already in the Saber library is read where it is. One from
+      // elsewhere first goes through Saber's own import, which copies it
+      // (and its assets) into the library. The picked file is never touched.
+      final docs = FileManager.documentsDirectory;
+      final inLibrary = p.isWithin(docs, filePath) && !lower.endsWith('.sba');
+      final String? saberPath = inLibrary
+          ? '/${p.relative(p.withoutExtension(filePath), from: docs)}'
+          : await FileManager.importFile(filePath, '$folder/');
       if (saberPath == null) return;
       final note = await EditorCoreInfo.loadFromFilePath(saberPath);
       final (imported, report) = await importSaberNote(

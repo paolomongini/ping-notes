@@ -126,8 +126,13 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
         (final NotebookHandle handle, final TileCache tiles, _) => PinViewport(
           notebook: handle.notebook,
           camera: _camera,
-          pageBuilder: (context, info) =>
-              PinPageView(notebook: handle.notebook, info: info, tiles: tiles),
+          pageBuilder: (context, info) => PinPageView(
+            notebook: handle.notebook,
+            info: info,
+            tiles: tiles,
+            assetPath: (asset) =>
+                handle.session.directory.assetFile(asset).path,
+          ),
         ),
         _ => const Center(child: CircularProgressIndicator()),
       },

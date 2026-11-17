@@ -7,6 +7,8 @@ import 'package:pdfrx/pdfrx.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/pin/elements/standard_elements.dart';
+import 'package:saber/pin/elements/stroke/stroke_element.dart';
+import 'package:saber/pin/elements/stroke/stroke_render.dart';
 import 'package:saber/pin/model/page_data.dart';
 import 'package:saber/pin/storage/atomic_file.dart';
 import 'package:saber/pin/storage/notebook_directory.dart';
@@ -116,6 +118,15 @@ abstract final class PinLibrary {
       } finally {
         await document.dispose();
       }
+    }
+
+    final strokes = page.elements.whereType<StrokeElement>().toList();
+    if (strokes.isNotEmpty) {
+      InkPainter(
+        strokes: strokes,
+        pageWidth: page.size.width,
+        scale: width / page.size.width,
+      ).paint(canvas, ui.Size(width.toDouble(), height.toDouble()));
     }
 
     final picture = recorder.endRecording();
