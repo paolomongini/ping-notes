@@ -71,13 +71,7 @@ class NotebookDirectory {
     required String title,
     PageSize pageSize = PageSize.a4Portrait,
   }) async {
-    if (root.existsSync() && root.listSync().isNotEmpty) {
-      throw ArgumentError.value(root.path, 'root', 'is not empty');
-    }
-    final notebook = NotebookDirectory(root);
-    await notebook.pagesDir.create(recursive: true);
-    await notebook.assetsDir.create(recursive: true);
-
+    final notebook = await prepare(root);
     final page = PageData(id: PinId.page(), size: pageSize);
     final pageFileName = await notebook.writePage(page);
     await notebook.commit(
@@ -90,6 +84,19 @@ class NotebookDirectory {
         pages: {page.id: PageEntry(file: pageFileName)},
       ),
     );
+    return notebook;
+  }
+
+  /// Creates the folder structure without a manifest, for callers that write
+  /// their own pages and then [commit] (e.g. importers).
+  /// Throws [ArgumentError] if [root] exists and is not empty.
+  static Future<NotebookDirectory> prepare(Directory root) async {
+    if (root.existsSync() && root.listSync().isNotEmpty) {
+      throw ArgumentError.value(root.path, 'root', 'is not empty');
+    }
+    final notebook = NotebookDirectory(root);
+    await notebook.pagesDir.create(recursive: true);
+    await notebook.assetsDir.create(recursive: true);
     return notebook;
   }
 

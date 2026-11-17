@@ -2,11 +2,51 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:saber/pin/elements/pin_element.dart';
+import 'package:saber/pin/model/geometry.dart';
+
+/// A geometric shape drawn with the shape pen, kept as a shape (not points)
+/// so it stays exact when scaled.
+sealed class StrokeShape {
+  const new();
+
+  Json toJson();
+
+  factory fromJson(Json json) => switch (json['kind']) {
+    'circle' => CircleShape(
+      cx: (json['cx']! as num).toDouble(),
+      cy: (json['cy']! as num).toDouble(),
+      radius: (json['r']! as num).toDouble(),
+    ),
+    'rect' => RectShape(PinRect.fromJson(json['rect'])),
+    _ => throw FormatException('Unknown stroke shape: $json'),
+  };
+}
+
+final class CircleShape extends StrokeShape {
+  const new({required this.cx, required this.cy, required this.radius});
+
+  final double cx;
+  final double cy;
+  final double radius;
+
+  @override
+  Json toJson() => {'kind': 'circle', 'cx': cx, 'cy': cy, 'r': radius};
+}
+
+final class RectShape extends StrokeShape {
+  const new(this.rect);
+
+  final PinRect rect;
+
+  @override
+  Json toJson() => {'kind': 'rect', 'rect': rect.toJson()};
+}
 
 /// A pen, pencil, highlighter or shape stroke.
 ///
 /// Only data: drawing reuses Saber's stroke rendering and arrives with the
-/// viewport. [points] holds `x, y, pressure` triplets in page coordinates.
+/// viewport. [points] holds `x, y, pressure` triplets in page coordinates;
+/// a NaN pressure means the point was recorded without pressure.
 final class StrokeElement extends PinElement {
   new({
     required super.id,
@@ -14,6 +54,9 @@ final class StrokeElement extends PinElement {
     required this.color,
     required this.size,
     required Float32List points,
+    this.pressure = true,
+    this.pen = const {},
+    this.shape,
     super.extra,
   }) : assert(points.length % 3 == 0, 'points must be x, y, pressure triplets'),
        points = Float32List.fromList(points);
@@ -21,7 +64,8 @@ final class StrokeElement extends PinElement {
   static const typeName = 'stroke';
   static const currentVersion = 1;
 
-  /// Saber tool id, e.g. `fountainPen`, `highlighter`, `pencil`.
+  /// Saber tool id: `fountainPen`, `ballpointPen`, `Highlighter`, `Pencil`,
+  /// `ShapePen`.
   final String tool;
 
   /// ARGB color.
@@ -31,6 +75,18 @@ final class StrokeElement extends PinElement {
   final double size;
 
   final Float32List points;
+
+  /// Whether the stroke width follows the recorded pressure.
+  final bool pressure;
+
+  /// Pen dynamics, as perfect_freehand options with readable keys:
+  /// `thinning`, `smoothing`, `streamline`, `simulatePressure`,
+  /// `taperStart`, `taperEnd`, `capStart`, `capEnd`.
+  /// Missing keys use the tool's defaults.
+  final Json pen;
+
+  /// Set for shape-pen strokes; [points] is then usually empty.
+  final StrokeShape? shape;
 
   int get pointCount => points.length ~/ 3;
 
@@ -46,6 +102,9 @@ final class StrokeElement extends PinElement {
     'color',
     'size',
     'points',
+    'pressure',
+    'pen',
+    'shape',
   };
 
   @override
@@ -53,6 +112,9 @@ final class StrokeElement extends PinElement {
     'tool': tool,
     'color': '#${color.toRadixString(16).padLeft(8, '0')}',
     'size': size,
+    'pressure': pressure,
+    if (pen.isNotEmpty) 'pen': pen,
+    if (shape != null) 'shape': shape!.toJson(),
     'points': encodePoints(points),
   };
 
@@ -66,6 +128,11 @@ final class StrokeElement extends PinElement {
       tool: json['tool']! as String,
       color: int.parse(color.substring(1), radix: 16),
       size: (json['size']! as num).toDouble(),
+      pressure: json['pressure'] as bool? ?? true,
+      pen: json['pen'] as Json? ?? const {},
+      shape: json['shape'] == null
+          ? null
+          : StrokeShape.fromJson(json['shape']! as Json),
       points: decodePoints(json['points']! as String),
       extra: extraFields(json, _keys),
     );
