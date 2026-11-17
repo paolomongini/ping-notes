@@ -1,18 +1,16 @@
-import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:bson/bson.dart';
 import 'package:fixnum/fixnum.dart';
-import 'package:path/path.dart' as p;
 import 'package:saber/data/editor/editor_core_info.dart';
 import 'package:saber/pin/elements/image/image_element.dart';
 import 'package:saber/pin/elements/markdown/markdown_element.dart';
 import 'package:saber/pin/elements/pin_element.dart';
 import 'package:saber/pin/elements/stroke/stroke_element.dart';
+import 'package:saber/pin/import/new_notebook.dart';
 import 'package:saber/pin/import/quill_to_markdown.dart';
 import 'package:saber/pin/model/geometry.dart';
-import 'package:saber/pin/model/manifest.dart';
 import 'package:saber/pin/model/page_data.dart';
 import 'package:saber/pin/model/pin_id.dart';
 import 'package:saber/pin/storage/notebook_directory.dart';
@@ -283,87 +281,26 @@ class SaberConverter {
 }
 
 /// Imports a loaded Saber note as a new notebook `<parent>/<title>.pin`
-/// (or `<title> (2).pin`, … if that exists). The original is not touched.
-///
-/// The notebook is written to a temporary folder and renamed into place at
-/// the end, so an interrupted import never leaves a half-made notebook.
+/// (or `<title> (2).pin`, … if that exists). The original is not touched,
+/// and an interrupted import leaves nothing behind (see [createNotebook]).
 Future<(NotebookDirectory, SaberImportReport)> importSaberNote({
   required EditorCoreInfo note,
   required String title,
   required Directory parent,
 }) async {
   final (json, assets) = note.toJson();
-  final temp = Directory(
-    p.join(parent.path, '.${PinId.generate('import')}.tmp'),
+  late final SaberConverter converter;
+  final notebook = await createNotebook(
+    parent: parent,
+    title: title,
+    build: (staging) async {
+      converter = SaberConverter(
+        notebook: staging,
+        assetBytes: assets.getBytes,
+      );
+      final pages = await converter.convert(json);
+      return (pages: pages, settings: converter.settings(json));
+    },
   );
-  try {
-    final staging = await NotebookDirectory.prepare(temp);
-    final converter = SaberConverter(
-      notebook: staging,
-      assetBytes: assets.getBytes,
-    );
-    final pages = await converter.convert(json);
-    final files = {
-      for (final page in pages) page.id: await staging.writePage(page),
-    };
-    await staging.commit(
-      Manifest(
-        id: PinId.notebook(),
-        title: title,
-        chapters: [
-          Chapter(
-            id: PinId.chapter(),
-            title: title,
-            items: [for (final page in pages) PageRef(page.id)],
-          ),
-        ],
-        pages: {
-          for (final page in pages)
-            page.id: PageEntry(file: files[page.id]!, size: page.size),
-        },
-        settings: converter.settings(json),
-      ),
-    );
-
-    final target = _uniqueFolder(parent, title);
-    await temp.rename(target.path);
-    return (NotebookDirectory(target), converter.report);
-  } catch (_) {
-    if (temp.existsSync()) await temp.delete(recursive: true);
-    rethrow;
-  }
-}
-
-Directory _uniqueFolder(Directory parent, String title) {
-  final base = safeFolderName(title);
-  for (var n = 1; ; n++) {
-    final name = n == 1 ? base : '$base ($n)';
-    final dir = Directory(
-      p.join(parent.path, '$name${NotebookDirectory.extension}'),
-    );
-    if (!dir.existsSync()) return dir;
-  }
-}
-
-/// A folder name that is valid on every platform Pin runs on: characters
-/// Windows or POSIX forbid become `_`, Windows device names get a suffix,
-/// and the name stays well under the 255-byte limit. The notebook's real
-/// title is kept in its manifest.
-String safeFolderName(String title) {
-  var name = title
-      .replaceAll(RegExp(r'[/\\:*?"<>|\x00-\x1f]'), '_')
-      .trim()
-      .replaceAll(RegExp(r'[. ]+$'), '');
-  if (name.isEmpty) name = 'Quaderno';
-  if (RegExp(
-    r'^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\.|$)',
-    caseSensitive: false,
-  ).hasMatch(name)) {
-    name = '${name}_';
-  }
-  // Leave room for " (99).pin" within 255 bytes.
-  while (utf8.encode(name).length > 200) {
-    name = String.fromCharCodes(name.runes.take(name.runes.length - 1));
-  }
-  return name;
+  return (notebook, converter.report);
 }

@@ -8,12 +8,24 @@ import 'package:saber/pin/model/open_notebook.dart';
 import 'package:saber/pin/viewport/page_layout.dart';
 import 'package:saber/pin/viewport/viewport_camera.dart';
 
-/// Builds what is drawn for one page. [scale] is screen pixels per point.
-typedef PageBuilder = Widget Function(
-  BuildContext context,
-  PageSlot slot,
-  double scale,
-);
+/// What a page widget needs to know about how it is shown.
+final class PageViewInfo {
+  const new({required this.slot, required this.scale, required this.visible});
+
+  final PageSlot slot;
+
+  /// Screen (logical) pixels per point.
+  final double scale;
+
+  /// The part of the page on screen, in page points (empty if the page is
+  /// only built ahead of scrolling).
+  final Rect visible;
+
+  String get pageId => slot.pageId;
+}
+
+/// Builds what is drawn for one page, sized to the page.
+typedef PageBuilder = Widget Function(BuildContext context, PageViewInfo info);
 
 /// Shows the pages of an [OpenNotebook] in a zoomable vertical column.
 ///
@@ -187,17 +199,29 @@ class PinViewportState extends State<PinViewport>
           Positioned.fromRect(
             key: ValueKey(slot.pageId),
             rect: camera.rectToScreen(slot.rect),
-            child: RepaintBoundary(child: builder(context, slot, camera.scale)),
+            child: RepaintBoundary(
+              child: builder(
+                context,
+                PageViewInfo(
+                  slot: slot,
+                  scale: camera.scale,
+                  visible: _visibleInPage(slot.rect, visible),
+                ),
+              ),
+            ),
           ),
       ],
     );
   }
 
-  static Widget _placeholder(
-    BuildContext context,
-    PageSlot slot,
-    double scale,
-  ) => PagePlaceholder(number: slot.index + 1, scale: scale);
+  static Rect _visibleInPage(Rect page, Rect visibleWorld) {
+    final overlap = page.intersect(visibleWorld);
+    if (overlap.width <= 0 || overlap.height <= 0) return Rect.zero;
+    return overlap.shift(-page.topLeft);
+  }
+
+  static Widget _placeholder(BuildContext context, PageViewInfo info) =>
+      PagePlaceholder(number: info.slot.index + 1, scale: info.scale);
 }
 
 /// A blank sheet with its page number, used until a page's content is drawn.

@@ -12,16 +12,28 @@ set -e
 cd "$(dirname "$0")"
 export PATH="$PWD/submodules/flutter/bin:$HOME/.cargo/bin:$PATH"
 
+# Runs a command with a memory ceiling (PIN_TEST_MEM, default 4G) in its own
+# cgroup: a runaway test is killed on its own instead of the kernel's OOM
+# killer picking the editor or the desktop.
+capped() {
+  if command -v systemd-run >/dev/null && systemctl --user is-active -q default.target 2>/dev/null; then
+    systemd-run --user --scope --quiet --same-dir \
+      -p MemoryMax="${PIN_TEST_MEM:-4G}" -p MemorySwapMax=0 -- "$@"
+  else
+    "$@"
+  fi
+}
+
 case "${1:-run}" in
   run)     shift || true; exec flutter run -d linux "$@" ;;
-  test)    shift; exec flutter test "$@" ;;
+  test)    shift; capped flutter test --concurrency="${PIN_TEST_JOBS:-3}" "$@"; exit ;;
   analyze) exec flutter analyze ;;
   check)
     echo '== format'; dart format --output=none --set-exit-if-changed lib test
     echo '== analyze'; flutter analyze
     # Limited concurrency: the full suite in parallel can exhaust RAM on a
     # 16 GB machine with an editor open (override with PIN_TEST_JOBS).
-    echo '== test'; flutter test --concurrency="${PIN_TEST_JOBS:-3}"
+    echo '== test'; capped flutter test --concurrency="${PIN_TEST_JOBS:-3}"
     echo '== OK' ;;
   probe)   exec flutter run -d linux -t lib/pin/debug/pointer_probe_main.dart ;;
   demo)    exec flutter run -d linux --profile -t lib/pin/debug/viewport_demo_main.dart \

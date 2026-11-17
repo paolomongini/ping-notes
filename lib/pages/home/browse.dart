@@ -22,6 +22,8 @@ import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/data/routes.dart';
 import 'package:saber/i18n/strings.g.dart';
+import 'package:saber/pin/app/pin_app.dart';
+import 'package:saber/pin/app/pin_import_action.dart';
 
 class BrowsePage extends StatefulHookWidget {
   const new({super.key, String? path}) : initialPath = path;
@@ -91,6 +93,11 @@ class _BrowsePageState extends State<BrowsePage> {
 
   void onDirectoryTap(String folder) {
     selectedFiles.value = [];
+    // Pin: a .pin folder is a notebook, open it instead of browsing into it.
+    if (isPinNotebookFolder(folder)) {
+      context.push(PinRoutes.notebookPath(p.join(path ?? '/', folder)));
+      return;
+    }
     if (folder == '..') {
       path = p.dirname(path ?? '/');
       if (path == '/') path = null;

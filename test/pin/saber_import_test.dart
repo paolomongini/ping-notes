@@ -12,6 +12,7 @@ import 'package:saber/data/tools/stroke_properties.dart';
 import 'package:saber/pin/elements/image/image_element.dart';
 import 'package:saber/pin/elements/markdown/markdown_element.dart';
 import 'package:saber/pin/elements/stroke/stroke_element.dart';
+import 'package:saber/pin/import/new_notebook.dart';
 import 'package:saber/pin/import/saber_import.dart';
 import 'package:saber/pin/model/page_data.dart';
 import 'package:saber/pin/storage/notebook_directory.dart';
