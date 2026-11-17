@@ -318,7 +318,8 @@ Future<(NotebookDirectory, SaberImportReport)> importSaberNote({
           ),
         ],
         pages: {
-          for (final page in pages) page.id: PageEntry(file: files[page.id]!),
+          for (final page in pages)
+            page.id: PageEntry(file: files[page.id]!, size: page.size),
         },
         settings: converter.settings(json),
       ),

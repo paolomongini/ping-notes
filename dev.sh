@@ -5,6 +5,7 @@
 #   ./dev.sh analyze  static analysis
 #   ./dev.sh check    format check + analyze + all tests (required before merging into pin)
 #   ./dev.sh probe    pen/tablet probe: what Flutter reports for each device
+#   ./dev.sh demo [N] viewport demo with N pages (default 1000)
 #   ./dev.sh build    release build -> build/linux/x64/release/bundle/saber
 #   ./dev.sh <args>   any other flutter command, e.g. ./dev.sh pub get
 set -e
@@ -23,6 +24,8 @@ case "${1:-run}" in
     echo '== test'; flutter test --concurrency="${PIN_TEST_JOBS:-3}"
     echo '== OK' ;;
   probe)   exec flutter run -d linux -t lib/pin/debug/pointer_probe_main.dart ;;
+  demo)    exec flutter run -d linux --profile -t lib/pin/debug/viewport_demo_main.dart \
+             --dart-define=PAGES="${2:-1000}" ;;
   build)   exec flutter build linux --release ;;
   *)       exec flutter "$@" ;;
 esac

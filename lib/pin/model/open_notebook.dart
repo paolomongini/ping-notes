@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:saber/pin/elements/pin_element.dart';
 import 'package:saber/pin/model/edit_history.dart';
+import 'package:saber/pin/model/geometry.dart';
 import 'package:saber/pin/model/manifest.dart';
 import 'package:saber/pin/model/outline.dart';
 import 'package:saber/pin/model/page_data.dart';
@@ -24,7 +25,9 @@ class OpenNotebook extends ChangeNotifier {
     required this._loadPage,
     this.readOnly = false,
     int historyLimit = 500,
-  }) : history = EditHistory(limit: historyLimit);
+    Map<String, PageSize> knownPageSizes = const {},
+  }) : _knownPageSizes = Map.of(knownPageSizes),
+       history = EditHistory(limit: historyLimit);
 
   final PageLoader _loadPage;
 
@@ -68,6 +71,13 @@ class OpenNotebook extends ChangeNotifier {
       _outlineDirty = false;
     }
   }
+
+  final Map<String, PageSize> _knownPageSizes;
+
+  /// The size of [pageId] without loading it: the loaded page's size, else
+  /// the size recorded in the manifest, else A4 portrait.
+  PageSize pageSize(String pageId) =>
+      _pages[pageId]?.size ?? _knownPageSizes[pageId] ?? PageSize.a4Portrait;
 
   /// The page if it is loaded, otherwise null.
   PageData? loadedPage(String pageId) => _pages[pageId];

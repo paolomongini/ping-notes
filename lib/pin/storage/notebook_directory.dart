@@ -81,7 +81,7 @@ class NotebookDirectory {
         chapters: [
           Chapter(id: PinId.chapter(), title: title, items: [PageRef(page.id)]),
         ],
-        pages: {page.id: PageEntry(file: pageFileName)},
+        pages: {page.id: PageEntry(file: pageFileName, size: page.size)},
       ),
     );
     return notebook;

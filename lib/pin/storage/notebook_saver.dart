@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:logging/logging.dart';
+import 'package:saber/pin/model/geometry.dart';
 import 'package:saber/pin/model/manifest.dart';
 import 'package:saber/pin/model/open_notebook.dart';
 import 'package:saber/pin/model/page_data.dart';
@@ -77,11 +78,17 @@ class NotebookSaver {
         for (final MapEntry(:key, :value) in _committed.pages.entries)
           key: value.file,
       };
+      final sizes = <String, PageSize>{
+        for (final MapEntry(:key, :value) in _committed.pages.entries)
+          if (value.size != null) key: value.size!,
+      };
       for (final MapEntry(key: id, value: page) in pages.entries) {
         files[id] = await directory.writePage(page);
+        sizes[id] = page.size;
       }
       final manifest = outline.toManifest(
         files: files,
+        sizes: sizes,
         revision: _committed.revision + 1,
         parentRevisionHash: _committed.revisionHash,
       );
