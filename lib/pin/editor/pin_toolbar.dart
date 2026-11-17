@@ -21,6 +21,8 @@ class PinToolbar extends StatelessWidget {
   /// Notifies when undo/redo availability may have changed.
   final Listenable historyChanges;
 
+  static const height = 56.0;
+
   static const _toolIcons = <PinTool, (IconData, String)>{
     PinTool.fountainPen: (Icons.edit, 'Penna stilografica'),
     PinTool.ballpointPen: (Icons.create_outlined, 'Biro'),
@@ -38,61 +40,66 @@ class PinToolbar extends StatelessWidget {
       elevation: 2,
       child: SafeArea(
         top: false,
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          child: ListenableBuilder(
-            listenable: Listenable.merge([tools, historyChanges]),
-            builder: (context, _) => Row(
-              children: [
-                for (final MapEntry(key: tool, value: (icon, label))
-                    in _toolIcons.entries)
+        // A fixed height: a horizontal scroll view has none of its own and
+        // would otherwise fill the whole screen as a bottom bar.
+        child: SizedBox(
+          height: height,
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            child: ListenableBuilder(
+              listenable: Listenable.merge([tools, historyChanges]),
+              builder: (context, _) => Row(
+                children: [
+                  for (final MapEntry(key: tool, value: (icon, label))
+                      in _toolIcons.entries)
+                    IconButton(
+                      tooltip: label,
+                      isSelected: tools.tool == tool,
+                      icon: Icon(icon),
+                      style: IconButton.styleFrom(
+                        backgroundColor: tools.tool == tool
+                            ? colors.primaryContainer
+                            : null,
+                      ),
+                      onPressed: () => tools.select(tool),
+                    ),
+                  const _Divider(),
+                  for (final color in PinToolState.palette)
+                    _ColorDot(
+                      color: color,
+                      selected:
+                          tools.color.withAlpha(255).toARGB32() ==
+                          color.toARGB32(),
+                      onTap: () => tools.color = color,
+                    ),
+                  const _Divider(),
+                  SizedBox(
+                    width: 160,
+                    child: Slider(
+                      value: tools.size.clamp(
+                        tools.currentPen.sizeMin,
+                        tools.currentPen.sizeMax,
+                      ),
+                      min: tools.currentPen.sizeMin,
+                      max: tools.currentPen.sizeMax,
+                      label: tools.size.round().toString(),
+                      onChanged: (value) => tools.size = value,
+                    ),
+                  ),
+                  const _Divider(),
                   IconButton(
-                    tooltip: label,
-                    isSelected: tools.tool == tool,
-                    icon: Icon(icon),
-                    style: IconButton.styleFrom(
-                      backgroundColor: tools.tool == tool
-                          ? colors.primaryContainer
-                          : null,
-                    ),
-                    onPressed: () => tools.select(tool),
+                    tooltip: 'Annulla (Ctrl+Z)',
+                    icon: const Icon(Icons.undo),
+                    onPressed: history.canUndo ? onUndo : null,
                   ),
-                const _Divider(),
-                for (final color in PinToolState.palette)
-                  _ColorDot(
-                    color: color,
-                    selected:
-                        tools.color.withAlpha(255).toARGB32() ==
-                        color.toARGB32(),
-                    onTap: () => tools.color = color,
+                  IconButton(
+                    tooltip: 'Ripeti (Ctrl+Shift+Z)',
+                    icon: const Icon(Icons.redo),
+                    onPressed: history.canRedo ? onRedo : null,
                   ),
-                const _Divider(),
-                SizedBox(
-                  width: 160,
-                  child: Slider(
-                    value: tools.size.clamp(
-                      tools.currentPen.sizeMin,
-                      tools.currentPen.sizeMax,
-                    ),
-                    min: tools.currentPen.sizeMin,
-                    max: tools.currentPen.sizeMax,
-                    label: tools.size.round().toString(),
-                    onChanged: (value) => tools.size = value,
-                  ),
-                ),
-                const _Divider(),
-                IconButton(
-                  tooltip: 'Annulla (Ctrl+Z)',
-                  icon: const Icon(Icons.undo),
-                  onPressed: history.canUndo ? onUndo : null,
-                ),
-                IconButton(
-                  tooltip: 'Ripeti (Ctrl+Shift+Z)',
-                  icon: const Icon(Icons.redo),
-                  onPressed: history.canRedo ? onRedo : null,
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
