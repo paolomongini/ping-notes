@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/pin/elements/image/image_element.dart';
@@ -23,7 +24,11 @@ class PinPageView extends StatefulWidget {
     required this.info,
     required this.tiles,
     required this.assetPath,
+    this.hidden,
   });
+
+  /// Elements not to draw (e.g. touched by the eraser during a pass).
+  final ValueListenable<Set<String>>? hidden;
 
   final OpenNotebook notebook;
   final PageViewInfo info;
@@ -111,7 +116,17 @@ class _PinPageViewState extends State<PinPageView> {
                   visible: widget.info.visible,
                   cache: widget.tiles,
                 ),
-              if (page != null) ..._elements(page),
+              if (page != null)
+                if (widget.hidden case final hidden?)
+                  ValueListenableBuilder(
+                    valueListenable: hidden,
+                    builder: (context, hiddenIds, _) => Stack(
+                      fit: StackFit.expand,
+                      children: _elements(page, hiddenIds),
+                    ),
+                  )
+                else
+                  ..._elements(page, const {}),
               if (_error != null)
                 Center(
                   child: Icon(
@@ -128,7 +143,7 @@ class _PinPageViewState extends State<PinPageView> {
     );
   }
 
-  List<Widget> _elements(PageData page) {
+  List<Widget> _elements(PageData page, Set<String> hiddenIds) {
     final toScreen = widget.info.scale;
     Rect onScreen(PinRect r) => Rect.fromLTWH(
       r.x * toScreen,
@@ -139,6 +154,7 @@ class _PinPageViewState extends State<PinPageView> {
     final strokes = <StrokeElement>[];
     final widgets = <Widget>[];
     for (final element in page.elements) {
+      if (hiddenIds.contains(element.id)) continue;
       switch (element) {
         case StrokeElement():
           strokes.add(element);

@@ -1,0 +1,117 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:perfect_freehand/perfect_freehand.dart';
+import 'package:saber/data/prefs.dart';
+import 'package:saber/data/tools/highlighter.dart';
+import 'package:saber/data/tools/pen.dart';
+import 'package:saber/data/tools/pencil.dart';
+import 'package:sbn/tool_id.dart';
+
+enum PinTool {
+  fountainPen,
+  ballpointPen,
+  highlighter,
+  pencil,
+  eraser,
+
+  /// Pen and mouse scroll instead of drawing.
+  hand;
+
+  bool get draws =>
+      this == fountainPen ||
+      this == ballpointPen ||
+      this == highlighter ||
+      this == pencil;
+}
+
+/// Saber's pen sizes are in units of a 1000-wide page; Pin pages are in
+/// points (A4 is 595 wide). Converting keeps a pen as thick relative to the
+/// page as it is in Saber.
+const saberUnitsToPoints = 595.2756 / 1000;
+
+/// The current tool and the settings of each pen. Pens are Saber's own
+/// objects, and changes are saved in Saber's preferences, so Pin and Saber
+/// share colors and sizes.
+class PinToolState extends ChangeNotifier {
+  PinTool _tool = PinTool.fountainPen;
+  PinTool get tool => _tool;
+  set tool(PinTool tool) {
+    if (tool == _tool) return;
+    _tool = tool;
+    notifyListeners();
+  }
+
+  /// The last drawing tool, to return to after the eraser or the hand.
+  PinTool lastPen = PinTool.fountainPen;
+
+  late final pens = <PinTool, Pen>{
+    PinTool.fountainPen: Pen.fountainPen(),
+    PinTool.ballpointPen: Pen.ballpointPen(),
+    PinTool.highlighter: Highlighter(),
+    PinTool.pencil: Pencil(),
+  };
+
+  void select(PinTool tool) {
+    if (tool.draws) lastPen = tool;
+    this.tool = tool;
+  }
+
+  /// The pen that draws with [tool] (or the last pen used).
+  Pen penFor(PinTool tool) => pens[tool.draws ? tool : lastPen]!;
+
+  Pen get currentPen => penFor(_tool);
+
+  Color get color => currentPen.color;
+  set color(Color color) {
+    final pen = currentPen;
+    pen.color = pen is Highlighter
+        ? color.withAlpha(Highlighter.alpha)
+        : color.withAlpha(255);
+    final value = pen.color.toARGB32();
+    switch (pen) {
+      case Highlighter():
+        stows.lastHighlighterColor.value = value;
+      case Pencil():
+        stows.lastPencilColor.value = value;
+      case _ when pen.toolId == ToolId.ballpointPen:
+        stows.lastBallpointPenColor.value = value;
+      case _:
+        stows.lastFountainPenColor.value = value;
+    }
+    notifyListeners();
+  }
+
+  /// Pen size in Saber units (as in Saber's size slider).
+  double get size => currentPen.options.size;
+  set size(double size) {
+    final pen = currentPen;
+    pen.options.size = size.clamp(pen.sizeMin, pen.sizeMax);
+    final StrokeOptions options = pen.options;
+    switch (pen) {
+      case Highlighter():
+        stows.lastHighlighterOptions.value = options;
+        stows.lastHighlighterOptions.notifyListeners();
+      case Pencil():
+        stows.lastPencilOptions.value = options;
+        stows.lastPencilOptions.notifyListeners();
+      case _ when pen.toolId == ToolId.ballpointPen:
+        stows.lastBallpointPenOptions.value = options;
+        stows.lastBallpointPenOptions.notifyListeners();
+      case _:
+        stows.lastFountainPenOptions.value = options;
+        stows.lastFountainPenOptions.notifyListeners();
+    }
+    notifyListeners();
+  }
+
+  /// Colors offered in the toolbar.
+  static const palette = <Color>[
+    Color(0xff000000),
+    Color(0xff1e40af),
+    Color(0xffb91c1c),
+    Color(0xff15803d),
+    Color(0xff7e22ce),
+    Color(0xffc2410c),
+    Color(0xffeab308),
+    Color(0xff0891b2),
+  ];
+}

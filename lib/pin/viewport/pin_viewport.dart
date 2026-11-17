@@ -27,12 +27,38 @@ final class PageViewInfo {
 /// Builds what is drawn for one page, sized to the page.
 typedef PageBuilder = Widget Function(BuildContext context, PageViewInfo info);
 
+/// A point on a page, found from a screen position.
+typedef PageHit = ({PageSlot slot, Offset point});
+
+/// Receives the pointers the viewport does not use for scrolling, e.g. a
+/// pen drawing. Positions are given in page points of the page hit when the
+/// pointer went down (a stroke stays on the page it started on).
+abstract class ViewportInput implements Listenable {
+  /// Devices whose drags scroll and zoom; the others go to this input.
+  /// Null means every device scrolls (nothing is sent here).
+  Set<PointerDeviceKind>? get scrollDevices;
+
+  /// Whether this input takes over [event]'s pointer.
+  bool accepts(PointerDownEvent event);
+
+  void pointerDown(PointerDownEvent event, PageHit hit, double scale);
+  void pointerMove(PointerMoveEvent event, Offset pagePoint, double scale);
+  void pointerUp(PointerEvent event);
+}
+
 /// Shows the pages of an [OpenNotebook] in a zoomable vertical column.
 ///
 /// Only pages on screen (plus a margin) become widgets, so a notebook with
 /// thousands of pages costs the same as one with ten.
 class PinViewport extends StatefulWidget {
-  const new({super.key, required this.notebook, this.pageBuilder, this.camera});
+  const new({
+    super.key,
+    required this.notebook,
+    this.pageBuilder,
+    this.camera,
+    this.input,
+    this.overlayBuilder,
+  });
 
   final OpenNotebook notebook;
 
@@ -41,6 +67,13 @@ class PinViewport extends StatefulWidget {
 
   /// Pass one to control or observe the view from outside.
   final ViewportCamera? camera;
+
+  /// Drawing and other tools.
+  final ViewportInput? input;
+
+  /// Drawn above the pages in screen coordinates (e.g. the live stroke).
+  final Widget Function(BuildContext context, ViewportCamera camera)?
+  overlayBuilder;
 
   /// Extra world area around the screen whose pages are built ahead of
   /// scrolling, as a fraction of the screen height.
@@ -70,8 +103,12 @@ class PinViewportState extends State<PinViewport>
   void initState() {
     super.initState();
     widget.notebook.addListener(_onNotebookChanged);
+    widget.input?.addListener(_onInputChanged);
     _inertia.addListener(_onInertiaTick);
   }
+
+  /// The tool may change which devices scroll.
+  void _onInputChanged() => setState(() {});
 
   @override
   void didUpdateWidget(PinViewport oldWidget) {
@@ -81,6 +118,10 @@ class PinViewportState extends State<PinViewport>
       widget.notebook.addListener(_onNotebookChanged);
       _layout = null;
     }
+    if (oldWidget.input != widget.input) {
+      oldWidget.input?.removeListener(_onInputChanged);
+      widget.input?.addListener(_onInputChanged);
+    }
     if (oldWidget.camera != widget.camera) {
       camera = widget.camera ?? ViewportCamera();
     }
@@ -89,12 +130,52 @@ class PinViewportState extends State<PinViewport>
   @override
   void dispose() {
     widget.notebook.removeListener(_onNotebookChanged);
+    widget.input?.removeListener(_onInputChanged);
     _inertia.dispose();
     if (widget.camera == null) camera.dispose();
     super.dispose();
   }
 
   void _onNotebookChanged() => setState(() => _layout = null);
+
+  // ---- Tool input ----
+
+  int? _toolPointer;
+  PageSlot? _toolSlot;
+
+  void _onPointerDown(PointerDownEvent event) {
+    _stopInertia();
+    final input = widget.input;
+    if (input == null || _toolPointer != null || !input.accepts(event)) return;
+    final slot = layout.nearest(camera.toWorld(event.localPosition));
+    if (slot == null) return;
+    _toolPointer = event.pointer;
+    _toolSlot = slot;
+    input.pointerDown(event, (
+      slot: slot,
+      point: _toPage(slot, event.localPosition),
+    ), camera.scale);
+  }
+
+  void _onPointerMove(PointerMoveEvent event) {
+    final slot = _toolSlot;
+    if (event.pointer != _toolPointer || slot == null) return;
+    widget.input?.pointerMove(
+      event,
+      _toPage(slot, event.localPosition),
+      camera.scale,
+    );
+  }
+
+  void _onPointerEnd(PointerEvent event) {
+    if (event.pointer != _toolPointer) return;
+    _toolPointer = null;
+    _toolSlot = null;
+    widget.input?.pointerUp(event);
+  }
+
+  Offset _toPage(PageSlot slot, Offset screen) =>
+      camera.toWorld(screen) - slot.rect.topLeft;
 
   // ---- Gestures ----
 
@@ -159,9 +240,13 @@ class PinViewportState extends State<PinViewport>
             color: colors.surfaceContainerHighest,
             child: Listener(
               onPointerSignal: _onPointerSignal,
-              onPointerDown: (_) => _stopInertia(),
+              onPointerDown: _onPointerDown,
+              onPointerMove: _onPointerMove,
+              onPointerUp: _onPointerEnd,
+              onPointerCancel: _onPointerEnd,
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
+                supportedDevices: widget.input?.scrollDevices,
                 onScaleStart: _onScaleStart,
                 onScaleUpdate: _onScaleUpdate,
                 onScaleEnd: _onScaleEnd,
@@ -170,7 +255,14 @@ class PinViewportState extends State<PinViewport>
                 onDoubleTap: () {},
                 child: ListenableBuilder(
                   listenable: camera,
-                  builder: (context, _) => _buildPages(context),
+                  builder: (context, _) => Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      _buildPages(context),
+                      if (widget.overlayBuilder case final overlay?)
+                        IgnorePointer(child: overlay(context, camera)),
+                    ],
+                  ),
                 ),
               ),
             ),
