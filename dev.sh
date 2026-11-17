@@ -17,7 +17,9 @@ case "${1:-run}" in
   check)
     echo '== format'; dart format --output=none --set-exit-if-changed lib test
     echo '== analyze'; flutter analyze
-    echo '== test'; flutter test
+    # Limited concurrency: the full suite in parallel can exhaust RAM on a
+    # 16 GB machine with an editor open (override with PIN_TEST_JOBS).
+    echo '== test'; flutter test --concurrency="${PIN_TEST_JOBS:-3}"
     echo '== OK' ;;
   build)   exec flutter build linux --release ;;
   *)       exec flutter "$@" ;;

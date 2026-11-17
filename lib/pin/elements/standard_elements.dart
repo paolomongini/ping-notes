@@ -1,0 +1,21 @@
+import 'package:saber/pin/elements/image/image_element.dart';
+import 'package:saber/pin/elements/markdown/markdown_element.dart';
+import 'package:saber/pin/elements/pin_element.dart';
+import 'package:saber/pin/elements/stroke/stroke_element.dart';
+
+/// The element types this version of Pin understands.
+/// Adding a type = a new folder under `elements/` and one line here.
+final standardElements = ElementRegistry({
+  StrokeElement.typeName: (
+    version: StrokeElement.currentVersion,
+    decode: StrokeElement.fromJson,
+  ),
+  ImageElement.typeName: (
+    version: ImageElement.currentVersion,
+    decode: ImageElement.fromJson,
+  ),
+  MarkdownElement.typeName: (
+    version: MarkdownElement.currentVersion,
+    decode: MarkdownElement.fromJson,
+  ),
+});

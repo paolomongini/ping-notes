@@ -1,0 +1,415 @@
+import 'package:flutter/foundation.dart';
+import 'package:saber/pin/elements/pin_element.dart';
+import 'package:saber/pin/model/edit_history.dart';
+import 'package:saber/pin/model/manifest.dart';
+import 'package:saber/pin/model/outline.dart';
+import 'package:saber/pin/model/page_data.dart';
+import 'package:saber/pin/model/pin_id.dart';
+
+typedef PageLoader = Future<PageData> Function(String pageId);
+
+/// The in-memory state of one open notebook, shared by every pane that
+/// shows it.
+///
+/// All changes go through the command methods below. Each command updates
+/// the model, records an undoable [NotebookEdit], marks what needs saving,
+/// and notifies listeners: [OpenNotebook] itself for outline changes,
+/// [watchPage] for a single page.
+///
+/// Pages are loaded on demand with [page]. Commands that change a page's
+/// content need that page loaded first.
+class OpenNotebook extends ChangeNotifier {
+  new({
+    required this._outline,
+    required this._loadPage,
+    this.readOnly = false,
+    int historyLimit = 500,
+  }) : history = EditHistory(limit: historyLimit);
+
+  final PageLoader _loadPage;
+
+  /// Set for notebooks written by a newer Pin: every command throws.
+  final bool readOnly;
+
+  final EditHistory history;
+
+  NotebookOutline _outline;
+  NotebookOutline get outline => _outline;
+
+  final _pages = <String, PageData>{};
+  final _loading = <String, Future<PageData>>{};
+  final _pageNotifiers = <String, ValueNotifier<PageData?>>{};
+
+  final _dirtyPages = <String>{};
+  var _outlineDirty = false;
+
+  /// Pages whose content changed since they were last saved.
+  Set<String> get dirtyPages => Set.unmodifiable(_dirtyPages);
+
+  /// Whether the structure (chapters, order, bookmarks, …) changed since the
+  /// last save.
+  bool get outlineDirty => _outlineDirty;
+
+  bool get hasUnsavedChanges => _outlineDirty || _dirtyPages.isNotEmpty;
+
+  /// Called by the saver once [pageIds] and, if [outline], the outline are
+  /// on disk.
+  ///
+  /// [savedPages] holds the page values that were written: a page changed
+  /// again while saving stays dirty.
+  void markSaved({
+    required Map<String, PageData> savedPages,
+    required NotebookOutline? savedOutline,
+  }) {
+    for (final MapEntry(key: id, value: saved) in savedPages.entries) {
+      if (identical(_pages[id], saved)) _dirtyPages.remove(id);
+    }
+    if (savedOutline != null && identical(savedOutline, _outline)) {
+      _outlineDirty = false;
+    }
+  }
+
+  /// The page if it is loaded, otherwise null.
+  PageData? loadedPage(String pageId) => _pages[pageId];
+
+  /// Loads [pageId] if needed. Concurrent calls share one load.
+  Future<PageData> page(String pageId) async {
+    final loaded = _pages[pageId];
+    if (loaded != null) return loaded;
+    if (!_outline.containsPage(pageId)) {
+      throw ArgumentError.value(pageId, 'pageId', 'not in this notebook');
+    }
+    final future = _loading[pageId] ??= _loadPage(pageId);
+    try {
+      final page = await future;
+      // A command may have replaced or deleted the page while it loaded.
+      if (!_outline.containsPage(pageId)) {
+        throw StateError('Page $pageId was deleted while loading');
+      }
+      return _pages.putIfAbsent(pageId, () {
+        _notifier(pageId).value = page;
+        return page;
+      });
+    } finally {
+      _loading.remove(pageId);
+    }
+  }
+
+  /// Notifies when [pageId] is loaded, changed or deleted (value null).
+  ValueListenable<PageData?> watchPage(String pageId) => _notifier(pageId);
+
+  ValueNotifier<PageData?> _notifier(String pageId) =>
+      _pageNotifiers.putIfAbsent(pageId, () => ValueNotifier(_pages[pageId]));
+
+  // ---- Page content ----
+
+  void addElements(String pageId, List<PinElement> elements) {
+    final page = _requireLoaded(pageId);
+    final existing = {for (final e in page.elements) e.id};
+    for (final element in elements) {
+      if (existing.contains(element.id)) {
+        throw ArgumentError('Element ${element.id} is already on the page');
+      }
+    }
+    _changePage(
+      'Aggiungi',
+      page.copyWith(elements: [...page.elements, ...elements]),
+    );
+  }
+
+  void removeElements(String pageId, Set<String> elementIds) {
+    final page = _requireLoaded(pageId);
+    _requireElements(page, elementIds);
+    _changePage(
+      'Elimina',
+      page.copyWith(
+        elements: [
+          for (final e in page.elements)
+            if (!elementIds.contains(e.id)) e,
+        ],
+      ),
+    );
+  }
+
+  /// Replaces elements by id, keeping their order (move, resize, recolor…).
+  void updateElements(String pageId, List<PinElement> updated) {
+    final page = _requireLoaded(pageId);
+    final byId = {for (final e in updated) e.id: e};
+    _requireElements(page, byId.keys.toSet());
+    _changePage(
+      'Modifica',
+      page.copyWith(elements: [for (final e in page.elements) byId[e.id] ?? e]),
+    );
+  }
+
+  /// General page change (size, background, …). [update] must keep the id.
+  void updatePage(
+    String pageId,
+    PageData Function(PageData page) update, {
+    String label = 'Modifica pagina',
+  }) {
+    final page = _requireLoaded(pageId);
+    final next = update(page);
+    if (next.id != pageId) throw ArgumentError('updatePage changed the id');
+    _changePage(label, next);
+  }
+
+  // ---- Pages ----
+
+  /// Inserts new [pages] at [at]. Their ids must be new to this notebook.
+  void insertPages(List<PageData> pages, Position at) {
+    _requireWritable();
+    for (final page in pages) {
+      if (_outline.containsPage(page.id) || _pages.containsKey(page.id)) {
+        throw ArgumentError('Page ${page.id} already exists');
+      }
+    }
+    _apply(
+      NotebookEdit(
+        label: 'Inserisci pagine',
+        outlineBefore: _outline,
+        outlineAfter: _outline.insertItems(at, [
+          for (final page in pages) PageRef(page.id),
+        ]),
+        pagesBefore: {for (final page in pages) page.id: null},
+        pagesAfter: {for (final page in pages) page.id: page},
+      ),
+    );
+  }
+
+  /// Deletes pages, with their bookmarks and conflict flags.
+  /// Undo puts them back where they were.
+  Future<void> deletePages(Set<String> pageIds) async {
+    _requireWritable();
+    final pages = await _loadAll(pageIds);
+    _apply(
+      NotebookEdit(
+        label: 'Elimina pagine',
+        outlineBefore: _outline,
+        outlineAfter: _withoutPages(
+          _outline.removeItems(
+            (item) => item is PageRef && pageIds.contains(item.pageId),
+          ),
+          pageIds,
+        ),
+        pagesBefore: pages,
+        pagesAfter: {for (final id in pageIds) id: null},
+      ),
+    );
+  }
+
+  /// Moves pages to [at]. [at] refers to the outline after the pages have
+  /// been taken out. Pages keep the order given in [pageIds].
+  void movePages(List<String> pageIds, Position at) {
+    _requireWritable();
+    for (final id in pageIds) {
+      if (!_outline.containsPage(id)) {
+        throw ArgumentError.value(id, 'pageIds', 'not in this notebook');
+      }
+    }
+    final ids = pageIds.toSet();
+    _setOutline(
+      'Sposta pagine',
+      _outline
+          .removeItems((item) => item is PageRef && ids.contains(item.pageId))
+          .insertItems(at, [for (final id in pageIds) PageRef(id)]),
+    );
+  }
+
+  /// Marks or clears the yellow "conflict" flag of a page.
+  void setConflict(String pageId, {required bool conflict}) {
+    _requireWritable();
+    final conflicts = {..._outline.conflicts};
+    conflict ? conflicts.add(pageId) : conflicts.remove(pageId);
+    _setOutline(
+      conflict ? 'Segna conflitto' : 'Conflitto risolto',
+      _outline.copyWith(conflicts: conflicts),
+    );
+  }
+
+  // ---- Chapters ----
+
+  /// Adds an empty chapter and returns its id. [at] null = top level, at the
+  /// end; otherwise inside the given chapter.
+  String addChapter(String title, {Position? at}) {
+    _requireWritable();
+    final chapter = Chapter(id: PinId.chapter(), title: title);
+    _setOutline(
+      'Nuovo capitolo',
+      at == null
+          ? _outline.copyWith(chapters: [..._outline.chapters, chapter])
+          : _outline.insertItems(at, [chapter]),
+    );
+    return chapter.id;
+  }
+
+  void renameChapter(String chapterId, String title) {
+    _requireWritable();
+    _requireChapter(chapterId);
+    _setOutline(
+      'Rinomina capitolo',
+      _outline.updateChapter(chapterId, (c) => c.withTitle(title)),
+    );
+  }
+
+  /// Deletes a chapter with all its pages and sub-chapters.
+  Future<void> deleteChapter(String chapterId) async {
+    _requireWritable();
+    final chapter = _requireChapter(chapterId);
+    final pageIds = chapter.pageIds.toSet();
+    final pages = await _loadAll(pageIds);
+    _apply(
+      NotebookEdit(
+        label: 'Elimina capitolo',
+        outlineBefore: _outline,
+        outlineAfter: _withoutPages(
+          _outline.removeItems(
+            (item) => item is Chapter && item.id == chapterId,
+          ),
+          pageIds,
+        ),
+        pagesBefore: pages,
+        pagesAfter: {for (final id in pageIds) id: null},
+      ),
+    );
+  }
+
+  // ---- Notebook ----
+
+  void rename(String title) {
+    _requireWritable();
+    _setOutline('Rinomina quaderno', _outline.copyWith(title: title));
+  }
+
+  void addBookmark(Bookmark bookmark) {
+    _requireWritable();
+    if (!_outline.containsPage(bookmark.pageId)) {
+      throw ArgumentError.value(bookmark.pageId, 'pageId', 'no such page');
+    }
+    _setOutline(
+      'Aggiungi segnalibro',
+      _outline.copyWith(bookmarks: [..._outline.bookmarks, bookmark]),
+    );
+  }
+
+  void removeBookmark(String bookmarkId) {
+    _requireWritable();
+    _setOutline(
+      'Rimuovi segnalibro',
+      _outline.copyWith(
+        bookmarks: [
+          for (final b in _outline.bookmarks)
+            if (b.id != bookmarkId) b,
+        ],
+      ),
+    );
+  }
+
+  // ---- Undo / redo ----
+
+  /// Returns false if there was nothing to undo.
+  bool undo() {
+    _requireWritable();
+    final edit = history.takeUndo();
+    if (edit == null) return false;
+    _apply(edit.inverse, record: false);
+    return true;
+  }
+
+  /// Returns false if there was nothing to redo.
+  bool redo() {
+    _requireWritable();
+    final edit = history.takeRedo();
+    if (edit == null) return false;
+    _apply(edit, record: false);
+    return true;
+  }
+
+  // ---- Internals ----
+
+  void _changePage(String label, PageData next) {
+    _requireWritable();
+    final before = _pages[next.id]!;
+    if (identical(before, next)) return;
+    _apply(
+      NotebookEdit(
+        label: label,
+        pagesBefore: {next.id: before},
+        pagesAfter: {next.id: next},
+      ),
+    );
+  }
+
+  void _setOutline(String label, NotebookOutline next) => _apply(
+    NotebookEdit(label: label, outlineBefore: _outline, outlineAfter: next),
+  );
+
+  void _apply(NotebookEdit edit, {bool record = true}) {
+    final outlineAfter = edit.outlineAfter;
+    if (outlineAfter != null) {
+      _outline = outlineAfter;
+      _outlineDirty = true;
+    }
+    for (final MapEntry(key: id, value: page) in edit.pagesAfter.entries) {
+      if (page == null) {
+        _pages.remove(id);
+        _dirtyPages.remove(id);
+      } else {
+        _pages[id] = page;
+        _dirtyPages.add(id);
+      }
+      _pageNotifiers[id]?.value = page;
+    }
+    if (record) history.record(edit);
+    notifyListeners();
+  }
+
+  /// Removes bookmarks and conflict flags of deleted pages.
+  NotebookOutline _withoutPages(NotebookOutline outline, Set<String> ids) =>
+      outline.copyWith(
+        bookmarks: [
+          for (final b in outline.bookmarks)
+            if (!ids.contains(b.pageId)) b,
+        ],
+        conflicts: outline.conflicts.difference(ids),
+      );
+
+  Future<Map<String, PageData>> _loadAll(Set<String> pageIds) async => {
+    for (final id in pageIds) id: await page(id),
+  };
+
+  PageData _requireLoaded(String pageId) {
+    _requireWritable();
+    final page = _pages[pageId];
+    if (page == null) throw StateError('Page $pageId is not loaded');
+    return page;
+  }
+
+  void _requireElements(PageData page, Set<String> elementIds) {
+    final existing = {for (final e in page.elements) e.id};
+    final missing = elementIds.difference(existing);
+    if (missing.isNotEmpty) {
+      throw ArgumentError('No elements $missing on page ${page.id}');
+    }
+  }
+
+  Chapter _requireChapter(String chapterId) {
+    final chapter = _outline.findChapter(chapterId);
+    if (chapter == null) {
+      throw ArgumentError.value(chapterId, 'chapterId', 'no such chapter');
+    }
+    return chapter;
+  }
+
+  void _requireWritable() {
+    if (readOnly) throw StateError('Notebook is read-only');
+  }
+
+  @override
+  void dispose() {
+    for (final notifier in _pageNotifiers.values) {
+      notifier.dispose();
+    }
+    super.dispose();
+  }
+}
