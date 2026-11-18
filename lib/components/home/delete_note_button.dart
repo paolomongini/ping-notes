@@ -87,7 +87,10 @@ class _DeleteNoteDialogState extends State<_DeleteNoteDialog> {
                   await Future.wait([
                     for (final String filePath in widget.filesToDelete)
                       if (PinLibrary.isNotebookPath(filePath))
-                        PinNotebookFiles.delete(filePath) // Pin
+                        PinNotebookFiles.guarded(
+                          context,
+                          () => PinNotebookFiles.delete(filePath),
+                        ) // Pin
                       else
                         Future.value(
                           FileManager.doesFileExist(

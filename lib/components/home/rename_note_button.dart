@@ -76,10 +76,13 @@ class _RenameNoteDialogState extends State<_RenameNoteDialog> {
   }
 
   bool doesFileExist(String noteName) {
-    // Pin: a notebook is a folder named "<name>.pin".
+    // Pin: a notebook is a folder; another notebook may already use the
+    // folder name this name turns into (it may also be this notebook).
     if (PinLibrary.isNotebookPath(widget.existingPath)) {
-      return PinNotebookFiles.directoryOf('$parentFolder$noteName.pin')
-          .existsSync();
+      final folder =
+          '$parentFolder${PinNotebookFiles.folderNameFor(noteName)}.pin';
+      return folder != widget.existingPath &&
+          PinNotebookFiles.directoryOf(folder).existsSync();
     }
     final file = File(parentFolder + noteName);
     return file.existsSync();
@@ -87,7 +90,10 @@ class _RenameNoteDialogState extends State<_RenameNoteDialog> {
 
   Future renameNote(String newName) async {
     if (PinLibrary.isNotebookPath(widget.existingPath)) {
-      await PinNotebookFiles.rename(widget.existingPath, newName); // Pin
+      await PinNotebookFiles.guarded(
+        context,
+        () => PinNotebookFiles.rename(widget.existingPath, newName),
+      ); // Pin
       return;
     }
     await FileManager.moveFile(

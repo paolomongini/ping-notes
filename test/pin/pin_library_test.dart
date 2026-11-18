@@ -159,19 +159,82 @@ void main() {
       );
     });
 
-    test('an open notebook cannot be deleted or moved', () async {
+    test('an open notebook cannot be deleted, moved or renamed', () async {
       final handle = await pinNotebookStore.open(
         Directory(p.join(folder.path, 'Analisi.pin')),
       );
       addTearDown(handle.close);
-      expect(() => PinNotebookFiles.delete(nbPath()), throwsStateError);
-      expect(
-        () => PinNotebookFiles.move(nbPath(), '/altrove'),
-        throwsStateError,
+      await expectLater(
+        PinNotebookFiles.delete(nbPath()),
+        throwsA(isA<NotebookInUseException>()),
+      );
+      await expectLater(
+        PinNotebookFiles.move(nbPath(), '/altrove'),
+        throwsA(isA<NotebookInUseException>()),
+      );
+      await expectLater(
+        PinNotebookFiles.rename(nbPath(), 'Altro'),
+        throwsA(isA<NotebookInUseException>()),
       );
       expect(
         Directory(p.join(folder.path, 'Analisi.pin')).existsSync(),
         isTrue,
+      );
+    });
+
+    test('a notebook still closing is waited for, then deleted', () async {
+      final handle = await pinNotebookStore.open(
+        Directory(p.join(folder.path, 'Analisi.pin')),
+      );
+      handle.notebook.rename('modificato');
+      final closing = handle.close(); // saving in the background
+      await PinNotebookFiles.delete(nbPath());
+      await closing;
+      expect(
+        Directory(p.join(folder.path, 'Analisi.pin')).existsSync(),
+        isFalse,
+      );
+    });
+
+    test('delete leaves no hidden leftovers', () async {
+      await PinNotebookFiles.delete(nbPath());
+      expect(
+        folder.listSync().map((e) => p.basename(e.path)),
+        unorderedEquals(['nota.sbn2', 'Cartella']),
+      );
+    });
+
+    test('renaming to a name that maps to the same folder keeps it', () async {
+      final renamed = await PinNotebookFiles.rename(nbPath(), 'Analisi ');
+      expect(
+        renamed,
+        nbPath(),
+        reason: 'no "Analisi (2)" collision with itself',
+      );
+      final manifest = await NotebookDirectory(
+        Directory(p.join(folder.path, 'Analisi.pin')),
+      ).readManifest();
+      expect(manifest.title, 'Analisi ');
+      expect(PinNotebookFiles.folderNameFor('Analisi '), 'Analisi');
+    });
+
+    test('the Move preview shows the name the notebook will get', () async {
+      Directory(p.join(folder.path, 'Scuola')).createSync();
+      expect(
+        PinNotebookFiles.nameAfterMove(nbPath(), '$relativeFolder/Scuola'),
+        'Analisi',
+      );
+      await NotebookDirectory.create(
+        Directory(p.join(folder.path, 'Scuola', 'Analisi.pin')),
+        title: 'Analisi',
+      );
+      expect(
+        PinNotebookFiles.nameAfterMove(nbPath(), '$relativeFolder/Scuola/'),
+        'Analisi (2)',
+      );
+      expect(
+        PinNotebookFiles.nameAfterMove(nbPath(), relativeFolder),
+        'Analisi',
       );
     });
   });

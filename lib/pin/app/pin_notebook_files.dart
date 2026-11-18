@@ -1,12 +1,22 @@
 import 'dart:io';
 
-import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/pin/app/pin_app.dart';
 import 'package:saber/pin/app/pin_library.dart';
 import 'package:saber/pin/import/new_notebook.dart';
+import 'package:saber/pin/model/pin_id.dart';
+import 'package:saber/pin/storage/notebook_directory.dart';
+
+/// The notebook is open and cannot be moved or deleted under it.
+class NotebookInUseException implements Exception {
+  const new(this.path);
+  final String path;
+  @override
+  String toString() => 'Il quaderno è aperto: chiudilo e riprova.';
+}
 
 /// Delete, rename and move for Pin notebooks, used by Saber's note actions
 /// in Recent and Browse. Paths are Saber-style (`/folder/Name.pin`).
@@ -15,50 +25,99 @@ abstract final class PinNotebookFiles {
     p.join(FileManager.documentsDirectory, path.replaceFirst('/', '')),
   );
 
-  /// A notebook open on screen must not be moved or deleted under it.
-  static void _requireClosed(String path) {
-    if (pinNotebookStore.isOpen(directoryOf(path))) {
-      throw StateError('Il quaderno è aperto: chiudilo prima.');
+  /// The folder name [rename] would use for [name] (without `.pin`).
+  static String folderNameFor(String name) => safeFolderName(name);
+
+  /// Waits briefly for a notebook that is still closing (e.g. just left,
+  /// saving in the background). Throws [NotebookInUseException] if it stays
+  /// open, e.g. because its last save failed.
+  static Future<void> _requireClosed(String path) async {
+    final dir = directoryOf(path);
+    for (var i = 0; i < 40 && pinNotebookStore.isOpen(dir); i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 50));
     }
+    if (pinNotebookStore.isOpen(dir)) throw NotebookInUseException(path);
   }
 
+  /// Deletes a notebook. The folder is first renamed to a hidden temporary
+  /// name (atomic), then removed: an interrupted delete never leaves a
+  /// half-deleted notebook that still looks like one.
   static Future<void> delete(String path) async {
-    _requireClosed(path);
+    await _requireClosed(path);
     final dir = directoryOf(path);
-    if (dir.existsSync()) await dir.delete(recursive: true);
+    if (dir.existsSync()) {
+      final trash = Directory(
+        p.join(dir.parent.path, '.${PinId.generate('del')}.tmp'),
+      );
+      await dir.rename(trash.path);
+      try {
+        await trash.delete(recursive: true);
+      } on FileSystemException catch (e) {
+        // The notebook is gone from the library; leftovers are hidden.
+        debugPrint('Pin: could not fully remove ${trash.path}: $e');
+      }
+    }
     _replaceInRecents(path, null);
     _announce(FileOperationType.delete, path);
   }
 
-  /// Renames the notebook folder to [newName] (without `.pin`) and its title
-  /// to match. Returns the new path.
+  /// Renames the notebook to [newName] (without `.pin`): its folder and its
+  /// title. Returns the new path.
   static Future<String> rename(String path, String newName) async {
-    _requireClosed(path);
-    if (PinLibrary.displayName(path) == newName) return path;
-    final target = await _moveFolder(path, p.posix.dirname(path), newName);
-    // Keep the title in step with the name. The folder is already renamed;
-    // if the notebook cannot be opened (e.g. a damaged manifest) the rename
-    // still stands and the title stays as it was.
+    await _requireClosed(path);
+    final folderName = folderNameFor(newName);
+    var target = path;
+    if ('$folderName${NotebookDirectory.extension}' != p.posix.basename(path)) {
+      target = await _moveFolder(path, p.posix.dirname(path), folderName);
+    }
+    await _setTitle(target, newName);
+    return target;
+  }
+
+  /// Updates only the title in the manifest (an atomic commit), without
+  /// opening the notebook. A damaged manifest leaves the title unchanged.
+  static Future<void> _setTitle(String path, String title) async {
     try {
-      final handle = await pinNotebookStore.open(directoryOf(target));
-      if (!handle.notebook.readOnly) handle.notebook.rename(newName);
-      await handle.close();
+      final directory = NotebookDirectory(directoryOf(path));
+      final manifest = await directory.readManifest();
+      if (manifest.isNewerFormat || manifest.title == title) return;
+      await directory.commit(
+        manifest.copyWith(title: title),
+        previous: manifest,
+      );
     } on Object catch (e) {
       debugPrint('Pin: renamed $path but could not update its title: $e');
     }
-    return target;
   }
 
   /// Moves the notebook into [folder] (Saber-style, e.g. `/Scuola`),
   /// keeping its name, or adding " (2)" if taken. Returns the new path.
   static Future<String> move(String path, String folder) async {
-    _requireClosed(path);
-    final normalized = folder.endsWith('/') && folder.length > 1
-        ? folder.substring(0, folder.length - 1)
-        : folder;
+    await _requireClosed(path);
+    final normalized = _normalizeFolder(folder);
     if (p.posix.dirname(path) == normalized) return path;
     return _moveFolder(path, normalized, PinLibrary.displayName(path));
   }
+
+  /// The name [move] would give the notebook in [folder] (with " (2)" etc.
+  /// when needed), without `.pin`. For the Move dialog's preview.
+  static String nameAfterMove(String path, String folder) {
+    final normalized = _normalizeFolder(folder);
+    if (p.posix.dirname(path) == normalized) {
+      return PinLibrary.displayName(path);
+    }
+    return p.basenameWithoutExtension(
+      uniqueNotebookFolder(
+        directoryOf(normalized),
+        PinLibrary.displayName(path),
+      ).path,
+    );
+  }
+
+  static String _normalizeFolder(String folder) =>
+      folder.endsWith('/') && folder.length > 1
+      ? folder.substring(0, folder.length - 1)
+      : folder;
 
   static Future<String> _moveFolder(
     String path,
@@ -89,4 +148,26 @@ abstract final class PinNotebookFiles {
   /// Recent and Browse listen here to refresh.
   static void _announce(FileOperationType type, String path) =>
       FileManager.fileWriteStream.add(FileOperation(type, path));
+
+  /// Runs a notebook action from a Saber dialog and shows a message if it
+  /// fails, instead of failing silently. Returns whether it succeeded.
+  static Future<bool> guarded(
+    BuildContext context,
+    Future<void> Function() action,
+  ) async {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    try {
+      await action();
+      return true;
+    } on Object catch (e) {
+      messenger?.showSnackBar(
+        SnackBar(
+          content: Text(
+            e is NotebookInUseException ? '$e' : 'Operazione non riuscita: $e',
+          ),
+        ),
+      );
+      return false;
+    }
+  }
 }
