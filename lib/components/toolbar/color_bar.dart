@@ -1,7 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flex_color_picker/flex_color_picker.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/theming/adaptive_alert_dialog.dart';
 import 'package:saber/components/toolbar/color_option.dart';
@@ -88,58 +87,6 @@ class ColorBar extends StatefulWidget {
     ...normalColorOptions,
     ...greyScaleColorOptions,
   ];
-
-  /// Adds [color] to the recent colors (moved here from the editor). // Pin
-  static void addRecentColor(Color color) {
-    if (stows.recentColorsDontSavePresets.value) {
-      if (ColorBar.colorPresets.any(
-        (colorPreset) => colorPreset.color == color,
-      )) {
-        return;
-      }
-    }
-
-    final newColorString = color.toARGB32().toString();
-
-    // migrate from old pref format
-    if (stows.recentColorsChronological.value.length !=
-        stows.recentColorsPositioned.value.length) {
-      Logger('ColorBar').info(
-        'MIGRATING recentColors: ${stows.recentColorsChronological.value.length} vs ${stows.recentColorsPositioned.value.length}',
-      );
-      stows.recentColorsChronological.value = List.of(
-        stows.recentColorsPositioned.value,
-      );
-    }
-
-    if (stows.pinnedColors.value.contains(newColorString)) {
-      // do nothing, color is already pinned
-    } else if (stows.recentColorsPositioned.value.contains(newColorString)) {
-      // if it's already a recent color, move it to the top
-      stows.recentColorsChronological.value.remove(newColorString);
-      stows.recentColorsChronological.value.add(newColorString);
-      stows.recentColorsChronological.notifyListeners();
-    } else {
-      if (stows.recentColorsPositioned.value.length >=
-          stows.recentColorsLength.value) {
-        // if full, replace the oldest color with the new one
-        final removedColorString = stows.recentColorsChronological.value
-            .removeAt(0);
-        stows.recentColorsChronological.value.add(newColorString);
-        final int removedColorPosition = stows.recentColorsPositioned.value
-            .indexOf(removedColorString);
-        stows.recentColorsPositioned.value[removedColorPosition] =
-            newColorString;
-      } else {
-        // if not full, add the new color to the end
-        stows.recentColorsChronological.value.add(newColorString);
-        stows.recentColorsPositioned.value.insert(0, newColorString);
-      }
-      stows.recentColorsChronological.notifyListeners();
-      stows.recentColorsPositioned.notifyListeners();
-    }
-  }
-
   static String findColorName(Color searchColor) {
     for (final namedColor in _allColors) {
       if (namedColor.color == searchColor) {

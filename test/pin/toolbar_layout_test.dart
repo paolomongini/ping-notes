@@ -51,6 +51,19 @@ void main() {
     addTearDown(tester.view.reset);
     final tools = PinToolState();
     addTearDown(tools.dispose);
+    // Shared preferences: put them back for the other tests.
+    final saved = (
+      highlight: stows.pinMarkHighlightColor.value,
+      line: stows.pinMarkLineColor.value,
+      chronological: List.of(stows.recentColorsChronological.value),
+      positioned: List.of(stows.recentColorsPositioned.value),
+    );
+    addTearDown(() {
+      stows.pinMarkHighlightColor.value = saved.highlight;
+      stows.pinMarkLineColor.value = saved.line;
+      stows.recentColorsChronological.value = saved.chronological;
+      stows.recentColorsPositioned.value = saved.positioned;
+    });
     final picked = <Color>[];
     await tester.pumpWidget(
       MaterialApp(
@@ -101,7 +114,7 @@ void main() {
     );
 
     // The bar's own buttons pick colors and report them.
-    await tester.tap(find.byTooltip(t.editor.colors.red).first);
+    await tester.tap(find.byTooltip(t.editor.colors.red).last); // preset
     expect(picked, isNotEmpty);
     expect(tools.markColor(TextMarkStyle.underline), Colors.red.withAlpha(255));
   });

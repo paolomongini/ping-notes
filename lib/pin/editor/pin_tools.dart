@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:perfect_freehand/perfect_freehand.dart';
-import 'package:saber/components/toolbar/color_bar.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/data/tools/highlighter.dart';
 import 'package:saber/data/tools/pen.dart';
 import 'package:saber/data/tools/pencil.dart';
+import 'package:saber/pin/editor/recent_colors.dart';
 import 'package:saber/pin/elements/text_mark/text_mark_element.dart';
 import 'package:sbn/tool_id.dart';
 
@@ -100,7 +100,8 @@ class PinToolState extends ChangeNotifier {
         )
       : currentPen.color;
   set color(Color color) {
-    ColorBar.addRecentColor(color.withAlpha(255));
+    if (color.withAlpha(255) == this.color.withAlpha(255)) return;
+    addRecentColor(color.withAlpha(255));
     if (_tool == PinTool.text) {
       if (_editsHighlightColor) {
         stows.pinMarkHighlightColor.value = color

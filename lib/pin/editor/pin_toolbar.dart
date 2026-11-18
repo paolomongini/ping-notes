@@ -56,7 +56,7 @@ class PinToolbar extends StatelessWidget {
         child: SizedBox(
           height: height,
           child: ListenableBuilder(
-            listenable: Listenable.merge([tools, historyChanges]),
+            listenable: tools,
             builder: (context, _) => Row(
               children: [
                 // Tools: as wide as they need, scrolling on narrow screens.
@@ -100,15 +100,25 @@ class PinToolbar extends StatelessWidget {
                   ),
                 ],
                 const _Divider(),
-                IconButton(
-                  tooltip: 'Annulla (Ctrl+Z)',
-                  icon: const Icon(Icons.undo),
-                  onPressed: history.canUndo ? onUndo : null,
-                ),
-                IconButton(
-                  tooltip: 'Ripeti (Ctrl+Shift+Z)',
-                  icon: const Icon(Icons.redo),
-                  onPressed: history.canRedo ? onRedo : null,
+                // Only these depend on the history: the rest (and Saber's color
+                // bar) does not rebuild on every stroke.
+                ListenableBuilder(
+                  listenable: historyChanges,
+                  builder: (context, _) => Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        tooltip: 'Annulla (Ctrl+Z)',
+                        icon: const Icon(Icons.undo),
+                        onPressed: history.canUndo ? onUndo : null,
+                      ),
+                      IconButton(
+                        tooltip: 'Ripeti (Ctrl+Shift+Z)',
+                        icon: const Icon(Icons.redo),
+                        onPressed: history.canRedo ? onRedo : null,
+                      ),
+                    ],
+                  ),
                 ),
                 const SizedBox(width: 4),
               ],
