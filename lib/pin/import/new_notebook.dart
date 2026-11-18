@@ -1,0 +1,92 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:path/path.dart' as p;
+import 'package:saber/pin/elements/pin_element.dart';
+import 'package:saber/pin/model/manifest.dart';
+import 'package:saber/pin/model/page_data.dart';
+import 'package:saber/pin/model/pin_id.dart';
+import 'package:saber/pin/storage/notebook_directory.dart';
+
+/// Creates a notebook `<parent>/<title>.pin` (or `<title> (2).pin`, …) with
+/// one chapter holding the pages [build] returns.
+///
+/// [build] receives a staging notebook to store assets in. Everything is
+/// written to a hidden temporary folder that is renamed into place at the
+/// end, so a failure or crash never leaves a half-made notebook.
+Future<NotebookDirectory> createNotebook({
+  required Directory parent,
+  required String title,
+  required Future<({List<PageData> pages, Json settings})> Function(
+    NotebookDirectory staging,
+  )
+  build,
+}) async {
+  final temp = Directory(p.join(parent.path, '.${PinId.generate('new')}.tmp'));
+  try {
+    final staging = await NotebookDirectory.prepare(temp);
+    final (:pages, :settings) = await build(staging);
+    final files = {
+      for (final page in pages) page.id: await staging.writePage(page),
+    };
+    await staging.commit(
+      Manifest(
+        id: PinId.notebook(),
+        title: title,
+        chapters: [
+          Chapter(
+            id: PinId.chapter(),
+            title: title,
+            items: [for (final page in pages) PageRef(page.id)],
+          ),
+        ],
+        pages: {
+          for (final page in pages)
+            page.id: PageEntry(file: files[page.id]!, size: page.size),
+        },
+        settings: settings,
+      ),
+    );
+
+    final target = _uniqueFolder(parent, title);
+    await temp.rename(target.path);
+    return NotebookDirectory(target);
+  } catch (_) {
+    if (temp.existsSync()) await temp.delete(recursive: true);
+    rethrow;
+  }
+}
+
+Directory _uniqueFolder(Directory parent, String title) {
+  final base = safeFolderName(title);
+  for (var n = 1; ; n++) {
+    final name = n == 1 ? base : '$base ($n)';
+    final dir = Directory(
+      p.join(parent.path, '$name${NotebookDirectory.extension}'),
+    );
+    if (!dir.existsSync()) return dir;
+  }
+}
+
+/// A folder name that is valid on every platform Pin runs on: characters
+/// Windows or POSIX forbid become `_`, Windows device names get a suffix,
+/// and the name stays well under the 255-byte limit. The notebook's real
+/// title is kept in its manifest.
+String safeFolderName(String title) {
+  var name = title
+      .replaceAll(RegExp(r'[/\\:*?"<>|\x00-\x1f]'), '_')
+      .trim()
+      .replaceAll(RegExp(r'[. ]+$'), '');
+  if (name.isEmpty) name = 'Quaderno';
+  if (RegExp(
+    r'^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\.|$)',
+    caseSensitive: false,
+  ).hasMatch(name)) {
+    name = '${name}_';
+  }
+  // Leave room for " (99).pin" within 255 bytes.
+  while (utf8.encode(name).length > 200) {
+    name = String.fromCharCodes(name.runes.take(name.runes.length - 1));
+  }
+  return name;
+}

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 
 import 'package:saber/pin/elements/pin_element.dart';
+import 'package:saber/pin/model/geometry.dart';
 
 /// An entry in a chapter: a page or a nested chapter.
 sealed class ChapterItem {
@@ -80,10 +81,19 @@ final class Chapter extends ChapterItem {
 
 /// Where the current version of a page is stored.
 final class PageEntry {
-  const new({required this.file, this.conflict = false, this.extra = const {}});
+  const new({
+    required this.file,
+    this.conflict = false,
+    this.size,
+    this.extra = const {},
+  });
 
   /// File name inside `pages/`.
   final String file;
+
+  /// The page's size, copied here so a view can lay out every page without
+  /// reading its file. Null in manifests written before it was added.
+  final PageSize? size;
 
   /// Set on the copy created when two devices changed the same page.
   /// Shown with a yellow background until the user resolves it.
@@ -92,15 +102,33 @@ final class PageEntry {
   /// Unknown fields, written back unchanged.
   final Json extra;
 
-  static const _keys = {'file', 'conflict'};
+  static const _keys = {'file', 'conflict', 'size'};
 
-  Json toJson() => {...extra, 'file': file, 'conflict': conflict};
+  Json toJson() => {
+    ...extra,
+    'file': file,
+    'conflict': conflict,
+    if (size != null) 'size': size!.toJson(),
+  };
 
-  factory fromJson(Json json) => PageEntry(
-    file: json['file']! as String,
-    conflict: json['conflict'] as bool? ?? false,
-    extra: extraFields(json, _keys),
-  );
+  factory fromJson(Json json) {
+    // The size is only a layout hint: a malformed one must not make the
+    // notebook unreadable. It is ignored, and kept as is in [extra].
+    PageSize? size;
+    try {
+      size = json['size'] == null ? null : PageSize.fromJson(json['size']);
+    } on FormatException {
+      size = null;
+    }
+    return PageEntry(
+      file: json['file']! as String,
+      conflict: json['conflict'] as bool? ?? false,
+      size: size,
+      extra: extraFields(json, size == null ? _keysWithoutSize : _keys),
+    );
+  }
+
+  static const _keysWithoutSize = {'file', 'conflict'};
 }
 
 final class Bookmark {

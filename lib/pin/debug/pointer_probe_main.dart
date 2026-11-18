@@ -25,7 +25,39 @@ class _PointerProbeState extends State<PointerProbe> {
   double _minPressure = double.infinity;
   double _maxPressure = double.negativeInfinity;
 
+  double _strokeMin = double.infinity;
+  double _strokeMax = double.negativeInfinity;
+
+  void _log(PointerEvent event) {
+    if (event is PointerDownEvent) {
+      _strokeMin = double.infinity;
+      _strokeMax = double.negativeInfinity;
+      debugPrint(
+        'PROBE down kind=${event.kind.name} device=${event.device} '
+        'buttons=${event.buttons} pressure=${event.pressure} '
+        'range=[${event.pressureMin}, ${event.pressureMax}] '
+        'tilt=${event.tilt.toStringAsFixed(2)}',
+      );
+    }
+    if (event.down) {
+      _strokeMin = min(_strokeMin, event.pressure);
+      _strokeMax = max(_strokeMax, event.pressure);
+    }
+    if (event is PointerUpEvent) {
+      debugPrint(
+        'PROBE up   kind=${event.kind.name} stroke pressure '
+        '${_strokeMin.toStringAsFixed(3)}..${_strokeMax.toStringAsFixed(3)}',
+      );
+    }
+    if (event is PointerHoverEvent && event.buttons != 0) {
+      debugPrint(
+        'PROBE hover kind=${event.kind.name} buttons=${event.buttons}',
+      );
+    }
+  }
+
   void _onEvent(PointerEvent event) {
+    _log(event);
     setState(() {
       _last = event;
       _kindsSeen.add(event.kind);

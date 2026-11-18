@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:saber/pin/elements/pin_element.dart';
 import 'package:saber/pin/model/edit_history.dart';
+import 'package:saber/pin/model/geometry.dart';
 import 'package:saber/pin/model/manifest.dart';
 import 'package:saber/pin/model/outline.dart';
 import 'package:saber/pin/model/page_data.dart';
@@ -24,7 +25,9 @@ class OpenNotebook extends ChangeNotifier {
     required this._loadPage,
     this.readOnly = false,
     int historyLimit = 500,
-  }) : history = EditHistory(limit: historyLimit);
+    Map<String, PageSize> knownPageSizes = const {},
+  }) : _knownPageSizes = Map.of(knownPageSizes),
+       history = EditHistory(limit: historyLimit);
 
   final PageLoader _loadPage;
 
@@ -69,6 +72,20 @@ class OpenNotebook extends ChangeNotifier {
     }
   }
 
+  final Map<String, PageSize> _knownPageSizes;
+
+  var _layoutVersion = 0;
+
+  /// Changes whenever something that moves pages around changes: the
+  /// outline (order, chapters) or a page's size. Views relayout only then,
+  /// not on every stroke.
+  int get layoutVersion => _layoutVersion;
+
+  /// The size of [pageId] without loading it: the loaded page's size, else
+  /// the size recorded in the manifest, else A4 portrait.
+  PageSize pageSize(String pageId) =>
+      _pages[pageId]?.size ?? _knownPageSizes[pageId] ?? PageSize.a4Portrait;
+
   /// The page if it is loaded, otherwise null.
   PageData? loadedPage(String pageId) => _pages[pageId];
 
@@ -88,6 +105,13 @@ class OpenNotebook extends ChangeNotifier {
       }
       return _pages.putIfAbsent(pageId, () {
         _notifier(pageId).value = page;
+        // The manifest may not have known this page's size (older notebooks)
+        // or may have had it wrong: the layout must follow the real size.
+        if (_knownPageSizes[pageId] != page.size) {
+          _knownPageSizes[pageId] = page.size;
+          _layoutVersion++;
+          notifyListeners();
+        }
         return page;
       });
     } finally {
@@ -349,6 +373,7 @@ class OpenNotebook extends ChangeNotifier {
     if (outlineAfter != null) {
       _outline = outlineAfter;
       _outlineDirty = true;
+      _layoutVersion++;
     }
     for (final MapEntry(key: id, value: page) in edit.pagesAfter.entries) {
       if (page == null) {
@@ -357,6 +382,10 @@ class OpenNotebook extends ChangeNotifier {
       } else {
         _pages[id] = page;
         _dirtyPages.add(id);
+        if (_knownPageSizes[id] != page.size) {
+          _knownPageSizes[id] = page.size;
+          _layoutVersion++;
+        }
       }
       _pageNotifiers[id]?.value = page;
     }

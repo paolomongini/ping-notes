@@ -1,4 +1,5 @@
 import 'package:saber/pin/elements/pin_element.dart';
+import 'package:saber/pin/model/geometry.dart';
 import 'package:saber/pin/model/manifest.dart';
 
 /// Where to insert pages or chapters: inside chapter [chapterId], before the
@@ -63,8 +64,11 @@ final class NotebookOutline {
   );
 
   /// [files] maps every page id in the outline to its file in `pages/`.
+  ///
+  /// [sizes] gives each page's size for the manifest entry, where known.
   Manifest toManifest({
     required Map<String, String> files,
+    Map<String, PageSize> sizes = const {},
     required int revision,
     String? parentRevisionHash,
   }) {
@@ -83,6 +87,7 @@ final class NotebookOutline {
           pageId: PageEntry(
             file: files[pageId]!,
             conflict: conflicts.contains(pageId),
+            size: sizes[pageId],
             extra: pageEntryExtras[pageId] ?? const {},
           ),
       },

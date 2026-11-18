@@ -8,6 +8,7 @@ import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/data/routes.dart';
 import 'package:saber/i18n/strings.g.dart';
 import 'package:saber/pages/editor/editor.dart';
+import 'package:saber/pin/app/pin_import_action.dart';
 
 class NewNoteButton extends StatefulWidget {
   const new({super.key, required this.cupertino, this.path});
@@ -60,6 +61,12 @@ class _NewNoteButtonState extends State<NewNoteButton> {
         );
       },
       children: [
+        // Pin: import a PDF or a Saber note as a Pin notebook.
+        SpeedDialChild(
+          child: const Icon(Icons.auto_stories),
+          label: 'Importa in Pin (PDF o nota Saber)',
+          onTap: () => pinImportFromPicker(context, widget.path),
+        ),
         SpeedDialChild(
           child: const Icon(Icons.create),
           label: t.home.create.newNote,

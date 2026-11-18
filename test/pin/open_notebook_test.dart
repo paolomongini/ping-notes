@@ -55,6 +55,10 @@ class Fixture {
         return disk[id]!;
       },
       readOnly: readOnly,
+      // As a manifest would: sizes known before pages load.
+      knownPageSizes: {
+        for (var i = 1; i <= 5; i++) 'pg_$i': PageSize.a4Portrait,
+      },
     );
   }
 

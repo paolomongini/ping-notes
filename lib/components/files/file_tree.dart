@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/data/routes.dart';
+import 'package:saber/pin/app/pin_app.dart';
+import 'package:saber/pin/app/pin_library.dart';
 
 class const FileTree({super.key}) extends StatelessWidget {
   @override
@@ -100,7 +102,11 @@ class const _FileTreeFile({required final String path}) extends HookWidget {
         InkWell(
           borderRadius: const .all(.circular(8)),
           onTap: () {
-            context.push(RoutePaths.editFilePath(path));
+            context.push(
+              PinLibrary.isNotebookPath(path)
+                  ? PinRoutes.notebookPath(path) // Pin
+                  : RoutePaths.editFilePath(path),
+            );
           },
           child: Row(
             children: [

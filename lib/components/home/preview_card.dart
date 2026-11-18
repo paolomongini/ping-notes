@@ -14,6 +14,10 @@ import 'package:saber/data/prefs.dart';
 import 'package:saber/data/routes.dart';
 import 'package:saber/i18n/strings.g.dart';
 import 'package:saber/pages/editor/editor.dart';
+import 'package:saber/pin/app/notebook_screen.dart';
+import 'package:saber/pin/app/pin_app.dart';
+import 'package:saber/pin/app/pin_card_title.dart';
+import 'package:saber/pin/app/pin_library.dart';
 
 class PreviewCard extends StatefulWidget {
   new({
@@ -51,7 +55,10 @@ class _PreviewCardState extends State<PreviewCard> {
     super.didChangeDependencies();
 
     final imageFile = FileManager.getFile(
-      '${widget.filePath}${Editor.extension}.p',
+      // Pin: notebooks keep their preview inside the notebook folder.
+      PinLibrary.isNotebookPath(widget.filePath)
+          ? PinLibrary.thumbnailPath(widget.filePath)
+          : '${widget.filePath}${Editor.extension}.p',
     );
     if (isThisATest) {
       // Avoid FileImages in tests
@@ -75,6 +82,8 @@ class _PreviewCardState extends State<PreviewCard> {
       throw Exception('Unknown file operation type: ${event.type}');
     }
   }
+
+  late final _isPin = PinLibrary.isNotebookPath(widget.filePath); // Pin
 
   void _toggleCardSelection() {
     expanded.value = !expanded.value;
@@ -107,9 +116,13 @@ class _PreviewCardState extends State<PreviewCard> {
     final Widget card = MouseRegion(
       cursor: SystemMouseCursors.click,
       child: GestureDetector(
-        onTap: widget.isAnythingSelected ? _toggleCardSelection : null,
-        onSecondaryTap: _toggleCardSelection,
-        onLongPress: _toggleCardSelection,
+        // Pin: notebooks cannot be selected yet, because Saber's delete,
+        // move, rename and export actions only work on Saber notes.
+        onTap: widget.isAnythingSelected && !_isPin
+            ? _toggleCardSelection
+            : null,
+        onSecondaryTap: _isPin ? null : _toggleCardSelection,
+        onLongPress: _isPin ? null : _toggleCardSelection,
         child: Column(
           mainAxisSize: stows.homeLayout.value.fillVertical ? .max : .min,
           children: [
@@ -209,11 +222,8 @@ class _PreviewCardState extends State<PreviewCard> {
             ),
             Padding(
               padding: const .all(8),
-              child: Text(
-                widget.filePath.substring(widget.filePath.lastIndexOf('/') + 1),
-                maxLines: 2,
-                overflow: .ellipsis,
-              ),
+              // Pin: name plus a "Pin" / "Saber" label.
+              child: PinCardTitle(filePath: widget.filePath),
             ),
           ],
         ),
@@ -238,10 +248,15 @@ class _PreviewCardState extends State<PreviewCard> {
           closedElevation: 0,
           closedBuilder: (context, action) => card,
           openColor: colorScheme.surface,
-          openBuilder: (context, action) => Editor(path: widget.filePath),
+          openBuilder: (context, action) =>
+              PinLibrary.isNotebookPath(widget.filePath)
+              ? PinNotebookScreen(path: widget.filePath) // Pin
+              : Editor(path: widget.filePath),
           transitionDuration: transitionDuration,
           routeSettings: RouteSettings(
-            name: RoutePaths.editFilePath(widget.filePath),
+            name: PinLibrary.isNotebookPath(widget.filePath)
+                ? PinRoutes.notebookPath(widget.filePath) // Pin
+                : RoutePaths.editFilePath(widget.filePath),
           ),
           onClosed: (_) => _refreshThumbnailAfterDelay(),
         );

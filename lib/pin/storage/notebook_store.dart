@@ -113,6 +113,10 @@ class NotebookStore {
     final notebook = OpenNotebook(
       outline: NotebookOutline.fromManifest(manifest),
       readOnly: readOnly,
+      knownPageSizes: {
+        for (final MapEntry(:key, :value) in manifest.pages.entries)
+          if (value.size != null) key: value.size!,
+      },
       loadPage: (pageId) {
         final entry = saver.committed.pages[pageId];
         if (entry == null) {
