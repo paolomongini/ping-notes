@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -12,6 +11,7 @@ import 'package:saber/pin/editor/ink_controller.dart';
 import 'package:saber/pin/editor/pin_toolbar.dart';
 import 'package:saber/pin/editor/pin_tools.dart';
 import 'package:saber/pin/editor/text_selection_controller.dart';
+import 'package:saber/pin/editor/text_selection_overlay.dart';
 import 'package:saber/pin/editor/tool_input.dart';
 import 'package:saber/pin/model/page_data.dart';
 import 'package:saber/pin/storage/notebook_store.dart';
@@ -369,7 +369,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
               ),
             ),
             if (_selection case final selection?)
-              _SelectionMenu(
+              TextSelectionMenu(
                 selection: selection.selection,
                 camera: _camera,
                 onCopy: _copySelection,
@@ -387,91 +387,6 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
               onUndo: _undo,
               onRedo: _redo,
             ),
-    );
-  }
-}
-
-/// Paints the selected PDF text, in screen coordinates.
-class TextSelectionPainter extends CustomPainter {
-  new({required this.selection, required this.camera, required this.color})
-    : super(repaint: Listenable.merge([selection, camera]));
-
-  final ValueListenable<PdfTextSelection?> selection;
-  final ViewportCamera camera;
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final current = selection.value;
-    if (current == null) return;
-    final paint = Paint()..color = color;
-    final origin = current.slot.rect.topLeft;
-    for (final rect in current.rects) {
-      canvas.drawRect(camera.rectToScreen(rect.shift(origin)), paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(TextSelectionPainter old) =>
-      old.selection != selection || old.color != color || old.camera != camera;
-}
-
-/// The small menu above a text selection.
-class _SelectionMenu extends StatelessWidget {
-  const new({
-    required this.selection,
-    required this.camera,
-    required this.onCopy,
-  });
-
-  final ValueListenable<PdfTextSelection?> selection;
-  final ViewportCamera camera;
-  final VoidCallback onCopy;
-
-  static const _height = 40.0;
-
-  @override
-  Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: Listenable.merge([selection, camera]),
-      builder: (context, _) {
-        final current = selection.value;
-        final rects = current?.rects ?? const [];
-        if (current == null || rects.isEmpty) return const SizedBox.shrink();
-        final first = camera.rectToScreen(
-          rects.first.shift(current.slot.rect.topLeft),
-        );
-        final view = camera.viewSize;
-        // Above the first line, or below it when there is no room.
-        var top = first.top - _height - 8;
-        if (top < 4) top = first.bottom + 8;
-        if (top > view.height - _height || first.bottom < 0) {
-          return const SizedBox.shrink();
-        }
-        final left = first.left.clamp(
-          4.0,
-          (view.width - 120).clamp(4.0, double.infinity),
-        );
-        return Positioned(
-          left: left,
-          top: top,
-          height: _height,
-          child: Material(
-            elevation: 4,
-            borderRadius: BorderRadius.circular(8),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextButton.icon(
-                  onPressed: onCopy,
-                  icon: const Icon(Icons.copy, size: 18),
-                  label: const Text('Copia'),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
     );
   }
 }
