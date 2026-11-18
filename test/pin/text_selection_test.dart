@@ -9,6 +9,7 @@ import 'package:saber/pin/editor/ink_controller.dart';
 import 'package:saber/pin/editor/pin_tools.dart';
 import 'package:saber/pin/editor/text_selection_controller.dart';
 import 'package:saber/pin/editor/tool_input.dart';
+import 'package:saber/pin/elements/text_mark/text_mark_element.dart';
 import 'package:saber/pin/model/geometry.dart';
 import 'package:saber/pin/model/manifest.dart';
 import 'package:saber/pin/model/open_notebook.dart';
@@ -294,6 +295,40 @@ void main() {
     expect(selected(), 'Hello');
     notebook.addChapter('Nuovo');
     expect(selected(), isNull);
+  });
+
+  test('a click on a text mark picks it; erasing it unpicks it', () {
+    final mark = TextMarkElement(
+      id: 'el_m',
+      style: TextMarkStyle.highlight,
+      color: 0x80ffff00,
+      rects: const [Rect.fromLTRB(110, 100, 140, 112)],
+      text: 'Pin',
+    );
+    notebook.addElements('pg_pdf', [mark]);
+    clicks(const Offset(125, 105), 1);
+    expect(controller.selectedMark.value?.mark, same(mark));
+    expect(selected(), isNull);
+    // A drag selects text and drops the picked mark.
+    drag(const Offset(51, 105), [const Offset(101, 105)]);
+    expect(controller.selectedMark.value, isNull);
+    clicks(const Offset(125, 105), 1);
+    notebook.removeElements('pg_pdf', {'el_m'});
+    expect(controller.selectedMark.value, isNull);
+  });
+
+  test('a click on a mark over a link picks the mark', () {
+    notebook.addElements('pg_pdf', [
+      TextMarkElement(
+        id: 'el_m',
+        style: TextMarkStyle.underline,
+        color: 0xff000000,
+        rects: const [Rect.fromLTWH(400, 400, 50, 12)],
+      ),
+    ]);
+    clicks(const Offset(420, 405), 1);
+    expect(followed, isEmpty);
+    expect(controller.selectedMark.value, isNotNull);
   });
 
   group('PinToolInput', () {

@@ -58,6 +58,13 @@ class PinToolState extends ChangeNotifier {
     this.tool = tool;
   }
 
+  /// Whether highlighter strokes over PDF text become text marks.
+  bool get highlighterSnapsToText => stows.pinHighlighterSnapsToText.value;
+  set highlighterSnapsToText(bool value) {
+    stows.pinHighlighterSnapsToText.value = value;
+    notifyListeners();
+  }
+
   /// The pen that draws with [tool] (or the last pen used).
   Pen penFor(PinTool tool) => pens[tool.draws ? tool : lastPen]!;
 

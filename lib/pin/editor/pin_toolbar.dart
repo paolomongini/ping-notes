@@ -88,6 +88,21 @@ class PinToolbar extends StatelessWidget {
                       onChanged: (value) => tools.size = value,
                     ),
                   ),
+                  if (tools.tool == PinTool.highlighter)
+                    IconButton(
+                      tooltip: tools.highlighterSnapsToText
+                          ? 'Aggancia al testo del PDF: attivo'
+                          : 'Aggancia al testo del PDF: spento',
+                      isSelected: tools.highlighterSnapsToText,
+                      style: IconButton.styleFrom(
+                        backgroundColor: tools.highlighterSnapsToText
+                            ? colors.primaryContainer
+                            : null,
+                      ),
+                      icon: const Icon(Icons.format_color_text),
+                      onPressed: () => tools.highlighterSnapsToText =
+                          !tools.highlighterSnapsToText,
+                    ),
                   const _Divider(),
                   IconButton(
                     tooltip: 'Annulla (Ctrl+Z)',

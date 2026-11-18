@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/pin/elements/image/image_element.dart';
+import 'package:saber/pin/elements/ink_element.dart';
 import 'package:saber/pin/elements/markdown/markdown_element.dart';
 import 'package:saber/pin/elements/stroke/stroke_element.dart';
 import 'package:saber/pin/elements/stroke/stroke_render.dart';
@@ -156,8 +157,8 @@ class _PinPageViewState extends State<PinPageView> {
       _strokesHidden = hiddenIds;
       _strokes = [
         for (final element in page.elements)
-          if (element is StrokeElement && !hiddenIds.contains(element.id))
-            element,
+          if (element is InkElement && !hiddenIds.contains(element.id))
+            ...element.inkStrokes,
       ];
     }
     return _strokes;
@@ -171,13 +172,13 @@ class _PinPageViewState extends State<PinPageView> {
       r.width * toScreen,
       (r.height ?? 0) * toScreen,
     );
-    final strokes = <StrokeElement>[];
+    var hasInk = false;
     final widgets = <Widget>[];
     for (final element in page.elements) {
       if (hiddenIds.contains(element.id)) continue;
       switch (element) {
-        case StrokeElement():
-          strokes.add(element);
+        case InkElement():
+          hasInk = true;
         case ImageElement(:final asset, :final rect):
           final file = File(widget.assetPath(asset));
           widgets.add(
@@ -227,7 +228,7 @@ class _PinPageViewState extends State<PinPageView> {
     }
     return [
       ...widgets,
-      if (strokes.isNotEmpty)
+      if (hasInk)
         CustomPaint(
           painter: InkPainter(
             strokes: _strokesOf(page, hiddenIds),

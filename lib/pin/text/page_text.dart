@@ -149,6 +149,41 @@ final class PageText {
   String copyText(int start, int end) =>
       text.substring(start, end).replaceAll('\x02', '-\n');
 
+  /// The characters a freehand stroke through [points] (page points)
+  /// covers, as `[start, end)`; null if the stroke is mostly not over text
+  /// (then it stays a stroke). [width] is the stroke's width.
+  (int, int)? rangeUnderStroke(List<Offset> points, double width) {
+    if (points.isEmpty || isEmpty) return null;
+    final slack = width / 4;
+    var onText = 0;
+    for (final point in points) {
+      if (lines.any((l) => _nearLine(l.bounds, point, slack))) onText++;
+    }
+    if (onText * 2 < points.length) return null;
+
+    int? start, end;
+    for (var i = 0; i < text.length; i++) {
+      final rect = rects[i];
+      if (rect.width <= 0 || _isBlank(rect)) continue;
+      final hit = points.any(
+        (p) =>
+            p.dx >= rect.left &&
+            p.dx <= rect.right &&
+            (p.dy - rect.center.dy).abs() <= rect.height / 2 + slack,
+      );
+      if (!hit) continue;
+      start ??= i;
+      end = i + 1;
+    }
+    return start == null ? null : (start, end!);
+  }
+
+  static bool _nearLine(Rect line, Offset p, double slack) =>
+      p.dx >= line.left - slack &&
+      p.dx <= line.right + slack &&
+      p.dy >= line.top - slack &&
+      p.dy <= line.bottom + slack;
+
   /// One box per line covering characters `[start, end)`.
   List<Rect> rectsFor(int start, int end) {
     final result = <Rect>[];

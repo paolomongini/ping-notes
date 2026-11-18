@@ -394,6 +394,13 @@ class Stows {
     volatile: !_isOnMainIsolate,
   );
 
+  // Pin: the highlighter turns strokes over PDF text into text marks.
+  final pinHighlighterSnapsToText = PlainStow(
+    'pinHighlighterSnapsToText',
+    false,
+    volatile: !_isOnMainIsolate,
+  );
+
   final locale = PlainStow('locale', '', volatile: !_isOnMainIsolate);
 
   final sentryConsent = PlainStow(

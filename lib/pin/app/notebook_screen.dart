@@ -13,7 +13,9 @@ import 'package:saber/pin/editor/pin_tools.dart';
 import 'package:saber/pin/editor/text_selection_controller.dart';
 import 'package:saber/pin/editor/text_selection_overlay.dart';
 import 'package:saber/pin/editor/tool_input.dart';
+import 'package:saber/pin/elements/text_mark/text_mark_element.dart';
 import 'package:saber/pin/model/page_data.dart';
+import 'package:saber/pin/model/pin_id.dart';
 import 'package:saber/pin/storage/notebook_store.dart';
 import 'package:saber/pin/text/pdf_links.dart';
 import 'package:saber/pin/text/pdf_text_cache.dart';
@@ -80,7 +82,11 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
       );
       final texts = PdfTextCache(rasterizer.open);
       final links = PdfLinkCache(rasterizer.open);
-      final ink = InkController(notebook: handle.notebook, tools: _tools);
+      final ink = InkController(
+        notebook: handle.notebook,
+        tools: _tools,
+        texts: texts,
+      );
       final selection = TextSelectionController(
         notebook: handle.notebook,
         texts: texts,
@@ -152,13 +158,72 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
   }
 
   void _copySelection() {
-    final selection = _selection?.selection.value;
-    if (selection == null) return;
-    Clipboard.setData(ClipboardData(text: selection.copyText));
+    final text =
+        _selection?.selection.value?.copyText ??
+        _selection?.selectedMark.value?.mark.text;
+    if (text == null || text.isEmpty) return;
+    Clipboard.setData(ClipboardData(text: text));
     _showMessage('Testo copiato');
   }
 
   void _escape() => _selection?.clear();
+
+  /// The color a new mark of [style] takes: the highlighter's for
+  /// highlights, the pencil's for lines.
+  int _markColor(TextMarkStyle style) => _tools
+      .pens[style == TextMarkStyle.highlight
+          ? PinTool.highlighter
+          : PinTool.pencil]!
+      .color
+      .toARGB32();
+
+  /// Marks the selected text with [style], or changes the picked mark.
+  void _mark(TextMarkStyle style) {
+    final controller = _selection, notebook = _handle?.notebook;
+    if (controller == null || notebook == null || notebook.readOnly) return;
+    final text = controller.selection.value;
+    if (text != null) {
+      final rects = text.rects;
+      if (rects.isEmpty) return;
+      notebook.addElements(text.slot.pageId, [
+        TextMarkElement(
+          id: PinId.element(),
+          style: style,
+          color: _markColor(style),
+          rects: rects,
+          source: TextMarkSource(
+            pdf: text.source.asset,
+            page: text.source.page,
+            start: text.start,
+            end: text.end,
+          ),
+          text: text.copyText,
+        ),
+      ]);
+      controller.clear();
+      return;
+    }
+    final picked = controller.selectedMark.value;
+    if (picked == null || picked.mark.style == style) return;
+    // Switching between highlight and line also switches pen color.
+    final sameKind =
+        (picked.mark.style == TextMarkStyle.highlight) ==
+        (style == TextMarkStyle.highlight);
+    final changed = picked.mark.copyWith(
+      style: style,
+      color: sameKind ? null : _markColor(style),
+    );
+    notebook.updateElements(picked.slot.pageId, [changed]);
+    controller.selectMark(picked.slot, changed);
+  }
+
+  void _deleteMark() {
+    final controller = _selection, notebook = _handle?.notebook;
+    final picked = controller?.selectedMark.value;
+    if (picked == null || notebook == null || notebook.readOnly) return;
+    notebook.removeElements(picked.slot.pageId, {picked.mark.id});
+    controller!.clear();
+  }
 
   /// A tap with a finger (or with the hand tool) follows a PDF link.
   Future<void> _onTap(PageHit hit) async {
@@ -286,6 +351,8 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
         const SingleActivator(LogicalKeyboardKey.keyC, meta: true):
             _copySelection,
         const SingleActivator(LogicalKeyboardKey.escape): _escape,
+        const SingleActivator(LogicalKeyboardKey.delete): _deleteMark,
+        const SingleActivator(LogicalKeyboardKey.backspace): _deleteMark,
       },
       child: Focus(
         autofocus: true,
@@ -343,6 +410,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
                       CustomPaint(
                         painter: TextSelectionPainter(
                           selection: selection.selection,
+                          selectedMark: selection.selectedMark,
                           camera: camera,
                           color: Theme.of(context).colorScheme.primary
                               .withValues(alpha: 0.3),
@@ -371,8 +439,11 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
             if (_selection case final selection?)
               TextSelectionMenu(
                 selection: selection.selection,
+                selectedMark: selection.selectedMark,
                 camera: _camera,
                 onCopy: _copySelection,
+                onMark: _mark,
+                onDelete: _deleteMark,
               ),
           ],
         ),

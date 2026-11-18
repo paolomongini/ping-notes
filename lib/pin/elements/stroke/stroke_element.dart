@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:saber/pin/elements/ink_element.dart';
 import 'package:saber/pin/elements/pin_element.dart';
 import 'package:saber/pin/model/geometry.dart';
 
@@ -71,7 +72,7 @@ final class RectShape extends StrokeShape {
 /// Only data: drawing reuses Saber's stroke rendering and arrives with the
 /// viewport. [points] holds `x, y, pressure` triplets in page coordinates;
 /// a NaN pressure means the point was recorded without pressure.
-final class StrokeElement extends PinElement {
+final class StrokeElement extends PinElement implements InkElement {
   new({
     required super.id,
     required this.tool,
@@ -113,6 +114,9 @@ final class StrokeElement extends PinElement {
   final StrokeShape? shape;
 
   int get pointCount => points.length ~/ 3;
+
+  @override
+  List<StrokeElement> get inkStrokes => [this];
 
   @override
   String get type => typeName;
