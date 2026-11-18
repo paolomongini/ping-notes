@@ -111,12 +111,24 @@ final class PageEntry {
     if (size != null) 'size': size!.toJson(),
   };
 
-  factory fromJson(Json json) => PageEntry(
-    file: json['file']! as String,
-    conflict: json['conflict'] as bool? ?? false,
-    size: json['size'] == null ? null : PageSize.fromJson(json['size']),
-    extra: extraFields(json, _keys),
-  );
+  factory fromJson(Json json) {
+    // The size is only a layout hint: a malformed one must not make the
+    // notebook unreadable. It is ignored, and kept as is in [extra].
+    PageSize? size;
+    try {
+      size = json['size'] == null ? null : PageSize.fromJson(json['size']);
+    } on FormatException {
+      size = null;
+    }
+    return PageEntry(
+      file: json['file']! as String,
+      conflict: json['conflict'] as bool? ?? false,
+      size: size,
+      extra: extraFields(json, size == null ? _keysWithoutSize : _keys),
+    );
+  }
+
+  static const _keysWithoutSize = {'file', 'conflict'};
 }
 
 final class Bookmark {

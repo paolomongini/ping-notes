@@ -120,7 +120,12 @@ class TileCache extends ChangeNotifier {
     unawaited(
       rasterize(key, pixelRect, fullSize, job)
           .then((image) {
-            if (image == null) return;
+            if (image == null) {
+              // Nothing to render (e.g. the page is beyond the end of the
+              // PDF): do not try again, or this would loop forever.
+              if (!job.cancelled) _failed.add(key);
+              return;
+            }
             if (_disposed || job.cancelled) {
               image.dispose();
               return;

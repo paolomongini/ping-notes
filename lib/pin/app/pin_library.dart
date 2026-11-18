@@ -37,7 +37,12 @@ abstract final class PinLibrary {
 
   /// Relative path of an absolute notebook folder.
   static String relativePath(Directory root) =>
-      '/${p.relative(root.path, from: FileManager.documentsDirectory)}';
+      saberPath(root.path, from: FileManager.documentsDirectory);
+
+  /// [path] relative to [from], in Saber's form: a leading `/` and `/`
+  /// separators on every platform (Windows paths use `\`).
+  static String saberPath(String path, {required String from}) =>
+      '/${p.split(p.relative(path, from: from)).join('/')}';
 
   /// Puts a notebook at the top of Saber's "Recent" list.
   static void markRecentlyOpened(String notebookPath) {

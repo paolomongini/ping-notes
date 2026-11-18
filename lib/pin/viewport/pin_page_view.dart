@@ -143,6 +143,26 @@ class _PinPageViewState extends State<PinPageView> {
     );
   }
 
+  // The stroke list handed to InkPainter, rebuilt only when the page or the
+  // hidden set changes, so scrolling does not repaint the ink.
+  PageData? _strokesPage;
+  Set<String>? _strokesHidden;
+  List<StrokeElement> _strokes = const [];
+
+  List<StrokeElement> _strokesOf(PageData page, Set<String> hiddenIds) {
+    if (!identical(page, _strokesPage) ||
+        !identical(hiddenIds, _strokesHidden)) {
+      _strokesPage = page;
+      _strokesHidden = hiddenIds;
+      _strokes = [
+        for (final element in page.elements)
+          if (element is StrokeElement && !hiddenIds.contains(element.id))
+            element,
+      ];
+    }
+    return _strokes;
+  }
+
   List<Widget> _elements(PageData page, Set<String> hiddenIds) {
     final toScreen = widget.info.scale;
     Rect onScreen(PinRect r) => Rect.fromLTWH(
@@ -210,7 +230,7 @@ class _PinPageViewState extends State<PinPageView> {
       if (strokes.isNotEmpty)
         CustomPaint(
           painter: InkPainter(
-            strokes: strokes,
+            strokes: _strokesOf(page, hiddenIds),
             pageWidth: page.size.width,
             scale: widget.info.scale,
             pencilShader: _pencilShader,

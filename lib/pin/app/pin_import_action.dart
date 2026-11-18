@@ -41,7 +41,7 @@ Future<void> pinImportFromPicker(BuildContext context, String? path) async {
       final docs = FileManager.documentsDirectory;
       final inLibrary = p.isWithin(docs, filePath) && !lower.endsWith('.sba');
       final String? saberPath = inLibrary
-          ? '/${p.relative(p.withoutExtension(filePath), from: docs)}'
+          ? PinLibrary.saberPath(p.withoutExtension(filePath), from: docs)
           : await FileManager.importFile(filePath, '$folder/');
       if (saberPath == null) return;
       final note = await EditorCoreInfo.loadFromFilePath(saberPath);
@@ -84,7 +84,3 @@ Future<void> pinImportFromPicker(BuildContext context, String? path) async {
     messenger.showSnackBar(SnackBar(content: Text('Import non riuscito: $e')));
   }
 }
-
-/// Whether [folderName] (as listed by Saber's browser) is a Pin notebook.
-bool isPinNotebookFolder(String folderName) =>
-    folderName.endsWith(NotebookDirectory.extension);

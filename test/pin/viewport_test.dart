@@ -314,4 +314,76 @@ void main() {
       expect(PageEntry.fromJson({'file': 'f'}).size, isNull);
     });
   });
+
+  group('layout follows real page sizes', () {
+    test('loading a page with an unknown size relays out once', () async {
+      final nb = OpenNotebook(
+        outline: NotebookOutline(
+          id: 'nb',
+          title: 't',
+          chapters: [
+            Chapter(id: 'ch', title: 't', items: [const PageRef('pg')]),
+          ],
+        ),
+        loadPage: (id) async => PageData(id: id, size: PageSize.slide16x9),
+      );
+      var notified = 0;
+      nb.addListener(() => notified++);
+      final before = nb.layoutVersion;
+      expect(nb.pageSize('pg'), PageSize.a4Portrait);
+      await nb.page('pg');
+      expect(nb.pageSize('pg'), PageSize.slide16x9);
+      expect(nb.layoutVersion, isNot(before));
+      expect(notified, 1);
+    });
+
+    test('drawing does not relayout, structure changes do', () async {
+      final nb = notebookWith(3);
+      await nb.page('pg_0');
+      final version = nb.layoutVersion;
+      nb.updatePage('pg_0', (p) => p.copyWith());
+      expect(nb.layoutVersion, version);
+      nb.updatePage('pg_0', (p) => p.copyWith(size: PageSize.slide4x3));
+      expect(nb.layoutVersion, isNot(version));
+      final after = nb.layoutVersion;
+      nb.rename('x');
+      expect(nb.layoutVersion, isNot(after));
+    });
+  });
+
+  group('manifest page sizes', () {
+    test('a malformed size is ignored and kept as is', () {
+      final entry = PageEntry.fromJson({'file': 'f', 'size': 'A4'});
+      expect(entry.size, isNull);
+      expect(entry.toJson()['size'], 'A4');
+      final short = PageEntry.fromJson({
+        'file': 'f',
+        'size': [595],
+      });
+      expect(short.size, isNull);
+    });
+
+    test('the saver records sizes of pages read, not only edited', () async {
+      final temp = Directory.systemTemp.createTempSync('pin_size_backfill_');
+      addTearDown(() => temp.deleteSync(recursive: true));
+      final root = Directory(p.join(temp.path, 'x.pin'));
+      await NotebookDirectory.create(root, title: 'x');
+      // Simulate a notebook written before sizes were stored.
+      final manifestFile = File(p.join(root.path, 'manifest.json'));
+      final json = Manifest.decode(manifestFile.readAsBytesSync()).toJson();
+      for (final entry in (json['pages']! as Map).values) {
+        (entry as Map).remove('size');
+      }
+      manifestFile.writeAsBytesSync(Manifest.fromJson(json).encode());
+
+      final store = NotebookStore();
+      final handle = await store.open(root);
+      final pageId = handle.notebook.outline.pageIds.single;
+      await handle.notebook.page(pageId);
+      handle.notebook.rename('y'); // any change triggers a save
+      await handle.close();
+      final saved = Manifest.decode(manifestFile.readAsBytesSync());
+      expect(saved.pages[pageId]!.size, PageSize.a4Portrait);
+    });
+  });
 }

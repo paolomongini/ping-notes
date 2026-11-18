@@ -17,6 +17,7 @@ import 'package:saber/data/nextcloud/saber_syncer.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/i18n/strings.g.dart';
 import 'package:saber/pages/editor/editor.dart';
+import 'package:saber/pin/storage/notebook_directory.dart';
 import 'package:saver_gallery/saver_gallery.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -617,7 +618,7 @@ class FileManager {
 
     for (final child in allChildren) {
       // Pin: a notebook folder is listed as a note, not as a folder.
-      if (child.endsWith('.pin')) {
+      if (child.endsWith(NotebookDirectory.extension)) {
         files.add(child);
         continue;
       }
@@ -674,6 +675,8 @@ class FileManager {
       if (children == null) continue;
 
       for (final file in children.files) {
+        // Pin: notebooks are folders with their own sync, not Saber files.
+        if (file.endsWith(NotebookDirectory.extension)) continue;
         allFiles.add('$directory$file');
       }
       for (final childDirectory in children.directories) {

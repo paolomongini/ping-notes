@@ -76,4 +76,17 @@ void main() {
     await FileManager.getRecentlyAccessed();
     expect(stows.recentFiles.value, isNot(contains(path)));
   });
+
+  test('"resync everything" skips Pin notebooks', () async {
+    final all = await FileManager.getAllFiles();
+    expect(all, contains('$relativeFolder/nota'));
+    expect(all.where((f) => f.contains('Analisi.pin')), isEmpty);
+  });
+
+  test('Saber paths use forward slashes', () {
+    expect(
+      PinLibrary.saberPath('/docs/Scuola/x.pin', from: '/docs'),
+      '/Scuola/x.pin',
+    );
+  });
 }

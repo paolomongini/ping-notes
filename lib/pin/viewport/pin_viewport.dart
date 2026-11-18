@@ -94,10 +94,15 @@ class PinViewportState extends State<PinViewport>
 
   double _gestureLastScale = 1;
 
-  ContinuousLayout get layout => _layout ??= ContinuousLayout([
-    for (final id in widget.notebook.outline.pageIds)
-      (id: id, size: widget.notebook.pageSize(id)),
-  ]);
+  ContinuousLayout get layout => _layout ??= _buildLayout();
+
+  ContinuousLayout _buildLayout() {
+    _layoutVersion = widget.notebook.layoutVersion;
+    return ContinuousLayout([
+      for (final id in widget.notebook.outline.pageIds)
+        (id: id, size: widget.notebook.pageSize(id)),
+    ]);
+  }
 
   @override
   void initState() {
@@ -136,7 +141,14 @@ class PinViewportState extends State<PinViewport>
     super.dispose();
   }
 
-  void _onNotebookChanged() => setState(() => _layout = null);
+  int? _layoutVersion;
+
+  /// Relayout only when pages move (outline or sizes), not on every edit:
+  /// pages redraw themselves through [OpenNotebook.watchPage].
+  void _onNotebookChanged() {
+    if (widget.notebook.layoutVersion == _layoutVersion) return;
+    setState(() => _layout = null);
+  }
 
   // ---- Tool input ----
 

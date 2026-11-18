@@ -82,6 +82,11 @@ class NotebookSaver {
         for (final MapEntry(:key, :value) in _committed.pages.entries)
           if (value.size != null) key: value.size!,
       };
+      // Record the real size of every page read so far, so manifests from
+      // before sizes were stored fill in over time.
+      for (final id in outline.pageIds) {
+        if (notebook.loadedPage(id) case final loaded?) sizes[id] = loaded.size;
+      }
       for (final MapEntry(key: id, value: page) in pages.entries) {
         files[id] = await directory.writePage(page);
         sizes[id] = page.size;

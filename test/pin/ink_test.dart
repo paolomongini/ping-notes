@@ -209,4 +209,19 @@ void main() {
       isFalse,
     );
   });
+
+  testWidgets('a stroke the system cancels is not saved', (tester) async {
+    await pump(tester);
+    final gesture = await tester.startGesture(
+      const Offset(300, 400),
+      kind: PointerDeviceKind.stylus,
+    );
+    for (var i = 1; i <= 5; i++) {
+      await gesture.moveTo(Offset(300 + i * 20, 400));
+    }
+    await gesture.cancel();
+    await tester.pumpAndSettle();
+    expect(strokes(), isEmpty);
+    expect(ink.live.value, isNull);
+  });
 }

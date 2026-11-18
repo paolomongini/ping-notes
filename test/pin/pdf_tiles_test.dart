@@ -249,4 +249,21 @@ void main() {
       expect(temp.listSync().map((e) => p.basename(e.path)), ['vuoto.pdf']);
     });
   });
+
+  test('a tile that renders to nothing is not retried', () async {
+    var attempts = 0;
+    final cache = TileCache(
+      rasterize: (_, _, _, _) async {
+        attempts++;
+        return null; // e.g. a page beyond the end of the PDF
+      },
+    );
+    addTearDown(cache.dispose);
+    final owner = Object();
+    cache.want(owner, [request(key(0))]);
+    await pumpEventQueue();
+    cache.want(owner, [request(key(0))]);
+    await pumpEventQueue();
+    expect(attempts, 1);
+  });
 }

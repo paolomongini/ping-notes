@@ -119,7 +119,9 @@ class InkController extends ChangeNotifier implements ViewportInput {
 
   @override
   void pointerUp(PointerEvent event) {
-    final pageId = _pageId;
+    // A pointer the system cancelled (palm, system gesture) did not finish:
+    // drop its stroke or eraser pass instead of saving half of it.
+    final pageId = event is PointerCancelEvent ? null : _pageId;
     switch (_mode) {
       case _Mode.draw when pageId != null:
         _commitStroke(pageId);
