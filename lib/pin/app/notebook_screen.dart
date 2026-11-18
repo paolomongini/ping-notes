@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -160,22 +161,28 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
   void _escape() => _selection?.clear();
 
   /// A tap with a finger (or with the hand tool) follows a PDF link.
-  void _onTap(PageHit hit) {
-    final source = _handle?.notebook.loadedPage(hit.slot.pageId)?.background;
+  Future<void> _onTap(PageHit hit) async {
+    final notebook = _handle?.notebook, links = _links;
+    if (notebook == null || links == null) return;
+    final source = notebook.loadedPage(hit.slot.pageId)?.background;
     if (source is! PdfBackground) return;
-    final link = _links
-        ?.peek(
-          source.asset,
-          source.page,
-          _handle!.notebook.pageSize(hit.slot.pageId),
-        )
-        ?.at(hit.point);
-    if (link != null) _followLink(hit.slot, source, link.target);
+    final size = notebook.pageSize(hit.slot.pageId);
+    // On touch screens nothing hovers first: load the links on the tap.
+    final pageLinks =
+        links.peek(source.asset, source.page, size) ??
+        await links.of(source.asset, source.page, size);
+    final link = pageLinks.at(hit.point);
+    if (link != null && mounted) {
+      await _followLink(hit.slot, source, link.target);
+    }
   }
 
   MouseCursor _cursorAt(PageHit hit) {
     final selection = _selection;
-    if (selection == null) return MouseCursor.defer;
+    final tool = _tools.tool;
+    if (selection == null || (tool != PinTool.text && tool != PinTool.hand)) {
+      return MouseCursor.defer;
+    }
     final cursor = selection.cursorAt(hit.slot, hit.point);
     if (_tools.tool == PinTool.text) return cursor;
     // Other tools: only show links, with the hand tool (pens draw on them).
@@ -191,7 +198,17 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
   ) async {
     final url = target.url;
     if (url != null) {
-      if (!await launchUrl(url, mode: LaunchMode.externalApplication)) {
+      // Only web and mail links: a PDF must not be able to open local files
+      // or other apps.
+      if (!_openableSchemes.contains(url.scheme.toLowerCase())) {
+        _showMessage('Link non supportato: $url');
+        return;
+      }
+      try {
+        if (!await launchUrl(url, mode: LaunchMode.externalApplication)) {
+          _showMessage('Impossibile aprire $url');
+        }
+      } on Object {
         _showMessage('Impossibile aprire $url');
       }
       return;
@@ -199,7 +216,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     final pdfPage = target.pdfPage;
     final notebook = _handle?.notebook;
     if (pdfPage == null || notebook == null) return;
-    final pageId = await _pageShowing(source.asset, pdfPage);
+    final pageId = await _pageShowing(slot.pageId, source, pdfPage);
     if (!mounted) return;
     if (pageId == null) {
       _showMessage('La pagina ${pdfPage + 1} del PDF non è nel quaderno');
@@ -208,21 +225,36 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     }
   }
 
-  /// The first page of the notebook that shows [pdfPage] of [asset]. Looks at
-  /// loaded pages first, then loads the others in order.
-  Future<String?> _pageShowing(String asset, int pdfPage) async {
+  static const _openableSchemes = {'http', 'https', 'mailto'};
+
+  /// How many unloaded pages a link may load while looking for its target.
+  static const _maxPagesToLoad = 64;
+
+  /// A page of the notebook that shows [pdfPage] of [from]'s PDF. Loaded
+  /// pages first; then unloaded ones, starting where the target would be if
+  /// the PDF's pages are in order around the page [fromPageId] holding the
+  /// link, and loading at most [_maxPagesToLoad].
+  Future<String?> _pageShowing(
+    String fromPageId,
+    PdfBackground from,
+    int pdfPage,
+  ) async {
     final notebook = _handle!.notebook;
     bool shows(PageData? data) => switch (data?.background) {
       PdfBackground(asset: final a, page: final n) =>
-        a == asset && n == pdfPage,
+        a == from.asset && n == pdfPage,
       _ => false,
     };
     final ids = notebook.outline.pageIds.toList();
     for (final id in ids) {
       if (shows(notebook.loadedPage(id))) return id;
     }
-    for (final id in ids) {
-      if (notebook.loadedPage(id) != null) continue;
+    final guess = ids.indexOf(fromPageId) + (pdfPage - from.page);
+    final unloaded = [
+      for (final (i, id) in ids.indexed)
+        if (notebook.loadedPage(id) == null) (i, id),
+    ]..sort((a, b) => (a.$1 - guess).abs().compareTo((b.$1 - guess).abs()));
+    for (final (_, id) in unloaded.take(_maxPagesToLoad)) {
       try {
         if (shows(await notebook.page(id))) return id;
       } on Object {
@@ -302,7 +334,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
                 notebook: handle.notebook,
                 camera: _camera,
                 input: _input,
-                onTap: _onTap,
+                onTap: (hit) => unawaited(_onTap(hit)),
                 cursorAt: _cursorAt,
                 overlayBuilder: (context, camera) => Stack(
                   fit: StackFit.expand,
@@ -362,7 +394,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
 /// Paints the selected PDF text, in screen coordinates.
 class TextSelectionPainter extends CustomPainter {
   new({required this.selection, required this.camera, required this.color})
-    : super(repaint: selection);
+    : super(repaint: Listenable.merge([selection, camera]));
 
   final ValueListenable<PdfTextSelection?> selection;
   final ViewportCamera camera;
@@ -381,10 +413,7 @@ class TextSelectionPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(TextSelectionPainter old) =>
-      old.selection != selection ||
-      old.color != color ||
-      old.camera.origin != camera.origin ||
-      old.camera.scale != camera.scale;
+      old.selection != selection || old.color != color || old.camera != camera;
 }
 
 /// The small menu above a text selection.

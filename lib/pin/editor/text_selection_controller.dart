@@ -13,7 +13,7 @@ import 'package:saber/pin/viewport/pin_viewport.dart';
 /// Selected PDF text on one page. Not saved and not undoable: it belongs to
 /// the view.
 final class PdfTextSelection {
-  const new({
+  new({
     required this.slot,
     required this.source,
     required this.text,
@@ -33,7 +33,7 @@ final class PdfTextSelection {
   String get copyText => text.copyText(start, end);
 
   /// One box per line, in page points.
-  List<Rect> get rects => text.rectsFor(start, end);
+  late final List<Rect> rects = text.rectsFor(start, end);
 }
 
 enum _Granularity { character, word, line }
@@ -47,7 +47,9 @@ class TextSelectionController extends ChangeNotifier implements ViewportInput {
     required this.links,
     required this.onMessage,
     required this.onLink,
-  });
+  }) {
+    notebook.addListener(_onNotebookChanged);
+  }
 
   final OpenNotebook notebook;
   final PdfTextCache texts;
@@ -64,6 +66,12 @@ class TextSelectionController extends ChangeNotifier implements ViewportInput {
 
   void clear() => selection.value = null;
 
+  /// A selection is drawn where its page was: drop it when pages move.
+  int? _layoutVersion;
+  void _onNotebookChanged() {
+    if (notebook.layoutVersion != _layoutVersion) clear();
+  }
+
   /// Pixels the pointer may move and still count as a click.
   static const clickSlop = 4.0;
   static const multiClickTime = Duration(milliseconds: 500);
@@ -73,7 +81,10 @@ class TextSelectionController extends ChangeNotifier implements ViewportInput {
   Duration? _lastDownTime;
   Offset? _lastDownPosition;
 
-  // Current gesture.
+  // Current gesture. [_gesture] counts gestures, so text that arrives late
+  // is applied only to the gesture that asked for it.
+  var _gesture = 0;
+  var _ended = false;
   var _active = false;
   PageSlot? _slot;
   PdfBackground? _source;
@@ -111,6 +122,8 @@ class TextSelectionController extends ChangeNotifier implements ViewportInput {
     _lastDownPosition = event.position;
 
     _active = true;
+    _ended = false;
+    _gesture++;
     _moved = false;
     _slot = hit.slot;
     _text = null;
@@ -133,10 +146,12 @@ class TextSelectionController extends ChangeNotifier implements ViewportInput {
     if (text != null) {
       _begin(text);
     } else {
-      final slot = hit.slot;
+      final gesture = _gesture;
       unawaited(
         texts.of(source.asset, source.page, size).then((text) {
-          if (_active && identical(_slot, slot)) _begin(text);
+          if (gesture != _gesture) return;
+          _begin(text);
+          if (_ended) _reportNoText();
         }),
       );
     }
@@ -161,6 +176,7 @@ class TextSelectionController extends ChangeNotifier implements ViewportInput {
     final (start, end) = _range(text, text.caretAt(_lastPoint));
     final from = start < _anchor.$1 ? start : _anchor.$1;
     final to = end > _anchor.$2 ? end : _anchor.$2;
+    _layoutVersion = notebook.layoutVersion;
     selection.value = from >= to
         ? null
         : PdfTextSelection(
@@ -184,26 +200,51 @@ class TextSelectionController extends ChangeNotifier implements ViewportInput {
   void pointerUp(PointerEvent event) {
     if (!_active) return;
     _active = false;
+    _ended = true;
     if (event is PointerCancelEvent) {
+      _gesture++; // ignore text that arrives later
       clear();
       return;
     }
     final slot = _slot, source = _source;
     if (!_moved && _clicks == 1) {
       if (slot != null && source != null) {
-        final link = links
-            .peek(source.asset, source.page, notebook.pageSize(slot.pageId))
-            ?.at(_downPoint);
-        if (link != null) onLink(slot, source, link.target);
+        unawaited(_followLinkAt(slot, source, _downPoint));
       }
       return;
     }
-    if (_moved && selection.value == null) {
-      if (source == null) {
-        onMessage('Su questa pagina non c\'è testo da selezionare.');
-      } else if (_text?.isEmpty ?? false) {
-        onMessage('Questa pagina non contiene testo (è un\'immagine).');
-      }
+    if (_text != null || source == null) _reportNoText();
+  }
+
+  Future<void> _followLinkAt(
+    PageSlot slot,
+    PdfBackground source,
+    Offset point,
+  ) async {
+    final size = notebook.pageSize(slot.pageId);
+    final gesture = _gesture;
+    final pageLinks =
+        links.peek(source.asset, source.page, size) ??
+        await links.of(source.asset, source.page, size);
+    // A newer gesture (e.g. a double click) replaces this click.
+    if (gesture != _gesture) return;
+    final link = pageLinks.at(point);
+    if (link != null) onLink(slot, source, link.target);
+  }
+
+  /// After a drag that selected nothing, says why.
+  void _reportNoText() {
+    if (!_moved || selection.value != null) return;
+    final text = _text;
+    if (_source == null) {
+      onMessage('Su questa pagina non c\'è testo da selezionare.');
+    } else if (identical(text, PageText.unreadable)) {
+      onMessage(
+        'Non riesco a leggere il testo di questa pagina. '
+        'Riapri il quaderno per riprovare.',
+      );
+    } else if (text != null && text.isEmpty) {
+      onMessage('Questa pagina non contiene testo (è un\'immagine).');
     }
   }
 
@@ -224,6 +265,7 @@ class TextSelectionController extends ChangeNotifier implements ViewportInput {
 
   @override
   void dispose() {
+    notebook.removeListener(_onNotebookChanged);
     selection.dispose();
     super.dispose();
   }

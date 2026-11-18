@@ -16,10 +16,13 @@ final class PageText {
 
   static final empty = PageText('', const []);
 
+  /// Stands for a page whose text could not be read (not one without text).
+  static final unreadable = PageText('', const []);
+
   final String text;
   final List<Rect> rects;
 
-  bool get isEmpty => text.trim().isEmpty;
+  late final bool isEmpty = text.trim().isEmpty;
 
   /// Rough memory cost, for caches.
   int get bytes => 64 + text.length * 2 + rects.length * 48;

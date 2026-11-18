@@ -34,12 +34,22 @@ class _Entry<T> {
 /// Loads something per PDF page on demand (text, links) and keeps the most
 /// recent results within [budgetBytes]. A PDF asset never changes (it is
 /// named by its hash), so a result never goes stale. A page that fails to
-/// load counts as [empty] and is not retried.
+/// load counts as [failed] and is not retried (reopening the notebook does).
 abstract class PdfPageCache<T extends Object> {
-  new(this.openDocument, {required this.empty, required this.budgetBytes});
+  new(
+    this.openDocument, {
+    required this.empty,
+    T? failed,
+    required this.budgetBytes,
+  }) : failed = failed ?? empty;
 
   final Future<PdfDocument> Function(String asset) openDocument;
+
+  /// For pages that do not exist.
   final T empty;
+
+  /// For pages that could not be read.
+  final T failed;
   final int budgetBytes;
 
   /// Reads the data of [page], in the points of a Pin page of [size].
@@ -92,7 +102,7 @@ abstract class PdfPageCache<T extends Object> {
       return await read(document.pages[page], size);
     } on Object catch (e) {
       debugPrint('Pin: could not read $asset page $page: $e');
-      return empty;
+      return failed;
     }
   }
 
@@ -119,7 +129,7 @@ abstract class PdfPageCache<T extends Object> {
 /// The text of PDF pages, see [PageText].
 class PdfTextCache extends PdfPageCache<PageText> {
   new(super.openDocument, {super.budgetBytes = 16 << 20})
-    : super(empty: PageText.empty);
+    : super(empty: PageText.empty, failed: PageText.unreadable);
 
   @override
   Future<PageText> read(PdfPage page, PageSize size) async => pageTextFromPdf(

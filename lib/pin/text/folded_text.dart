@@ -27,6 +27,9 @@ final class FoldedText {
       }
       if (_isHyphen(unit) && _joinsLines(source, i)) {
         i = source.indexOf('\n', i) + 1;
+        while (i < source.length && source.codeUnitAt(i) == 0x20) {
+          i++;
+        }
         continue;
       }
       if (_isSpace(unit)) {

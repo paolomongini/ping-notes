@@ -264,6 +264,38 @@ void main() {
     },
   );
 
+  test('a drag released before the text loads still selects', () async {
+    texts.loading = Completer();
+    drag(const Offset(51, 105), [const Offset(101, 105)]);
+    expect(selected(), isNull);
+    texts.loading!.complete(sample());
+    await Future<void>.delayed(Duration.zero);
+    expect(selected(), 'Hello');
+    expect(messages, isEmpty);
+  });
+
+  test('text that arrives after a cancel is ignored', () async {
+    texts.loading = Completer();
+    drag(const Offset(51, 105), [const Offset(101, 105)], slot, true);
+    texts.loading!.complete(sample());
+    await Future<void>.delayed(Duration.zero);
+    expect(selected(), isNull);
+  });
+
+  test('an unreadable page is not called an image', () {
+    texts.text = PageText.unreadable;
+    drag(const Offset(51, 105), [const Offset(101, 105)]);
+    expect(messages.single, contains('Riapri il quaderno'));
+  });
+
+  test('the selection goes away when pages move, not when ink is added', () {
+    drag(const Offset(51, 105), [const Offset(101, 105)]);
+    notebook.addElements('pg_pdf', const []);
+    expect(selected(), 'Hello');
+    notebook.addChapter('Nuovo');
+    expect(selected(), isNull);
+  });
+
   group('PinToolInput', () {
     late PinToolState tools;
     late InkController ink;

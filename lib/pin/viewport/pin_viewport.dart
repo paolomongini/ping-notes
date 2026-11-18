@@ -121,8 +121,8 @@ class PinViewportState extends State<PinViewport>
     _inertia.addListener(_onInertiaTick);
   }
 
-  /// The tool may change which devices scroll.
-  void _onInputChanged() => setState(() {});
+  /// The tool may change which devices scroll, and the cursor.
+  void _onInputChanged() => setState(() => _cursor = MouseCursor.defer);
 
   @override
   void didUpdateWidget(PinViewport oldWidget) {

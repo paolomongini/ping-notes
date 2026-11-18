@@ -11,6 +11,7 @@ import 'package:saber/pin/viewport/pin_viewport.dart';
 class PinToolInput extends ChangeNotifier implements ViewportInput {
   new({required this.tools, required this.ink, required this.text}) {
     tools.addListener(_onToolChanged);
+    // The ink controller already forwards tool changes.
     ink.addListener(notifyListeners);
   }
 
@@ -25,7 +26,6 @@ class PinToolInput extends ChangeNotifier implements ViewportInput {
 
   void _onToolChanged() {
     if (!_textTool) text.clear();
-    notifyListeners();
   }
 
   @override

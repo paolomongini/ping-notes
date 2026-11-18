@@ -124,6 +124,8 @@ void main() {
 
     test('collapses spaces and line breaks, drops soft hyphens', () {
       expect(FoldedText('a  \n\t b­c').text, 'a bc');
+      expect(FoldedText('esem\x02pio').text, 'esempio');
+      expect(FoldedText('esem-\n   pio').text, 'esempio');
     });
 
     test('handles surrogate pairs and empty input', () {
