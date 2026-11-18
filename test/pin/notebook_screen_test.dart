@@ -276,5 +276,38 @@ void main() {
     picked.value = null;
     await tester.pump();
     expect(find.text('Copia'), findsNothing);
+
+    // Read-only notebooks: only Copy.
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Stack(
+          children: [
+            TextSelectionMenu(
+              selection: selection,
+              selectedMark: picked,
+              camera: camera,
+              canEdit: false,
+              onCopy: () {},
+              onMark: marks.add,
+              onDelete: () {},
+            ),
+          ],
+        ),
+      ),
+    );
+    selection.value = PinTextSelection(
+      slot: const PageSlot(
+        index: 0,
+        pageId: 'pg',
+        rect: Rect.fromLTWH(0, 0, 595, 842),
+      ),
+      source: const PdfBackground(asset: 'a.pdf', page: 0),
+      text: text,
+      start: 0,
+      end: 4,
+    );
+    await tester.pump();
+    expect(find.text('Copia'), findsOneWidget);
+    expect(find.byTooltip('Evidenzia'), findsNothing);
   });
 }

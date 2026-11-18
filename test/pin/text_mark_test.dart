@@ -84,6 +84,14 @@ void main() {
       }
     });
 
+    test('colors: only #aarrggbb', () {
+      expect(colorFromJson('#80ffeb3b'), 0x80ffeb3b);
+      expect(colorToJson(0x0000000f), '#0000000f');
+      for (final bad in ['#-0000001', '#fff', 'ffeb3b80', 42, null]) {
+        expect(() => colorFromJson(bad), throwsFormatException, reason: '$bad');
+      }
+    });
+
     test('a newer version is kept unchanged', () {
       final json = {...mark().toJson(), 'v': 99};
       expect(standardElements.decode(json), isA<UnknownElement>());
@@ -156,6 +164,43 @@ void main() {
         isNull,
       );
       expect(PageText.empty.rangeUnderStroke([Offset.zero], 1), isNull);
+    });
+
+    test('a thick stroke on one line does not reach the next', () {
+      // Points in the lower part of line 1 (100..112), 8 pt above line 2.
+      final range = text.rangeUnderStroke([
+        for (var x = 52.0; x <= 98; x += 2) Offset(x, 111),
+      ], 40);
+      expect(range, (0, 5)); // "Hello" only
+    });
+
+    test('two columns: only the line touched most', () {
+      // Column 1: three lines at x 50..90; column 2 starts after them in
+      // reading order, but on the same row as column 1's first line.
+      final text = StringBuffer();
+      final rects = <Rect>[];
+      void line(String chars, double x, double y, {bool breakAfter = true}) {
+        for (var i = 0; i < chars.length; i++) {
+          text.write(chars[i]);
+          rects.add(Rect.fromLTWH(x + i * 10, y, 10, 12));
+        }
+        if (breakAfter) {
+          text.write('\n');
+          final right = x + chars.length * 10;
+          rects.add(Rect.fromLTRB(right, y, right, y + 12));
+        }
+      }
+
+      line('aaaa', 50, 100);
+      line('bbbb', 50, 120);
+      line('cccc', 50, 140);
+      line('xy', 400, 100, breakAfter: false);
+      final columns = PageText(text.toString(), rects);
+      final range = columns.rangeUnderStroke([
+        for (var x = 52.0; x <= 88; x += 2) Offset(x, 106),
+        for (var x = 402.0; x <= 406; x += 2) Offset(x, 106),
+      ], 12);
+      expect(range, (0, 4)); // "aaaa", not columns 1 and 2 in between
     });
   });
 
@@ -249,14 +294,12 @@ void main() {
       expect(elements().single, isA<StrokeElement>());
     });
 
-    test('text that arrives late still snaps', () async {
+    test('text not loaded at pen-up: the stroke stays, right away', () {
       tools.highlighterSnapsToText = true;
       texts.loading = Completer();
       stroke(alongPin);
-      expect(elements(), isEmpty);
+      expect(elements().single, isA<StrokeElement>());
       texts.loading!.complete(sample());
-      await Future<void>.delayed(Duration.zero);
-      expect(elements().single, isA<TextMarkElement>());
     });
 
     test('the eraser removes a text mark it touches', () {

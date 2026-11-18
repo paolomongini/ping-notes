@@ -83,7 +83,10 @@ class TextSelectionMenu extends StatelessWidget {
     required this.onCopy,
     required this.onMark,
     required this.onDelete,
+    this.canEdit = true,
   });
+
+  /// False for read-only notebooks: only Copy is offered.
 
   final ValueListenable<PinTextSelection?> selection;
   final ValueListenable<SelectedMark?> selectedMark;
@@ -95,6 +98,7 @@ class TextSelectionMenu extends StatelessWidget {
 
   /// Deletes the picked mark.
   final VoidCallback onDelete;
+  final bool canEdit;
 
   static const _height = 40.0;
   static const _width = 380.0;
@@ -144,20 +148,21 @@ class TextSelectionMenu extends StatelessWidget {
               icon: const Icon(Icons.copy, size: 18),
               label: const Text('Copia'),
             ),
-            for (final MapEntry(key: style, value: (icon, label))
-                in _styles.entries)
-              IconButton(
-                tooltip: label,
-                isSelected: style == markStyle,
-                style: IconButton.styleFrom(
-                  backgroundColor: style == markStyle
-                      ? colors.primaryContainer
-                      : null,
+            if (canEdit)
+              for (final MapEntry(key: style, value: (icon, label))
+                  in _styles.entries)
+                IconButton(
+                  tooltip: label,
+                  isSelected: style == markStyle,
+                  style: IconButton.styleFrom(
+                    backgroundColor: style == markStyle
+                        ? colors.primaryContainer
+                        : null,
+                  ),
+                  icon: Icon(icon, size: 20),
+                  onPressed: () => onMark(style),
                 ),
-                icon: Icon(icon, size: 20),
-                onPressed: () => onMark(style),
-              ),
-            if (markStyle != null)
+            if (canEdit && markStyle != null)
               IconButton(
                 tooltip: 'Elimina',
                 icon: const Icon(Icons.delete_outline, size: 20),

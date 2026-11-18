@@ -6,8 +6,8 @@ import 'package:path/path.dart' as p;
 import 'package:pdfrx/pdfrx.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/data/prefs.dart';
+import 'package:saber/pin/elements/ink_element.dart';
 import 'package:saber/pin/elements/standard_elements.dart';
-import 'package:saber/pin/elements/stroke/stroke_element.dart';
 import 'package:saber/pin/elements/stroke/stroke_render.dart';
 import 'package:saber/pin/model/page_data.dart';
 import 'package:saber/pin/storage/atomic_file.dart';
@@ -125,7 +125,10 @@ abstract final class PinLibrary {
       }
     }
 
-    final strokes = page.elements.whereType<StrokeElement>().toList();
+    final strokes = [
+      for (final element in page.elements.whereType<InkElement>())
+        ...element.inkStrokes,
+    ];
     if (strokes.isNotEmpty) {
       InkPainter(
         strokes: strokes,

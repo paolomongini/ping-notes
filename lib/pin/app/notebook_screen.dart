@@ -186,18 +186,15 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
       final rects = text.rects;
       if (rects.isEmpty) return;
       notebook.addElements(text.slot.pageId, [
-        TextMarkElement(
+        TextMarkElement.fromText(
           id: PinId.element(),
           style: style,
           color: _markColor(style),
-          rects: rects,
-          source: TextMarkSource(
-            pdf: text.source.asset,
-            page: text.source.page,
-            start: text.start,
-            end: text.end,
-          ),
-          text: text.copyText,
+          text: text.text,
+          start: text.start,
+          end: text.end,
+          pdf: text.source.asset,
+          page: text.source.page,
         ),
       ]);
       controller.clear();
@@ -442,6 +439,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
                 selectedMark: selection.selectedMark,
                 camera: _camera,
                 onCopy: _copySelection,
+                canEdit: !handle.notebook.readOnly,
                 onMark: _mark,
                 onDelete: _deleteMark,
               ),

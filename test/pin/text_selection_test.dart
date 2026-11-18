@@ -317,6 +317,67 @@ void main() {
     expect(controller.selectedMark.value, isNull);
   });
 
+  test('a double click on a mark selects its word and unpicks the mark', () {
+    notebook.addElements('pg_pdf', [
+      TextMarkElement(
+        id: 'el_m',
+        style: TextMarkStyle.highlight,
+        color: 0x80ffff00,
+        rects: const [Rect.fromLTRB(110, 100, 140, 112)],
+      ),
+    ]);
+    clicks(const Offset(125, 105), 2);
+    expect(selected(), 'Pin');
+    expect(controller.selectedMark.value, isNull);
+  });
+
+  test('a click released before the page loads still picks the mark', () async {
+    final page = Completer<PageData>();
+    final lazy = OpenNotebook(
+      outline: NotebookOutline(
+        id: 'nb2',
+        title: 't',
+        chapters: [
+          Chapter(id: 'ch', title: 't', items: [const PageRef('pg_pdf')]),
+        ],
+      ),
+      loadPage: (_) => page.future,
+      knownPageSizes: {'pg_pdf': PageSize.a4Portrait},
+    );
+    final lazyController = TextSelectionController(
+      notebook: lazy,
+      texts: texts,
+      links: FakeLinks(PageLinks.empty),
+      onMessage: messages.add,
+      onLink: (_, _, _) {},
+    );
+    addTearDown(lazyController.dispose);
+    final mark = TextMarkElement(
+      id: 'el_m',
+      style: TextMarkStyle.highlight,
+      color: 0x80ffff00,
+      rects: const [Rect.fromLTRB(110, 100, 140, 112)],
+    );
+    const point = Offset(125, 105);
+    lazyController
+      ..pointerDown(const PointerDownEvent(position: point), (
+        slot: slot,
+        point: point,
+      ), 1)
+      ..pointerUp(const PointerUpEvent(position: point));
+    page.complete(
+      PageData(
+        id: 'pg_pdf',
+        size: PageSize.a4Portrait,
+        background: const PdfBackground(asset: 'a.pdf', page: 0),
+        elements: [mark],
+      ),
+    );
+    await Future<void>.delayed(Duration.zero);
+    expect(lazyController.selectedMark.value?.mark, same(mark));
+    expect(messages, isEmpty);
+  });
+
   test('a click on a mark over a link picks the mark', () {
     notebook.addElements('pg_pdf', [
       TextMarkElement(

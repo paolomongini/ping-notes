@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:saber/pin/elements/ink_element.dart';
 import 'package:saber/pin/elements/pin_element.dart';
 import 'package:saber/pin/elements/stroke/stroke_element.dart';
+import 'package:saber/pin/text/page_text.dart';
 
 enum TextMarkStyle {
   highlight,
@@ -89,7 +90,7 @@ final class TextMarkElement extends PinElement implements InkElement {
   @override
   Json fieldsToJson() => {
     'style': style.name,
-    'color': '#${color.toRadixString(16).padLeft(8, '0')}',
+    'color': colorToJson(color),
     'rects': [
       for (final r in rects) [r.left, r.top, r.right, r.bottom],
     ],
@@ -98,10 +99,6 @@ final class TextMarkElement extends PinElement implements InkElement {
   };
 
   factory fromJson(Json json) {
-    final color = json['color']! as String;
-    if (!color.startsWith('#') || color.length != 9) {
-      throw FormatException('Invalid text mark color: $color');
-    }
     final rects = [
       for (final r in json['rects']! as List<Object?>)
         switch (r) {
@@ -120,13 +117,33 @@ final class TextMarkElement extends PinElement implements InkElement {
     return TextMarkElement(
       id: json['id']! as String,
       style: TextMarkStyle.parse(json['style']),
-      color: int.parse(color.substring(1), radix: 16),
+      color: colorFromJson(json['color']),
       rects: rects,
       source: source == null ? null : TextMarkSource.fromJson(source as Json),
       text: json['text'] as String? ?? '',
       extra: extraFields(json, _keys),
     );
   }
+
+  /// A mark on characters `[start, end)` of [text], the text of [page] of
+  /// the PDF [pdf].
+  factory fromText({
+    required String id,
+    required TextMarkStyle style,
+    required int color,
+    required PageText text,
+    required int start,
+    required int end,
+    required String pdf,
+    required int page,
+  }) => TextMarkElement(
+    id: id,
+    style: style,
+    color: color,
+    rects: text.rectsFor(start, end),
+    source: TextMarkSource(pdf: pdf, page: page, start: start, end: end),
+    text: text.copyText(start, end),
+  );
 
   TextMarkElement copyWith({TextMarkStyle? style, int? color}) =>
       TextMarkElement(

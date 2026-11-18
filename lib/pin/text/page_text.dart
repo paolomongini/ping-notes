@@ -151,38 +151,45 @@ final class PageText {
 
   /// The characters a freehand stroke through [points] (page points)
   /// covers, as `[start, end)`; null if the stroke is mostly not over text
-  /// (then it stays a stroke). [width] is the stroke's width.
+  /// (then it stays a stroke).
+  ///
+  /// A character counts when a point lies inside its box (no slack: a thick
+  /// pen must not reach the next line). Hits on lines that are not next to
+  /// each other in reading order (two columns) keep only the line with the
+  /// most hits, so the mark never spans text the stroke did not touch.
   (int, int)? rangeUnderStroke(List<Offset> points, double width) {
     if (points.isEmpty || isEmpty) return null;
-    final slack = width / 4;
+    var bounds = Rect.fromPoints(points.first, points.first);
     var onText = 0;
     for (final point in points) {
-      if (lines.any((l) => _nearLine(l.bounds, point, slack))) onText++;
+      bounds = bounds.expandToInclude(Rect.fromPoints(point, point));
+      if (lines.any((l) => l.bounds.inflate(2).contains(point))) onText++;
     }
     if (onText * 2 < points.length) return null;
 
-    int? start, end;
-    for (var i = 0; i < text.length; i++) {
-      final rect = rects[i];
-      if (rect.width <= 0 || _isBlank(rect)) continue;
-      final hit = points.any(
-        (p) =>
-            p.dx >= rect.left &&
-            p.dx <= rect.right &&
-            (p.dy - rect.center.dy).abs() <= rect.height / 2 + slack,
-      );
-      if (!hit) continue;
-      start ??= i;
-      end = i + 1;
+    // Per line: first and last character hit, and how many.
+    final hits = <int, (int, int, int)>{};
+    for (final (index, line) in lines.indexed) {
+      if (!line.bounds.overlaps(bounds.inflate(1))) continue;
+      for (var i = line.start; i < line.end; i++) {
+        final rect = rects[i];
+        if (rect.width <= 0 || !rect.overlaps(bounds.inflate(1))) continue;
+        if (!points.any(rect.contains)) continue;
+        final (first, _, count) = hits[index] ?? (i, i, 0);
+        hits[index] = (first, i + 1, count + 1);
+      }
     }
-    return start == null ? null : (start, end!);
+    if (hits.isEmpty) return null;
+    final hitLines = hits.keys.toList()..sort();
+    final adjacent = hitLines.last - hitLines.first == hitLines.length - 1;
+    if (!adjacent) {
+      final best = hitLines.reduce(
+        (a, b) => hits[a]!.$3 >= hits[b]!.$3 ? a : b,
+      );
+      return (hits[best]!.$1, hits[best]!.$2);
+    }
+    return (hits[hitLines.first]!.$1, hits[hitLines.last]!.$2);
   }
-
-  static bool _nearLine(Rect line, Offset p, double slack) =>
-      p.dx >= line.left - slack &&
-      p.dx <= line.right + slack &&
-      p.dy >= line.top - slack &&
-      p.dy <= line.bottom + slack;
 
   /// One box per line covering characters `[start, end)`.
   List<Rect> rectsFor(int start, int end) {

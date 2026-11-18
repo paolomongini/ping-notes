@@ -138,7 +138,7 @@ final class StrokeElement extends PinElement implements InkElement {
   @override
   Json fieldsToJson() => {
     'tool': tool,
-    'color': '#${color.toRadixString(16).padLeft(8, '0')}',
+    'color': colorToJson(color),
     'size': size,
     'pressure': pressure,
     if (pen.isNotEmpty) 'pen': pen,
@@ -147,14 +147,10 @@ final class StrokeElement extends PinElement implements InkElement {
   };
 
   factory fromJson(Json json) {
-    final color = json['color']! as String;
-    if (!color.startsWith('#') || color.length != 9) {
-      throw FormatException('Invalid stroke color: $color');
-    }
     return StrokeElement(
       id: json['id']! as String,
       tool: json['tool']! as String,
-      color: int.parse(color.substring(1), radix: 16),
+      color: colorFromJson(json['color']),
       size: (json['size']! as num).toDouble(),
       pressure: json['pressure'] as bool? ?? true,
       pen: json['pen'] as Json? ?? const {},

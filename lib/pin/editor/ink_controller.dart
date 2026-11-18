@@ -219,19 +219,12 @@ class InkController extends ChangeNotifier implements ViewportInput {
       notebook.addElements(pageId, [element]);
       return;
     }
+    // The text was requested at pen-down. If it is still not there, keep
+    // the stroke as drawn: never wait with the ink off screen.
     final text = texts.peek(snap.source.asset, snap.source.page, snap.size);
-    if (text != null) {
-      notebook.addElements(pageId, [_snapped(element, text, snap.source)]);
-    } else {
-      texts
-          .of(snap.source.asset, snap.source.page, snap.size)
-          .then(
-            (text) => notebook.addElements(pageId, [
-              _snapped(element, text, snap.source),
-            ]),
-          )
-          .ignore();
-    }
+    notebook.addElements(pageId, [
+      if (text == null) element else _snapped(element, text, snap.source),
+    ]);
   }
 
   /// [stroke] as a highlight of the PDF text under it, or [stroke] itself
@@ -248,18 +241,15 @@ class InkController extends ChangeNotifier implements ViewportInput {
     final range = text.rangeUnderStroke(points, stroke.size);
     if (range == null) return stroke;
     final (start, end) = range;
-    return TextMarkElement(
+    return TextMarkElement.fromText(
       id: stroke.id,
       style: TextMarkStyle.highlight,
       color: stroke.color,
-      rects: text.rectsFor(start, end),
-      source: TextMarkSource(
-        pdf: source.asset,
-        page: source.page,
-        start: start,
-        end: end,
-      ),
-      text: text.copyText(start, end),
+      text: text,
+      start: start,
+      end: end,
+      pdf: source.asset,
+      page: source.page,
     );
   }
 

@@ -164,7 +164,13 @@ class TextSelectionController extends ChangeNotifier implements ViewportInput {
       3 => _Granularity.line,
       _ => _Granularity.character,
     };
-    if (_clicks == 1) clear();
+    // A new click always drops a picked mark (a double click on a mark
+    // selects its word instead); only a first click drops selected text.
+    if (_clicks == 1) {
+      clear();
+    } else {
+      selectedMark.value = null;
+    }
 
     _source = null;
     final page = notebook.loadedPage(hit.slot.pageId);
@@ -178,7 +184,12 @@ class TextSelectionController extends ChangeNotifier implements ViewportInput {
         if (gesture != _gesture) return;
         _pageLoading = false;
         _startOn(page, hit.slot);
-        if (_ended && _text == null) _reportNoText();
+        if (!_ended) return;
+        if (!_moved && _clicks == 1) {
+          _click(hit.slot); // released before the page was there
+        } else if (_text == null) {
+          _reportNoText();
+        }
       }).ignore();
     }
   }
@@ -258,13 +269,7 @@ class TextSelectionController extends ChangeNotifier implements ViewportInput {
     }
     final slot = _slot, source = _source;
     if (!_moved && _clicks == 1 && slot != null) {
-      final mark = _markAt(slot, _downPoint);
-      if (mark != null) {
-        _layoutVersion = notebook.layoutVersion;
-        selectMark(slot, mark);
-      } else if (source != null) {
-        unawaited(_followLinkAt(slot, source, _downPoint));
-      }
+      if (!_pageLoading) _click(slot);
       return;
     }
     if (!_pageLoading && (_text != null || source == null)) _reportNoText();
@@ -284,6 +289,18 @@ class TextSelectionController extends ChangeNotifier implements ViewportInput {
     if (gesture != _gesture) return;
     final link = pageLinks.at(point);
     if (link != null) onLink(slot, source, link.target);
+  }
+
+  /// A single click: picks the mark under it, or follows a link.
+  void _click(PageSlot slot) {
+    final mark = _markAt(slot, _downPoint);
+    final source = _source;
+    if (mark != null) {
+      _layoutVersion = notebook.layoutVersion;
+      selectMark(slot, mark);
+    } else if (source != null) {
+      unawaited(_followLinkAt(slot, source, _downPoint));
+    }
   }
 
   /// The topmost text mark under [point].
