@@ -6,10 +6,17 @@ import 'package:saber/components/canvas/_stroke.dart';
 import 'package:saber/data/tools/eraser.dart';
 import 'package:saber/data/tools/highlighter.dart';
 import 'package:saber/pin/editor/pin_tools.dart';
+import 'package:saber/pin/elements/ink_element.dart';
+import 'package:saber/pin/elements/pin_element.dart';
 import 'package:saber/pin/elements/stroke/stroke_element.dart';
 import 'package:saber/pin/elements/stroke/stroke_render.dart';
+import 'package:saber/pin/elements/text_mark/text_mark_element.dart';
+import 'package:saber/pin/model/geometry.dart';
 import 'package:saber/pin/model/open_notebook.dart';
+import 'package:saber/pin/model/page_data.dart';
 import 'package:saber/pin/model/pin_id.dart';
+import 'package:saber/pin/text/page_text.dart';
+import 'package:saber/pin/text/pdf_text_cache.dart';
 import 'package:saber/pin/viewport/page_layout.dart';
 import 'package:saber/pin/viewport/pin_viewport.dart';
 import 'package:sbn/has_size.dart';
@@ -32,12 +39,18 @@ final class LiveStroke {
 /// screen never draws. The back of the pen and the pen's side buttons
 /// erase, whatever the tool.
 class InkController extends ChangeNotifier implements ViewportInput {
-  new({required this.notebook, required this.tools}) {
+  new({required this.notebook, required this.tools, this.texts}) {
     tools.addListener(notifyListeners);
   }
 
   final OpenNotebook notebook;
   final PinToolState tools;
+
+  /// PDF text, for the highlighter's "snap to text" option.
+  final PdfTextCache? texts;
+
+  /// Set while drawing a highlighter stroke that may snap to PDF text.
+  ({PdfBackground source, PageSize size})? _snap;
 
   /// The stroke being drawn; repaints only the live layer.
   final live = ValueNotifier<LiveStroke?>(null);
@@ -68,7 +81,8 @@ class InkController extends ChangeNotifier implements ViewportInput {
     };
   }
 
-  static bool _wantsEraser(PointerEvent event) =>
+  /// The back of the pen or a pen side button: erase, whatever the tool.
+  static bool wantsEraser(PointerEvent event) =>
       event.kind == PointerDeviceKind.invertedStylus ||
       event.buttons & (kPrimaryStylusButton | kSecondaryStylusButton) != 0;
 
@@ -78,7 +92,7 @@ class InkController extends ChangeNotifier implements ViewportInput {
     if (page == null) return; // Not loaded yet: ignore this touch.
     _pageId = hit.slot.pageId;
 
-    if (tools.tool == PinTool.eraser || _wantsEraser(event)) {
+    if (tools.tool == PinTool.eraser || wantsEraser(event)) {
       _mode = _Mode.erase;
       // About 12 screen pixels, whatever the zoom.
       _eraser = Eraser(size: 12 / scale);
@@ -88,6 +102,18 @@ class InkController extends ChangeNotifier implements ViewportInput {
 
     _mode = _Mode.draw;
     final pen = tools.currentPen;
+    _snap = null;
+    final background = page.background;
+    final texts = this.texts;
+    if (pen is Highlighter &&
+        tools.highlighterSnapsToText &&
+        texts != null &&
+        background is PdfBackground) {
+      final size = notebook.pageSize(hit.slot.pageId);
+      _snap = (source: background, size: size);
+      // Usually ready before the pen lifts.
+      texts.of(background.asset, background.page, size).ignore();
+    }
     final options = pen.options.copyWith(
       size: pen.options.size * saberUnitsToPoints,
       isComplete: false,
@@ -131,6 +157,7 @@ class InkController extends ChangeNotifier implements ViewportInput {
         break;
     }
     _mode = null;
+    _snap = null;
     _pageId = null;
     _eraser = null;
     _erasing.clear();
@@ -187,7 +214,43 @@ class InkController extends ChangeNotifier implements ViewportInput {
       },
       points: Float32List.fromList(_points),
     );
-    notebook.addElements(pageId, [element]);
+    final snap = _snap, texts = this.texts;
+    if (snap == null || texts == null) {
+      notebook.addElements(pageId, [element]);
+      return;
+    }
+    // The text was requested at pen-down. If it is still not there, keep
+    // the stroke as drawn: never wait with the ink off screen.
+    final text = texts.peek(snap.source.asset, snap.source.page, snap.size);
+    notebook.addElements(pageId, [
+      if (text == null) element else _snapped(element, text, snap.source),
+    ]);
+  }
+
+  /// [stroke] as a highlight of the PDF text under it, or [stroke] itself
+  /// if it is mostly not over text.
+  static PinElement _snapped(
+    StrokeElement stroke,
+    PageText text,
+    PdfBackground source,
+  ) {
+    final points = [
+      for (var i = 0; i + 1 < stroke.points.length; i += 3)
+        Offset(stroke.points[i], stroke.points[i + 1]),
+    ];
+    final range = text.rangeUnderStroke(points, stroke.size);
+    if (range == null) return stroke;
+    final (start, end) = range;
+    return TextMarkElement.fromText(
+      id: stroke.id,
+      style: TextMarkStyle.highlight,
+      color: stroke.color,
+      text: text,
+      start: start,
+      end: end,
+      pdf: source.asset,
+      page: source.page,
+    );
   }
 
   void _erase(Offset point) {
@@ -197,9 +260,10 @@ class InkController extends ChangeNotifier implements ViewportInput {
     final page = notebook.loadedPage(pageId);
     if (page == null) return;
     final byStroke = <Stroke, String>{
-      for (final element in page.elements.whereType<StrokeElement>())
+      for (final element in page.elements.whereType<InkElement>())
         if (!_erasing.contains(element.id))
-          StrokeRender.saberStroke(element): element.id,
+          for (final stroke in element.inkStrokes)
+            StrokeRender.saberStroke(stroke): element.id,
     };
     final hits = eraser.checkForOverlappingStrokes(
       point,

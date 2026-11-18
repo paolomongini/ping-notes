@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:saber/pin/elements/ink_element.dart';
 import 'package:saber/pin/elements/pin_element.dart';
 import 'package:saber/pin/model/geometry.dart';
 
@@ -71,7 +72,7 @@ final class RectShape extends StrokeShape {
 /// Only data: drawing reuses Saber's stroke rendering and arrives with the
 /// viewport. [points] holds `x, y, pressure` triplets in page coordinates;
 /// a NaN pressure means the point was recorded without pressure.
-final class StrokeElement extends PinElement {
+final class StrokeElement extends PinElement implements InkElement {
   new({
     required super.id,
     required this.tool,
@@ -115,6 +116,9 @@ final class StrokeElement extends PinElement {
   int get pointCount => points.length ~/ 3;
 
   @override
+  List<StrokeElement> get inkStrokes => [this];
+
+  @override
   String get type => typeName;
 
   @override
@@ -134,7 +138,7 @@ final class StrokeElement extends PinElement {
   @override
   Json fieldsToJson() => {
     'tool': tool,
-    'color': '#${color.toRadixString(16).padLeft(8, '0')}',
+    'color': colorToJson(color),
     'size': size,
     'pressure': pressure,
     if (pen.isNotEmpty) 'pen': pen,
@@ -143,14 +147,10 @@ final class StrokeElement extends PinElement {
   };
 
   factory fromJson(Json json) {
-    final color = json['color']! as String;
-    if (!color.startsWith('#') || color.length != 9) {
-      throw FormatException('Invalid stroke color: $color');
-    }
     return StrokeElement(
       id: json['id']! as String,
       tool: json['tool']! as String,
-      color: int.parse(color.substring(1), radix: 16),
+      color: colorFromJson(json['color']),
       size: (json['size']! as num).toDouble(),
       pressure: json['pressure'] as bool? ?? true,
       pen: json['pen'] as Json? ?? const {},

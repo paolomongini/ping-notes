@@ -1,8 +1,14 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:saber/components/toolbar/color_bar.dart';
 import 'package:saber/pin/editor/pin_tools.dart';
+import 'package:saber/pin/elements/text_mark/text_mark_element.dart';
 import 'package:saber/pin/model/edit_history.dart';
 
 /// Tools, color, size and undo/redo for a Pin notebook.
+///
+/// The colors are Saber's color bar (presets, pastels, pinned and recent
+/// colors, color picker). With the Text tool it sets the color of
+/// highlights or of underlines/strikes, two separate colors.
 class PinToolbar extends StatelessWidget {
   const new({
     super.key,
@@ -11,6 +17,7 @@ class PinToolbar extends StatelessWidget {
     required this.onUndo,
     required this.onRedo,
     required this.historyChanges,
+    this.onColorPicked,
   });
 
   final PinToolState tools;
@@ -21,6 +28,9 @@ class PinToolbar extends StatelessWidget {
   /// Notifies when undo/redo availability may have changed.
   final Listenable historyChanges;
 
+  /// Called after the user picks a color (e.g. to recolor a picked mark).
+  final ValueChanged<Color>? onColorPicked;
+
   static const height = 56.0;
 
   static const _toolIcons = <PinTool, (IconData, String)>{
@@ -29,6 +39,7 @@ class PinToolbar extends StatelessWidget {
     PinTool.highlighter: (Icons.highlight, 'Evidenziatore'),
     PinTool.pencil: (Icons.draw_outlined, 'Matita'),
     PinTool.eraser: (Icons.auto_fix_normal, 'Gomma'),
+    PinTool.text: (Icons.text_fields, 'Testo: seleziona e copia dal PDF'),
     PinTool.hand: (Icons.pan_tool_outlined, 'Mano: scorri con penna e mouse'),
   };
 
@@ -40,42 +51,42 @@ class PinToolbar extends StatelessWidget {
       elevation: 2,
       child: SafeArea(
         top: false,
-        // A fixed height: a horizontal scroll view has none of its own and
-        // would otherwise fill the whole screen as a bottom bar.
+        // A fixed height: scroll views have none of their own and would
+        // otherwise fill the whole screen as a bottom bar.
         child: SizedBox(
           height: height,
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            child: ListenableBuilder(
-              listenable: Listenable.merge([tools, historyChanges]),
-              builder: (context, _) => Row(
-                children: [
-                  for (final MapEntry(key: tool, value: (icon, label))
-                      in _toolIcons.entries)
-                    IconButton(
-                      tooltip: label,
-                      isSelected: tools.tool == tool,
-                      icon: Icon(icon),
-                      style: IconButton.styleFrom(
-                        backgroundColor: tools.tool == tool
-                            ? colors.primaryContainer
-                            : null,
-                      ),
-                      onPressed: () => tools.select(tool),
-                    ),
-                  const _Divider(),
-                  for (final color in PinToolState.palette)
-                    _ColorDot(
-                      color: color,
-                      selected:
-                          tools.color.withAlpha(255).toARGB32() ==
-                          color.toARGB32(),
-                      onTap: () => tools.color = color,
-                    ),
+          child: ListenableBuilder(
+            listenable: tools,
+            builder: (context, _) => Row(
+              children: [
+                // Tools: as wide as they need, scrolling on narrow screens.
+                Flexible(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: Row(children: _tools(colors)),
+                  ),
+                ),
+                const _Divider(),
+                // Saber's color bar takes the room that is left.
+                Expanded(
+                  child:
+                      tools.tool == PinTool.eraser || tools.tool == PinTool.hand
+                      ? const SizedBox.shrink()
+                      : ColorBar(
+                          axis: Axis.horizontal,
+                          currentColor: tools.color,
+                          invert: false,
+                          setColor: (color) {
+                            tools.color = color;
+                            onColorPicked?.call(color);
+                          },
+                        ),
+                ),
+                if (tools.tool.draws) ...[
                   const _Divider(),
                   SizedBox(
-                    width: 160,
+                    width: 140,
                     child: Slider(
                       value: tools.size.clamp(
                         tools.currentPen.sizeMin,
@@ -87,60 +98,136 @@ class PinToolbar extends StatelessWidget {
                       onChanged: (value) => tools.size = value,
                     ),
                   ),
-                  const _Divider(),
-                  IconButton(
-                    tooltip: 'Annulla (Ctrl+Z)',
-                    icon: const Icon(Icons.undo),
-                    onPressed: history.canUndo ? onUndo : null,
-                  ),
-                  IconButton(
-                    tooltip: 'Ripeti (Ctrl+Shift+Z)',
-                    icon: const Icon(Icons.redo),
-                    onPressed: history.canRedo ? onRedo : null,
-                  ),
                 ],
-              ),
+                const _Divider(),
+                // Only these depend on the history: the rest (and Saber's color
+                // bar) does not rebuild on every stroke.
+                ListenableBuilder(
+                  listenable: historyChanges,
+                  builder: (context, _) => Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        tooltip: 'Annulla (Ctrl+Z)',
+                        icon: const Icon(Icons.undo),
+                        onPressed: history.canUndo ? onUndo : null,
+                      ),
+                      IconButton(
+                        tooltip: 'Ripeti (Ctrl+Shift+Z)',
+                        icon: const Icon(Icons.redo),
+                        onPressed: history.canRedo ? onRedo : null,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 4),
+              ],
             ),
           ),
         ),
       ),
     );
   }
+
+  List<Widget> _tools(ColorScheme colors) {
+    ButtonStyle selectedStyle(bool selected) => IconButton.styleFrom(
+      backgroundColor: selected ? colors.primaryContainer : null,
+    );
+    return [
+      for (final MapEntry(key: tool, value: (icon, label))
+          in _toolIcons.entries)
+        IconButton(
+          tooltip: label,
+          isSelected: tools.tool == tool,
+          icon: Icon(icon),
+          style: selectedStyle(tools.tool == tool),
+          onPressed: () => tools.select(tool),
+        ),
+      if (tools.tool == PinTool.highlighter) ...[
+        const _Divider(),
+        IconButton(
+          tooltip: tools.highlighterSnapsToText
+              ? 'Aggancia al testo del PDF: attivo'
+              : 'Aggancia al testo del PDF: spento',
+          isSelected: tools.highlighterSnapsToText,
+          style: selectedStyle(tools.highlighterSnapsToText),
+          icon: const Icon(Icons.format_color_text),
+          onPressed: () =>
+              tools.highlighterSnapsToText = !tools.highlighterSnapsToText,
+        ),
+      ],
+      if (tools.tool == PinTool.text) ...[
+        const _Divider(),
+        // Which color the bar sets: highlights, or underlines and strikes.
+        _MarkColorTarget(
+          tooltip: 'Colore delle evidenziazioni',
+          icon: Icons.border_color_outlined,
+          color: tools.markColor(TextMarkStyle.highlight),
+          selected: tools.editsHighlightColor,
+          style: selectedStyle(tools.editsHighlightColor),
+          onPressed: () => tools.editsHighlightColor = true,
+        ),
+        _MarkColorTarget(
+          tooltip: 'Colore di sottolineature e barrature',
+          icon: Icons.format_underlined,
+          color: tools.markColor(TextMarkStyle.underline),
+          selected: !tools.editsHighlightColor,
+          style: selectedStyle(!tools.editsHighlightColor),
+          onPressed: () => tools.editsHighlightColor = false,
+        ),
+      ],
+    ];
+  }
+}
+
+/// A button choosing which mark color the color bar sets, showing it.
+class _MarkColorTarget extends StatelessWidget {
+  const new({
+    required this.tooltip,
+    required this.icon,
+    required this.color,
+    required this.selected,
+    required this.style,
+    required this.onPressed,
+  });
+
+  final String tooltip;
+  final IconData icon;
+  final Color color;
+  final bool selected;
+  final ButtonStyle style;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: tooltip,
+    isSelected: selected,
+    style: style,
+    onPressed: onPressed,
+    icon: Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Icon(icon),
+        Positioned(
+          right: -4,
+          bottom: -4,
+          child: Container(
+            width: 12,
+            height: 12,
+            decoration: BoxDecoration(
+              color: color.withAlpha(255),
+              shape: BoxShape.circle,
+              border: Border.all(color: Colors.black26),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class const _Divider() extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       const SizedBox(height: 32, child: VerticalDivider(width: 16));
-}
-
-class _ColorDot extends StatelessWidget {
-  const new({required this.color, required this.selected, required this.onTap});
-
-  final Color color;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 3),
-    child: InkWell(
-      customBorder: const CircleBorder(),
-      onTap: onTap,
-      child: Container(
-        width: 28,
-        height: 28,
-        decoration: BoxDecoration(
-          color: color,
-          shape: BoxShape.circle,
-          border: Border.all(
-            color: selected
-                ? Theme.of(context).colorScheme.primary
-                : Colors.black26,
-            width: selected ? 3 : 1,
-          ),
-        ),
-      ),
-    ),
-  );
 }

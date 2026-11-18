@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -9,12 +10,22 @@ import 'package:saber/pin/app/pin_library.dart';
 import 'package:saber/pin/editor/ink_controller.dart';
 import 'package:saber/pin/editor/pin_toolbar.dart';
 import 'package:saber/pin/editor/pin_tools.dart';
+import 'package:saber/pin/editor/text_selection_controller.dart';
+import 'package:saber/pin/editor/text_selection_overlay.dart';
+import 'package:saber/pin/editor/tool_input.dart';
+import 'package:saber/pin/elements/text_mark/text_mark_element.dart';
+import 'package:saber/pin/model/page_data.dart';
+import 'package:saber/pin/model/pin_id.dart';
 import 'package:saber/pin/storage/notebook_store.dart';
+import 'package:saber/pin/text/pdf_links.dart';
+import 'package:saber/pin/text/pdf_text_cache.dart';
+import 'package:saber/pin/viewport/page_layout.dart';
 import 'package:saber/pin/viewport/pdf/pdf_rasterizer.dart';
 import 'package:saber/pin/viewport/pdf/tile_cache.dart';
 import 'package:saber/pin/viewport/pin_page_view.dart';
 import 'package:saber/pin/viewport/pin_viewport.dart';
 import 'package:saber/pin/viewport/viewport_camera.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// A Pin notebook, full screen.
 class PinNotebookScreen extends StatefulWidget {
@@ -35,6 +46,11 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
   final _camera = ViewportCamera();
   final _tools = PinToolState();
   InkController? _ink;
+  PdfTextCache? _texts;
+  PdfLinkCache? _links;
+  TextSelectionController? _selection;
+  PinToolInput? _input;
+  final _viewportKey = GlobalKey<PinViewportState>();
   late final AppLifecycleListener _lifecycle;
 
   @override
@@ -64,9 +80,28 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
       final rasterizer = PdfRasterizer(
         (asset) => handle.session.directory.assetFile(asset).path,
       );
+      final texts = PdfTextCache(rasterizer.open);
+      final links = PdfLinkCache(rasterizer.open);
+      final ink = InkController(
+        notebook: handle.notebook,
+        tools: _tools,
+        texts: texts,
+      );
+      final selection = TextSelectionController(
+        notebook: handle.notebook,
+        texts: texts,
+        links: links,
+        onMessage: _showMessage,
+        onLink: _followLink,
+      );
       setState(() {
         _handle = handle;
-        _ink = InkController(notebook: handle.notebook, tools: _tools);
+        _ink = ink;
+        _texts = texts;
+        _links = links;
+        _selection = selection;
+        _input = PinToolInput(tools: _tools, ink: ink, text: selection);
+        selection.selectedMark.addListener(_onMarkPicked);
         _rasterizer = rasterizer;
         _tiles = TileCache(
           rasterize: rasterizer.rasterize,
@@ -86,6 +121,10 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
   @override
   void dispose() {
     _lifecycle.dispose();
+    _input?.dispose();
+    _selection?.dispose();
+    _texts?.dispose();
+    _links?.dispose();
     _ink?.dispose();
     _tools.dispose();
     _tiles?.dispose();
@@ -112,6 +151,195 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     if (notebook != null && !notebook.readOnly) notebook.redo();
   }
 
+  void _showMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  void _copySelection() {
+    final text =
+        _selection?.selection.value?.copyText ??
+        _selection?.selectedMark.value?.mark.text;
+    if (text == null || text.isEmpty) return;
+    Clipboard.setData(ClipboardData(text: text));
+    _showMessage('Testo copiato');
+  }
+
+  void _escape() => _selection?.clear();
+
+  /// The color a new mark of [style] takes (the Text tool's two colors).
+  int _markColor(TextMarkStyle style) => _tools.markColor(style).toARGB32();
+
+  /// Picking a mark shows its kind's color in the color bar.
+  void _onMarkPicked() {
+    final picked = _selection?.selectedMark.value;
+    if (picked == null) return;
+    _tools.editsHighlightColor = picked.mark.style == TextMarkStyle.highlight;
+  }
+
+  /// A color picked with the Text tool also recolors the picked mark.
+  void _onColorPicked(Color _) {
+    final controller = _selection, notebook = _handle?.notebook;
+    final picked = controller?.selectedMark.value;
+    if (picked == null || notebook == null || notebook.readOnly) return;
+    if (_tools.tool != PinTool.text) return;
+    final changed = picked.mark.copyWith(color: _markColor(picked.mark.style));
+    if (changed.color == picked.mark.color) return;
+    notebook.updateElements(picked.slot.pageId, [changed]);
+    controller!.selectMark(picked.slot, changed);
+  }
+
+  /// Marks the selected text with [style], or changes the picked mark.
+  void _mark(TextMarkStyle style) {
+    final controller = _selection, notebook = _handle?.notebook;
+    if (controller == null || notebook == null || notebook.readOnly) return;
+    final text = controller.selection.value;
+    if (text != null) {
+      final rects = text.rects;
+      if (rects.isEmpty) return;
+      notebook.addElements(text.slot.pageId, [
+        TextMarkElement.fromText(
+          id: PinId.element(),
+          style: style,
+          color: _markColor(style),
+          text: text.text,
+          start: text.start,
+          end: text.end,
+          pdf: text.source.asset,
+          page: text.source.page,
+        ),
+      ]);
+      controller.clear();
+      return;
+    }
+    final picked = controller.selectedMark.value;
+    if (picked == null || picked.mark.style == style) return;
+    // Switching between highlight and line also switches pen color.
+    final sameKind =
+        (picked.mark.style == TextMarkStyle.highlight) ==
+        (style == TextMarkStyle.highlight);
+    final changed = picked.mark.copyWith(
+      style: style,
+      color: sameKind ? null : _markColor(style),
+    );
+    notebook.updateElements(picked.slot.pageId, [changed]);
+    controller.selectMark(picked.slot, changed);
+  }
+
+  void _deleteMark() {
+    final controller = _selection, notebook = _handle?.notebook;
+    final picked = controller?.selectedMark.value;
+    if (picked == null || notebook == null || notebook.readOnly) return;
+    notebook.removeElements(picked.slot.pageId, {picked.mark.id});
+    controller!.clear();
+  }
+
+  /// A tap with a finger (or with the hand tool) follows a PDF link.
+  Future<void> _onTap(PageHit hit) async {
+    final notebook = _handle?.notebook, links = _links;
+    if (notebook == null || links == null) return;
+    final source = notebook.loadedPage(hit.slot.pageId)?.background;
+    if (source is! PdfBackground) return;
+    final size = notebook.pageSize(hit.slot.pageId);
+    // On touch screens nothing hovers first: load the links on the tap.
+    final pageLinks =
+        links.peek(source.asset, source.page, size) ??
+        await links.of(source.asset, source.page, size);
+    final link = pageLinks.at(hit.point);
+    if (link != null && mounted) {
+      await _followLink(hit.slot, source, link.target);
+    }
+  }
+
+  MouseCursor _cursorAt(PageHit hit) {
+    final selection = _selection;
+    final tool = _tools.tool;
+    if (selection == null || (tool != PinTool.text && tool != PinTool.hand)) {
+      return MouseCursor.defer;
+    }
+    final cursor = selection.cursorAt(hit.slot, hit.point);
+    if (_tools.tool == PinTool.text) return cursor;
+    // Other tools: only show links, with the hand tool (pens draw on them).
+    return _tools.tool == PinTool.hand && cursor == SystemMouseCursors.click
+        ? cursor
+        : MouseCursor.defer;
+  }
+
+  Future<void> _followLink(
+    PageSlot slot,
+    PdfBackground source,
+    PdfLinkTarget target,
+  ) async {
+    final url = target.url;
+    if (url != null) {
+      // Only web and mail links: a PDF must not be able to open local files
+      // or other apps.
+      if (!_openableSchemes.contains(url.scheme.toLowerCase())) {
+        _showMessage('Link non supportato: $url');
+        return;
+      }
+      try {
+        if (!await launchUrl(url, mode: LaunchMode.externalApplication)) {
+          _showMessage('Impossibile aprire $url');
+        }
+      } on Object {
+        _showMessage('Impossibile aprire $url');
+      }
+      return;
+    }
+    final pdfPage = target.pdfPage;
+    final notebook = _handle?.notebook;
+    if (pdfPage == null || notebook == null) return;
+    final pageId = await _pageShowing(slot.pageId, source, pdfPage);
+    if (!mounted) return;
+    if (pageId == null) {
+      _showMessage('La pagina ${pdfPage + 1} del PDF non è nel quaderno');
+    } else {
+      _viewportKey.currentState?.showPage(pageId);
+    }
+  }
+
+  static const _openableSchemes = {'http', 'https', 'mailto'};
+
+  /// How many unloaded pages a link may load while looking for its target.
+  static const _maxPagesToLoad = 64;
+
+  /// A page of the notebook that shows [pdfPage] of [from]'s PDF. Loaded
+  /// pages first; then unloaded ones, starting where the target would be if
+  /// the PDF's pages are in order around the page [fromPageId] holding the
+  /// link, and loading at most [_maxPagesToLoad].
+  Future<String?> _pageShowing(
+    String fromPageId,
+    PdfBackground from,
+    int pdfPage,
+  ) async {
+    final notebook = _handle!.notebook;
+    bool shows(PageData? data) => switch (data?.background) {
+      PdfBackground(asset: final a, page: final n) =>
+        a == from.asset && n == pdfPage,
+      _ => false,
+    };
+    final ids = notebook.outline.pageIds.toList();
+    for (final id in ids) {
+      if (shows(notebook.loadedPage(id))) return id;
+    }
+    final guess = ids.indexOf(fromPageId) + (pdfPage - from.page);
+    final unloaded = [
+      for (final (i, id) in ids.indexed)
+        if (notebook.loadedPage(id) == null) (i, id),
+    ]..sort((a, b) => (a.$1 - guess).abs().compareTo((b.$1 - guess).abs()));
+    for (final (_, id) in unloaded.take(_maxPagesToLoad)) {
+      try {
+        if (shows(await notebook.page(id))) return id;
+      } on Object {
+        // An unreadable page cannot be the target.
+      }
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final handle = _handle;
@@ -129,6 +357,13 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
         const SingleActivator(LogicalKeyboardKey.keyY, control: true): _redo,
         const SingleActivator(LogicalKeyboardKey.keyZ, meta: true, shift: true):
             _redo,
+        const SingleActivator(LogicalKeyboardKey.keyC, control: true):
+            _copySelection,
+        const SingleActivator(LogicalKeyboardKey.keyC, meta: true):
+            _copySelection,
+        const SingleActivator(LogicalKeyboardKey.escape): _escape,
+        const SingleActivator(LogicalKeyboardKey.delete): _deleteMark,
+        const SingleActivator(LogicalKeyboardKey.backspace): _deleteMark,
       },
       child: Focus(
         autofocus: true,
@@ -169,27 +404,60 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
             child: Text('Impossibile aprire il quaderno:\n$error'),
           ),
         ),
-        (final NotebookHandle handle, final TileCache tiles, _) => PinViewport(
-          notebook: handle.notebook,
-          camera: _camera,
-          input: ink,
-          overlayBuilder: ink == null
-              ? null
-              : (context, camera) => CustomPaint(
-                  painter: LiveInkPainter(
-                    live: ink.live,
-                    origin: camera.origin,
-                    scale: camera.scale,
-                  ),
+        (final NotebookHandle handle, final TileCache tiles, _) => Stack(
+          children: [
+            Positioned.fill(
+              child: PinViewport(
+                key: _viewportKey,
+                notebook: handle.notebook,
+                camera: _camera,
+                input: _input,
+                onTap: (hit) => unawaited(_onTap(hit)),
+                cursorAt: _cursorAt,
+                overlayBuilder: (context, camera) => Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (_selection case final selection?)
+                      CustomPaint(
+                        painter: TextSelectionPainter(
+                          selection: selection.selection,
+                          selectedMark: selection.selectedMark,
+                          camera: camera,
+                          color: Theme.of(context).colorScheme.primary
+                              .withValues(alpha: 0.3),
+                        ),
+                      ),
+                    if (ink != null)
+                      CustomPaint(
+                        painter: LiveInkPainter(
+                          live: ink.live,
+                          origin: camera.origin,
+                          scale: camera.scale,
+                        ),
+                      ),
+                  ],
                 ),
-          pageBuilder: (context, info) => PinPageView(
-            notebook: handle.notebook,
-            info: info,
-            tiles: tiles,
-            hidden: ink?.hidden,
-            assetPath: (asset) =>
-                handle.session.directory.assetFile(asset).path,
-          ),
+                pageBuilder: (context, info) => PinPageView(
+                  notebook: handle.notebook,
+                  info: info,
+                  tiles: tiles,
+                  hidden: ink?.hidden,
+                  assetPath: (asset) =>
+                      handle.session.directory.assetFile(asset).path,
+                ),
+              ),
+            ),
+            if (_selection case final selection?)
+              TextSelectionMenu(
+                selection: selection.selection,
+                selectedMark: selection.selectedMark,
+                camera: _camera,
+                onCopy: _copySelection,
+                canEdit: !handle.notebook.readOnly,
+                onMark: _mark,
+                onDelete: _deleteMark,
+              ),
+          ],
         ),
         _ => const Center(child: CircularProgressIndicator()),
       },
@@ -201,6 +469,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
               historyChanges: handle.notebook,
               onUndo: _undo,
               onRedo: _redo,
+              onColorPicked: _onColorPicked,
             ),
     );
   }

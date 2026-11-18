@@ -98,5 +98,18 @@ Json extraFields(Json json, Set<String> known) => {
     if (!known.contains(key)) key: value,
 };
 
+/// An ARGB color as stored in files: `#aarrggbb`.
+String colorToJson(int argb) => '#${argb.toRadixString(16).padLeft(8, '0')}';
+
+final _colorPattern = RegExp(r'^#[0-9a-fA-F]{8}$');
+
+/// Reads [colorToJson]'s format; throws [FormatException] otherwise.
+int colorFromJson(Object? json) {
+  if (json is! String || !_colorPattern.hasMatch(json)) {
+    throw FormatException('Invalid color: $json');
+  }
+  return int.parse(json.substring(1), radix: 16);
+}
+
 /// Keys every element has.
 const commonElementKeys = {'id', 'type', 'v'};

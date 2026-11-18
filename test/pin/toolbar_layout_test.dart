@@ -1,8 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:saber/components/toolbar/color_bar.dart';
 import 'package:saber/data/flavor_config.dart';
+import 'package:saber/data/prefs.dart';
+import 'package:saber/data/tools/highlighter.dart';
+import 'package:saber/i18n/strings.g.dart';
 import 'package:saber/pin/editor/pin_toolbar.dart';
 import 'package:saber/pin/editor/pin_tools.dart';
+import 'package:saber/pin/elements/text_mark/text_mark_element.dart';
 import 'package:saber/pin/model/edit_history.dart';
 
 void main() {
@@ -36,5 +41,81 @@ void main() {
       greaterThan(500),
     );
     expect(find.text('Quaderno'), findsOneWidget);
+  });
+
+  testWidgets('Text tool: two mark colors, separate from the pens', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1270, 750);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final tools = PinToolState();
+    addTearDown(tools.dispose);
+    // Shared preferences: put them back for the other tests.
+    final saved = (
+      highlight: stows.pinMarkHighlightColor.value,
+      line: stows.pinMarkLineColor.value,
+      chronological: List.of(stows.recentColorsChronological.value),
+      positioned: List.of(stows.recentColorsPositioned.value),
+    );
+    addTearDown(() {
+      stows.pinMarkHighlightColor.value = saved.highlight;
+      stows.pinMarkLineColor.value = saved.line;
+      stows.recentColorsChronological.value = saved.chronological;
+      stows.recentColorsPositioned.value = saved.positioned;
+    });
+    final picked = <Color>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          bottomNavigationBar: PinToolbar(
+            tools: tools,
+            history: EditHistory(),
+            historyChanges: tools,
+            onUndo: () {},
+            onRedo: () {},
+            onColorPicked: picked.add,
+          ),
+        ),
+      ),
+    );
+    final penColor = tools.pens[PinTool.fountainPen]!.color;
+    expect(find.byType(ColorBar), findsOneWidget);
+    expect(find.byTooltip('Colore delle evidenziazioni'), findsNothing);
+
+    await tester.tap(find.byTooltip('Testo: seleziona e copia dal PDF'));
+    await tester.pump();
+    expect(find.byTooltip('Colore delle evidenziazioni'), findsOneWidget);
+    expect(find.byType(Slider), findsNothing); // no size for text
+
+    // Highlights: picked with the highlighter's transparency.
+    tools.color = Colors.green;
+    expect(
+      tools.markColor(TextMarkStyle.highlight),
+      Colors.green.withAlpha(Highlighter.alpha),
+    );
+    // Lines: their own color.
+    await tester.tap(find.byTooltip('Colore di sottolineature e barrature'));
+    await tester.pump();
+    tools.color = Colors.blue;
+    expect(
+      tools.markColor(TextMarkStyle.underline),
+      Colors.blue.withAlpha(255),
+    );
+    expect(
+      tools.markColor(TextMarkStyle.highlight),
+      Colors.green.withAlpha(Highlighter.alpha),
+    );
+    expect(tools.pens[PinTool.fountainPen]!.color, penColor);
+    // Picked colors join Saber's recent colors.
+    expect(
+      stows.recentColorsPositioned.value,
+      contains(Colors.blue.withAlpha(255).toARGB32().toString()),
+    );
+
+    // The bar's own buttons pick colors and report them.
+    await tester.tap(find.byTooltip(t.editor.colors.red).last); // preset
+    expect(picked, isNotEmpty);
+    expect(tools.markColor(TextMarkStyle.underline), Colors.red.withAlpha(255));
   });
 }

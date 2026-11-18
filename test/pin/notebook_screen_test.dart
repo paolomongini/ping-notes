@@ -1,0 +1,313 @@
+import 'dart:io';
+import 'dart:ui';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
+import 'package:pdfrx/pdfrx.dart';
+import 'package:saber/data/file_manager/file_manager.dart';
+import 'package:saber/data/flavor_config.dart';
+import 'package:saber/data/prefs.dart';
+import 'package:saber/pin/app/notebook_screen.dart';
+import 'package:saber/pin/app/pin_app.dart';
+import 'package:saber/pin/editor/text_selection_controller.dart';
+import 'package:saber/pin/editor/text_selection_overlay.dart';
+import 'package:saber/pin/elements/text_mark/text_mark_element.dart';
+import 'package:saber/pin/import/new_notebook.dart';
+import 'package:saber/pin/import/pdf_import.dart';
+import 'package:saber/pin/model/geometry.dart';
+import 'package:saber/pin/model/page_data.dart';
+import 'package:saber/pin/model/pin_id.dart';
+import 'package:saber/pin/text/page_text.dart';
+import 'package:saber/pin/viewport/page_layout.dart';
+import 'package:saber/pin/viewport/pin_page_view.dart';
+import 'package:saber/pin/viewport/viewport_camera.dart';
+
+import '../utils/test_mock_channel_handlers.dart';
+
+/// The whole notebook screen, as the app shows it: catches layout errors that
+/// tests of single parts miss (an empty screen in release builds).
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setupMockPathProvider();
+  FlavorConfig.setup();
+
+  late Directory folder;
+  late String relativeFolder;
+
+  setUpAll(() async {
+    await FileManager.init(shouldWatchRootDirectory: false);
+    await stows.recentFiles.waitUntilRead();
+  });
+
+  setUp(() async {
+    relativeFolder =
+        '/pin_screen_test_${DateTime.now().microsecondsSinceEpoch}';
+    folder = Directory('${FileManager.documentsDirectory}$relativeFolder')
+      ..createSync(recursive: true);
+    await createNotebook(
+      parent: folder,
+      title: 'Quaderno',
+      build: (_) async => (
+        pages: [
+          for (var i = 0; i < 2; i++)
+            PageData(id: PinId.generate('pg'), size: PageSize.a4Portrait),
+        ],
+        settings: <String, Object?>{},
+      ),
+    );
+  });
+
+  tearDown(() => folder.deleteSync(recursive: true));
+
+  testWidgets('opens a notebook and shows its pages and tools', (tester) async {
+    tester.view.physicalSize = const Size(1000, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PinNotebookScreen(path: '$relativeFolder/Quaderno.pin'),
+      ),
+    );
+    // Opening reads files: let real I/O run, then build.
+    for (
+      var i = 0;
+      i < 20 && find.byType(PinPageView).evaluate().isEmpty;
+      i++
+    ) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump();
+    }
+    expect(tester.takeException(), isNull);
+    expect(find.byType(PinPageView), findsWidgets);
+
+    // The Text tool on a page without a PDF: a drag explains why nothing
+    // is selected, and nothing breaks.
+    await tester.tap(find.byTooltip('Testo: seleziona e copia dal PDF'));
+    await tester.pump();
+    final gesture = await tester.startGesture(
+      const Offset(500, 300),
+      kind: PointerDeviceKind.mouse,
+    );
+    await gesture.moveTo(const Offset(600, 320));
+    await gesture.up();
+    // The message comes once the page has loaded (real file reads).
+    for (
+      var i = 0;
+      i < 40 && find.textContaining('non c\'è testo').evaluate().isEmpty;
+      i++
+    ) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump();
+    }
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining('non c\'è testo'), findsOneWidget);
+
+    // Close: saves in the background.
+    await tester.pumpWidget(const SizedBox());
+    await tester.runAsync(() => pinNotebookStore.flushAll());
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  group('with a real PDF', () {
+    final pdfium = File(
+      p.absolute('build/linux/x64/debug/bundle/lib/libpdfium.so'),
+    );
+    final skip = pdfium.existsSync()
+        ? null
+        : 'needs pdfium from a Linux build (./dev.sh build or run)';
+
+    testWidgets('select text with the Text tool and highlight it', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1000, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.runAsync(() async {
+        Pdfrx.pdfiumModulePath = pdfium.path;
+        await pdfrxInitialize();
+        await importPdf(
+          pdf: File('test/pin/fixtures/text.pdf'),
+          parent: folder,
+          title: 'Testo',
+        );
+      });
+
+      Future<void> settle(bool Function() done) async {
+        for (var i = 0; i < 40 && !done(); i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 50)),
+          );
+          await tester.pump();
+        }
+      }
+
+      await tester.pumpWidget(
+        MaterialApp(home: PinNotebookScreen(path: '$relativeFolder/Testo.pin')),
+      );
+      await settle(() => find.byType(PinPageView).evaluate().isNotEmpty);
+      await tester.tap(find.byTooltip('Testo: seleziona e copia dal PDF'));
+      await tester.pump();
+
+      // "Hello" sits at x 72..100 pt, ~66 pt from the top of page 1.
+      final page = tester.getRect(find.byType(PinPageView).first);
+      final scale = page.width / 595.2756;
+      Offset at(double x, double y) => page.topLeft + Offset(x, y) * scale;
+      final gesture = await tester.startGesture(
+        at(71, 66),
+        kind: PointerDeviceKind.mouse,
+      );
+      await gesture.moveTo(at(85, 66));
+      await settle(() => find.text('Copia').evaluate().isNotEmpty);
+      await gesture.moveTo(at(101, 66));
+      await gesture.up();
+      await tester.pump();
+      expect(find.text('Copia'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Evidenzia'));
+      await tester.pump();
+      expect(find.text('Copia'), findsNothing);
+      expect(tester.takeException(), isNull);
+
+      // Close, then let the save (a timer, then real file writes) finish.
+      await tester.pumpWidget(const SizedBox());
+      String saved() =>
+          Directory(p.join(folder.path, 'Testo.pin', 'pages'))
+              .listSync()
+              .whereType<File>()
+              .map((f) => f.readAsStringSync())
+              .join();
+      for (var i = 0; i < 40 && !saved().contains('textMark'); i++) {
+        await tester.pump(const Duration(milliseconds: 500));
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+      }
+      final pages = saved();
+      expect(pages, contains('"type":"textMark"'));
+      expect(pages, contains('"text":"Hello"'));
+    }, skip: skip != null);
+  });
+
+  testWidgets('the selection menu sits in a stack and lets taps through', (
+    tester,
+  ) async {
+    var behindTaps = 0;
+    var copies = 0;
+    final camera = ViewportCamera()
+      ..configure(const Size(800, 600), const Rect.fromLTWH(0, 0, 800, 2000));
+    final text = PageText('Ciao', [
+      for (var i = 0; i < 4; i++) Rect.fromLTWH(100.0 + i * 10, 200, 10, 12),
+    ]);
+    final selection = ValueNotifier<PinTextSelection?>(
+      PinTextSelection(
+        slot: const PageSlot(
+          index: 0,
+          pageId: 'pg',
+          rect: Rect.fromLTWH(0, 0, 595, 842),
+        ),
+        source: const PdfBackground(asset: 'a.pdf', page: 0),
+        text: text,
+        start: 0,
+        end: 4,
+      ),
+    );
+    addTearDown(selection.dispose);
+    final picked = ValueNotifier<SelectedMark?>(null);
+    addTearDown(picked.dispose);
+    final marks = <TextMarkStyle>[];
+    var deletes = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Stack(
+          children: [
+            Positioned.fill(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => behindTaps++,
+              ),
+            ),
+            TextSelectionMenu(
+              selection: selection,
+              selectedMark: picked,
+              camera: camera,
+              onCopy: () => copies++,
+              onMark: marks.add,
+              onDelete: () => deletes++,
+            ),
+          ],
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('Copia'));
+    expect(copies, 1);
+    await tester.tapAt(const Offset(700, 500));
+    expect(behindTaps, 1);
+
+    await tester.tap(find.byTooltip('Sottolinea'));
+    expect(marks, [TextMarkStyle.underline]);
+    expect(find.byTooltip('Elimina'), findsNothing);
+
+    // A picked mark: its style is shown and it can be deleted.
+    selection.value = null;
+    picked.value = (
+      slot: const PageSlot(
+        index: 0,
+        pageId: 'pg',
+        rect: Rect.fromLTWH(0, 0, 595, 842),
+      ),
+      mark: TextMarkElement(
+        id: 'el_m',
+        style: TextMarkStyle.highlight,
+        color: 0x80ffff00,
+        rects: const [Rect.fromLTWH(100, 200, 40, 12)],
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.byTooltip('Elimina'));
+    expect(deletes, 1);
+
+    picked.value = null;
+    await tester.pump();
+    expect(find.text('Copia'), findsNothing);
+
+    // Read-only notebooks: only Copy.
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Stack(
+          children: [
+            TextSelectionMenu(
+              selection: selection,
+              selectedMark: picked,
+              camera: camera,
+              canEdit: false,
+              onCopy: () {},
+              onMark: marks.add,
+              onDelete: () {},
+            ),
+          ],
+        ),
+      ),
+    );
+    selection.value = PinTextSelection(
+      slot: const PageSlot(
+        index: 0,
+        pageId: 'pg',
+        rect: Rect.fromLTWH(0, 0, 595, 842),
+      ),
+      source: const PdfBackground(asset: 'a.pdf', page: 0),
+      text: text,
+      start: 0,
+      end: 4,
+    );
+    await tester.pump();
+    expect(find.text('Copia'), findsOneWidget);
+    expect(find.byTooltip('Evidenzia'), findsNothing);
+  });
+}

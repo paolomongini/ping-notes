@@ -58,6 +58,8 @@ class PinViewport extends StatefulWidget {
     this.camera,
     this.input,
     this.overlayBuilder,
+    this.onTap,
+    this.cursorAt,
   });
 
   final OpenNotebook notebook;
@@ -74,6 +76,13 @@ class PinViewport extends StatefulWidget {
   /// Drawn above the pages in screen coordinates (e.g. the live stroke).
   final Widget Function(BuildContext context, ViewportCamera camera)?
   overlayBuilder;
+
+  /// A tap on a page by a device that scrolls (a finger; any device with
+  /// the hand tool), e.g. to follow a link.
+  final void Function(PageHit hit)? onTap;
+
+  /// The mouse cursor over a point of a page.
+  final MouseCursor Function(PageHit hit)? cursorAt;
 
   /// Extra world area around the screen whose pages are built ahead of
   /// scrolling, as a fraction of the screen height.
@@ -112,8 +121,8 @@ class PinViewportState extends State<PinViewport>
     _inertia.addListener(_onInertiaTick);
   }
 
-  /// The tool may change which devices scroll.
-  void _onInputChanged() => setState(() {});
+  /// The tool may change which devices scroll, and the cursor.
+  void _onInputChanged() => setState(() => _cursor = MouseCursor.defer);
 
   @override
   void didUpdateWidget(PinViewport oldWidget) {
@@ -189,6 +198,35 @@ class PinViewportState extends State<PinViewport>
   Offset _toPage(PageSlot slot, Offset screen) =>
       camera.toWorld(screen) - slot.rect.topLeft;
 
+  /// The page under [screen], if any (not the nearest one).
+  PageHit? _hitAt(Offset screen) {
+    final world = camera.toWorld(screen);
+    final slot = layout.nearest(world);
+    if (slot == null || !slot.rect.contains(world)) return null;
+    return (slot: slot, point: world - slot.rect.topLeft);
+  }
+
+  /// Scrolls so that page [pageId] starts at the top of the view.
+  void showPage(String pageId) {
+    final slot = layout.slotOf(pageId);
+    if (slot != null) camera.jumpTo(slot.rect.top - layout.gap / 2);
+  }
+
+  var _cursor = MouseCursor.defer;
+
+  void _onHover(PointerHoverEvent event) {
+    final cursorAt = widget.cursorAt;
+    if (cursorAt == null) return;
+    final hit = _hitAt(event.localPosition);
+    final cursor = hit == null ? MouseCursor.defer : cursorAt(hit);
+    if (cursor != _cursor) setState(() => _cursor = cursor);
+  }
+
+  void _onTapUp(TapUpDetails details) {
+    final hit = _hitAt(details.localPosition);
+    if (hit != null) widget.onTap?.call(hit);
+  }
+
   // ---- Gestures ----
 
   void _onPointerSignal(PointerSignalEvent event) {
@@ -250,30 +288,35 @@ class PinViewportState extends State<PinViewport>
         return ClipRect(
           child: ColoredBox(
             color: colors.surfaceContainerHighest,
-            child: Listener(
-              onPointerSignal: _onPointerSignal,
-              onPointerDown: _onPointerDown,
-              onPointerMove: _onPointerMove,
-              onPointerUp: _onPointerEnd,
-              onPointerCancel: _onPointerEnd,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                supportedDevices: widget.input?.scrollDevices,
-                onScaleStart: _onScaleStart,
-                onScaleUpdate: _onScaleUpdate,
-                onScaleEnd: _onScaleEnd,
-                onDoubleTapDown: (details) =>
-                    camera.fitWidth(focal: details.localPosition),
-                onDoubleTap: () {},
-                child: ListenableBuilder(
-                  listenable: camera,
-                  builder: (context, _) => Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      _buildPages(context),
-                      if (widget.overlayBuilder case final overlay?)
-                        IgnorePointer(child: overlay(context, camera)),
-                    ],
+            child: MouseRegion(
+              cursor: _cursor,
+              onHover: _onHover,
+              child: Listener(
+                onPointerSignal: _onPointerSignal,
+                onPointerDown: _onPointerDown,
+                onPointerMove: _onPointerMove,
+                onPointerUp: _onPointerEnd,
+                onPointerCancel: _onPointerEnd,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  supportedDevices: widget.input?.scrollDevices,
+                  onScaleStart: _onScaleStart,
+                  onScaleUpdate: _onScaleUpdate,
+                  onScaleEnd: _onScaleEnd,
+                  onTapUp: widget.onTap == null ? null : _onTapUp,
+                  onDoubleTapDown: (details) =>
+                      camera.fitWidth(focal: details.localPosition),
+                  onDoubleTap: () {},
+                  child: ListenableBuilder(
+                    listenable: camera,
+                    builder: (context, _) => Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        _buildPages(context),
+                        if (widget.overlayBuilder case final overlay?)
+                          IgnorePointer(child: overlay(context, camera)),
+                      ],
+                    ),
                   ),
                 ),
               ),
