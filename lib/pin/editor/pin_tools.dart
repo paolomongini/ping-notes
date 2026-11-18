@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:perfect_freehand/perfect_freehand.dart';
+import 'package:saber/components/toolbar/color_bar.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/data/tools/highlighter.dart';
 import 'package:saber/data/tools/pen.dart';
 import 'package:saber/data/tools/pencil.dart';
+import 'package:saber/pin/elements/text_mark/text_mark_element.dart';
 import 'package:sbn/tool_id.dart';
 
 enum PinTool {
@@ -65,13 +67,51 @@ class PinToolState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// With the Text tool, the color bar sets the color of highlights (true)
+  /// or of underlines and strikes (false): two separate colors.
+  bool get editsHighlightColor => _editsHighlightColor;
+  var _editsHighlightColor = true;
+  set editsHighlightColor(bool value) {
+    if (value == _editsHighlightColor) return;
+    _editsHighlightColor = value;
+    notifyListeners();
+  }
+
+  /// The color new text marks of [style] take.
+  Color markColor(TextMarkStyle style) => Color(
+    style == TextMarkStyle.highlight
+        ? stows.pinMarkHighlightColor.value
+        : stows.pinMarkLineColor.value,
+  );
+
   /// The pen that draws with [tool] (or the last pen used).
   Pen penFor(PinTool tool) => pens[tool.draws ? tool : lastPen]!;
 
   Pen get currentPen => penFor(_tool);
 
-  Color get color => currentPen.color;
+  /// The color the color bar shows and sets: the pen's, or with the Text
+  /// tool the marks' (see [editsHighlightColor]). Picked colors join
+  /// Saber's recent colors.
+  Color get color => _tool == PinTool.text
+      ? markColor(
+          _editsHighlightColor
+              ? TextMarkStyle.highlight
+              : TextMarkStyle.underline,
+        )
+      : currentPen.color;
   set color(Color color) {
+    ColorBar.addRecentColor(color.withAlpha(255));
+    if (_tool == PinTool.text) {
+      if (_editsHighlightColor) {
+        stows.pinMarkHighlightColor.value = color
+            .withAlpha(Highlighter.alpha)
+            .toARGB32();
+      } else {
+        stows.pinMarkLineColor.value = color.withAlpha(255).toARGB32();
+      }
+      notifyListeners();
+      return;
+    }
     final pen = currentPen;
     pen.color = pen is Highlighter
         ? color.withAlpha(Highlighter.alpha)
@@ -112,16 +152,4 @@ class PinToolState extends ChangeNotifier {
     }
     notifyListeners();
   }
-
-  /// Colors offered in the toolbar.
-  static const palette = <Color>[
-    Color(0xff000000),
-    Color(0xff1e40af),
-    Color(0xffb91c1c),
-    Color(0xff15803d),
-    Color(0xff7e22ce),
-    Color(0xffc2410c),
-    Color(0xffeab308),
-    Color(0xff0891b2),
-  ];
 }

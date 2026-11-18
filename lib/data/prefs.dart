@@ -394,6 +394,18 @@ class Stows {
     volatile: !_isOnMainIsolate,
   );
 
+  // Pin: colors of text marks (highlights; underlines and strikes).
+  final pinMarkHighlightColor = PlainStow(
+    'pinMarkHighlightColor',
+    Colors.yellow.withAlpha(Highlighter.alpha).toARGB32(),
+    volatile: !_isOnMainIsolate,
+  );
+  final pinMarkLineColor = PlainStow(
+    'pinMarkLineColor',
+    Colors.red.toARGB32(),
+    volatile: !_isOnMainIsolate,
+  );
+
   // Pin: the highlighter turns strokes over PDF text into text marks.
   final pinHighlighterSnapsToText = PlainStow(
     'pinHighlighterSnapsToText',

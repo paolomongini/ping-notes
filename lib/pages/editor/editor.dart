@@ -1102,55 +1102,8 @@ class EditorState extends State<Editor> {
     return FileManager.validateFilename(newName);
   }
 
-  void updateColorBar(Color color) {
-    if (stows.recentColorsDontSavePresets.value) {
-      if (ColorBar.colorPresets.any(
-        (colorPreset) => colorPreset.color == color,
-      )) {
-        return;
-      }
-    }
-
-    final newColorString = color.toARGB32().toString();
-
-    // migrate from old pref format
-    if (stows.recentColorsChronological.value.length !=
-        stows.recentColorsPositioned.value.length) {
-      log.info(
-        'MIGRATING recentColors: ${stows.recentColorsChronological.value.length} vs ${stows.recentColorsPositioned.value.length}',
-      );
-      stows.recentColorsChronological.value = List.of(
-        stows.recentColorsPositioned.value,
-      );
-    }
-
-    if (stows.pinnedColors.value.contains(newColorString)) {
-      // do nothing, color is already pinned
-    } else if (stows.recentColorsPositioned.value.contains(newColorString)) {
-      // if it's already a recent color, move it to the top
-      stows.recentColorsChronological.value.remove(newColorString);
-      stows.recentColorsChronological.value.add(newColorString);
-      stows.recentColorsChronological.notifyListeners();
-    } else {
-      if (stows.recentColorsPositioned.value.length >=
-          stows.recentColorsLength.value) {
-        // if full, replace the oldest color with the new one
-        final removedColorString = stows.recentColorsChronological.value
-            .removeAt(0);
-        stows.recentColorsChronological.value.add(newColorString);
-        final int removedColorPosition = stows.recentColorsPositioned.value
-            .indexOf(removedColorString);
-        stows.recentColorsPositioned.value[removedColorPosition] =
-            newColorString;
-      } else {
-        // if not full, add the new color to the end
-        stows.recentColorsChronological.value.add(newColorString);
-        stows.recentColorsPositioned.value.insert(0, newColorString);
-      }
-      stows.recentColorsChronological.notifyListeners();
-      stows.recentColorsPositioned.notifyListeners();
-    }
-  }
+  // Pin: moved to ColorBar so Pin's toolbar records recent colors too.
+  void updateColorBar(Color color) => ColorBar.addRecentColor(color);
 
   /// Prompts the user to pick photos from their device.
   /// Returns the number of photos picked.

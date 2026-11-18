@@ -101,6 +101,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
         _links = links;
         _selection = selection;
         _input = PinToolInput(tools: _tools, ink: ink, text: selection);
+        selection.selectedMark.addListener(_onMarkPicked);
         _rasterizer = rasterizer;
         _tiles = TileCache(
           rasterize: rasterizer.rasterize,
@@ -168,14 +169,27 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
 
   void _escape() => _selection?.clear();
 
-  /// The color a new mark of [style] takes: the highlighter's for
-  /// highlights, the pencil's for lines.
-  int _markColor(TextMarkStyle style) => _tools
-      .pens[style == TextMarkStyle.highlight
-          ? PinTool.highlighter
-          : PinTool.pencil]!
-      .color
-      .toARGB32();
+  /// The color a new mark of [style] takes (the Text tool's two colors).
+  int _markColor(TextMarkStyle style) => _tools.markColor(style).toARGB32();
+
+  /// Picking a mark shows its kind's color in the color bar.
+  void _onMarkPicked() {
+    final picked = _selection?.selectedMark.value;
+    if (picked == null) return;
+    _tools.editsHighlightColor = picked.mark.style == TextMarkStyle.highlight;
+  }
+
+  /// A color picked with the Text tool also recolors the picked mark.
+  void _onColorPicked(Color _) {
+    final controller = _selection, notebook = _handle?.notebook;
+    final picked = controller?.selectedMark.value;
+    if (picked == null || notebook == null || notebook.readOnly) return;
+    if (_tools.tool != PinTool.text) return;
+    final changed = picked.mark.copyWith(color: _markColor(picked.mark.style));
+    if (changed.color == picked.mark.color) return;
+    notebook.updateElements(picked.slot.pageId, [changed]);
+    controller!.selectMark(picked.slot, changed);
+  }
 
   /// Marks the selected text with [style], or changes the picked mark.
   void _mark(TextMarkStyle style) {
@@ -455,6 +469,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
               historyChanges: handle.notebook,
               onUndo: _undo,
               onRedo: _redo,
+              onColorPicked: _onColorPicked,
             ),
     );
   }
