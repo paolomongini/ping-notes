@@ -110,14 +110,14 @@ class _NotebookSearchBarState extends State<NotebookSearchBar> {
                     ),
                   ),
                 ),
-                _Toggle(
+                SearchOptionToggle(
                   label: 'Aa',
                   tooltip: 'Maiuscole/minuscole e accenti',
                   value: _options.caseSensitive,
                   onChanged: (v) =>
                       _setOptions(_options.copyWith(caseSensitive: v)),
                 ),
-                _Toggle(
+                SearchOptionToggle(
                   label: 'ab',
                   tooltip: 'Parola intera',
                   value: _options.wholeWord,
@@ -125,7 +125,7 @@ class _NotebookSearchBarState extends State<NotebookSearchBar> {
                   onChanged: (v) =>
                       _setOptions(_options.copyWith(wholeWord: v)),
                 ),
-                _Toggle(
+                SearchOptionToggle(
                   label: '.*',
                   tooltip: 'Espressione regolare',
                   value: _options.regex,
@@ -165,8 +165,9 @@ class _NotebookSearchBarState extends State<NotebookSearchBar> {
   }
 }
 
-class _Toggle extends StatelessWidget {
+class SearchOptionToggle extends StatelessWidget {
   const new({
+    super.key,
     required this.label,
     required this.tooltip,
     required this.value,

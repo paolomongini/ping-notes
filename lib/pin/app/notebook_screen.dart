@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:saber/data/file_manager/file_manager.dart';
@@ -31,10 +32,26 @@ import 'package:url_launcher/url_launcher.dart';
 
 /// A Pin notebook, full screen.
 class PinNotebookScreen extends StatefulWidget {
-  const new({super.key, required this.path});
+  const new({
+    super.key,
+    required this.path,
+    this.initialPageId,
+    this.initialQuery,
+    this.preview = false,
+  });
 
   /// Notebook folder, relative to Saber's documents folder.
   final String path;
+
+  /// Opens on this page (e.g. a result of the search from Home).
+  final String? initialPageId;
+
+  /// Opens with the search bar showing this query.
+  final String? initialQuery;
+
+  /// Shown beside the search results: no tools (only scrolling), not added
+  /// to Recent, and a button opens it full screen at the same place.
+  final bool preview;
 
   @override
   State<PinNotebookScreen> createState() => _PinNotebookScreenState();
@@ -77,7 +94,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
         await handle.close();
         return;
       }
-      PinLibrary.markRecentlyOpened(widget.path);
+      if (!widget.preview) PinLibrary.markRecentlyOpened(widget.path);
       final directory = handle.session.directory;
       if (!File(p.join(directory.root.path, PinLibrary.thumbnailName))
           .existsSync()) {
@@ -109,6 +126,15 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
         _input = PinToolInput(tools: _tools, ink: ink, text: selection);
         _search = NotebookSearch(notebook: handle.notebook, texts: texts)
           ..addListener(_onSearchChanged);
+        final query = widget.initialQuery;
+        if (query != null && query.isNotEmpty) {
+          _searchOpen = true;
+          _search!.search(
+            query,
+            NotebookSearchBar.savedOptions(),
+            startPageId: widget.initialPageId,
+          );
+        }
         selection.selectedMark.addListener(_onMarkPicked);
         _rasterizer = rasterizer;
         _tiles = TileCache(
@@ -116,6 +142,12 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
           budgetBytes: (Platform.isAndroid || Platform.isIOS ? 128 : 256) << 20,
         );
       });
+      final page = widget.initialPageId;
+      if (page != null) {
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => _viewportKey.currentState?.showPage(page),
+        );
+      }
     } catch (e) {
       if (mounted) setState(() => _error = e);
     }
@@ -125,6 +157,40 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
       path.startsWith('/') ? path.substring(1) : path;
 
   void _flush() => _handle?.flush().ignore();
+
+  @override
+  /// The preview follows the result picked beside it.
+  @override
+  void didUpdateWidget(PinNotebookScreen old) {
+    super.didUpdateWidget(old);
+    if (old.initialPageId == widget.initialPageId &&
+        old.initialQuery == widget.initialQuery) {
+      return;
+    }
+    final query = widget.initialQuery;
+    if (query != null && query.isNotEmpty && _search != null) {
+      _shownHit = null;
+      _searchOpen = true;
+      _search!.search(
+        query,
+        NotebookSearchBar.savedOptions(),
+        startPageId: widget.initialPageId,
+      );
+    }
+    final page = widget.initialPageId;
+    if (page != null) _viewportKey.currentState?.showPage(page);
+  }
+
+  /// Opens this notebook full screen (from the preview), where it is shown.
+  void _openFull() => unawaited(
+    context.push(
+      PinRoutes.notebookPath(
+        widget.path,
+        page: _pageOnScreen(),
+        query: _searchOpen ? _search?.query : null,
+      ),
+    ),
+  );
 
   @override
   void dispose() {
@@ -145,7 +211,13 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
       // Save, then refresh the preview Saber's home screens show.
       handle
           .close()
-          .then((_) => PinLibrary.updateThumbnail(handle.session.directory))
+          .then((_) {
+            if (!widget.preview) {
+              return PinLibrary.updateThumbnail(handle.session.directory);
+            }
+          })
+          // Ready for the search from Home.
+          .then((_) => warmPdfText(handle.session.directory.root))
           .ignore();
     }
     _camera.dispose();
@@ -448,6 +520,8 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
   ) {
     return Scaffold(
       appBar: AppBar(
+        // The preview sits beside the results, which have the back arrow.
+        automaticallyImplyLeading: !widget.preview,
         title: Text(
           handle?.notebook.outline.title ??
               p.basenameWithoutExtension(widget.path),
@@ -456,6 +530,8 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
             ? PreferredSize(
                 preferredSize: const Size.fromHeight(52),
                 child: NotebookSearchBar(
+                  // A new query from outside (the preview) refills the field.
+                  key: ValueKey(widget.initialQuery),
                   search: _search!,
                   focusNode: _searchFocus,
                   onClose: _closeSearch,
@@ -464,6 +540,12 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
               )
             : null,
         actions: [
+          if (widget.preview)
+            IconButton(
+              tooltip: 'Apri a schermo intero',
+              icon: const Icon(Icons.open_in_full),
+              onPressed: handle == null ? null : _openFull,
+            ),
           IconButton(
             tooltip: 'Cerca (Ctrl+F)',
             icon: const Icon(Icons.search),
@@ -502,7 +584,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
                       key: _viewportKey,
                       notebook: handle.notebook,
                       camera: _camera,
-                      input: _input,
+                      input: widget.preview ? null : _input,
                       onTap: (hit) => unawaited(_onTap(hit)),
                       cursorAt: _cursorAt,
                       overlayBuilder: (context, camera) => Stack(
@@ -566,7 +648,8 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
           ),
         ),
       ),
-      bottomNavigationBar: handle == null || handle.notebook.readOnly
+      bottomNavigationBar:
+          widget.preview || handle == null || handle.notebook.readOnly
           ? null
           : PinToolbar(
               tools: _tools,

@@ -1,24 +1,56 @@
+import 'dart:io';
+
 import 'package:go_router/go_router.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:saber/pin/app/notebook_screen.dart';
+import 'package:saber/pin/search/pdf_text_store.dart';
 import 'package:saber/pin/storage/notebook_store.dart';
 
 /// The one store of open notebooks for the whole app, so every screen and
 /// pane shares the same in-memory notebook.
 final pinNotebookStore = NotebookStore();
 
+PdfTextStore? _textStore;
+
+/// The extracted text of PDFs, for the search from Home (app data folder).
+Future<PdfTextStore> pinTextStore() async => _textStore ??= PdfTextStore(
+  Directory(p.join((await getApplicationSupportDirectory()).path, 'pin_text')),
+);
+
+/// Stores the text of [notebook]'s PDFs ahead of a search (no-op when
+/// already stored).
+Future<void> warmPdfText(Directory notebook) async {
+  final store = await pinTextStore();
+  final assets = Directory(p.join(notebook.path, 'assets'));
+  if (!assets.existsSync()) return;
+  for (final file in assets.listSync().whereType<File>()) {
+    final name = p.basename(file.path);
+    if (name.toLowerCase().endsWith('.pdf') && !store.has(name)) {
+      await store.pagesOf(name, file);
+    }
+  }
+}
+
 abstract final class PinRoutes {
   static const notebook = '/pin/notebook';
 
   /// [path] is relative to Saber's documents folder, like Saber's own paths.
-  static String notebookPath(String path) =>
-      '$notebook?path=${Uri.encodeQueryComponent(path)}';
+  /// [page] opens it on that page; [query] with the search bar filled.
+  static String notebookPath(String path, {String? page, String? query}) => Uri(
+    path: notebook,
+    queryParameters: {'path': path, 'page': ?page, 'q': ?query},
+  ).toString();
 }
 
 /// Routes added to Saber's router.
 final pinRoutes = <GoRoute>[
   GoRoute(
     path: PinRoutes.notebook,
-    builder: (context, state) =>
-        PinNotebookScreen(path: state.uri.queryParameters['path'] ?? '/'),
+    builder: (context, state) => PinNotebookScreen(
+      path: state.uri.queryParameters['path'] ?? '/',
+      initialPageId: state.uri.queryParameters['page'],
+      initialQuery: state.uri.queryParameters['q'],
+    ),
   ),
 ];

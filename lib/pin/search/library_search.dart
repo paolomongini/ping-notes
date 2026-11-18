@@ -1,0 +1,239 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:path/path.dart' as p;
+import 'package:saber/pin/elements/markdown/markdown_element.dart';
+import 'package:saber/pin/elements/standard_elements.dart';
+import 'package:saber/pin/model/manifest.dart';
+import 'package:saber/pin/model/page_data.dart';
+import 'package:saber/pin/search/pdf_text_store.dart';
+import 'package:saber/pin/search/text_matcher.dart';
+import 'package:saber/pin/storage/notebook_directory.dart';
+
+/// A piece of text around a match: [before] [match] [after].
+typedef Snippet = ({String before, String match, String after});
+
+/// One match in a notebook.
+final class LibraryHit {
+  const new({required this.pageId, required this.pageNumber, this.snippet});
+
+  /// Null for a match in the notebook's title.
+  final String? pageId;
+
+  /// 1-based, in reading order; 0 for the title.
+  final int pageNumber;
+  final Snippet? snippet;
+}
+
+/// The matches of one notebook.
+final class NotebookResults {
+  new({required this.path, required this.title});
+
+  /// Saber-style path (`/folder/Name.pin`).
+  final String path;
+  final String title;
+  final hits = <LibraryHit>[];
+}
+
+/// Searches every Pin notebook under a folder (and its subfolders): titles,
+/// PDF text (through [PdfTextStore]) and Markdown blocks, with the same
+/// options as Ctrl+F. Results arrive notebook by notebook; a new search
+/// cancels the running one.
+class LibrarySearch extends ChangeNotifier {
+  new({required this.documents, required this.store});
+
+  /// Saber's documents folder: paths are relative to it.
+  final Directory documents;
+  final PdfTextStore store;
+
+  /// Notebooks with matches, in the order found.
+  List<NotebookResults> get results => _results;
+  var _results = <NotebookResults>[];
+
+  bool get running => _running;
+  var _running = false;
+
+  /// "Leggo i PDF…" progress: notebooks done of [total].
+  int get done => _done;
+  var _done = 0;
+  int get total => _total;
+  var _total = 0;
+
+  String? get error => _error;
+  String? _error;
+
+  /// The query and options of the shown results.
+  String get query => _query;
+  var _query = '';
+  SearchOptions get options => _options;
+  var _options = const SearchOptions();
+
+  var _generation = 0;
+  var _disposed = false;
+
+  /// Searches notebooks under [folder] (Saber-style, `/` = everything).
+  void search(String query, SearchOptions options, {String folder = '/'}) {
+    _generation++;
+    _query = query;
+    _options = options;
+    _results = [];
+    _error = null;
+    _running = false;
+    _done = _total = 0;
+    if (query.trim().isEmpty) {
+      notifyListeners();
+      return;
+    }
+    final TextMatcher matcher;
+    try {
+      matcher = TextMatcher(query, options);
+    } on FormatException catch (e) {
+      _error = e.message;
+      notifyListeners();
+      return;
+    }
+    _running = true;
+    notifyListeners();
+    final generation = _generation;
+    unawaited(
+      _run(generation, matcher, folder).catchError((Object e, StackTrace st) {
+        // Never leave "Cerco…" on screen forever.
+        debugPrint('Pin: library search failed: $e\n$st');
+        if (_disposed || generation != _generation) return;
+        _running = false;
+        _error = 'Errore durante la ricerca: $e';
+        notifyListeners();
+      }),
+    );
+  }
+
+  Future<void> _run(int generation, TextMatcher matcher, String folder) async {
+    bool stale() => _disposed || generation != _generation;
+    final root = Directory(
+      p.join(documents.path, folder.replaceFirst(RegExp('^/+'), '')),
+    );
+    final notebooks = await _notebooksUnder(root);
+    if (stale()) return;
+    _total = notebooks.length;
+    notifyListeners();
+    for (final notebook in notebooks) {
+      if (stale()) return;
+      final found = await _searchNotebook(notebook, matcher, stale);
+      if (stale()) return;
+      _done++;
+      if (found != null && found.hits.isNotEmpty)
+        _results = [..._results, found];
+      notifyListeners();
+    }
+    _running = false;
+    notifyListeners();
+  }
+
+  /// `.pin` folders under [root], skipping hidden ones (deletes in progress).
+  static Future<List<Directory>> _notebooksUnder(Directory root) async {
+    final found = <Directory>[];
+    if (!root.existsSync()) return found;
+    Future<void> visit(Directory dir) async {
+      final List<FileSystemEntity> children;
+      try {
+        children = await dir.list().toList();
+      } on FileSystemException {
+        return;
+      }
+      children.sort((a, b) => a.path.compareTo(b.path));
+      for (final child in children) {
+        if (child is! Directory) continue;
+        final name = p.basename(child.path);
+        if (name.startsWith('.')) continue;
+        if (name.endsWith(NotebookDirectory.extension)) {
+          found.add(child);
+        } else {
+          await visit(child);
+        }
+      }
+    }
+
+    if (root.path.endsWith(NotebookDirectory.extension)) return [root];
+    await visit(root);
+    return found;
+  }
+
+  Future<NotebookResults?> _searchNotebook(
+    Directory root,
+    TextMatcher matcher,
+    bool Function() stale,
+  ) async {
+    final directory = NotebookDirectory(root);
+    final Manifest manifest;
+    try {
+      manifest = await directory.readManifest();
+    } on Object {
+      return null; // Damaged: nothing to search.
+    }
+    final relative = p
+        .relative(root.path, from: documents.path)
+        .replaceAll(r'\', '/');
+    final results = NotebookResults(path: '/$relative', title: manifest.title);
+    if (matcher.hasMatch(manifest.title)) {
+      results.hits.add(const LibraryHit(pageId: null, pageNumber: 0));
+    }
+    for (final (index, pageId) in manifest.pageIds.indexed) {
+      if (stale()) return null;
+      final entry = manifest.pages[pageId];
+      if (entry == null) continue;
+      final PageData page;
+      try {
+        page = await directory.readPage(pageId, entry, standardElements);
+      } on Object {
+        continue;
+      }
+      void add(String text, (int, int) range) => results.hits.add(
+        LibraryHit(
+          pageId: pageId,
+          pageNumber: index + 1,
+          snippet: snippetOf(text, range),
+        ),
+      );
+      if (page.background case PdfBackground(:final asset, page: final n)) {
+        final pages = await store.pagesOf(asset, directory.assetFile(asset));
+        if (pages != null && n >= 0 && n < pages.length) {
+          for (final range in matcher.findAll(pages[n])) {
+            add(pages[n], range);
+          }
+        }
+      }
+      for (final markdown in page.elements.whereType<MarkdownElement>()) {
+        for (final range in matcher.findAll(markdown.source)) {
+          add(markdown.source, range);
+        }
+      }
+      // Let the UI breathe between pages.
+      await Future<void>.delayed(Duration.zero);
+    }
+    return results;
+  }
+
+  /// [range] of [text] with up to [context] characters around it, on one
+  /// line (as printed: hyphenated words restored).
+  static Snippet snippetOf(String text, (int, int) range, {int context = 40}) {
+    final (start, end) = range;
+    String clean(String s) =>
+        s.replaceAll('\x02', '').replaceAll(RegExp(r'\s+'), ' ');
+    final from = (start - context).clamp(0, text.length);
+    final to = (end + context).clamp(0, text.length);
+    return (
+      before:
+          '${from > 0 ? '…' : ''}${clean(text.substring(from, start)).trimLeft()}',
+      match: clean(text.substring(start, end)),
+      after:
+          '${clean(text.substring(end, to)).trimRight()}${to < text.length ? '…' : ''}',
+    );
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+}
