@@ -6,7 +6,7 @@ endobj
 << /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>
 endobj
 3 0 obj
-<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 5 0 R >> >> /Contents 6 0 R >>
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 5 0 R >> >> /Contents 6 0 R /Annots [8 0 R 9 0 R] >>
 endobj
 4 0 obj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Rotate 90 /Resources << /Font << /F1 5 0 R >> >> /Contents 7 0 R >>
@@ -28,18 +28,26 @@ stream
 BT /F1 12 Tf 72 770 Td (Rotated) Tj ET
 endstream
 endobj
+8 0 obj
+<< /Type /Annot /Subtype /Link /Rect [72 766 100 782] /Border [0 0 0] /A << /S /URI /URI (https://example.org/pin) >> >>
+endobj
+9 0 obj
+<< /Type /Annot /Subtype /Link /Rect [140 766 170 782] /Border [0 0 0] /Dest [4 0 R /XYZ 0 842 0] >>
+endobj
 xref
-0 8
+0 10
 0000000000 65535 f 
 0000000009 00000 n 
 0000000058 00000 n 
 0000000121 00000 n 
-0000000247 00000 n 
-0000000384 00000 n 
-0000000481 00000 n 
-0000000657 00000 n 
+0000000269 00000 n 
+0000000406 00000 n 
+0000000503 00000 n 
+0000000679 00000 n 
+0000000767 00000 n 
+0000000903 00000 n 
 trailer
-<< /Size 8 /Root 1 0 R >>
+<< /Size 10 /Root 1 0 R >>
 startxref
-745
+1019
 %%EOF

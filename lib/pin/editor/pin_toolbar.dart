@@ -29,6 +29,7 @@ class PinToolbar extends StatelessWidget {
     PinTool.highlighter: (Icons.highlight, 'Evidenziatore'),
     PinTool.pencil: (Icons.draw_outlined, 'Matita'),
     PinTool.eraser: (Icons.auto_fix_normal, 'Gomma'),
+    PinTool.text: (Icons.text_fields, 'Testo: seleziona e copia dal PDF'),
     PinTool.hand: (Icons.pan_tool_outlined, 'Mano: scorri con penna e mouse'),
   };
 

@@ -16,40 +16,49 @@ PageText pageTextFromPdf(PdfPageText raw, PdfPage page, PageSize size) {
   final sy = size.height / page.height;
   return PageText(raw.fullText.substring(0, count), [
     for (var i = 0; i < count; i++)
-      _scale(raw.charRects[i].toRect(page: page), sx, sy),
+      scalePdfRect(raw.charRects[i].toRect(page: page), sx, sy),
   ]);
 }
 
-Rect _scale(Rect r, double sx, double sy) =>
+Rect scalePdfRect(Rect r, double sx, double sy) =>
     Rect.fromLTRB(r.left * sx, r.top * sy, r.right * sx, r.bottom * sy);
 
 typedef _Key = ({String asset, int page, double width, double height});
 
-class _Entry {
+class _Entry<T> {
   new(this.future);
-  final Future<PageText> future;
-  PageText? value;
+  final Future<T> future;
+  T? value;
 }
 
-/// Loads the text of PDF pages on demand and keeps the most recent ones
-/// within [budgetBytes]. A PDF asset never changes (it is named by its hash),
-/// so a loaded text never goes stale. A page whose text fails to load counts
-/// as empty and is not retried.
-class PdfTextCache {
-  new(this.openDocument, {this.budgetBytes = 16 << 20});
+/// Loads something per PDF page on demand (text, links) and keeps the most
+/// recent results within [budgetBytes]. A PDF asset never changes (it is
+/// named by its hash), so a result never goes stale. A page that fails to
+/// load counts as [empty] and is not retried.
+abstract class PdfPageCache<T extends Object> {
+  new(this.openDocument, {required this.empty, required this.budgetBytes});
 
   final Future<PdfDocument> Function(String asset) openDocument;
+  final T empty;
   final int budgetBytes;
 
-  final _entries = <_Key, _Entry>{};
+  /// Reads the data of [page], in the points of a Pin page of [size].
+  @protected
+  Future<T> read(PdfPage page, PageSize size);
+
+  /// Rough memory cost of [value].
+  @protected
+  int bytesOf(T value);
+
+  final _entries = <_Key, _Entry<T>>{}; // insertion order = LRU order
   var _bytes = 0;
   var _disposed = false;
 
   static _Key _key(String asset, int page, PageSize size) =>
       (asset: asset, page: page, width: size.width, height: size.height);
 
-  /// The text if already loaded, without waiting.
-  PageText? peek(String asset, int page, PageSize size) {
+  /// The data if already loaded, without waiting.
+  T? peek(String asset, int page, PageSize size) {
     final key = _key(asset, page, size);
     final entry = _entries.remove(key);
     if (entry == null) return null;
@@ -57,47 +66,43 @@ class PdfTextCache {
     return entry.value;
   }
 
-  /// The text of [page] (zero-based) of [asset], for a Pin page of [size].
-  Future<PageText> textOf(String asset, int page, PageSize size) {
+  /// The data of [page] (zero-based) of [asset], for a Pin page of [size].
+  Future<T> of(String asset, int page, PageSize size) {
     final key = _key(asset, page, size);
     final existing = _entries.remove(key);
     if (existing != null) {
       _entries[key] = existing;
       return existing.future;
     }
-    final entry = _Entry(_load(asset, page, size));
+    final entry = _Entry<T>(_load(asset, page, size));
     _entries[key] = entry;
-    entry.future.then((text) {
+    entry.future.then((value) {
       if (_disposed || !identical(_entries[key], entry)) return;
-      entry.value = text;
-      _bytes += text.bytes;
+      entry.value = value;
+      _bytes += bytesOf(value);
       _evict();
     });
     return entry.future;
   }
 
-  Future<PageText> _load(String asset, int page, PageSize size) async {
+  Future<T> _load(String asset, int page, PageSize size) async {
     try {
       final document = await openDocument(asset);
-      if (page < 0 || page >= document.pages.length) return PageText.empty;
-      final pdfPage = document.pages[page];
-      final raw = await pdfPage.loadStructuredText(ensureLoaded: true);
-      return pageTextFromPdf(raw, pdfPage, size);
+      if (page < 0 || page >= document.pages.length) return empty;
+      return await read(document.pages[page], size);
     } on Object catch (e) {
-      debugPrint('Pin: no text for $asset page $page: $e');
-      return PageText.empty;
+      debugPrint('Pin: could not read $asset page $page: $e');
+      return empty;
     }
   }
 
   void _evict() {
-    final keys = _entries.keys.toList();
-    for (final key in keys) {
+    for (final key in _entries.keys.toList()) {
       if (_bytes <= budgetBytes) break;
-      final entry = _entries[key]!;
-      final value = entry.value;
+      final value = _entries[key]!.value;
       if (value == null) continue; // still loading
       _entries.remove(key);
-      _bytes -= value.bytes;
+      _bytes -= bytesOf(value);
     }
   }
 
@@ -109,4 +114,20 @@ class PdfTextCache {
 
   @visibleForTesting
   int get bytes => _bytes;
+}
+
+/// The text of PDF pages, see [PageText].
+class PdfTextCache extends PdfPageCache<PageText> {
+  new(super.openDocument, {super.budgetBytes = 16 << 20})
+    : super(empty: PageText.empty);
+
+  @override
+  Future<PageText> read(PdfPage page, PageSize size) async => pageTextFromPdf(
+    await page.loadStructuredText(ensureLoaded: true),
+    page,
+    size,
+  );
+
+  @override
+  int bytesOf(PageText value) => value.bytes;
 }

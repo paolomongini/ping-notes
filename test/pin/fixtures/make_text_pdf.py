@@ -1,7 +1,8 @@
 """Writes text.pdf, the fixture for test/pin/pdf_text_test.dart.
 
 Page 1 (A4): "Hello Pin world", then "esem-" / "pio finale" (a word hyphenated
-at the end of a line). Page 2: A4 with /Rotate 90 and "Rotated" at the same
+at the end of a line); a web link over "Hello" and a link to page 2 over
+"world". Page 2: A4 with /Rotate 90 and "Rotated" at the same
 spot as "Hello" on page 1. Run: python3 make_text_pdf.py
 """
 
@@ -17,13 +18,18 @@ objects = [
     "<< /Type /Catalog /Pages 2 0 R >>",
     "<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>",
     "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] "
-    "/Resources << /Font << /F1 5 0 R >> >> /Contents 6 0 R >>",
+    "/Resources << /Font << /F1 5 0 R >> >> /Contents 6 0 R "
+    "/Annots [8 0 R 9 0 R] >>",
     "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Rotate 90 "
     "/Resources << /Font << /F1 5 0 R >> >> /Contents 7 0 R >>",
     "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica "
     "/Encoding /WinAnsiEncoding >>",
     stream(page1),
     stream(page2),
+    "<< /Type /Annot /Subtype /Link /Rect [72 766 100 782] /Border [0 0 0] "
+    "/A << /S /URI /URI (https://example.org/pin) >> >>",
+    "<< /Type /Annot /Subtype /Link /Rect [140 766 170 782] /Border [0 0 0] "
+    "/Dest [4 0 R /XYZ 0 842 0] >>",
 ]
 
 out = b"%PDF-1.4\n"

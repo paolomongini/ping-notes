@@ -13,6 +13,9 @@ enum PinTool {
   pencil,
   eraser,
 
+  /// Selects and copies PDF text; a click follows links.
+  text,
+
   /// Pen and mouse scroll instead of drawing.
   hand;
 

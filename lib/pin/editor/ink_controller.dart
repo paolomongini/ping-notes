@@ -68,7 +68,8 @@ class InkController extends ChangeNotifier implements ViewportInput {
     };
   }
 
-  static bool _wantsEraser(PointerEvent event) =>
+  /// The back of the pen or a pen side button: erase, whatever the tool.
+  static bool wantsEraser(PointerEvent event) =>
       event.kind == PointerDeviceKind.invertedStylus ||
       event.buttons & (kPrimaryStylusButton | kSecondaryStylusButton) != 0;
 
@@ -78,7 +79,7 @@ class InkController extends ChangeNotifier implements ViewportInput {
     if (page == null) return; // Not loaded yet: ignore this touch.
     _pageId = hit.slot.pageId;
 
-    if (tools.tool == PinTool.eraser || _wantsEraser(event)) {
+    if (tools.tool == PinTool.eraser || wantsEraser(event)) {
       _mode = _Mode.erase;
       // About 12 screen pixels, whatever the zoom.
       _eraser = Eraser(size: 12 / scale);

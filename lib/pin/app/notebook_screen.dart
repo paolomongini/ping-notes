@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -9,12 +10,19 @@ import 'package:saber/pin/app/pin_library.dart';
 import 'package:saber/pin/editor/ink_controller.dart';
 import 'package:saber/pin/editor/pin_toolbar.dart';
 import 'package:saber/pin/editor/pin_tools.dart';
+import 'package:saber/pin/editor/text_selection_controller.dart';
+import 'package:saber/pin/editor/tool_input.dart';
+import 'package:saber/pin/model/page_data.dart';
 import 'package:saber/pin/storage/notebook_store.dart';
+import 'package:saber/pin/text/pdf_links.dart';
+import 'package:saber/pin/text/pdf_text_cache.dart';
+import 'package:saber/pin/viewport/page_layout.dart';
 import 'package:saber/pin/viewport/pdf/pdf_rasterizer.dart';
 import 'package:saber/pin/viewport/pdf/tile_cache.dart';
 import 'package:saber/pin/viewport/pin_page_view.dart';
 import 'package:saber/pin/viewport/pin_viewport.dart';
 import 'package:saber/pin/viewport/viewport_camera.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// A Pin notebook, full screen.
 class PinNotebookScreen extends StatefulWidget {
@@ -35,6 +43,11 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
   final _camera = ViewportCamera();
   final _tools = PinToolState();
   InkController? _ink;
+  PdfTextCache? _texts;
+  PdfLinkCache? _links;
+  TextSelectionController? _selection;
+  PinToolInput? _input;
+  final _viewportKey = GlobalKey<PinViewportState>();
   late final AppLifecycleListener _lifecycle;
 
   @override
@@ -64,9 +77,23 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
       final rasterizer = PdfRasterizer(
         (asset) => handle.session.directory.assetFile(asset).path,
       );
+      final texts = PdfTextCache(rasterizer.open);
+      final links = PdfLinkCache(rasterizer.open);
+      final ink = InkController(notebook: handle.notebook, tools: _tools);
+      final selection = TextSelectionController(
+        notebook: handle.notebook,
+        texts: texts,
+        links: links,
+        onMessage: _showMessage,
+        onLink: _followLink,
+      );
       setState(() {
         _handle = handle;
-        _ink = InkController(notebook: handle.notebook, tools: _tools);
+        _ink = ink;
+        _texts = texts;
+        _links = links;
+        _selection = selection;
+        _input = PinToolInput(tools: _tools, ink: ink, text: selection);
         _rasterizer = rasterizer;
         _tiles = TileCache(
           rasterize: rasterizer.rasterize,
@@ -86,6 +113,10 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
   @override
   void dispose() {
     _lifecycle.dispose();
+    _input?.dispose();
+    _selection?.dispose();
+    _texts?.dispose();
+    _links?.dispose();
     _ink?.dispose();
     _tools.dispose();
     _tiles?.dispose();
@@ -112,6 +143,95 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     if (notebook != null && !notebook.readOnly) notebook.redo();
   }
 
+  void _showMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  void _copySelection() {
+    final selection = _selection?.selection.value;
+    if (selection == null) return;
+    Clipboard.setData(ClipboardData(text: selection.copyText));
+    _showMessage('Testo copiato');
+  }
+
+  void _escape() => _selection?.clear();
+
+  /// A tap with a finger (or with the hand tool) follows a PDF link.
+  void _onTap(PageHit hit) {
+    final source = _handle?.notebook.loadedPage(hit.slot.pageId)?.background;
+    if (source is! PdfBackground) return;
+    final link = _links
+        ?.peek(
+          source.asset,
+          source.page,
+          _handle!.notebook.pageSize(hit.slot.pageId),
+        )
+        ?.at(hit.point);
+    if (link != null) _followLink(hit.slot, source, link.target);
+  }
+
+  MouseCursor _cursorAt(PageHit hit) {
+    final selection = _selection;
+    if (selection == null) return MouseCursor.defer;
+    final cursor = selection.cursorAt(hit.slot, hit.point);
+    if (_tools.tool == PinTool.text) return cursor;
+    // Other tools: only show links, with the hand tool (pens draw on them).
+    return _tools.tool == PinTool.hand && cursor == SystemMouseCursors.click
+        ? cursor
+        : MouseCursor.defer;
+  }
+
+  Future<void> _followLink(
+    PageSlot slot,
+    PdfBackground source,
+    PdfLinkTarget target,
+  ) async {
+    final url = target.url;
+    if (url != null) {
+      if (!await launchUrl(url, mode: LaunchMode.externalApplication)) {
+        _showMessage('Impossibile aprire $url');
+      }
+      return;
+    }
+    final pdfPage = target.pdfPage;
+    final notebook = _handle?.notebook;
+    if (pdfPage == null || notebook == null) return;
+    final pageId = await _pageShowing(source.asset, pdfPage);
+    if (!mounted) return;
+    if (pageId == null) {
+      _showMessage('La pagina ${pdfPage + 1} del PDF non è nel quaderno');
+    } else {
+      _viewportKey.currentState?.showPage(pageId);
+    }
+  }
+
+  /// The first page of the notebook that shows [pdfPage] of [asset]. Looks at
+  /// loaded pages first, then loads the others in order.
+  Future<String?> _pageShowing(String asset, int pdfPage) async {
+    final notebook = _handle!.notebook;
+    bool shows(PageData? data) => switch (data?.background) {
+      PdfBackground(asset: final a, page: final n) =>
+        a == asset && n == pdfPage,
+      _ => false,
+    };
+    final ids = notebook.outline.pageIds.toList();
+    for (final id in ids) {
+      if (shows(notebook.loadedPage(id))) return id;
+    }
+    for (final id in ids) {
+      if (notebook.loadedPage(id) != null) continue;
+      try {
+        if (shows(await notebook.page(id))) return id;
+      } on Object {
+        // An unreadable page cannot be the target.
+      }
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final handle = _handle;
@@ -129,6 +249,11 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
         const SingleActivator(LogicalKeyboardKey.keyY, control: true): _redo,
         const SingleActivator(LogicalKeyboardKey.keyZ, meta: true, shift: true):
             _redo,
+        const SingleActivator(LogicalKeyboardKey.keyC, control: true):
+            _copySelection,
+        const SingleActivator(LogicalKeyboardKey.keyC, meta: true):
+            _copySelection,
+        const SingleActivator(LogicalKeyboardKey.escape): _escape,
       },
       child: Focus(
         autofocus: true,
@@ -169,27 +294,55 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
             child: Text('Impossibile aprire il quaderno:\n$error'),
           ),
         ),
-        (final NotebookHandle handle, final TileCache tiles, _) => PinViewport(
-          notebook: handle.notebook,
-          camera: _camera,
-          input: ink,
-          overlayBuilder: ink == null
-              ? null
-              : (context, camera) => CustomPaint(
-                  painter: LiveInkPainter(
-                    live: ink.live,
-                    origin: camera.origin,
-                    scale: camera.scale,
-                  ),
+        (final NotebookHandle handle, final TileCache tiles, _) => Stack(
+          children: [
+            Positioned.fill(
+              child: PinViewport(
+                key: _viewportKey,
+                notebook: handle.notebook,
+                camera: _camera,
+                input: _input,
+                onTap: _onTap,
+                cursorAt: _cursorAt,
+                overlayBuilder: (context, camera) => Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (_selection case final selection?)
+                      CustomPaint(
+                        painter: TextSelectionPainter(
+                          selection: selection.selection,
+                          camera: camera,
+                          color: Theme.of(context).colorScheme.primary
+                              .withValues(alpha: 0.3),
+                        ),
+                      ),
+                    if (ink != null)
+                      CustomPaint(
+                        painter: LiveInkPainter(
+                          live: ink.live,
+                          origin: camera.origin,
+                          scale: camera.scale,
+                        ),
+                      ),
+                  ],
                 ),
-          pageBuilder: (context, info) => PinPageView(
-            notebook: handle.notebook,
-            info: info,
-            tiles: tiles,
-            hidden: ink?.hidden,
-            assetPath: (asset) =>
-                handle.session.directory.assetFile(asset).path,
-          ),
+                pageBuilder: (context, info) => PinPageView(
+                  notebook: handle.notebook,
+                  info: info,
+                  tiles: tiles,
+                  hidden: ink?.hidden,
+                  assetPath: (asset) =>
+                      handle.session.directory.assetFile(asset).path,
+                ),
+              ),
+            ),
+            if (_selection case final selection?)
+              _SelectionMenu(
+                selection: selection.selection,
+                camera: _camera,
+                onCopy: _copySelection,
+              ),
+          ],
         ),
         _ => const Center(child: CircularProgressIndicator()),
       },
@@ -202,6 +355,94 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
               onUndo: _undo,
               onRedo: _redo,
             ),
+    );
+  }
+}
+
+/// Paints the selected PDF text, in screen coordinates.
+class TextSelectionPainter extends CustomPainter {
+  new({required this.selection, required this.camera, required this.color})
+    : super(repaint: selection);
+
+  final ValueListenable<PdfTextSelection?> selection;
+  final ViewportCamera camera;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final current = selection.value;
+    if (current == null) return;
+    final paint = Paint()..color = color;
+    final origin = current.slot.rect.topLeft;
+    for (final rect in current.rects) {
+      canvas.drawRect(camera.rectToScreen(rect.shift(origin)), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(TextSelectionPainter old) =>
+      old.selection != selection ||
+      old.color != color ||
+      old.camera.origin != camera.origin ||
+      old.camera.scale != camera.scale;
+}
+
+/// The small menu above a text selection.
+class _SelectionMenu extends StatelessWidget {
+  const new({
+    required this.selection,
+    required this.camera,
+    required this.onCopy,
+  });
+
+  final ValueListenable<PdfTextSelection?> selection;
+  final ViewportCamera camera;
+  final VoidCallback onCopy;
+
+  static const _height = 40.0;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([selection, camera]),
+      builder: (context, _) {
+        final current = selection.value;
+        final rects = current?.rects ?? const [];
+        if (current == null || rects.isEmpty) return const SizedBox.shrink();
+        final first = camera.rectToScreen(
+          rects.first.shift(current.slot.rect.topLeft),
+        );
+        final view = camera.viewSize;
+        // Above the first line, or below it when there is no room.
+        var top = first.top - _height - 8;
+        if (top < 4) top = first.bottom + 8;
+        if (top > view.height - _height || first.bottom < 0) {
+          return const SizedBox.shrink();
+        }
+        final left = first.left.clamp(
+          4.0,
+          (view.width - 120).clamp(4.0, double.infinity),
+        );
+        return Positioned(
+          left: left,
+          top: top,
+          height: _height,
+          child: Material(
+            elevation: 4,
+            borderRadius: BorderRadius.circular(8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextButton.icon(
+                  onPressed: onCopy,
+                  icon: const Icon(Icons.copy, size: 18),
+                  label: const Text('Copia'),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

@@ -7,6 +7,7 @@ import 'package:pdfrx/pdfrx.dart';
 import 'package:saber/pin/model/geometry.dart';
 import 'package:saber/pin/text/folded_text.dart';
 import 'package:saber/pin/text/page_text.dart';
+import 'package:saber/pin/text/pdf_links.dart';
 import 'package:saber/pin/text/pdf_text_cache.dart';
 
 /// Lays out [lines] as 10×12 pt characters, 20 pt apart, like pdfrx does
@@ -213,31 +214,45 @@ void main() {
         if (asset == 'broken.pdf') throw const FileSystemException('x');
         return document;
       });
-      final a = cache.textOf('t.pdf', 0, PageSize.a4Portrait);
-      final b = cache.textOf('t.pdf', 0, PageSize.a4Portrait);
+      final a = cache.of('t.pdf', 0, PageSize.a4Portrait);
+      final b = cache.of('t.pdf', 0, PageSize.a4Portrait);
       expect(identical(a, b), isTrue);
       expect((await a).text, startsWith('Hello'));
       expect(cache.peek('t.pdf', 0, PageSize.a4Portrait), isNotNull);
       expect(opened, 1);
 
       expect(
-        (await cache.textOf('t.pdf', 99, PageSize.a4Portrait)).isEmpty,
+        (await cache.of('t.pdf', 99, PageSize.a4Portrait)).isEmpty,
         isTrue,
       );
-      final broken = cache.textOf('broken.pdf', 0, PageSize.a4Portrait);
+      final broken = cache.of('broken.pdf', 0, PageSize.a4Portrait);
       expect((await broken).isEmpty, isTrue);
       // Failures are remembered, not retried.
       expect(
-        identical(broken, cache.textOf('broken.pdf', 0, PageSize.a4Portrait)),
+        identical(broken, cache.of('broken.pdf', 0, PageSize.a4Portrait)),
         isTrue,
       );
       cache.dispose();
     }, skip: skip);
 
+    test('links: web addresses and pages, in page points', () async {
+      final cache = PdfLinkCache((_) async => document);
+      final links = await cache.of('t.pdf', 0, PageSize.a4Portrait);
+      expect(links.links, hasLength(2));
+      // Over "Hello" (x 72..100, y 766..782 from the bottom).
+      final web = links.at(const Offset(80, 841.89 - 774));
+      expect(web?.target.url, Uri.parse('https://example.org/pin'));
+      final internal = links.at(const Offset(150, 841.89 - 774));
+      expect(internal?.target.pdfPage, 1);
+      expect(links.at(const Offset(300, 300)), isNull);
+      expect((await cache.of('t.pdf', 1, PageSize.a4Landscape)).links, isEmpty);
+      cache.dispose();
+    }, skip: skip);
+
     test('cache stays within its budget', () async {
       final cache = PdfTextCache((_) async => document, budgetBytes: 1);
-      await cache.textOf('t.pdf', 0, PageSize.a4Portrait);
-      await cache.textOf('t.pdf', 1, PageSize.a4Landscape);
+      await cache.of('t.pdf', 0, PageSize.a4Portrait);
+      await cache.of('t.pdf', 1, PageSize.a4Landscape);
       await Future<void>.delayed(Duration.zero);
       expect(cache.bytes, lessThanOrEqualTo(1));
       expect(cache.peek('t.pdf', 0, PageSize.a4Portrait), isNull);
