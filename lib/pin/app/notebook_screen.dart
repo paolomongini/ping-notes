@@ -16,6 +16,8 @@ import 'package:saber/pin/editor/tool_input.dart';
 import 'package:saber/pin/elements/text_mark/text_mark_element.dart';
 import 'package:saber/pin/model/page_data.dart';
 import 'package:saber/pin/model/pin_id.dart';
+import 'package:saber/pin/search/notebook_search.dart';
+import 'package:saber/pin/search/search_ui.dart';
 import 'package:saber/pin/storage/notebook_store.dart';
 import 'package:saber/pin/text/pdf_links.dart';
 import 'package:saber/pin/text/pdf_text_cache.dart';
@@ -51,6 +53,10 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
   TextSelectionController? _selection;
   PinToolInput? _input;
   final _viewportKey = GlobalKey<PinViewportState>();
+  NotebookSearch? _search;
+  var _searchOpen = false;
+  final _searchFocus = FocusNode();
+  SearchHit? _shownHit;
   late final AppLifecycleListener _lifecycle;
 
   @override
@@ -101,6 +107,8 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
         _links = links;
         _selection = selection;
         _input = PinToolInput(tools: _tools, ink: ink, text: selection);
+        _search = NotebookSearch(notebook: handle.notebook, texts: texts)
+          ..addListener(_onSearchChanged);
         selection.selectedMark.addListener(_onMarkPicked);
         _rasterizer = rasterizer;
         _tiles = TileCache(
@@ -121,6 +129,8 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
   @override
   void dispose() {
     _lifecycle.dispose();
+    _search?.dispose();
+    _searchFocus.dispose();
     _input?.dispose();
     _selection?.dispose();
     _texts?.dispose();
@@ -168,6 +178,55 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
   }
 
   void _escape() => _selection?.clear();
+
+  void _openSearch() {
+    if (_search == null) return;
+    if (_searchOpen) {
+      _searchFocus.requestFocus();
+      return;
+    }
+    setState(() => _searchOpen = true);
+  }
+
+  void _closeSearch() {
+    _search?.clear();
+    _shownHit = null;
+    setState(() => _searchOpen = false);
+  }
+
+  /// The page at a third of the screen's height: where a search starts.
+  String? _pageOnScreen() {
+    final layout = _viewportKey.currentState?.layout;
+    final view = _camera.viewSize;
+    return layout
+        ?.nearest(_camera.toWorld(Offset(view.width / 2, view.height / 3)))
+        ?.pageId;
+  }
+
+  /// Brings the current search result into view when it changes.
+  void _onSearchChanged() {
+    final hit = _search?.currentHit;
+    if (hit == null || identical(hit, _shownHit)) return;
+    _shownHit = hit;
+    final slot = _viewportKey.currentState?.layout.slotOf(hit.pageId);
+    if (slot == null) return;
+    final visible = _camera.visibleWorld;
+    final Rect target;
+    if (hit.rects.isNotEmpty) {
+      target = hit.rects
+          .reduce((a, b) => a.expandToInclude(b))
+          .shift(slot.rect.topLeft);
+    } else {
+      final y = slot.rect.top + (hit.y ?? 0);
+      target = Rect.fromLTWH(slot.rect.left, y, slot.rect.width, 1);
+    }
+    // Already fully on screen: do not move.
+    if (visible.contains(target.topLeft) &&
+        visible.contains(target.bottomRight)) {
+      return;
+    }
+    _camera.jumpTo(target.top - visible.height / 3);
+  }
 
   /// The color a new mark of [style] takes (the Text tool's two colors).
   int _markColor(TextMarkStyle style) => _tools.markColor(style).toARGB32();
@@ -362,6 +421,9 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
         const SingleActivator(LogicalKeyboardKey.keyC, meta: true):
             _copySelection,
         const SingleActivator(LogicalKeyboardKey.escape): _escape,
+        const SingleActivator(LogicalKeyboardKey.keyF, control: true):
+            _openSearch,
+        const SingleActivator(LogicalKeyboardKey.keyF, meta: true): _openSearch,
         const SingleActivator(LogicalKeyboardKey.delete): _deleteMark,
         const SingleActivator(LogicalKeyboardKey.backspace): _deleteMark,
       },
@@ -384,7 +446,23 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
           handle?.notebook.outline.title ??
               p.basenameWithoutExtension(widget.path),
         ),
+        bottom: _searchOpen && _search != null
+            ? PreferredSize(
+                preferredSize: const Size.fromHeight(52),
+                child: NotebookSearchBar(
+                  search: _search!,
+                  focusNode: _searchFocus,
+                  onClose: _closeSearch,
+                  startPageId: _pageOnScreen,
+                ),
+              )
+            : null,
         actions: [
+          IconButton(
+            tooltip: 'Cerca (Ctrl+F)',
+            icon: const Icon(Icons.search),
+            onPressed: handle == null ? null : _openSearch,
+          ),
           ListenableBuilder(
             listenable: _camera,
             builder: (context, _) =>
@@ -417,6 +495,15 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
                 overlayBuilder: (context, camera) => Stack(
                   fit: StackFit.expand,
                   children: [
+                    if (_search case final search?)
+                      CustomPaint(
+                        painter: SearchHighlightPainter(
+                          search: search,
+                          camera: camera,
+                          slotOf: (id) =>
+                              _viewportKey.currentState?.layout.slotOf(id),
+                        ),
+                      ),
                     if (_selection case final selection?)
                       CustomPaint(
                         painter: TextSelectionPainter(
