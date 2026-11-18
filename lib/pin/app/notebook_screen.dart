@@ -131,6 +131,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     _lifecycle.dispose();
     _search?.dispose();
     _searchFocus.dispose();
+    _pagesFocus.dispose();
     _input?.dispose();
     _selection?.dispose();
     _texts?.dispose();
@@ -192,6 +193,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     _search?.clear();
     _shownHit = null;
     setState(() => _searchOpen = false);
+    _pagesFocus.requestFocus();
   }
 
   /// The page at a third of the screen's height: where a search starts.
@@ -404,35 +406,39 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     final handle = _handle;
     final tiles = _tiles;
     final ink = _ink;
+    // Ctrl+F works everywhere; the page shortcuts (Canc, Ctrl+C, Ctrl+Z…)
+    // only when the pages have focus, so text fields (the search bar) keep
+    // their own Canc, Ctrl+C and Ctrl+Z.
     return CallbackShortcuts(
       bindings: {
-        const SingleActivator(LogicalKeyboardKey.keyZ, control: true): _undo,
-        const SingleActivator(LogicalKeyboardKey.keyZ, meta: true): _undo,
-        const SingleActivator(
-          LogicalKeyboardKey.keyZ,
-          control: true,
-          shift: true,
-        ): _redo,
-        const SingleActivator(LogicalKeyboardKey.keyY, control: true): _redo,
-        const SingleActivator(LogicalKeyboardKey.keyZ, meta: true, shift: true):
-            _redo,
-        const SingleActivator(LogicalKeyboardKey.keyC, control: true):
-            _copySelection,
-        const SingleActivator(LogicalKeyboardKey.keyC, meta: true):
-            _copySelection,
-        const SingleActivator(LogicalKeyboardKey.escape): _escape,
         const SingleActivator(LogicalKeyboardKey.keyF, control: true):
             _openSearch,
         const SingleActivator(LogicalKeyboardKey.keyF, meta: true): _openSearch,
-        const SingleActivator(LogicalKeyboardKey.delete): _deleteMark,
-        const SingleActivator(LogicalKeyboardKey.backspace): _deleteMark,
       },
-      child: Focus(
-        autofocus: true,
-        child: _scaffold(context, handle, tiles, ink),
-      ),
+      child: _scaffold(context, handle, tiles, ink),
     );
   }
+
+  /// The shortcuts that act on the pages.
+  late final _pageShortcuts = <ShortcutActivator, VoidCallback>{
+    const SingleActivator(LogicalKeyboardKey.keyZ, control: true): _undo,
+    const SingleActivator(LogicalKeyboardKey.keyZ, meta: true): _undo,
+    const SingleActivator(LogicalKeyboardKey.keyZ, control: true, shift: true):
+        _redo,
+    const SingleActivator(LogicalKeyboardKey.keyY, control: true): _redo,
+    const SingleActivator(LogicalKeyboardKey.keyZ, meta: true, shift: true):
+        _redo,
+    const SingleActivator(LogicalKeyboardKey.keyC, control: true):
+        _copySelection,
+    const SingleActivator(LogicalKeyboardKey.keyC, meta: true): _copySelection,
+    const SingleActivator(LogicalKeyboardKey.escape): _escape,
+    const SingleActivator(LogicalKeyboardKey.delete): _deleteMark,
+    const SingleActivator(LogicalKeyboardKey.backspace): _deleteMark,
+  };
+
+  /// Focus of the pages: taken back by a click on them or by closing the
+  /// search bar.
+  final _pagesFocus = FocusNode(debugLabel: 'pages');
 
   Widget _scaffold(
     BuildContext context,
@@ -475,79 +481,91 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
           ),
         ],
       ),
-      body: switch ((handle, tiles, _error)) {
-        (_, _, final Object error) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Text('Impossibile aprire il quaderno:\n$error'),
+      body: CallbackShortcuts(
+        bindings: _pageShortcuts,
+        child: Focus(
+          focusNode: _pagesFocus,
+          autofocus: true,
+          child: Listener(
+            onPointerDown: (_) => _pagesFocus.requestFocus(),
+            child: switch ((handle, tiles, _error)) {
+              (_, _, final Object error) => Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text('Impossibile aprire il quaderno:\n$error'),
+                ),
+              ),
+              (final NotebookHandle handle, final TileCache tiles, _) => Stack(
+                children: [
+                  Positioned.fill(
+                    child: PinViewport(
+                      key: _viewportKey,
+                      notebook: handle.notebook,
+                      camera: _camera,
+                      input: _input,
+                      onTap: (hit) => unawaited(_onTap(hit)),
+                      cursorAt: _cursorAt,
+                      overlayBuilder: (context, camera) => Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          if (_search case final search?)
+                            CustomPaint(
+                              painter: SearchHighlightPainter(
+                                search: search,
+                                camera: camera,
+                                slotOf: (id) => _viewportKey
+                                    .currentState
+                                    ?.layout
+                                    .slotOf(id),
+                              ),
+                            ),
+                          if (_selection case final selection?)
+                            CustomPaint(
+                              painter: TextSelectionPainter(
+                                selection: selection.selection,
+                                selectedMark: selection.selectedMark,
+                                camera: camera,
+                                color: Theme.of(context).colorScheme.primary
+                                    .withValues(alpha: 0.3),
+                              ),
+                            ),
+                          if (ink != null)
+                            CustomPaint(
+                              painter: LiveInkPainter(
+                                live: ink.live,
+                                origin: camera.origin,
+                                scale: camera.scale,
+                              ),
+                            ),
+                        ],
+                      ),
+                      pageBuilder: (context, info) => PinPageView(
+                        notebook: handle.notebook,
+                        info: info,
+                        tiles: tiles,
+                        hidden: ink?.hidden,
+                        assetPath: (asset) =>
+                            handle.session.directory.assetFile(asset).path,
+                      ),
+                    ),
+                  ),
+                  if (_selection case final selection?)
+                    TextSelectionMenu(
+                      selection: selection.selection,
+                      selectedMark: selection.selectedMark,
+                      camera: _camera,
+                      onCopy: _copySelection,
+                      canEdit: !handle.notebook.readOnly,
+                      onMark: _mark,
+                      onDelete: _deleteMark,
+                    ),
+                ],
+              ),
+              _ => const Center(child: CircularProgressIndicator()),
+            },
           ),
         ),
-        (final NotebookHandle handle, final TileCache tiles, _) => Stack(
-          children: [
-            Positioned.fill(
-              child: PinViewport(
-                key: _viewportKey,
-                notebook: handle.notebook,
-                camera: _camera,
-                input: _input,
-                onTap: (hit) => unawaited(_onTap(hit)),
-                cursorAt: _cursorAt,
-                overlayBuilder: (context, camera) => Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    if (_search case final search?)
-                      CustomPaint(
-                        painter: SearchHighlightPainter(
-                          search: search,
-                          camera: camera,
-                          slotOf: (id) =>
-                              _viewportKey.currentState?.layout.slotOf(id),
-                        ),
-                      ),
-                    if (_selection case final selection?)
-                      CustomPaint(
-                        painter: TextSelectionPainter(
-                          selection: selection.selection,
-                          selectedMark: selection.selectedMark,
-                          camera: camera,
-                          color: Theme.of(context).colorScheme.primary
-                              .withValues(alpha: 0.3),
-                        ),
-                      ),
-                    if (ink != null)
-                      CustomPaint(
-                        painter: LiveInkPainter(
-                          live: ink.live,
-                          origin: camera.origin,
-                          scale: camera.scale,
-                        ),
-                      ),
-                  ],
-                ),
-                pageBuilder: (context, info) => PinPageView(
-                  notebook: handle.notebook,
-                  info: info,
-                  tiles: tiles,
-                  hidden: ink?.hidden,
-                  assetPath: (asset) =>
-                      handle.session.directory.assetFile(asset).path,
-                ),
-              ),
-            ),
-            if (_selection case final selection?)
-              TextSelectionMenu(
-                selection: selection.selection,
-                selectedMark: selection.selectedMark,
-                camera: _camera,
-                onCopy: _copySelection,
-                canEdit: !handle.notebook.readOnly,
-                onMark: _mark,
-                onDelete: _deleteMark,
-              ),
-          ],
-        ),
-        _ => const Center(child: CircularProgressIndicator()),
-      },
+      ),
       bottomNavigationBar: handle == null || handle.notebook.readOnly
           ? null
           : PinToolbar(

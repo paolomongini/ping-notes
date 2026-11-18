@@ -245,6 +245,18 @@ void main() {
     expect(find.text('Nessun risultato'), findsOneWidget);
     expect(stows.pinSearchCaseSensitive.value, isTrue); // remembered
 
+    // Keys typed in the search field edit the text (they are not the
+    // pages' shortcuts: Canc deletes a mark only on the pages).
+    await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+    await tester.pump();
+    expect(find.text('ESEMPI'), findsOneWidget);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.delete);
+    await tester.pump();
+    expect(find.text('ESEMPI'), findsNothing);
+
     await tester.tap(find.byTooltip('Chiudi (Esc)'));
     await tester.pump();
     expect(find.byType(NotebookSearchBar), findsNothing);
