@@ -7,6 +7,8 @@ import 'package:saber/components/theming/adaptive_text_field.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/i18n/strings.g.dart';
 import 'package:saber/pages/editor/editor.dart';
+import 'package:saber/pin/app/pin_library.dart';
+import 'package:saber/pin/app/pin_notebook_files.dart';
 
 class RenameNoteButton extends StatelessWidget {
   const new({
@@ -59,9 +61,9 @@ class _RenameNoteDialogState extends State<_RenameNoteDialog> {
     0,
     widget.existingPath.lastIndexOf('/') + 1,
   );
-  late final oldName = widget.existingPath.substring(
-    widget.existingPath.lastIndexOf('/') + 1,
-  );
+  late final oldName = PinLibrary.isNotebookPath(widget.existingPath)
+      ? PinLibrary.displayName(widget.existingPath) // Pin
+      : widget.existingPath.substring(widget.existingPath.lastIndexOf('/') + 1);
 
   String? validateNoteName(String? noteName) {
     if (noteName == null) return t.home.renameNote.noteNameEmpty;
@@ -74,11 +76,20 @@ class _RenameNoteDialogState extends State<_RenameNoteDialog> {
   }
 
   bool doesFileExist(String noteName) {
+    // Pin: a notebook is a folder named "<name>.pin".
+    if (PinLibrary.isNotebookPath(widget.existingPath)) {
+      return PinNotebookFiles.directoryOf('$parentFolder$noteName.pin')
+          .existsSync();
+    }
     final file = File(parentFolder + noteName);
     return file.existsSync();
   }
 
   Future renameNote(String newName) async {
+    if (PinLibrary.isNotebookPath(widget.existingPath)) {
+      await PinNotebookFiles.rename(widget.existingPath, newName); // Pin
+      return;
+    }
     await FileManager.moveFile(
       widget.existingPath + Editor.extension,
       newName + Editor.extension,

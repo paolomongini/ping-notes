@@ -4,6 +4,8 @@ import 'package:saber/components/theming/adaptive_alert_dialog.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/i18n/strings.g.dart';
 import 'package:saber/pages/editor/editor.dart';
+import 'package:saber/pin/app/pin_library.dart';
+import 'package:saber/pin/app/pin_notebook_files.dart';
 
 class DeleteNoteButton extends StatelessWidget {
   const new({
@@ -84,18 +86,21 @@ class _DeleteNoteDialogState extends State<_DeleteNoteDialog> {
               ? () async {
                   await Future.wait([
                     for (final String filePath in widget.filesToDelete)
-                      Future.value(
-                        FileManager.doesFileExist(
-                          filePath + Editor.extensionOldJson,
+                      if (PinLibrary.isNotebookPath(filePath))
+                        PinNotebookFiles.delete(filePath) // Pin
+                      else
+                        Future.value(
+                          FileManager.doesFileExist(
+                            filePath + Editor.extensionOldJson,
+                          ),
+                        ).then(
+                          (oldExtension) => FileManager.deleteFile(
+                            filePath +
+                                (oldExtension
+                                    ? Editor.extensionOldJson
+                                    : Editor.extension),
+                          ),
                         ),
-                      ).then(
-                        (oldExtension) => FileManager.deleteFile(
-                          filePath +
-                              (oldExtension
-                                  ? Editor.extensionOldJson
-                                  : Editor.extension),
-                        ),
-                      ),
                   ]);
                   if (context.mounted) Navigator.of(context).pop();
                   widget.unselectNotes();

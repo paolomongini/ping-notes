@@ -5,6 +5,8 @@ import 'package:saber/components/theming/adaptive_alert_dialog.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/i18n/strings.g.dart';
 import 'package:saber/pages/editor/editor.dart';
+import 'package:saber/pin/app/pin_library.dart';
+import 'package:saber/pin/app/pin_notebook_files.dart';
 
 class MoveNoteButton extends StatelessWidget {
   const new({
@@ -243,6 +245,14 @@ class _MoveNoteDialogState extends State<_MoveNoteDialog> {
         CupertinoDialogAction(
           onPressed: () async {
             for (int i = 0; i < widget.filesToMove.length; ++i) {
+              if (PinLibrary.isNotebookPath(widget.filesToMove[i])) {
+                // Pin: notebooks are folders, moved as a whole.
+                await PinNotebookFiles.move(
+                  widget.filesToMove[i],
+                  currentFolder,
+                );
+                continue;
+              }
               final extension = oldExtensions[i]
                   ? Editor.extensionOldJson
                   : Editor.extension;

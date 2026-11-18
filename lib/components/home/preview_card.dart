@@ -83,8 +83,6 @@ class _PreviewCardState extends State<PreviewCard> {
     }
   }
 
-  late final _isPin = PinLibrary.isNotebookPath(widget.filePath); // Pin
-
   void _toggleCardSelection() {
     expanded.value = !expanded.value;
     widget.toggleSelection(widget.filePath, expanded.value);
@@ -116,13 +114,9 @@ class _PreviewCardState extends State<PreviewCard> {
     final Widget card = MouseRegion(
       cursor: SystemMouseCursors.click,
       child: GestureDetector(
-        // Pin: notebooks cannot be selected yet, because Saber's delete,
-        // move, rename and export actions only work on Saber notes.
-        onTap: widget.isAnythingSelected && !_isPin
-            ? _toggleCardSelection
-            : null,
-        onSecondaryTap: _isPin ? null : _toggleCardSelection,
-        onLongPress: _isPin ? null : _toggleCardSelection,
+        onTap: widget.isAnythingSelected ? _toggleCardSelection : null,
+        onSecondaryTap: _toggleCardSelection,
+        onLongPress: _toggleCardSelection,
         child: Column(
           mainAxisSize: stows.homeLayout.value.fillVertical ? .max : .min,
           children: [

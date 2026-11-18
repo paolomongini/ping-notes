@@ -48,7 +48,7 @@ Future<NotebookDirectory> createNotebook({
       ),
     );
 
-    final target = _uniqueFolder(parent, title);
+    final target = uniqueNotebookFolder(parent, title);
     await temp.rename(target.path);
     return NotebookDirectory(target);
   } catch (_) {
@@ -57,7 +57,8 @@ Future<NotebookDirectory> createNotebook({
   }
 }
 
-Directory _uniqueFolder(Directory parent, String title) {
+/// `<parent>/<title>.pin`, or `<title> (2).pin`, … if taken.
+Directory uniqueNotebookFolder(Directory parent, String title) {
   final base = safeFolderName(title);
   for (var n = 1; ; n++) {
     final name = n == 1 ? base : '$base ($n)';
