@@ -9,6 +9,7 @@ import 'package:saber/data/editor/editor_core_info.dart';
 import 'package:saber/data/editor/editor_exporter.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/i18n/strings.g.dart';
+import 'package:saber/pin/app/pin_library.dart';
 
 class ExportNoteButton extends StatefulWidget {
   const new({super.key, required this.selectedFiles});
@@ -22,6 +23,9 @@ class ExportNoteButton extends StatefulWidget {
 class _ExportNoteButtonState extends State<ExportNoteButton> {
   final ValueNotifier<bool> isDialOpen = ValueNotifier(false);
   var _currentlyExporting = false;
+
+  bool get _hasPinNotebook =>
+      widget.selectedFiles.any(PinLibrary.isNotebookPath); // Pin
 
   Future exportFile(List<String> selectedFiles, bool exportPdf) async {
     setState(() => _currentlyExporting = true);
@@ -89,8 +93,11 @@ class _ExportNoteButtonState extends State<ExportNoteButton> {
             ? AdaptiveCircularProgressIndicator.textStyled()
             : IconButton(
                 padding: .zero,
-                tooltip: t.home.tooltips.exportNote,
-                onPressed: toggleChildren,
+                // Pin: notebooks cannot be exported yet.
+                tooltip: _hasPinNotebook
+                    ? 'I quaderni Pin non si possono ancora esportare'
+                    : t.home.tooltips.exportNote,
+                onPressed: _hasPinNotebook ? null : toggleChildren,
                 icon: const Icon(Icons.share),
               );
       },

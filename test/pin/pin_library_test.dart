@@ -5,7 +5,9 @@ import 'package:path/path.dart' as p;
 import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/data/flavor_config.dart';
 import 'package:saber/data/prefs.dart';
+import 'package:saber/pin/app/pin_app.dart';
 import 'package:saber/pin/app/pin_library.dart';
+import 'package:saber/pin/app/pin_notebook_files.dart';
 import 'package:saber/pin/storage/notebook_directory.dart';
 
 import '../utils/test_mock_channel_handlers.dart';
@@ -88,5 +90,152 @@ void main() {
       PinLibrary.saberPath('/docs/Scuola/x.pin', from: '/docs'),
       '/Scuola/x.pin',
     );
+  });
+
+  group('notebook actions', () {
+    String nbPath() => '$relativeFolder/Analisi.pin';
+
+    test('delete removes the folder and the Recent entry', () async {
+      PinLibrary.markRecentlyOpened(nbPath());
+      await PinNotebookFiles.delete(nbPath());
+      expect(
+        Directory(p.join(folder.path, 'Analisi.pin')).existsSync(),
+        isFalse,
+      );
+      expect(stows.recentFiles.value, isNot(contains(nbPath())));
+      final children = await FileManager.getChildrenOfDirectory(relativeFolder);
+      expect(children!.files, ['nota']);
+    });
+
+    test('rename renames folder and title, and updates Recent', () async {
+      PinLibrary.markRecentlyOpened(nbPath());
+      final renamed = await PinNotebookFiles.rename(nbPath(), 'Analisi II');
+      expect(renamed, '$relativeFolder/Analisi II.pin');
+      expect(
+        Directory(p.join(folder.path, 'Analisi.pin')).existsSync(),
+        isFalse,
+      );
+      final manifest = await NotebookDirectory(
+        Directory(p.join(folder.path, 'Analisi II.pin')),
+      ).readManifest();
+      expect(manifest.title, 'Analisi II');
+      expect(stows.recentFiles.value, contains(renamed));
+      expect(stows.recentFiles.value, isNot(contains(nbPath())));
+      expect(
+        pinNotebookStore.isOpen(
+          Directory(p.join(folder.path, 'Analisi II.pin')),
+        ),
+        isFalse,
+      );
+    });
+
+    test('rename still works when the manifest is damaged', () async {
+      File(p.join(folder.path, 'Analisi.pin', 'manifest.json'))
+          .writeAsStringSync('{"format": 1, "id":');
+      final renamed = await PinNotebookFiles.rename(nbPath(), 'Rotto');
+      expect(renamed, '$relativeFolder/Rotto.pin');
+      expect(Directory(p.join(folder.path, 'Rotto.pin')).existsSync(), isTrue);
+    });
+
+    test('move keeps the name, or adds (2) when taken', () async {
+      Directory(p.join(folder.path, 'Scuola')).createSync();
+      await NotebookDirectory.create(
+        Directory(p.join(folder.path, 'Scuola', 'Analisi.pin')),
+        title: 'Analisi',
+      );
+      final moved = await PinNotebookFiles.move(
+        nbPath(),
+        '$relativeFolder/Scuola/',
+      );
+      expect(moved, '$relativeFolder/Scuola/Analisi (2).pin');
+      expect(
+        File(p.join(folder.path, 'Scuola', 'Analisi (2).pin', 'manifest.json'))
+            .existsSync(),
+        isTrue,
+      );
+      expect(
+        await PinNotebookFiles.move(moved, '$relativeFolder/Scuola'),
+        moved,
+      );
+    });
+
+    test('an open notebook cannot be deleted, moved or renamed', () async {
+      final handle = await pinNotebookStore.open(
+        Directory(p.join(folder.path, 'Analisi.pin')),
+      );
+      addTearDown(handle.close);
+      await expectLater(
+        PinNotebookFiles.delete(nbPath()),
+        throwsA(isA<NotebookInUseException>()),
+      );
+      await expectLater(
+        PinNotebookFiles.move(nbPath(), '/altrove'),
+        throwsA(isA<NotebookInUseException>()),
+      );
+      await expectLater(
+        PinNotebookFiles.rename(nbPath(), 'Altro'),
+        throwsA(isA<NotebookInUseException>()),
+      );
+      expect(
+        Directory(p.join(folder.path, 'Analisi.pin')).existsSync(),
+        isTrue,
+      );
+    });
+
+    test('a notebook still closing is waited for, then deleted', () async {
+      final handle = await pinNotebookStore.open(
+        Directory(p.join(folder.path, 'Analisi.pin')),
+      );
+      handle.notebook.rename('modificato');
+      final closing = handle.close(); // saving in the background
+      await PinNotebookFiles.delete(nbPath());
+      await closing;
+      expect(
+        Directory(p.join(folder.path, 'Analisi.pin')).existsSync(),
+        isFalse,
+      );
+    });
+
+    test('delete leaves no hidden leftovers', () async {
+      await PinNotebookFiles.delete(nbPath());
+      expect(
+        folder.listSync().map((e) => p.basename(e.path)),
+        unorderedEquals(['nota.sbn2', 'Cartella']),
+      );
+    });
+
+    test('renaming to a name that maps to the same folder keeps it', () async {
+      final renamed = await PinNotebookFiles.rename(nbPath(), 'Analisi ');
+      expect(
+        renamed,
+        nbPath(),
+        reason: 'no "Analisi (2)" collision with itself',
+      );
+      final manifest = await NotebookDirectory(
+        Directory(p.join(folder.path, 'Analisi.pin')),
+      ).readManifest();
+      expect(manifest.title, 'Analisi ');
+      expect(PinNotebookFiles.folderNameFor('Analisi '), 'Analisi');
+    });
+
+    test('the Move preview shows the name the notebook will get', () async {
+      Directory(p.join(folder.path, 'Scuola')).createSync();
+      expect(
+        PinNotebookFiles.nameAfterMove(nbPath(), '$relativeFolder/Scuola'),
+        'Analisi',
+      );
+      await NotebookDirectory.create(
+        Directory(p.join(folder.path, 'Scuola', 'Analisi.pin')),
+        title: 'Analisi',
+      );
+      expect(
+        PinNotebookFiles.nameAfterMove(nbPath(), '$relativeFolder/Scuola/'),
+        'Analisi (2)',
+      );
+      expect(
+        PinNotebookFiles.nameAfterMove(nbPath(), relativeFolder),
+        'Analisi',
+      );
+    });
   });
 }

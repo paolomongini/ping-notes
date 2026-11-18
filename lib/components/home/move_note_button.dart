@@ -5,6 +5,8 @@ import 'package:saber/components/theming/adaptive_alert_dialog.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/i18n/strings.g.dart';
 import 'package:saber/pages/editor/editor.dart';
+import 'package:saber/pin/app/pin_library.dart';
+import 'package:saber/pin/app/pin_notebook_files.dart';
 
 class MoveNoteButton extends StatelessWidget {
   const new({
@@ -104,6 +106,14 @@ class _MoveNoteDialogState extends State<_MoveNoteDialog> {
     newFileNames = [];
     changedFileNames = [];
     for (int i = 0; i < widget.filesToMove.length; ++i) {
+      if (PinLibrary.isNotebookPath(widget.filesToMove[i])) {
+        // Pin: the name the notebook will really get.
+        final name =
+            '${PinNotebookFiles.nameAfterMove(widget.filesToMove[i], currentFolder)}.pin';
+        newFileNames.add(name);
+        if (name != originalFileNames[i]) changedFileNames.add(name);
+        continue;
+      }
       final oldExtension = oldExtensions[i];
       final newFileName = await FileManager.suffixFilePathToMakeItUnique(
         '$currentFolder${originalFileNames[i]}',
@@ -243,6 +253,19 @@ class _MoveNoteDialogState extends State<_MoveNoteDialog> {
         CupertinoDialogAction(
           onPressed: () async {
             for (int i = 0; i < widget.filesToMove.length; ++i) {
+              if (PinLibrary.isNotebookPath(widget.filesToMove[i])) {
+                // Pin: notebooks are folders, moved as a whole. A failure
+                // is shown and the other notes are still moved.
+                if (!context.mounted) return;
+                await PinNotebookFiles.guarded(
+                  context,
+                  () => PinNotebookFiles.move(
+                    widget.filesToMove[i],
+                    currentFolder,
+                  ),
+                );
+                continue;
+              }
               final extension = oldExtensions[i]
                   ? Editor.extensionOldJson
                   : Editor.extension;
