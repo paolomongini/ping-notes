@@ -281,6 +281,74 @@ void main() {
       expect(f.notebook.redo(), isFalse);
     });
 
+    test('edits with the same merge key are one undo step', () async {
+      final f = Fixture();
+      await f.notebook.page('pg_1');
+      final typing = Object();
+      final before = f.notebook.loadedPage('pg_1')!;
+      f.notebook.addElements('pg_1', [text('el_new', '')], mergeKey: typing);
+      for (final source in ['C', 'Ci', 'Cia', 'Ciao']) {
+        f.notebook.updateElements('pg_1', [
+          text('el_new', source),
+        ], mergeKey: typing);
+      }
+      expect(f.notebook.undo(), isTrue);
+      // Created and typed: one undo removes it all.
+      expect(f.notebook.loadedPage('pg_1')!.toJson(), before.toJson());
+      expect(f.notebook.history.canUndo, isFalse);
+      expect(f.notebook.redo(), isTrue);
+      final redone = f.notebook.loadedPage('pg_1')!.elements.last;
+      expect((redone as MarkdownElement).source, 'Ciao');
+    });
+
+    test('seal, undo and other keys end a group', () async {
+      final f = Fixture();
+      await f.notebook.page('pg_1');
+      final typing = Object();
+      void type(String source, [Object? key]) => f.notebook.updateElements(
+        'pg_1',
+        [text('el_1a', source)],
+        mergeKey: key ?? typing,
+      );
+      String current() =>
+          (f.notebook.loadedPage('pg_1')!.elements.first as MarkdownElement)
+              .source;
+
+      type('a');
+      type('ab');
+      f.notebook.history.seal();
+      type('abc');
+      type('abcd');
+      f.notebook.undo();
+      expect(current(), 'ab');
+      // After an undo, typing again with the same key is a new step.
+      type('abX');
+      f.notebook.undo();
+      expect(current(), 'ab');
+      // Another key, or none, never joins.
+      type('k1', Object());
+      type('k2', Object());
+      f.notebook.undo();
+      expect(current(), 'k1');
+      f.notebook.updateElements('pg_1', [text('el_1a', 'n1')]);
+      f.notebook.updateElements('pg_1', [text('el_1a', 'n2')]);
+      f.notebook.undo();
+      expect(current(), 'n1');
+    });
+
+    test('a merged step keeps the state from before its first edit', () async {
+      final f = Fixture();
+      await f.notebook.page('pg_1');
+      await f.notebook.page('pg_2');
+      final key = Object();
+      f.notebook.updateElements('pg_1', [text('el_1a', 'x')], mergeKey: key);
+      f.notebook.updateElements('pg_2', [text('el_2a', 'y')], mergeKey: key);
+      f.notebook.updateElements('pg_1', [text('el_1a', 'z')], mergeKey: key);
+      f.notebook.undo();
+      expect(f.notebook.loadedPage('pg_1')!.toJson(), f.disk['pg_1']!.toJson());
+      expect(f.notebook.loadedPage('pg_2')!.toJson(), f.disk['pg_2']!.toJson());
+    });
+
     test('undo with an empty history does nothing', () {
       final f = Fixture();
       expect(f.notebook.undo(), isFalse);
