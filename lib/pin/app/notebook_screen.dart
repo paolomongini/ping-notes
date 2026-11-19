@@ -9,6 +9,7 @@ import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/pin/app/pin_app.dart';
 import 'package:saber/pin/app/pin_library.dart';
 import 'package:saber/pin/editor/ink_controller.dart';
+import 'package:saber/pin/editor/markdown_editing.dart';
 import 'package:saber/pin/editor/pin_toolbar.dart';
 import 'package:saber/pin/editor/pin_tools.dart';
 import 'package:saber/pin/editor/text_selection_controller.dart';
@@ -73,6 +74,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
   PdfTextCache? _texts;
   PdfLinkCache? _links;
   TextSelectionController? _selection;
+  MarkdownEditing? _markdown;
   PinToolInput? _input;
   final _viewportKey = GlobalKey<PinViewportState>();
   NotebookSearch? _search;
@@ -128,7 +130,13 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
         _texts = texts;
         _links = links;
         _selection = selection;
-        _input = PinToolInput(tools: _tools, ink: ink, text: selection);
+        _markdown = MarkdownEditing(notebook: handle.notebook, texts: texts);
+        _input = PinToolInput(
+          tools: _tools,
+          ink: ink,
+          text: selection,
+          markdown: _markdown,
+        );
         _search = NotebookSearch(
           notebook: handle.notebook,
           texts: texts,
@@ -209,6 +217,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
   void dispose() {
     _lifecycle.dispose();
     _search?.dispose();
+    _markdown?.dispose();
     _searchFocus.dispose();
     _pagesFocus.dispose();
     _input?.dispose();
@@ -527,6 +536,23 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     const SingleActivator(LogicalKeyboardKey.backspace): _deleteMark,
   };
 
+  /// The page shortcuts act only when the pages themselves have the
+  /// keyboard: in a text field (search, the Markdown editor) Canc, Ctrl+C
+  /// and Ctrl+Z belong to the text. The preview has none (it only shows).
+  KeyEventResult _onPageKey(FocusNode node, KeyEvent event) {
+    if (widget.preview || FocusManager.instance.primaryFocus != _pagesFocus) {
+      return KeyEventResult.ignored;
+    }
+    for (final MapEntry(key: activator, value: action)
+        in _pageShortcuts.entries) {
+      if (activator.accepts(event, HardwareKeyboard.instance)) {
+        action();
+        return KeyEventResult.handled;
+      }
+    }
+    return KeyEventResult.ignored;
+  }
+
   /// Focus of the pages: taken back by a click on them or by closing the
   /// search bar.
   final _pagesFocus = FocusNode(debugLabel: 'pages');
@@ -581,14 +607,17 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
           ),
         ],
       ),
-      body: CallbackShortcuts(
-        // The preview only shows: no undo, no deleting.
-        bindings: widget.preview ? const {} : _pageShortcuts,
+      body: KeyedSubtree(
         child: Focus(
           focusNode: _pagesFocus,
           autofocus: true,
+          onKeyEvent: _onPageKey,
           child: Listener(
-            onPointerDown: (_) => _pagesFocus.requestFocus(),
+            // A click on the pages gives them the keyboard, unless it
+            // started writing text (the editor keeps it).
+            onPointerDown: (_) {
+              if (!(_markdown?.isActive ?? false)) _pagesFocus.requestFocus();
+            },
             child: switch ((handle, tiles, _error)) {
               (_, _, final Object error) => Center(
                 child: Padding(
@@ -646,6 +675,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
                         info: info,
                         tiles: tiles,
                         hidden: ink?.hidden,
+                        markdown: _markdown,
                         assetPath: (asset) =>
                             handle.session.directory.assetFile(asset).path,
                       ),

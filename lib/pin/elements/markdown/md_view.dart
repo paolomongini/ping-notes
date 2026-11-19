@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/pin/elements/markdown/markdown_element.dart';
@@ -22,6 +23,9 @@ abstract final class MdTypography {
   /// Margins of `flow` text on the page.
   static const pageMargin = 56.0;
 
+  /// Width of a new free block.
+  static const freeWidth = 240.0;
+
   static const ink = Color(0xff1f1f1f);
   static const muted = Color(0xff6b6b6b);
   static const accent = Color(0xff1e5bb8);
@@ -37,29 +41,146 @@ abstract final class MdTypography {
   );
 }
 
+/// A piece of shown text and where it comes from in the source.
+typedef _Segment = ({int shown, int source, int length});
+
+/// Where each shown piece of a [MarkdownView] comes from in the source, to
+/// turn a click on formatted text (where the syntax is hidden) into a
+/// position in the source.
+class MdHitMap {
+  /// The whole view, for "is this point on the text?".
+  final rootKey = GlobalKey(debugLabel: 'markdown');
+
+  final _keys = <(int, int), GlobalKey>{};
+  final _entries = <({GlobalKey key, MdRange block, List<_Segment>? map})>[];
+
+  /// Stable keys, so rebuilding (e.g. zooming) does not remount the text.
+  GlobalKey _key(int block, int part) =>
+      _keys[(block, part)] ??= GlobalKey(debugLabel: 'md $block.$part');
+
+  void _clear() => _entries.clear();
+
+  void _add(GlobalKey key, MdRange block, [List<_Segment>? map]) =>
+      _entries.add((key: key, block: block, map: map));
+
+  /// Whether [global] (screen position) is on the view, with [slack] pixels.
+  bool contains(Offset global, {double slack = 0}) {
+    final box = rootKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.attached || !box.hasSize) return false;
+    final local = box.globalToLocal(global);
+    // The view is laid out in points and scaled: slack in points.
+    final scale =
+        box.localToGlobal(const Offset(1, 0)).dx -
+        box.localToGlobal(Offset.zero).dx;
+    return (Offset.zero & box.size)
+        .inflate(scale > 0 ? slack / scale : slack)
+        .contains(local);
+  }
+
+  /// The source position under (or nearest to) [global].
+  int? sourceOffsetAt(Offset global) {
+    ({GlobalKey key, MdRange block, List<_Segment>? map})? best;
+    var bestDistance = double.infinity;
+    Offset? bestLocal;
+    for (final entry in _entries) {
+      final box = entry.key.currentContext?.findRenderObject() as RenderBox?;
+      if (box == null || !box.attached || !box.hasSize) continue;
+      final local = box.globalToLocal(global);
+      final rect = Offset.zero & box.size;
+      final dy = local.dy < rect.top
+          ? rect.top - local.dy
+          : (local.dy > rect.bottom ? local.dy - rect.bottom : 0.0);
+      final dx = local.dx < rect.left
+          ? rect.left - local.dx
+          : (local.dx > rect.right ? local.dx - rect.right : 0.0);
+      final distance = dy * 1000 + dx; // rows first, then columns
+      if (distance < bestDistance) {
+        best = entry;
+        bestDistance = distance;
+        bestLocal = local;
+      }
+    }
+    if (best == null) return null;
+    final box = best.key.currentContext!.findRenderObject()!;
+    final map = best.map;
+    if (map == null || box is! RenderParagraph) return best.block.end;
+    final local = Offset(
+      bestLocal!.dx.clamp(0, box.size.width),
+      bestLocal.dy.clamp(0, box.size.height - 1),
+    );
+    final shown = box.getPositionForOffset(local).offset;
+    for (final segment in map.reversed) {
+      if (shown >= segment.shown) {
+        return segment.source +
+            (shown - segment.shown).clamp(0, segment.length);
+      }
+    }
+    return map.isEmpty ? best.block.start : map.first.source;
+  }
+}
+
 /// Markdown shown formatted, laid out in page points (1 point = 1 logical
 /// pixel): the page view scales it with the zoom, so zooming never lays it
 /// out again.
+///
+/// While a block is being written, [active] replaces the blocks in its
+/// range with the editor.
 class MarkdownView extends StatelessWidget {
-  const new({super.key, required this.document});
+  const new({super.key, required this.document, this.hitMap, this.active});
 
   final MdDocument document;
+  final MdHitMap? hitMap;
+  final ({MdRange range, Widget editor})? active;
 
   @override
-  Widget build(BuildContext context) => DefaultTextStyle(
-    style: MdTypography.base,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (final (i, block) in document.blocks.indexed)
-          Padding(
-            padding: EdgeInsets.only(top: i == 0 ? 0 : _spaceBefore(block)),
-            child: MarkdownBlockView(document: document, block: block),
+  Widget build(BuildContext context) {
+    hitMap?._clear();
+    final active = this.active;
+    final children = <Widget>[];
+    var editorPlaced = false;
+    void placeEditor() {
+      if (active == null || editorPlaced) return;
+      if (children.isNotEmpty) children.add(const SizedBox(height: 7));
+      children.add(active.editor);
+      editorPlaced = true;
+    }
+
+    for (final (i, block) in document.blocks.indexed) {
+      if (active != null) {
+        final range = active.range;
+        if (block.range.end >= range.start && block.range.start <= range.end) {
+          placeEditor(); // this block is being written
+          continue;
+        }
+        if (block.range.start > range.end) placeEditor();
+      }
+      children.add(
+        Padding(
+          padding: EdgeInsets.only(
+            top: children.isEmpty ? 0 : _spaceBefore(block),
           ),
-      ],
-    ),
-  );
+          child: MarkdownBlockView(
+            document: document,
+            block: block,
+            index: i,
+            hitMap: hitMap,
+          ),
+        ),
+      );
+    }
+    placeEditor();
+    return MediaQuery.withNoTextScaling(
+      child: DefaultTextStyle(
+        style: MdTypography.base,
+        child: Column(
+          key: hitMap?.rootKey,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: children,
+        ),
+      ),
+    );
+  }
 
   static double _spaceBefore(MdBlock block) => switch (block.kind) {
     MdBlockKind.heading => block.level <= 2 ? 14 : 10,
@@ -69,92 +190,130 @@ class MarkdownView extends StatelessWidget {
 
 /// One block, formatted.
 class MarkdownBlockView extends StatelessWidget {
-  const new({super.key, required this.document, required this.block});
+  const new({
+    super.key,
+    required this.document,
+    required this.block,
+    this.index = 0,
+    this.hitMap,
+  });
 
   final MdDocument document;
   final MdBlock block;
 
+  /// The block's position in the document (for stable hit-map keys).
+  final int index;
+  final MdHitMap? hitMap;
+
   @override
-  Widget build(BuildContext context) => switch (block.kind) {
-    MdBlockKind.heading => _rich(
-      block.lines.single.content,
-      MdTypography.base.copyWith(
-        fontSize: MdTypography.headings[block.level - 1],
-        fontWeight: block.level <= 3 ? FontWeight.w600 : FontWeight.w500,
-        height: 1.25,
-      ),
-    ),
-    MdBlockKind.paragraph => _lines(block.lines, MdTypography.base),
-    MdBlockKind.quote => Container(
-      padding: const EdgeInsets.only(left: 10),
-      decoration: const BoxDecoration(
-        border: Border(left: BorderSide(color: MdTypography.rule, width: 3)),
-      ),
-      child: _lines(
-        block.lines,
-        MdTypography.base.copyWith(color: MdTypography.muted),
-      ),
-    ),
-    MdBlockKind.list => _list(),
-    MdBlockKind.code => Container(
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        color: MdTypography.codeBackground,
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: Text(
-        block.lines.map((l) => document.text(l.content)).join('\n'),
-        style: MdTypography.base.copyWith(
-          fontFamily: MdTypography.monoFamily,
-          fontSize: 9.5,
-          height: 1.35,
+  Widget build(BuildContext context) {
+    var part = 0;
+    GlobalKey? key() => hitMap?._key(index, part++);
+
+    Widget text(List<MdRange> lines, TextStyle style) {
+      final spans = <InlineSpan>[];
+      final map = <_Segment>[];
+      var shown = 0;
+      for (final (i, line) in lines.indexed) {
+        if (i > 0) {
+          // A soft line break shows as a space.
+          spans.add(const TextSpan(text: ' '));
+          map.add((shown: shown, source: lines[i - 1].end, length: 0));
+          shown++;
+        }
+        for (final run in document.inline(line)) {
+          if (run.marker) continue;
+          if (run.math) {
+            spans.add(
+              WidgetSpan(
+                alignment: PlaceholderAlignment.middle,
+                child: _math(
+                  document.text(run.range),
+                  fontSize: style.fontSize,
+                ),
+              ),
+            );
+            map.add((shown: shown, source: run.range.start, length: 0));
+            shown++;
+          } else {
+            final t = document.text(run.range);
+            spans.add(TextSpan(text: t, style: styleFor(run.styles, style)));
+            map.add((shown: shown, source: run.range.start, length: t.length));
+            shown += t.length;
+          }
+        }
+      }
+      final k = key();
+      if (k != null) hitMap!._add(k, block.range, map);
+      return Text.rich(
+        TextSpan(style: style, children: spans),
+        key: k,
+      );
+    }
+
+    Widget box(Widget child) {
+      final k = key();
+      if (k != null) hitMap!._add(k, block.range);
+      return KeyedSubtree(key: k, child: child);
+    }
+
+    return switch (block.kind) {
+      MdBlockKind.heading => text(
+        [block.lines.single.content],
+        MdTypography.base.copyWith(
+          fontSize: MdTypography.headings[block.level - 1],
+          fontWeight: block.level <= 3 ? FontWeight.w600 : FontWeight.w500,
+          height: 1.25,
         ),
       ),
-    ),
-    MdBlockKind.math => Center(
-      child: _math(
-        block.lines.map((l) => document.text(l.content)).join('\n').trim(),
-        display: true,
+      MdBlockKind.paragraph => text([
+        for (final l in block.lines) l.content,
+      ], MdTypography.base),
+      MdBlockKind.quote => Container(
+        padding: const EdgeInsets.only(left: 10),
+        decoration: const BoxDecoration(
+          border: Border(left: BorderSide(color: MdTypography.rule, width: 3)),
+        ),
+        child: text([
+          for (final l in block.lines) l.content,
+        ], MdTypography.base.copyWith(color: MdTypography.muted)),
       ),
-    ),
-    MdBlockKind.table => _table(),
-    MdBlockKind.rule => const Divider(
-      height: 12,
-      thickness: 1,
-      color: MdTypography.rule,
-    ),
-  };
-
-  /// Lines of a paragraph or quote: one text, soft line breaks as spaces
-  /// (as in Markdown), so the text wraps to the width.
-  Widget _lines(List<MdLine> lines, TextStyle style) {
-    final spans = <InlineSpan>[];
-    for (final (i, line) in lines.indexed) {
-      if (i > 0) spans.add(const TextSpan(text: ' '));
-      spans.addAll(_spans(line.content, style));
-    }
-    return Text.rich(TextSpan(style: style, children: spans));
+      MdBlockKind.list => _list(text),
+      MdBlockKind.code => box(
+        Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: MdTypography.codeBackground,
+            borderRadius: BorderRadius.circular(4),
+          ),
+          child: Text(
+            block.lines.map((l) => document.text(l.content)).join('\n'),
+            style: MdTypography.base.copyWith(
+              fontFamily: MdTypography.monoFamily,
+              fontSize: 9.5,
+              height: 1.35,
+            ),
+          ),
+        ),
+      ),
+      MdBlockKind.math => box(
+        Center(
+          child: _math(
+            block.lines.map((l) => document.text(l.content)).join('\n').trim(),
+            display: true,
+          ),
+        ),
+      ),
+      MdBlockKind.table => _table(text),
+      MdBlockKind.rule => box(
+        const Divider(height: 12, thickness: 1, color: MdTypography.rule),
+      ),
+    };
   }
 
-  Widget _rich(MdRange range, TextStyle style) =>
-      Text.rich(TextSpan(style: style, children: _spans(range, style)));
-
-  List<InlineSpan> _spans(MdRange range, TextStyle style) => [
-    for (final run in document.inline(range))
-      if (!run.marker)
-        if (run.math)
-          WidgetSpan(
-            alignment: PlaceholderAlignment.middle,
-            child: _math(document.text(run.range), fontSize: style.fontSize),
-          )
-        else
-          TextSpan(
-            text: document.text(run.range),
-            style: _style(run.styles, style),
-          ),
-  ];
-
-  static TextStyle _style(Set<MdStyle> styles, TextStyle base) {
+  /// The text style of inline [styles] over [base] (also used by the source
+  /// colorizer, so the block being written looks like the formatted one).
+  static TextStyle styleFor(Set<MdStyle> styles, TextStyle base) {
     var style = base;
     if (styles.contains(MdStyle.bold)) {
       style = style.copyWith(fontWeight: FontWeight.w600);
@@ -188,6 +347,12 @@ class MarkdownBlockView extends StatelessWidget {
   }
 
   /// A formula; invalid TeX shows its source in red instead of failing.
+  static Widget mathView(
+    String tex, {
+    bool display = false,
+    double? fontSize,
+  }) => _math(tex, display: display, fontSize: fontSize);
+
   static Widget _math(String tex, {bool display = false, double? fontSize}) =>
       Math.tex(
         tex,
@@ -206,7 +371,7 @@ class MarkdownBlockView extends StatelessWidget {
         ),
       );
 
-  Widget _list() {
+  Widget _list(Widget Function(List<MdRange>, TextStyle) text) {
     var number = 0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -236,8 +401,8 @@ class MarkdownBlockView extends StatelessWidget {
                   },
                 ),
                 Expanded(
-                  child: _rich(
-                    item.line.content,
+                  child: text(
+                    [item.line.content],
                     item.task ?? false
                         ? MdTypography.base.copyWith(
                             color: MdTypography.muted,
@@ -253,7 +418,7 @@ class MarkdownBlockView extends StatelessWidget {
     );
   }
 
-  Widget _table() => Table(
+  Widget _table(Widget Function(List<MdRange>, TextStyle) text) => Table(
     defaultColumnWidth: const IntrinsicColumnWidth(),
     border: TableBorder.all(color: MdTypography.rule, width: 0.75),
     children: [
@@ -267,8 +432,8 @@ class MarkdownBlockView extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                 child: c < row.length
-                    ? _rich(
-                        _trimmed(row[c]),
+                    ? text(
+                        [_trimmed(row[c])],
                         r == 0
                             ? MdTypography.base.copyWith(
                                 fontWeight: FontWeight.w600,

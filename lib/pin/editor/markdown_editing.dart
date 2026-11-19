@@ -1,0 +1,681 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:saber/pin/elements/markdown/markdown_element.dart';
+import 'package:saber/pin/elements/markdown/md_parser.dart';
+import 'package:saber/pin/elements/markdown/md_source_style.dart';
+import 'package:saber/pin/elements/markdown/md_view.dart';
+import 'package:saber/pin/model/geometry.dart';
+import 'package:saber/pin/model/open_notebook.dart';
+import 'package:saber/pin/model/page_data.dart';
+import 'package:saber/pin/model/pin_id.dart';
+import 'package:saber/pin/text/pdf_text_cache.dart';
+import 'package:saber/pin/viewport/pin_viewport.dart';
+
+/// Writing Markdown on the pages (docs/pin/markdown.md §3–4): one element at
+/// a time, one block of it "active" (shown as colored source in an editor),
+/// the rest formatted.
+///
+/// Every change is written to the notebook at once, as one undo step per
+/// run of typing (closed by a pause, leaving the block, or a formatting
+/// shortcut). An element left empty is removed when writing ends.
+class MarkdownEditing extends ChangeNotifier {
+  new({required this.notebook, this.texts});
+
+  final OpenNotebook notebook;
+
+  /// PDF text, to tell whether a double click on a PDF page is on text.
+  final PdfTextCache? texts;
+
+  final controller = MarkdownSourceController();
+  final focusNode = FocusNode(debugLabel: 'markdown editor');
+  final editorKey = GlobalKey<EditableTextState>(debugLabel: 'md editor');
+
+  ({String pageId, String elementId})? _target;
+  var _source = '';
+  MdRange _active = (start: 0, end: 0);
+  var _mergeKey = Object();
+  Timer? _sealTimer;
+  var _syncing = false;
+  var _disposed = false;
+
+  /// After this pause, typing again is a new undo step.
+  static const sealAfter = Duration(seconds: 1);
+
+  final _hitMaps = <String, MdHitMap>{};
+
+  /// Where the formatted text of [elementId] is on screen.
+  MdHitMap hitMapFor(String elementId) =>
+      _hitMaps.putIfAbsent(elementId, MdHitMap.new);
+
+  bool get isActive => _target != null;
+  bool isEditing(String pageId, String elementId) =>
+      _target?.pageId == pageId && _target?.elementId == elementId;
+
+  /// The source range of the block being written.
+  MdRange get activeRange => _active;
+
+  MarkdownElement? get _element {
+    final target = _target;
+    if (target == null) return null;
+    for (final e in notebook.loadedPage(target.pageId)?.elements ?? const []) {
+      if (e.id == target.elementId && e is MarkdownElement) return e;
+    }
+    return null;
+  }
+
+  // ---- Start and stop ----
+
+  /// Starts (or moves) writing in [elementId] with the caret at [caret].
+  void start(String pageId, String elementId, int caret, {int? extent}) {
+    if (!isEditing(pageId, elementId)) {
+      stop();
+      _target = (pageId: pageId, elementId: elementId);
+      _mergeKey = Object();
+      notebook.addListener(_onNotebookChanged);
+      controller.addListener(_onTextChanged);
+    }
+    _source = _element?.source ?? '';
+    _activate(caret, extent ?? caret);
+    focusNode.requestFocus();
+    notifyListeners();
+  }
+
+  /// Ends writing. An element left empty is removed (in the same undo step
+  /// as its creation and typing).
+  void stop() {
+    final target = _target;
+    if (target == null) return;
+    _sealTimer?.cancel();
+    final element = _element;
+    if (element != null &&
+        element.source.trim().isEmpty &&
+        !notebook.readOnly) {
+      notebook.removeElements(target.pageId, {element.id}, mergeKey: _mergeKey);
+    }
+    notebook.history.seal();
+    notebook.removeListener(_onNotebookChanged);
+    controller.removeListener(_onTextChanged);
+    _target = null;
+    if (focusNode.hasFocus) focusNode.unfocus();
+    if (!_disposed) notifyListeners();
+  }
+
+  /// Starts writing a new text on [pageId]: the page's `flow` text, or a
+  /// `free` block at [at] (page points).
+  void create(String pageId, {Offset? at}) {
+    final page = notebook.loadedPage(pageId);
+    if (page == null || notebook.readOnly) return;
+    stop();
+    final element = MarkdownElement(
+      id: PinId.element(),
+      layout: at == null ? MarkdownLayout.flow : MarkdownLayout.free,
+      source: '',
+      rect: at == null
+          ? null
+          : PinRect(
+              at.dx.clamp(0, page.size.width - MdTypography.freeWidth),
+              at.dy.clamp(0, page.size.height - 20),
+              MdTypography.freeWidth,
+            ),
+    );
+    final key = Object();
+    notebook.addElements(pageId, [element], mergeKey: key);
+    start(pageId, element.id, 0);
+    _mergeKey = key; // creating and typing: one undo step
+  }
+
+  // ---- Active block ----
+
+  /// The block holding [caret] (its end included), or the line it is on.
+  static MdRange activeRangeFor(MdDocument document, int caret) {
+    for (final block in document.blocks) {
+      if (caret >= block.range.start && caret <= block.range.end) {
+        return block.range;
+      }
+    }
+    final source = document.source;
+    final start = caret == 0 ? 0 : source.lastIndexOf('\n', caret - 1) + 1;
+    var end = source.indexOf('\n', caret);
+    if (end == -1) end = source.length;
+    return (start: start, end: end);
+  }
+
+  /// Puts the selection at source positions [base]–[extent] and makes the
+  /// block holding [extent] active (the selection stays in that block).
+  void _activate(int base, int extent) {
+    final length = _source.length;
+    extent = extent.clamp(0, length);
+    base = base.clamp(0, length);
+    _active = activeRangeFor(MdDocument.parse(_source), extent);
+    base = base.clamp(_active.start, _active.end);
+    _syncing = true;
+    controller.value = TextEditingValue(
+      text: _source.substring(_active.start, _active.end),
+      selection: TextSelection(
+        baseOffset: base - _active.start,
+        extentOffset: extent - _active.start,
+      ),
+    );
+    _syncing = false;
+  }
+
+  /// The caret in source positions.
+  int get _caret => _active.start + controller.selection.extentOffset;
+  int get _anchor => _active.start + controller.selection.baseOffset;
+
+  void _onTextChanged() {
+    if (_syncing || _target == null) return;
+    final edited = controller.text;
+    if (edited == _source.substring(_active.start, _active.end)) return;
+    final selection = controller.selection;
+    final next =
+        _source.substring(0, _active.start) +
+        edited +
+        _source.substring(_active.end);
+    final base = _active.start + (selection.isValid ? selection.baseOffset : 0);
+    final extent =
+        _active.start + (selection.isValid ? selection.extentOffset : 0);
+    _write(next);
+    final oldRange = _active;
+    final range = activeRangeFor(MdDocument.parse(_source), extent);
+    if (range.start != oldRange.start ||
+        range.end != oldRange.start + edited.length) {
+      // The block split, merged or changed kind: follow the caret.
+      _activate(base, extent);
+    } else {
+      _active = range;
+    }
+    notifyListeners();
+  }
+
+  void _write(String source) {
+    final element = _element;
+    final target = _target;
+    if (element == null || target == null || notebook.readOnly) return;
+    _source = source;
+    notebook.updateElements(target.pageId, [
+      MarkdownElement(
+        id: element.id,
+        layout: element.layout,
+        source: source,
+        rect: element.rect,
+        extra: element.extra,
+      ),
+    ], mergeKey: _mergeKey);
+    _sealTimer?.cancel();
+    _sealTimer = Timer(sealAfter, _seal);
+  }
+
+  void _seal() {
+    notebook.history.seal();
+    _mergeKey = Object();
+  }
+
+  /// Undo, redo or another view changed the text: follow it.
+  void _onNotebookChanged() {
+    final element = _element;
+    if (element == null) {
+      // Removed (e.g. its creation undone): nothing to write in anymore.
+      notebook.removeListener(_onNotebookChanged);
+      controller.removeListener(_onTextChanged);
+      _target = null;
+      if (focusNode.hasFocus) focusNode.unfocus();
+      notifyListeners();
+      return;
+    }
+    if (element.source == _source) return;
+    final caret = _caret;
+    _source = element.source;
+    _activate(caret, caret);
+    notifyListeners();
+  }
+
+  /// Moves the caret to source position [offset] (keeping the anchor when
+  /// [extend]).
+  void moveTo(int offset, {bool extend = false}) {
+    if (_target == null) return;
+    _seal();
+    _activate(extend ? _anchor : offset, offset);
+    notifyListeners();
+  }
+
+  // ---- Pointer (Text tool) ----
+
+  var _dragging = false;
+  Duration? _lastDown;
+  Offset? _lastDownPosition;
+
+  /// The Markdown text under [global] on [page]: element and source offset.
+  ({String elementId, int offset})? hitAt(PageData page, Offset global) {
+    for (final element in page.elements.reversed) {
+      if (element is! MarkdownElement) continue;
+      if (isEditing(page.id, element.id)) {
+        final editor = editorKey.currentState?.renderEditable;
+        if (editor != null && editor.attached && _contains(editor, global)) {
+          return (
+            elementId: element.id,
+            offset: _active.start + editor.getPositionForPoint(global).offset,
+          );
+        }
+      }
+      final map = _hitMaps[element.id];
+      if (map != null && map.contains(global, slack: 6)) {
+        final offset = map.sourceOffsetAt(global);
+        if (offset != null) return (elementId: element.id, offset: offset);
+      }
+    }
+    return null;
+  }
+
+  static bool _contains(RenderBox box, Offset global) {
+    if (!box.hasSize) return false;
+    return (Offset.zero & box.size).contains(box.globalToLocal(global));
+  }
+
+  /// A press of the Text tool. Returns whether it is about Markdown (then
+  /// [pointerMove] and [pointerUp] follow); otherwise the PDF selection
+  /// handles it.
+  bool pointerDown(PointerDownEvent event, PageHit hit) {
+    final page = notebook.loadedPage(hit.slot.pageId);
+    final last = _lastDown, lastPosition = _lastDownPosition;
+    final doubleClick =
+        last != null &&
+        lastPosition != null &&
+        event.timeStamp - last < const Duration(milliseconds: 500) &&
+        (event.position - lastPosition).distance < 8;
+    _lastDown = event.timeStamp;
+    _lastDownPosition = event.position;
+    if (notebook.readOnly) return false;
+    if (page == null) {
+      // Still loading: once it is there, a blank page starts its text (a
+      // PDF page is left to the PDF selection).
+      final down = event.timeStamp;
+      notebook.page(hit.slot.pageId).then((page) {
+        if (_lastDown != down || isActive) return;
+        if (page.background is! PdfBackground) _writeBlankPage(page);
+      }).ignore();
+      return false;
+    }
+
+    // The frame of a free block being written: move or widen it.
+    final frame = _frameAt(page, hit.point);
+    if (frame != null) {
+      _frameDrag = frame;
+      return true;
+    }
+
+    final onText = hitAt(page, event.position);
+    if (onText != null) {
+      final extend =
+          HardwareKeyboard.instance.isShiftPressed &&
+          isEditing(page.id, onText.elementId);
+      if (extend) {
+        moveTo(onText.offset, extend: true);
+      } else {
+        start(page.id, onText.elementId, onText.offset);
+      }
+      _dragging = true;
+      return true;
+    }
+
+    stop();
+    if (page.background is! PdfBackground) {
+      _writeBlankPage(page);
+      return true;
+    }
+    // A PDF page: a double click where the PDF has no text adds a block.
+    if (doubleClick && !_onPdfText(page, hit.point)) {
+      create(page.id, at: hit.point);
+      return true;
+    }
+    return false;
+  }
+
+  /// A blank page: write its text, continuing at the end.
+  void _writeBlankPage(PageData page) {
+    for (final element in page.elements) {
+      if (element is MarkdownElement && element.layout == MarkdownLayout.flow) {
+        start(page.id, element.id, element.source.length);
+        return;
+      }
+    }
+    create(page.id);
+  }
+
+  bool _onPdfText(PageData page, Offset point) {
+    final background = page.background;
+    if (background is! PdfBackground) return false;
+    final text = texts?.peek(background.asset, background.page, page.size);
+    if (text == null) return false;
+    return text.lines.any((line) => line.bounds.inflate(2).contains(point));
+  }
+
+  void pointerMove(PointerMoveEvent event, PageHit hit) {
+    if (_frameDrag case final drag?) {
+      _dragFrame(drag, hit.point);
+      return;
+    }
+    if (!_dragging) return;
+    final target = _target;
+    final page = notebook.loadedPage(hit.slot.pageId);
+    if (target == null || page == null) return;
+    final onText = hitAt(page, event.position);
+    if (onText == null || onText.elementId != target.elementId) return;
+    _activate(_anchor, onText.offset);
+    notifyListeners();
+  }
+
+  void pointerUp(PointerEvent event) {
+    _dragging = false;
+    if (_frameDrag != null) {
+      _frameDrag = null;
+      notebook.history.seal(); // one drag, one undo step
+    }
+  }
+
+  /// Height of the bar above a free block being written (points).
+  static const frameBar = 9.0;
+
+  ({bool resize, Offset from, PinRect rect, Object key})? _frameDrag;
+
+  /// The free block being written, if [point] is on its bar (move) or on
+  /// its right edge (widen).
+  ({bool resize, Offset from, PinRect rect, Object key})? _frameAt(
+    PageData page,
+    Offset point,
+  ) {
+    final element = _element;
+    final rect = element?.rect;
+    if (element == null ||
+        rect == null ||
+        _target?.pageId != page.id ||
+        element.layout != MarkdownLayout.free) {
+      return null;
+    }
+    final right = rect.x + rect.width;
+    final onBar =
+        point.dy >= rect.y - frameBar - 2 &&
+        point.dy <= rect.y &&
+        point.dx >= rect.x &&
+        point.dx <= right;
+    final height = _hitMaps[element.id] == null
+        ? 20.0
+        : _renderedHeight(element);
+    final onEdge =
+        (point.dx - right).abs() <= 4 &&
+        point.dy >= rect.y &&
+        point.dy <= rect.y + height;
+    if (!onBar && !onEdge) return null;
+    return (resize: !onBar, from: point, rect: rect, key: Object());
+  }
+
+  /// The block's height in points, as last drawn.
+  double _renderedHeight(MarkdownElement element) {
+    final box =
+        _hitMaps[element.id]?.rootKey.currentContext?.findRenderObject()
+            as RenderBox?;
+    return box != null && box.hasSize ? box.size.height : 20;
+  }
+
+  void _dragFrame(
+    ({bool resize, Offset from, PinRect rect, Object key}) drag,
+    Offset point,
+  ) {
+    final element = _element;
+    final target = _target;
+    final page = target == null ? null : notebook.loadedPage(target.pageId);
+    if (element == null || target == null || page == null) return;
+    final delta = point - drag.from;
+    final start = drag.rect;
+    final rect = drag.resize
+        ? PinRect(
+            start.x,
+            start.y,
+            (start.width + delta.dx).clamp(60, page.size.width - start.x),
+            start.height,
+          )
+        : PinRect(
+            (start.x + delta.dx).clamp(0, page.size.width - start.width),
+            (start.y + delta.dy).clamp(frameBar, page.size.height - 20),
+            start.width,
+            start.height,
+          );
+    notebook.updateElements(target.pageId, [
+      MarkdownElement(
+        id: element.id,
+        layout: element.layout,
+        source: element.source,
+        rect: rect,
+        extra: element.extra,
+      ),
+    ], mergeKey: drag.key);
+  }
+
+  // ---- Keyboard ----
+
+  /// Keys the editor handles before the text field: moving between blocks,
+  /// lists, formatting, undo, Esc.
+  KeyEventResult onKey(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+      return KeyEventResult.ignored;
+    }
+    final keys = HardwareKeyboard.instance;
+    final control = keys.isControlPressed || keys.isMetaPressed;
+    final shift = keys.isShiftPressed;
+    final key = event.logicalKey;
+    final selection = controller.selection;
+    final text = controller.text;
+
+    if (key == LogicalKeyboardKey.escape) {
+      stop();
+      return KeyEventResult.handled;
+    }
+    if (control && key == LogicalKeyboardKey.keyZ) {
+      _seal();
+      shift ? notebook.redo() : notebook.undo();
+      return KeyEventResult.handled;
+    }
+    if (control && key == LogicalKeyboardKey.keyY) {
+      _seal();
+      notebook.redo();
+      return KeyEventResult.handled;
+    }
+    if (control && key == LogicalKeyboardKey.keyB) {
+      _wrap('**');
+      return KeyEventResult.handled;
+    }
+    if (control && key == LogicalKeyboardKey.keyI) {
+      _wrap('*');
+      return KeyEventResult.handled;
+    }
+    if (!selection.isValid) return KeyEventResult.ignored;
+
+    final editor = editorKey.currentState?.renderEditable;
+    final caret = selection.extentOffset;
+    if (key == LogicalKeyboardKey.arrowUp && editor != null) {
+      final line = editor.getLineAtOffset(TextPosition(offset: caret));
+      if (line.start == 0 && _active.start > 0) {
+        moveTo(_active.start - 1, extend: shift);
+        return KeyEventResult.handled;
+      }
+    }
+    if (key == LogicalKeyboardKey.arrowDown && editor != null) {
+      final line = editor.getLineAtOffset(TextPosition(offset: caret));
+      if (line.end >= text.length && _active.end < _source.length) {
+        moveTo(_active.end + 1, extend: shift);
+        return KeyEventResult.handled;
+      }
+    }
+    if (key == LogicalKeyboardKey.arrowLeft &&
+        !control &&
+        caret == 0 &&
+        (selection.isCollapsed || shift) &&
+        _active.start > 0) {
+      moveTo(_active.start - 1, extend: shift);
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.arrowRight &&
+        !control &&
+        caret == text.length &&
+        (selection.isCollapsed || shift) &&
+        _active.end < _source.length) {
+      moveTo(_active.end + 1, extend: shift);
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.enter && !shift && selection.isCollapsed) {
+      if (_continueList()) return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.tab && selection.isCollapsed) {
+      if (_indentListItem(outdent: shift)) return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
+
+  /// The line of the editor text holding [offset]: `[start, end)`.
+  (int, int) _lineAt(String text, int offset) {
+    final start = offset == 0 ? 0 : text.lastIndexOf('\n', offset - 1) + 1;
+    var end = text.indexOf('\n', offset);
+    if (end == -1) end = text.length;
+    return (start, end);
+  }
+
+  static final _item = RegExp(
+    r'^([ \t]*)([-*+]|(\d{1,9})([.)]))([ \t]+)(\[[ xX]\][ \t]+)?',
+  );
+
+  void _replaceText(String text, int caret) {
+    controller.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: caret),
+    );
+  }
+
+  /// Enter in a list item: a new item with the same marker (an empty item
+  /// ends the list instead).
+  bool _continueList() {
+    final text = controller.text;
+    final caret = controller.selection.extentOffset;
+    final (start, end) = _lineAt(text, caret);
+    final line = text.substring(start, end);
+    final match = _item.firstMatch(line);
+    if (match == null) return false;
+    _seal();
+    if (line.substring(match.end).trim().isEmpty) {
+      // Empty item: remove its marker, leaving an empty line.
+      _replaceText(text.replaceRange(start, end, ''), start);
+      return true;
+    }
+    final number = match.group(3);
+    final marker = number == null
+        ? match.group(2)!
+        : '${int.parse(number) + 1}${match.group(4)}';
+    final task = match.group(6) == null ? '' : '[ ] ';
+    final insert = '\n${match.group(1)}$marker${match.group(5)}$task';
+    _replaceText(
+      text.replaceRange(caret, caret, insert),
+      caret + insert.length,
+    );
+    return true;
+  }
+
+  /// Tab / Shift+Tab in a list item: indent or outdent it by two spaces.
+  bool _indentListItem({required bool outdent}) {
+    final text = controller.text;
+    final caret = controller.selection.extentOffset;
+    final (start, end) = _lineAt(text, caret);
+    if (!_item.hasMatch(text.substring(start, end))) return false;
+    _seal();
+    if (outdent) {
+      final spaces = text.startsWith('  ', start)
+          ? 2
+          : (text.startsWith(' ', start) || text.startsWith('\t', start)
+                ? 1
+                : 0);
+      if (spaces == 0) return true;
+      _replaceText(
+        text.replaceRange(start, start + spaces, ''),
+        caret - spaces,
+      );
+    } else {
+      _replaceText(text.replaceRange(start, start, '  '), caret + 2);
+    }
+    return true;
+  }
+
+  /// Ctrl+B / Ctrl+I: wraps the selection in [marker] (or adds an empty
+  /// pair at the caret).
+  void _wrap(String marker) {
+    final selection = controller.selection;
+    if (!selection.isValid) return;
+    _seal();
+    final text = controller.text;
+    final selected = selection.textInside(text);
+    controller.value = TextEditingValue(
+      text: text.replaceRange(
+        selection.start,
+        selection.end,
+        '$marker$selected$marker',
+      ),
+      selection: selected.isEmpty
+          ? TextSelection.collapsed(offset: selection.start + marker.length)
+          : TextSelection(
+              baseOffset: selection.start + marker.length,
+              extentOffset: selection.end + marker.length,
+            ),
+    );
+    _seal();
+  }
+
+  // ---- The editor ----
+
+  /// The editor of the active block, placed by [MarkdownView] in place of
+  /// the formatted block. A formula block shows its formula under it.
+  Widget buildEditor() {
+    final editor = Focus(
+      onKeyEvent: onKey,
+      child: EditableText(
+        key: editorKey,
+        controller: controller,
+        focusNode: focusNode,
+        style: MdTypography.base,
+        cursorColor: MdTypography.accent,
+        backgroundCursorColor: const Color(0xffbdbdbd),
+        selectionColor: MdTypography.accent.withValues(alpha: 0.25),
+        maxLines: null,
+        keyboardType: TextInputType.multiline,
+        textScaler: TextScaler.noScaling,
+        cursorWidth: 1.2,
+      ),
+    );
+    final document = MdDocument.parse(controller.text);
+    final math =
+        document.blocks.length == 1 &&
+        document.blocks.single.kind == MdBlockKind.math;
+    if (!math) return editor;
+    final tex = document.blocks.single.lines
+        .map((l) => document.text(l.content))
+        .join('\n')
+        .trim();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        editor,
+        const SizedBox(height: 4),
+        Center(child: MarkdownBlockView.mathView(tex, display: true)),
+      ],
+    );
+  }
+
+  @override
+  void dispose() {
+    stop();
+    _disposed = true;
+    _sealTimer?.cancel();
+    controller.dispose();
+    focusNode.dispose();
+    super.dispose();
+  }
+}

@@ -3,10 +3,12 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:saber/pin/editor/markdown_editing.dart';
 import 'package:saber/pin/elements/image/image_element.dart';
 import 'package:saber/pin/elements/ink_element.dart';
 import 'package:saber/pin/elements/markdown/markdown_element.dart';
 import 'package:saber/pin/elements/markdown/md_view.dart';
+import 'package:saber/pin/elements/pin_element.dart';
 import 'package:saber/pin/elements/stroke/stroke_element.dart';
 import 'package:saber/pin/elements/stroke/stroke_render.dart';
 import 'package:saber/pin/model/geometry.dart';
@@ -27,7 +29,11 @@ class PinPageView extends StatefulWidget {
     required this.tiles,
     required this.assetPath,
     this.hidden,
+    this.markdown,
   });
+
+  /// Writing Markdown: the element being written shows its editor.
+  final MarkdownEditing? markdown;
 
   /// Elements not to draw (e.g. touched by the eraser during a pass).
   final ValueListenable<Set<String>>? hidden;
@@ -52,6 +58,7 @@ class _PinPageViewState extends State<PinPageView> {
 
   @override
   void dispose() {
+    widget.markdown?.removeListener(_onMarkdownChanged);
     _pencilShader?.dispose();
     super.dispose();
   }
@@ -59,12 +66,33 @@ class _PinPageViewState extends State<PinPageView> {
   @override
   void initState() {
     super.initState();
+    widget.markdown?.addListener(_onMarkdownChanged);
     _load();
+  }
+
+  /// Rebuild only when this page's text is (or was) being written.
+  String? _editedHere;
+  void _onMarkdownChanged() {
+    final markdown = widget.markdown;
+    final page = widget.notebook.loadedPage(widget.info.pageId);
+    String? editing;
+    for (final element in page?.elements ?? const <PinElement>[]) {
+      if (markdown != null &&
+          markdown.isEditing(widget.info.pageId, element.id)) {
+        editing = element.id;
+      }
+    }
+    if (editing != null || _editedHere != null) setState(() {});
+    _editedHere = editing;
   }
 
   @override
   void didUpdateWidget(PinPageView oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.markdown != widget.markdown) {
+      oldWidget.markdown?.removeListener(_onMarkdownChanged);
+      widget.markdown?.addListener(_onMarkdownChanged);
+    }
     if (oldWidget.info.pageId != widget.info.pageId ||
         oldWidget.notebook != widget.notebook) {
       _error = null;
@@ -197,6 +225,35 @@ class _PinPageViewState extends State<PinPageView> {
           );
         case final MarkdownElement markdown:
           widgets.add(_markdown(markdown, page, toScreen));
+          if (markdown.rect case final rect?
+              when widget.markdown?.isEditing(page.id, markdown.id) ?? false) {
+            // The bar to move it (its right edge widens it).
+            widgets.add(
+              Positioned(
+                left: rect.x * toScreen,
+                top: (rect.y - MarkdownEditing.frameBar) * toScreen,
+                width: rect.width * toScreen,
+                height: (MarkdownEditing.frameBar - 1) * toScreen,
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: MdTypography.accent.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.vertical(
+                        top: Radius.circular(3 * toScreen),
+                      ),
+                    ),
+                    child: Center(
+                      child: Icon(
+                        Icons.drag_handle,
+                        size: 8 * toScreen,
+                        color: MdTypography.accent,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }
         default:
           break; // Unknown or not yet drawn element types.
       }
@@ -221,6 +278,8 @@ class _PinPageViewState extends State<PinPageView> {
   /// scaled as a whole: zooming does not lay the text out again.
   Widget _markdown(MarkdownElement element, PageData page, double toScreen) {
     final document = markdownDocumentOf(element);
+    final markdown = widget.markdown;
+    final editing = markdown != null && markdown.isEditing(page.id, element.id);
     const margin = MdTypography.pageMargin;
     final Rect area;
     double? height;
@@ -242,9 +301,30 @@ class _PinPageViewState extends State<PinPageView> {
           child: FittedBox(
             fit: BoxFit.fitWidth,
             alignment: Alignment.topLeft,
-            child: SizedBox(
+            child: Container(
               width: area.width,
-              child: MarkdownView(document: document),
+              // A free block being written shows its frame.
+              decoration: editing && element.layout == MarkdownLayout.free
+                  ? BoxDecoration(
+                      border: Border.all(
+                        color: MdTypography.accent.withValues(alpha: 0.5),
+                        width: 0.75,
+                      ),
+                    )
+                  : null,
+              constraints: editing && element.layout == MarkdownLayout.free
+                  ? const BoxConstraints(minHeight: 18)
+                  : null,
+              child: MarkdownView(
+                document: document,
+                hitMap: markdown?.hitMapFor(element.id),
+                active: editing
+                    ? (
+                        range: markdown.activeRange,
+                        editor: markdown.buildEditor(),
+                      )
+                    : null,
+              ),
             ),
           ),
         ),

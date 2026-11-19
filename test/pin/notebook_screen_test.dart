@@ -24,6 +24,7 @@ import 'package:saber/pin/search/search_ui.dart';
 import 'package:saber/pin/text/page_text.dart';
 import 'package:saber/pin/viewport/page_layout.dart';
 import 'package:saber/pin/viewport/pin_page_view.dart';
+import 'package:saber/pin/viewport/pin_viewport.dart';
 import 'package:saber/pin/viewport/viewport_camera.dart';
 
 import '../utils/test_mock_channel_handlers.dart';
@@ -283,6 +284,101 @@ void main() {
     await tester.tap(find.byTooltip('Chiudi (Esc)'));
     await tester.pump();
     expect(find.byType(NotebookSearchBar), findsNothing);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox());
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+    }
+  });
+
+  testWidgets('write Markdown on a blank page with the Text tool', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1000, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PinNotebookScreen(path: '$relativeFolder/Quaderno.pin'),
+      ),
+    );
+    for (
+      var i = 0;
+      i < 20 && find.byType(PinPageView).evaluate().isEmpty;
+      i++
+    ) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump();
+    }
+    await tester.tap(find.byTooltip('Testo: seleziona e copia dal PDF'));
+    await tester.pump();
+
+    // Page 2 is blank: a click starts its text.
+    // Scroll until page 2 fills the view.
+    for (var i = 0; i < 10; i++) {
+      final top = tester.getRect(find.byType(PinPageView).last).top;
+      if (top < 100) break;
+      await tester.drag(find.byType(PinViewport), Offset(0, -(top - 50)));
+      for (var k = 0; k < 10; k++) {
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+      }
+    }
+    final page2 = tester.getRect(find.byType(PinPageView).last);
+    expect(page2.top, lessThan(100));
+    final spot = Offset(page2.center.dx, 400);
+    Future<void> click(Offset at) async {
+      final gesture = await tester.startGesture(
+        at,
+        kind: PointerDeviceKind.mouse,
+      );
+      await gesture.up();
+      // Real file reads (a page still loading) need real time.
+      for (var i = 0; i < 5; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump();
+      }
+    }
+
+    // A click and nothing typed leaves nothing behind.
+    await click(spot);
+    expect(find.byType(EditableText), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    expect(find.byType(EditableText), findsNothing);
+
+    await click(spot);
+    await tester.enterText(find.byType(EditableText), '# Novità');
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    expect(find.byType(EditableText), findsNothing);
+    // Formatted: the heading without its "# ".
+    expect(find.textContaining('Novità'), findsOneWidget);
+    expect(find.textContaining('# Novità'), findsNothing);
+
+    // A click on it shows the source again.
+    await click(tester.getCenter(find.textContaining('Novità')));
+    expect(find.byType(EditableText), findsOneWidget);
+    final editor = tester.widget<EditableText>(find.byType(EditableText));
+    expect(editor.controller.text, '# Novità');
+
+    // Ctrl+Z undoes the typing at once (and the creation with it).
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pump();
+    expect(find.textContaining('Novità'), findsNothing);
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(const SizedBox());

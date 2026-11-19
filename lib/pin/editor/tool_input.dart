@@ -1,15 +1,22 @@
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/pin/editor/ink_controller.dart';
+import 'package:saber/pin/editor/markdown_editing.dart';
 import 'package:saber/pin/editor/pin_tools.dart';
 import 'package:saber/pin/editor/text_selection_controller.dart';
+import 'package:saber/pin/viewport/page_layout.dart';
 import 'package:saber/pin/viewport/pin_viewport.dart';
 
 /// Sends each pointer to the input of the current tool: the Text tool
 /// selects, the others draw or erase. The back of the pen and its side
 /// buttons always erase, even with the Text tool.
 class PinToolInput extends ChangeNotifier implements ViewportInput {
-  new({required this.tools, required this.ink, required this.text}) {
+  new({
+    required this.tools,
+    required this.ink,
+    required this.text,
+    this.markdown,
+  }) {
     tools.addListener(_onToolChanged);
     // The ink controller already forwards tool changes.
     ink.addListener(notifyListeners);
@@ -19,13 +26,23 @@ class PinToolInput extends ChangeNotifier implements ViewportInput {
   final InkController ink;
   final TextSelectionController text;
 
+  /// Writing Markdown with the Text tool (takes presses on text, blank
+  /// pages, double clicks on PDF pages).
+  final MarkdownEditing? markdown;
+
+  /// The current pointer belongs to [markdown].
+  var _toMarkdown = false;
+
   /// The input that took the current pointer.
   ViewportInput? _target;
 
   bool get _textTool => tools.tool == PinTool.text;
 
   void _onToolChanged() {
-    if (!_textTool) text.clear();
+    if (!_textTool) {
+      text.clear();
+      markdown?.stop();
+    }
   }
 
   @override
@@ -43,17 +60,43 @@ class PinToolInput extends ChangeNotifier implements ViewportInput {
   }
 
   @override
-  void pointerDown(PointerDownEvent event, PageHit hit, double scale) =>
-      _target?.pointerDown(event, hit, scale);
+  void pointerDown(PointerDownEvent event, PageHit hit, double scale) {
+    _slot = hit.slot;
+    if (identical(_target, text)) {
+      final markdown = this.markdown;
+      if (markdown != null && markdown.pointerDown(event, hit)) {
+        _toMarkdown = true;
+        text.clear();
+        return;
+      }
+    } else {
+      markdown?.stop(); // drawing or erasing ends the writing
+    }
+    _target?.pointerDown(event, hit, scale);
+  }
+
+  PageSlot? _slot;
 
   @override
-  void pointerMove(PointerMoveEvent event, Offset pagePoint, double scale) =>
-      _target?.pointerMove(event, pagePoint, scale);
+  void pointerMove(PointerMoveEvent event, Offset pagePoint, double scale) {
+    final slot = _slot;
+    if (_toMarkdown && slot != null) {
+      markdown?.pointerMove(event, (slot: slot, point: pagePoint));
+      return;
+    }
+    _target?.pointerMove(event, pagePoint, scale);
+  }
 
   @override
   void pointerUp(PointerEvent event) {
-    _target?.pointerUp(event);
+    if (_toMarkdown) {
+      markdown?.pointerUp(event);
+    } else {
+      _target?.pointerUp(event);
+    }
+    _toMarkdown = false;
     _target = null;
+    _slot = null;
   }
 
   @override
