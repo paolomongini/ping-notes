@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:saber/pin/elements/image/image_element.dart';
 import 'package:saber/pin/elements/ink_element.dart';
 import 'package:saber/pin/elements/markdown/markdown_element.dart';
+import 'package:saber/pin/elements/markdown/md_view.dart';
 import 'package:saber/pin/elements/stroke/stroke_element.dart';
 import 'package:saber/pin/elements/stroke/stroke_render.dart';
 import 'package:saber/pin/model/geometry.dart';
@@ -194,34 +195,8 @@ class _PinPageViewState extends State<PinPageView> {
                     ),
             ),
           );
-        case MarkdownElement(:final source, :final layout, :final rect):
-          // Provisional: plain text until the Markdown renderer arrives.
-          const margin = 48.0;
-          final area = layout == MarkdownLayout.free && rect != null
-              ? onScreen(rect)
-              : Rect.fromLTWH(
-                  margin * toScreen,
-                  margin * toScreen,
-                  (page.size.width - 2 * margin) * toScreen,
-                  (page.size.height - 2 * margin) * toScreen,
-                );
-          widgets.add(
-            Positioned(
-              left: area.left,
-              top: area.top,
-              width: area.width,
-              child: IgnorePointer(
-                child: Text(
-                  source,
-                  style: TextStyle(
-                    color: Colors.black87,
-                    fontSize: 12 * toScreen,
-                    height: 1.4,
-                  ),
-                ),
-              ),
-            ),
-          );
+        case final MarkdownElement markdown:
+          widgets.add(_markdown(markdown, page, toScreen));
         default:
           break; // Unknown or not yet drawn element types.
       }
@@ -238,6 +213,43 @@ class _PinPageViewState extends State<PinPageView> {
           ),
         ),
     ];
+  }
+
+  /// A Markdown element, formatted. `flow` text fills the page inside the
+  /// margins (what does not fit is cut until pagination arrives); a `free`
+  /// block sits at its rect, as tall as its content. Laid out in points and
+  /// scaled as a whole: zooming does not lay the text out again.
+  Widget _markdown(MarkdownElement element, PageData page, double toScreen) {
+    final document = markdownDocumentOf(element);
+    const margin = MdTypography.pageMargin;
+    final Rect area;
+    double? height;
+    if (element.layout == MarkdownLayout.free && element.rect != null) {
+      final rect = element.rect!;
+      area = Rect.fromLTWH(rect.x, rect.y, rect.width, 0);
+      height = rect.height;
+    } else {
+      area = Rect.fromLTWH(margin, margin, page.size.width - 2 * margin, 0);
+      height = page.size.height - 2 * margin;
+    }
+    return Positioned(
+      left: area.left * toScreen,
+      top: area.top * toScreen,
+      width: area.width * toScreen,
+      height: height == null ? null : height * toScreen,
+      child: IgnorePointer(
+        child: ClipRect(
+          child: FittedBox(
+            fit: BoxFit.fitWidth,
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: area.width,
+              child: MarkdownView(document: document),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   static Color _paperColor(PageData? page) => switch (page?.background) {

@@ -13,6 +13,7 @@ import 'package:saber/pin/app/notebook_screen.dart';
 import 'package:saber/pin/app/pin_app.dart';
 import 'package:saber/pin/editor/text_selection_controller.dart';
 import 'package:saber/pin/editor/text_selection_overlay.dart';
+import 'package:saber/pin/elements/markdown/markdown_element.dart';
 import 'package:saber/pin/elements/text_mark/text_mark_element.dart';
 import 'package:saber/pin/import/new_notebook.dart';
 import 'package:saber/pin/import/pdf_import.dart';
@@ -53,7 +54,29 @@ void main() {
       build: (_) async => (
         pages: [
           for (var i = 0; i < 2; i++)
-            PageData(id: PinId.generate('pg'), size: PageSize.a4Portrait),
+            PageData(
+              id: PinId.generate('pg'),
+              size: PageSize.a4Portrait,
+              // Formatted Markdown with math, valid and not, and a free block.
+              elements: [
+                if (i == 0) ...[
+                  MarkdownElement(
+                    id: PinId.element(),
+                    layout: MarkdownLayout.flow,
+                    source:
+                        '# Titolo\n\nTesto **grassetto** e \$x^2\$ e \$\\frac{\$.\n\n'
+                        '- [ ] compito\n- [x] fatto\n\n\$\$\\int_0^1 x\\,dx\$\$\n\n'
+                        '| a | b |\n|---|---|\n| 1 | 2 |\n\n```\ncodice\n```\n\n> nota',
+                  ),
+                  MarkdownElement(
+                    id: PinId.element(),
+                    layout: MarkdownLayout.free,
+                    rect: const PinRect(300, 600, 200, null),
+                    source: '\$E = mc^2\$',
+                  ),
+                ],
+              ],
+            ),
         ],
         settings: <String, Object?>{},
       ),
