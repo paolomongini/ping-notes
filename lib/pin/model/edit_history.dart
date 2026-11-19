@@ -59,15 +59,48 @@ class EditHistory {
   String? get undoLabel => _undo.isEmpty ? null : _undo.last.label;
   String? get redoLabel => _redo.isEmpty ? null : _redo.last.label;
 
+  /// The group that edits with the same merge key join (see [record]).
+  Object? _openGroup;
+
   /// Records a new edit; anything that could be redone is dropped.
-  void record(NotebookEdit edit) {
+  ///
+  /// With a [mergeKey] equal to the previous edit's (and no [seal] in
+  /// between), the two become one undo step: typing a sentence is undone at
+  /// once, not letter by letter.
+  void record(NotebookEdit edit, {Object? mergeKey}) {
+    if (mergeKey != null &&
+        identical(mergeKey, _openGroup) &&
+        _undo.isNotEmpty &&
+        _redo.isEmpty) {
+      _undo.add(_merge(_undo.removeLast(), edit));
+      return;
+    }
+    _openGroup = mergeKey;
     _undo.add(edit);
     if (_undo.length > limit) _undo.removeAt(0);
     _redo.clear();
   }
 
+  /// Ends the current group: the next edit is a new undo step.
+  void seal() => _openGroup = null;
+
+  /// [first] then [second] as one edit: the state before the first, the
+  /// state after the second.
+  static NotebookEdit _merge(NotebookEdit first, NotebookEdit second) {
+    final outlineBefore = first.outlineBefore ?? second.outlineBefore;
+    final outlineAfter = second.outlineAfter ?? first.outlineAfter;
+    return NotebookEdit(
+      label: first.label,
+      outlineBefore: outlineAfter == null ? null : outlineBefore,
+      outlineAfter: outlineBefore == null ? null : outlineAfter,
+      pagesBefore: {...second.pagesBefore, ...first.pagesBefore},
+      pagesAfter: {...first.pagesAfter, ...second.pagesAfter},
+    );
+  }
+
   /// Returns the edit to revert, or null.
   NotebookEdit? takeUndo() {
+    _openGroup = null;
     if (_undo.isEmpty) return null;
     final edit = _undo.removeLast();
     _redo.add(edit);
@@ -76,6 +109,7 @@ class EditHistory {
 
   /// Returns the edit to apply again, or null.
   NotebookEdit? takeRedo() {
+    _openGroup = null;
     if (_redo.isEmpty) return null;
     final edit = _redo.removeLast();
     _undo.add(edit);

@@ -18,6 +18,9 @@ enum PinTool {
   /// Selects and copies PDF text; a click follows links.
   text,
 
+  /// Writes Markdown: page text inside the margins, free blocks.
+  write,
+
   /// Pen and mouse scroll instead of drawing.
   hand;
 
@@ -58,6 +61,14 @@ class PinToolState extends ChangeNotifier {
   void select(PinTool tool) {
     if (tool.draws) lastPen = tool;
     this.tool = tool;
+  }
+
+  /// Body size (points) of the text being written and of new texts.
+  double get writeFontSize => stows.pinWriteFontSize.value;
+  set writeFontSize(double size) {
+    if (size == writeFontSize) return;
+    stows.pinWriteFontSize.value = size;
+    notifyListeners();
   }
 
   /// Whether highlighter strokes over PDF text become text marks.

@@ -61,6 +61,12 @@ class _NewNoteButtonState extends State<NewNoteButton> {
         );
       },
       children: [
+        // Pin: a new empty Pin notebook, ready to write in.
+        SpeedDialChild(
+          child: const Icon(Icons.menu_book),
+          label: 'Nuovo quaderno Pin',
+          onTap: () => pinCreateNotebook(context, widget.path),
+        ),
         // Pin: import a PDF or a Saber note as a Pin notebook.
         SpeedDialChild(
           child: const Icon(Icons.auto_stories),

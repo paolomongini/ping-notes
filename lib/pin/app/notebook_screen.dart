@@ -9,6 +9,7 @@ import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/pin/app/pin_app.dart';
 import 'package:saber/pin/app/pin_library.dart';
 import 'package:saber/pin/editor/ink_controller.dart';
+import 'package:saber/pin/editor/markdown_editing.dart';
 import 'package:saber/pin/editor/pin_toolbar.dart';
 import 'package:saber/pin/editor/pin_tools.dart';
 import 'package:saber/pin/editor/text_selection_controller.dart';
@@ -73,6 +74,28 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
   PdfTextCache? _texts;
   PdfLinkCache? _links;
   TextSelectionController? _selection;
+  MarkdownEditing? _markdown;
+
+  /// Whether the pages show their text margins (the Write tool is on).
+  final _writingGuides = ValueNotifier(false);
+
+  void _onToolsChanged() {
+    _writingGuides.value = _tools.tool == PinTool.write;
+    _markdown?.newFontSize = _tools.writeFontSize;
+  }
+
+  /// Writing in a text shows its size in the toolbar.
+  void _onWritingChanged() {
+    final size = _markdown?.fontSize;
+    if (size != null) _tools.writeFontSize = size;
+  }
+
+  void _onFontSizePicked(double size) {
+    _markdown
+      ?..newFontSize = size
+      ..setFontSize(size);
+  }
+
   PinToolInput? _input;
   final _viewportKey = GlobalKey<PinViewportState>();
   NotebookSearch? _search;
@@ -84,6 +107,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
   @override
   void initState() {
     super.initState();
+    _tools.addListener(_onToolsChanged);
     // Save when the app goes to the background: the OS may kill it there.
     _lifecycle = AppLifecycleListener(onPause: _flush, onHide: _flush);
     _open();
@@ -128,7 +152,21 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
         _texts = texts;
         _links = links;
         _selection = selection;
-        _input = PinToolInput(tools: _tools, ink: ink, text: selection);
+        _markdown = MarkdownEditing(notebook: handle.notebook)
+          ..onMessage = _showMessage
+          // After writing, Ctrl+Z, Canc… act on the pages again.
+          ..onStopped = (() {
+            if (mounted && !_searchFocus.hasFocus) _pagesFocus.requestFocus();
+          })
+          ..onFollowPage = ((id) => _viewportKey.currentState?.showPage(id))
+          ..newFontSize = _tools.writeFontSize
+          ..addListener(_onWritingChanged);
+        _input = PinToolInput(
+          tools: _tools,
+          ink: ink,
+          text: selection,
+          markdown: _markdown,
+        );
         _search = NotebookSearch(
           notebook: handle.notebook,
           texts: texts,
@@ -207,8 +245,11 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
 
   @override
   void dispose() {
+    _tools.removeListener(_onToolsChanged);
+    _writingGuides.dispose();
     _lifecycle.dispose();
     _search?.dispose();
+    _markdown?.dispose();
     _searchFocus.dispose();
     _pagesFocus.dispose();
     _input?.dispose();
@@ -389,9 +430,13 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
   }
 
   /// A tap with a finger (or with the hand tool) follows a PDF link.
-  Future<void> _onTap(PageHit hit) async {
+  Future<void> _onTap(PageHit hit, Offset global) async {
     final notebook = _handle?.notebook, links = _links;
     if (notebook == null || links == null) return;
+    // A code block's copy button works with every tool.
+    if (_markdown?.tryCopy(hit.slot.pageId, global) ?? false) {
+      return;
+    }
     final source = notebook.loadedPage(hit.slot.pageId)?.background;
     if (source is! PdfBackground) return;
     final size = notebook.pageSize(hit.slot.pageId);
@@ -408,6 +453,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
   MouseCursor _cursorAt(PageHit hit) {
     final selection = _selection;
     final tool = _tools.tool;
+    if (tool == PinTool.write) return SystemMouseCursors.text;
     if (selection == null || (tool != PinTool.text && tool != PinTool.hand)) {
       return MouseCursor.defer;
     }
@@ -527,6 +573,23 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     const SingleActivator(LogicalKeyboardKey.backspace): _deleteMark,
   };
 
+  /// The page shortcuts act only when the pages themselves have the
+  /// keyboard: in a text field (search, the Markdown editor) Canc, Ctrl+C
+  /// and Ctrl+Z belong to the text. The preview has none (it only shows).
+  KeyEventResult _onPageKey(FocusNode node, KeyEvent event) {
+    if (widget.preview || FocusManager.instance.primaryFocus != _pagesFocus) {
+      return KeyEventResult.ignored;
+    }
+    for (final MapEntry(key: activator, value: action)
+        in _pageShortcuts.entries) {
+      if (activator.accepts(event, HardwareKeyboard.instance)) {
+        action();
+        return KeyEventResult.handled;
+      }
+    }
+    return KeyEventResult.ignored;
+  }
+
   /// Focus of the pages: taken back by a click on them or by closing the
   /// search bar.
   final _pagesFocus = FocusNode(debugLabel: 'pages');
@@ -581,14 +644,17 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
           ),
         ],
       ),
-      body: CallbackShortcuts(
-        // The preview only shows: no undo, no deleting.
-        bindings: widget.preview ? const {} : _pageShortcuts,
+      body: KeyedSubtree(
         child: Focus(
           focusNode: _pagesFocus,
           autofocus: true,
+          onKeyEvent: _onPageKey,
           child: Listener(
-            onPointerDown: (_) => _pagesFocus.requestFocus(),
+            // A click on the pages gives them the keyboard, unless it
+            // started writing text (the editor keeps it).
+            onPointerDown: (_) {
+              if (!(_markdown?.isActive ?? false)) _pagesFocus.requestFocus();
+            },
             child: switch ((handle, tiles, _error)) {
               (_, _, final Object error) => Center(
                 child: Padding(
@@ -604,7 +670,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
                       notebook: handle.notebook,
                       camera: _camera,
                       input: widget.preview ? null : _input,
-                      onTap: (hit) => unawaited(_onTap(hit)),
+                      onTap: (hit, global) => unawaited(_onTap(hit, global)),
                       cursorAt: _cursorAt,
                       overlayBuilder: (context, camera) => Stack(
                         fit: StackFit.expand,
@@ -646,6 +712,8 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
                         info: info,
                         tiles: tiles,
                         hidden: ink?.hidden,
+                        markdown: _markdown,
+                        writingGuides: _writingGuides,
                         assetPath: (asset) =>
                             handle.session.directory.assetFile(asset).path,
                       ),
@@ -678,6 +746,9 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
               onUndo: _undo,
               onRedo: _redo,
               onColorPicked: _onColorPicked,
+              onFontSizePicked: _onFontSizePicked,
+              onInsert: (snippet) =>
+                  _markdown?.insertSnippet(snippet, pageId: _pageOnScreen()),
             ),
     );
   }

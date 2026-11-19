@@ -8,8 +8,12 @@ import 'package:saber/data/editor/editor_core_info.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/pin/app/pin_app.dart';
 import 'package:saber/pin/app/pin_library.dart';
+import 'package:saber/pin/import/new_notebook.dart';
 import 'package:saber/pin/import/pdf_import.dart';
 import 'package:saber/pin/import/saber_import.dart';
+import 'package:saber/pin/model/geometry.dart';
+import 'package:saber/pin/model/page_data.dart';
+import 'package:saber/pin/model/pin_id.dart';
 import 'package:saber/pin/storage/notebook_directory.dart';
 
 /// Lets the user pick a PDF or a Saber note and imports it as a new Pin
@@ -82,5 +86,33 @@ Future<void> pinImportFromPicker(BuildContext context, String? path) async {
     );
   } catch (e) {
     messenger.showSnackBar(SnackBar(content: Text('Import non riuscito: $e')));
+  }
+}
+
+/// Creates an empty Pin notebook (one blank A4 page) in the folder [path]
+/// and opens it, ready to write or draw.
+Future<void> pinCreateNotebook(BuildContext context, String? path) async {
+  final folder = path ?? '/';
+  final parent = Directory(
+    p.join(FileManager.documentsDirectory, folder.replaceFirst('/', '')),
+  );
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    final notebook = await createNotebook(
+      parent: parent,
+      title: 'Nuovo quaderno',
+      build: (_) async => (
+        pages: [PageData(id: PinId.generate('pg'), size: PageSize.a4Portrait)],
+        settings: <String, Object?>{},
+      ),
+    );
+    if (!context.mounted) return;
+    context.push(
+      PinRoutes.notebookPath(PinLibrary.relativePath(notebook.root)),
+    );
+  } catch (e) {
+    messenger.showSnackBar(
+      SnackBar(content: Text('Non riesco a creare il quaderno: $e')),
+    );
   }
 }

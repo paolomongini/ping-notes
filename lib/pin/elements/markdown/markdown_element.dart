@@ -17,6 +17,7 @@ final class MarkdownElement extends PinElement {
     required this.layout,
     required this.source,
     this.rect,
+    this.fontSize,
     super.extra,
   }) : assert(
          (layout == MarkdownLayout.free) == (rect != null),
@@ -33,19 +34,36 @@ final class MarkdownElement extends PinElement {
   /// the block is as tall as its content.
   final PinRect? rect;
 
+  /// Body text size in points (null = the default, 11). Headings, formulas
+  /// and tables scale with it.
+  final double? fontSize;
+
+  static const defaultFontSize = 11.0;
+  static const minFontSize = 4.0;
+  static const maxFontSize = 96.0;
+
+  double get effectiveFontSize => fontSize ?? defaultFontSize;
+
   @override
   String get type => typeName;
 
   @override
   int get version => currentVersion;
 
-  static const _keys = {...commonElementKeys, 'layout', 'source', 'rect'};
+  static const _keys = {
+    ...commonElementKeys,
+    'layout',
+    'source',
+    'rect',
+    'fontSize',
+  };
 
   @override
   Json fieldsToJson() => {
     'layout': layout.name,
     'source': source,
     if (rect != null) 'rect': rect!.toJson(),
+    if (fontSize != null) 'fontSize': fontSize,
   };
 
   factory fromJson(Json json) {
@@ -54,12 +72,29 @@ final class MarkdownElement extends PinElement {
     if ((layout == MarkdownLayout.free) != (rect != null)) {
       throw FormatException('Markdown layout ${layout.name} with rect $rect');
     }
+    final fontSize = (json['fontSize'] as num?)?.toDouble();
+    if (fontSize != null &&
+        !(fontSize >= minFontSize && fontSize <= maxFontSize)) {
+      throw FormatException('Markdown font size out of range: $fontSize');
+    }
     return MarkdownElement(
       id: json['id']! as String,
       layout: layout,
       source: json['source']! as String,
       rect: rect,
+      fontSize: fontSize,
       extra: extraFields(json, _keys),
     );
   }
+
+  /// A copy with some fields changed (the id stays).
+  MarkdownElement copyWith({String? source, PinRect? rect, double? fontSize}) =>
+      MarkdownElement(
+        id: id,
+        layout: layout,
+        source: source ?? this.source,
+        rect: rect ?? this.rect,
+        fontSize: fontSize ?? this.fontSize,
+        extra: extra,
+      );
 }

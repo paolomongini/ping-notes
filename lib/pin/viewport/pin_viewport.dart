@@ -79,7 +79,7 @@ class PinViewport extends StatefulWidget {
 
   /// A tap on a page by a device that scrolls (a finger; any device with
   /// the hand tool), e.g. to follow a link.
-  final void Function(PageHit hit)? onTap;
+  final void Function(PageHit hit, Offset global)? onTap;
 
   /// The mouse cursor over a point of a page.
   final MouseCursor Function(PageHit hit)? cursorAt;
@@ -224,7 +224,7 @@ class PinViewportState extends State<PinViewport>
 
   void _onTapUp(TapUpDetails details) {
     final hit = _hitAt(details.localPosition);
-    if (hit != null) widget.onTap?.call(hit);
+    if (hit != null) widget.onTap?.call(hit, details.globalPosition);
   }
 
   // ---- Gestures ----

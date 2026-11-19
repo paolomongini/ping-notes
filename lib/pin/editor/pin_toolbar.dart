@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/toolbar/color_bar.dart';
 import 'package:saber/pin/editor/pin_tools.dart';
+import 'package:saber/pin/elements/markdown/md_view.dart';
 import 'package:saber/pin/elements/text_mark/text_mark_element.dart';
 import 'package:saber/pin/model/edit_history.dart';
 
@@ -18,6 +19,8 @@ class PinToolbar extends StatelessWidget {
     required this.onRedo,
     required this.historyChanges,
     this.onColorPicked,
+    this.onFontSizePicked,
+    this.onInsert,
   });
 
   final PinToolState tools;
@@ -31,6 +34,38 @@ class PinToolbar extends StatelessWidget {
   /// Called after the user picks a color (e.g. to recolor a picked mark).
   final ValueChanged<Color>? onColorPicked;
 
+  /// Inserts a ready-made Markdown block (`‸` marks the caret).
+  final ValueChanged<String>? onInsert;
+
+  /// The Insert menu of the Write tool: label, icon, snippet.
+  static final insertables = <(String, IconData, String)>[
+    for (final (type, name, icon, _) in MdCallouts.kinds)
+      (name, icon, '> [!$type] ‸\n> '),
+    ('Formula', Icons.functions, '\$\$\n‸\n\$\$'),
+    ('Codice', Icons.code, '```\n‸\n```'),
+    ('Tabella', Icons.table_chart_outlined, '| ‸ |  |\n|---|---|\n|  |  |'),
+    ('Lista di cose da fare', Icons.checklist, '- [ ] ‸'),
+  ];
+
+  /// Called after the user picks a text size with the Write tool.
+  final ValueChanged<double>? onFontSizePicked;
+
+  /// Text sizes offered with the Write tool, in points.
+  static const fontSizes = [
+    8.0,
+    9.0,
+    10.0,
+    11.0,
+    12.0,
+    14.0,
+    16.0,
+    18.0,
+    20.0,
+    24.0,
+    28.0,
+    36.0,
+  ];
+
   static const height = 56.0;
 
   static const _toolIcons = <PinTool, (IconData, String)>{
@@ -40,6 +75,7 @@ class PinToolbar extends StatelessWidget {
     PinTool.pencil: (Icons.draw_outlined, 'Matita'),
     PinTool.eraser: (Icons.auto_fix_normal, 'Gomma'),
     PinTool.text: (Icons.text_fields, 'Testo: seleziona e copia dal PDF'),
+    PinTool.write: (Icons.edit_note, 'Scrivi: testo Markdown'),
     PinTool.hand: (Icons.pan_tool_outlined, 'Mano: scorri con penna e mouse'),
   };
 
@@ -71,7 +107,9 @@ class PinToolbar extends StatelessWidget {
                 // Saber's color bar takes the room that is left.
                 Expanded(
                   child:
-                      tools.tool == PinTool.eraser || tools.tool == PinTool.hand
+                      tools.tool == PinTool.eraser ||
+                          tools.tool == PinTool.hand ||
+                          tools.tool == PinTool.write
                       ? const SizedBox.shrink()
                       : ColorBar(
                           axis: Axis.horizontal,
@@ -154,6 +192,49 @@ class PinToolbar extends StatelessWidget {
           icon: const Icon(Icons.format_color_text),
           onPressed: () =>
               tools.highlighterSnapsToText = !tools.highlighterSnapsToText,
+        ),
+      ],
+      if (tools.tool == PinTool.write) ...[
+        const _Divider(),
+        Tooltip(
+          message: 'Dimensione del testo (punti)',
+          child: DropdownButton<double>(
+            value: fontSizes.contains(tools.writeFontSize)
+                ? tools.writeFontSize
+                : null,
+            hint: Text(tools.writeFontSize.toStringAsFixed(0)),
+            underline: const SizedBox.shrink(),
+            items: [
+              for (final size in fontSizes)
+                DropdownMenuItem(
+                  value: size,
+                  child: Text('${size.toStringAsFixed(0)} pt'),
+                ),
+            ],
+            onChanged: (size) {
+              if (size == null) return;
+              tools.writeFontSize = size;
+              onFontSizePicked?.call(size);
+            },
+          ),
+        ),
+        PopupMenuButton<String>(
+          tooltip: 'Inserisci un blocco',
+          icon: const Icon(Icons.add_box_outlined),
+          onSelected: (snippet) => onInsert?.call(snippet),
+          itemBuilder: (context) => [
+            for (final (label, icon, snippet) in insertables)
+              PopupMenuItem(
+                value: snippet,
+                child: Row(
+                  children: [
+                    Icon(icon, size: 18),
+                    const SizedBox(width: 12),
+                    Text(label),
+                  ],
+                ),
+              ),
+          ],
         ),
       ],
       if (tools.tool == PinTool.text) ...[

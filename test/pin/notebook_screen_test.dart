@@ -11,8 +11,11 @@ import 'package:saber/data/flavor_config.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/pin/app/notebook_screen.dart';
 import 'package:saber/pin/app/pin_app.dart';
+import 'package:saber/pin/editor/pin_toolbar.dart';
 import 'package:saber/pin/editor/text_selection_controller.dart';
 import 'package:saber/pin/editor/text_selection_overlay.dart';
+import 'package:saber/pin/elements/markdown/markdown_element.dart';
+import 'package:saber/pin/elements/markdown/md_view.dart';
 import 'package:saber/pin/elements/text_mark/text_mark_element.dart';
 import 'package:saber/pin/import/new_notebook.dart';
 import 'package:saber/pin/import/pdf_import.dart';
@@ -23,6 +26,7 @@ import 'package:saber/pin/search/search_ui.dart';
 import 'package:saber/pin/text/page_text.dart';
 import 'package:saber/pin/viewport/page_layout.dart';
 import 'package:saber/pin/viewport/pin_page_view.dart';
+import 'package:saber/pin/viewport/pin_viewport.dart';
 import 'package:saber/pin/viewport/viewport_camera.dart';
 
 import '../utils/test_mock_channel_handlers.dart';
@@ -43,6 +47,8 @@ void main() {
   });
 
   setUp(() async {
+    // Remembered preferences must not leak from one test to the next.
+    stows.pinWriteFontSize.value = 11;
     relativeFolder =
         '/pin_screen_test_${DateTime.now().microsecondsSinceEpoch}';
     folder = Directory('${FileManager.documentsDirectory}$relativeFolder')
@@ -53,7 +59,31 @@ void main() {
       build: (_) async => (
         pages: [
           for (var i = 0; i < 2; i++)
-            PageData(id: PinId.generate('pg'), size: PageSize.a4Portrait),
+            PageData(
+              id: PinId.generate('pg'),
+              size: PageSize.a4Portrait,
+              // Formatted Markdown with math, valid and not, and a free block.
+              elements: [
+                if (i == 0) ...[
+                  MarkdownElement(
+                    id: PinId.element(),
+                    layout: MarkdownLayout.flow,
+                    source:
+                        '# Titolo\n\n```\ncodice\n```\n\n'
+                        '> [!teorema] Pitagora\n> \$a^2+b^2=c^2\$\n\n'
+                        'Testo **grassetto** e \$x^2\$ e \$\\frac{\$.\n\n'
+                        '- [ ] compito\n- [x] fatto\n\n\$\$\\int_0^1 x\\,dx\$\$\n\n'
+                        '| a | b |\n|---|---|\n| 1 | 2 |\n\n```\ncodice\n```\n\n> nota',
+                  ),
+                  MarkdownElement(
+                    id: PinId.element(),
+                    layout: MarkdownLayout.free,
+                    rect: const PinRect(300, 600, 200, null),
+                    source: '\$E = mc^2\$',
+                  ),
+                ],
+              ],
+            ),
         ],
         settings: <String, Object?>{},
       ),
@@ -85,6 +115,53 @@ void main() {
     }
     expect(tester.takeException(), isNull);
     expect(find.byType(PinPageView), findsWidgets);
+    // Wait for the pages themselves (real file reads).
+    for (
+      var i = 0;
+      i < 40 && find.byType(MarkdownView).evaluate().isEmpty;
+      i++
+    ) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+    }
+    // A colored block with its name and title.
+    expect(find.textContaining('Teorema'), findsOneWidget);
+    expect(find.textContaining('Pitagora'), findsOneWidget);
+
+    // The copy button of a code block copies it, even with the pen.
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String?;
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    final copy = await tester.startGesture(
+      tester.getCenter(
+        find
+            .descendant(
+              of: find.byType(MarkdownView),
+              matching: find.byIcon(Icons.content_copy),
+            )
+            .first,
+      ),
+      kind: PointerDeviceKind.mouse,
+    );
+    await copy.up();
+    await tester.pump();
+    expect(copied, 'codice');
+    expect(find.text('Codice copiato'), findsOneWidget);
 
     // The Text tool on a page without a PDF: a drag explains why nothing
     // is selected, and nothing breaks.
@@ -269,6 +346,340 @@ void main() {
         () => Future<void>.delayed(const Duration(milliseconds: 20)),
       );
     }
+  });
+
+  testWidgets('write Markdown on a blank page with the Write tool', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1000, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PinNotebookScreen(path: '$relativeFolder/Quaderno.pin'),
+      ),
+    );
+    for (
+      var i = 0;
+      i < 20 && find.byType(PinPageView).evaluate().isEmpty;
+      i++
+    ) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump();
+    }
+    await tester.tap(find.byTooltip('Scrivi: testo Markdown'));
+    await tester.pump();
+
+    // Page 2 is blank: a click starts its text.
+    // Go to page 2 (blank).
+    final viewport = tester.state<PinViewportState>(find.byType(PinViewport));
+    final page2Id = viewport.layout.slots[1].pageId;
+    viewport.showPage(page2Id);
+    for (var k = 0; k < 10; k++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+    }
+    final page2View = find.byWidgetPredicate(
+      (w) => w is PinPageView && w.info.pageId == page2Id,
+    );
+    final page2 = tester.getRect(page2View);
+    expect(page2.top, lessThan(100));
+    // The margins show while writing (once the page has loaded).
+    final guides = find.byWidgetPredicate(
+      (w) =>
+          w is CustomPaint &&
+          w.painter.runtimeType.toString() == '_MarginGuidesPainter',
+    );
+    for (var i = 0; i < 40 && guides.evaluate().isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+    }
+    expect(
+      find.byWidgetPredicate(
+        (w) =>
+            w is CustomPaint &&
+            w.painter.runtimeType.toString() == '_MarginGuidesPainter',
+      ),
+      findsWidgets,
+    );
+
+    final spot = Offset(page2.center.dx, 400);
+    Future<void> click(Offset at) async {
+      final gesture = await tester.startGesture(
+        at,
+        kind: PointerDeviceKind.mouse,
+      );
+      await gesture.up();
+      // A single click acts once no second click can follow.
+      await tester.pump(const Duration(milliseconds: 400));
+      // Real file reads (a page still loading) need real time.
+      for (var i = 0; i < 5; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump();
+      }
+    }
+
+    Future<void> doubleClick(Offset at) async {
+      for (var i = 0; i < 2; i++) {
+        final gesture = await tester.startGesture(
+          at,
+          kind: PointerDeviceKind.mouse,
+        );
+        await gesture.up();
+        await tester.pump(const Duration(milliseconds: 80));
+      }
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+
+    // A click and nothing typed leaves nothing behind.
+    await click(spot);
+    expect(find.byType(EditableText), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    expect(find.byType(EditableText), findsNothing);
+
+    await click(spot);
+    // Writing starts at the height of the click (empty lines added above).
+    expect(
+      (tester.getRect(find.byType(EditableText)).top - spot.dy).abs(),
+      lessThan(40),
+    );
+    await tester.enterText(find.byType(EditableText), '# Novità');
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    expect(find.byType(EditableText), findsNothing);
+    // Formatted: the heading without its "# ".
+    expect(find.textContaining('Novità'), findsOneWidget);
+    expect(find.textContaining('# Novità'), findsNothing);
+
+    // A click on it shows the source again.
+    await click(tester.getCenter(find.textContaining('Novità')));
+    expect(find.byType(EditableText), findsOneWidget);
+    final editor = tester.widget<EditableText>(find.byType(EditableText));
+    expect(editor.controller.text, '# Novità');
+
+    // Ctrl+Z undoes the typing at once (and the creation with it).
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pump();
+    expect(find.textContaining('Novità'), findsNothing);
+
+    // Canc on an empty line moves the line below up; Backspace at the start
+    // of a line joins it to the one above.
+    await click(spot);
+    final caretLine = tester.widget<EditableText>(find.byType(EditableText));
+    caretLine.controller.text = 'sopra';
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump();
+    final editing = tester.widget<EditableText>(find.byType(EditableText));
+    editing.controller.text = 'sotto';
+    editing.controller.selection = const TextSelection.collapsed(offset: 0);
+    await tester.pump();
+    final lowBefore = tester.getRect(find.byType(EditableText)).top;
+    await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+    await tester.pump();
+    final lowAfter = tester.getRect(find.byType(EditableText)).top;
+    expect(lowAfter, lessThan(lowBefore - 5), reason: 'the line moved up');
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+
+    // A double click elsewhere adds a free block there.
+    final spot2 = Offset(page2.center.dx, 600);
+    await doubleClick(spot2);
+    expect(find.byType(EditableText), findsOneWidget);
+    // Only a free block: no page text was started by the first click.
+    expect(
+      (tester.getRect(find.byType(EditableText)).top - spot2.dy).abs(),
+      lessThan(20),
+    );
+    await tester.enterText(find.byType(EditableText), 'Libero');
+    await tester.pump();
+
+    // The size picked in the toolbar applies to it.
+    expect(find.byType(DropdownButton<double>), findsOneWidget);
+    final before = tester.getRect(find.byType(EditableText)).height;
+    tester.widget<PinToolbar>(find.byType(PinToolbar)).onFontSizePicked!(22);
+    await tester.pump();
+    final after = tester.getRect(find.byType(EditableText)).height;
+    expect(after, closeTo(before * 2, before * 0.2)); // 11 pt → 22 pt
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    final texts = find.textContaining('Libero');
+    expect(texts, findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox());
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+    }
+  });
+
+  testWidgets('text past the bottom of a page goes on a new page', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1000, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PinNotebookScreen(path: '$relativeFolder/Quaderno.pin'),
+      ),
+    );
+    Future<void> settle([int rounds = 10]) async {
+      for (var i = 0; i < rounds; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    await settle(20);
+    final viewport = tester.state<PinViewportState>(find.byType(PinViewport));
+    expect(viewport.layout.slots, hasLength(2));
+    final page2Id = viewport.layout.slots[1].pageId;
+    viewport.showPage(page2Id);
+    await settle();
+    await tester.tap(find.byTooltip('Scrivi: testo Markdown'));
+    await tester.pump();
+    final page2 = tester.getRect(
+      find.byWidgetPredicate(
+        (w) => w is PinPageView && w.info.pageId == page2Id,
+      ),
+    );
+    final gesture = await tester.startGesture(
+      Offset(page2.center.dx, page2.top + 120),
+      kind: PointerDeviceKind.mouse,
+    );
+    await gesture.up();
+    await tester.pump(const Duration(milliseconds: 400));
+    await settle();
+    expect(find.byType(EditableText), findsOneWidget);
+
+    // 80 lines: about 46 fit on an A4 page at 11 pt.
+    final lines = [for (var i = 1; i <= 80; i++) 'riga $i'].join('\n');
+    await tester.enterText(find.byType(EditableText), lines);
+    await settle();
+
+    final slots = tester
+        .state<PinViewportState>(find.byType(PinViewport))
+        .layout
+        .slots;
+    expect(slots, hasLength(3), reason: 'a page was added after page 2');
+    expect(slots[1].pageId, page2Id);
+    // The caret followed the moved lines onto the new page.
+    final editor = tester.widget<EditableText>(find.byType(EditableText));
+    expect(editor.controller.text, contains('riga 80'));
+    expect(editor.controller.text, isNot(contains('riga 1\n')));
+
+    // A very long paste fills as many new pages as needed.
+    final many = [for (var i = 1; i <= 200; i++) 'altra $i'].join('\n');
+    await tester.enterText(find.byType(EditableText), many);
+    await settle(20);
+    final after = tester
+        .state<PinViewportState>(find.byType(PinViewport))
+        .layout
+        .slots;
+    expect(after.length, greaterThanOrEqualTo(6));
+    expect(
+      tester.widget<EditableText>(find.byType(EditableText)).controller.text,
+      contains('altra 200'),
+    );
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await settle();
+
+    // One Ctrl+Z: the typing and the new page go away together.
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await settle();
+    expect(
+      tester.state<PinViewportState>(find.byType(PinViewport)).layout.slots,
+      hasLength(2),
+    );
+
+    // The next page is taken: writing past the bottom of page 1 stops
+    // there, nothing moves, and the user is told.
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    final current = tester.state<PinViewportState>(find.byType(PinViewport));
+    final page1Id = current.layout.slots[0].pageId;
+    current.showPage(page1Id);
+    await settle();
+    final page1 = tester.getRect(
+      find.byWidgetPredicate(
+        (w) => w is PinPageView && w.info.pageId == page1Id,
+      ),
+    );
+    // Page 2 gets a drawing-free but written line, so it is taken.
+    current.showPage(page2Id);
+    await settle();
+    final page2b = tester.getRect(
+      find.byWidgetPredicate(
+        (w) => w is PinPageView && w.info.pageId == page2Id,
+      ),
+    );
+    final g2 = await tester.startGesture(
+      Offset(page2b.center.dx, page2b.top + 120),
+      kind: PointerDeviceKind.mouse,
+    );
+    await g2.up();
+    await tester.pump(const Duration(milliseconds: 400));
+    await settle();
+    await tester.enterText(find.byType(EditableText), 'occupata');
+    await settle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await settle();
+    current.showPage(page1Id);
+    await settle();
+    final g1 = await tester.startGesture(
+      Offset(page1.center.dx, page1.top + 60),
+      kind: PointerDeviceKind.mouse,
+    );
+    await g1.up();
+    await tester.pump(const Duration(milliseconds: 400));
+    await settle();
+    expect(find.byType(EditableText), findsOneWidget);
+    final before = tester
+        .widget<EditableText>(find.byType(EditableText))
+        .controller
+        .text;
+    await tester.enterText(
+      find.byType(EditableText),
+      [for (var i = 1; i <= 120; i++) 'troppo $i'].join('\n'),
+    );
+    await settle();
+    expect(find.textContaining('La pagina dopo è occupata'), findsOneWidget);
+    expect(
+      tester.state<PinViewportState>(find.byType(PinViewport)).layout.slots,
+      hasLength(2),
+    );
+    expect(
+      tester.widget<EditableText>(find.byType(EditableText)).controller.text,
+      before,
+    );
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox());
+    await settle();
   });
 
   testWidgets('the selection menu sits in a stack and lets taps through', (

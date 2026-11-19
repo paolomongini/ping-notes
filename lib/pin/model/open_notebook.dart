@@ -127,7 +127,13 @@ class OpenNotebook extends ChangeNotifier {
 
   // ---- Page content ----
 
-  void addElements(String pageId, List<PinElement> elements) {
+  /// [mergeKey]: see [EditHistory.record] (e.g. creating a text and typing
+  /// it is one undo step).
+  void addElements(
+    String pageId,
+    List<PinElement> elements, {
+    Object? mergeKey,
+  }) {
     final page = _requireLoaded(pageId);
     final existing = {for (final e in page.elements) e.id};
     for (final element in elements) {
@@ -138,10 +144,15 @@ class OpenNotebook extends ChangeNotifier {
     _changePage(
       'Aggiungi',
       page.copyWith(elements: [...page.elements, ...elements]),
+      mergeKey: mergeKey,
     );
   }
 
-  void removeElements(String pageId, Set<String> elementIds) {
+  void removeElements(
+    String pageId,
+    Set<String> elementIds, {
+    Object? mergeKey,
+  }) {
     final page = _requireLoaded(pageId);
     _requireElements(page, elementIds);
     _changePage(
@@ -152,17 +163,23 @@ class OpenNotebook extends ChangeNotifier {
             if (!elementIds.contains(e.id)) e,
         ],
       ),
+      mergeKey: mergeKey,
     );
   }
 
   /// Replaces elements by id, keeping their order (move, resize, recolor…).
-  void updateElements(String pageId, List<PinElement> updated) {
+  void updateElements(
+    String pageId,
+    List<PinElement> updated, {
+    Object? mergeKey,
+  }) {
     final page = _requireLoaded(pageId);
     final byId = {for (final e in updated) e.id: e};
     _requireElements(page, byId.keys.toSet());
     _changePage(
       'Modifica',
       page.copyWith(elements: [for (final e in page.elements) byId[e.id] ?? e]),
+      mergeKey: mergeKey,
     );
   }
 
@@ -181,7 +198,8 @@ class OpenNotebook extends ChangeNotifier {
   // ---- Pages ----
 
   /// Inserts new [pages] at [at]. Their ids must be new to this notebook.
-  void insertPages(List<PageData> pages, Position at) {
+  /// [mergeKey]: see [EditHistory.record].
+  void insertPages(List<PageData> pages, Position at, {Object? mergeKey}) {
     _requireWritable();
     for (final page in pages) {
       if (_outline.containsPage(page.id) || _pages.containsKey(page.id)) {
@@ -198,6 +216,7 @@ class OpenNotebook extends ChangeNotifier {
         pagesBefore: {for (final page in pages) page.id: null},
         pagesAfter: {for (final page in pages) page.id: page},
       ),
+      mergeKey: mergeKey,
     );
   }
 
@@ -351,7 +370,7 @@ class OpenNotebook extends ChangeNotifier {
 
   // ---- Internals ----
 
-  void _changePage(String label, PageData next) {
+  void _changePage(String label, PageData next, {Object? mergeKey}) {
     _requireWritable();
     final before = _pages[next.id]!;
     if (identical(before, next)) return;
@@ -361,6 +380,7 @@ class OpenNotebook extends ChangeNotifier {
         pagesBefore: {next.id: before},
         pagesAfter: {next.id: next},
       ),
+      mergeKey: mergeKey,
     );
   }
 
@@ -368,7 +388,7 @@ class OpenNotebook extends ChangeNotifier {
     NotebookEdit(label: label, outlineBefore: _outline, outlineAfter: next),
   );
 
-  void _apply(NotebookEdit edit, {bool record = true}) {
+  void _apply(NotebookEdit edit, {bool record = true, Object? mergeKey}) {
     final outlineAfter = edit.outlineAfter;
     if (outlineAfter != null) {
       _outline = outlineAfter;
@@ -389,7 +409,7 @@ class OpenNotebook extends ChangeNotifier {
       }
       _pageNotifiers[id]?.value = page;
     }
-    if (record) history.record(edit);
+    if (record) history.record(edit, mergeKey: mergeKey);
     notifyListeners();
   }
 
