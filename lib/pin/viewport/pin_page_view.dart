@@ -62,6 +62,12 @@ class _PinPageViewState extends State<PinPageView> {
 
   @override
   void dispose() {
+    // This page left the view: its texts' hit maps are not needed.
+    final page = widget.notebook.loadedPage(widget.info.pageId);
+    widget.markdown?.forgetHitMaps([
+      for (final e in page?.elements ?? const <PinElement>[])
+        if (e is MarkdownElement) e.id,
+    ]);
     widget.markdown?.removeListener(_onMarkdownChanged);
     widget.writingGuides?.removeListener(_onGuidesChanged);
     _pencilShader?.dispose();

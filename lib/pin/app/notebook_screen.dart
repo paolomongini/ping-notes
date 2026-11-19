@@ -154,6 +154,10 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
         _selection = selection;
         _markdown = MarkdownEditing(notebook: handle.notebook)
           ..onMessage = _showMessage
+          // After writing, Ctrl+Z, Canc… act on the pages again.
+          ..onStopped = (() {
+            if (mounted && !_searchFocus.hasFocus) _pagesFocus.requestFocus();
+          })
           ..onFollowPage = ((id) => _viewportKey.currentState?.showPage(id))
           ..newFontSize = _tools.writeFontSize
           ..addListener(_onWritingChanged);

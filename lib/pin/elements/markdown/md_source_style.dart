@@ -120,7 +120,7 @@ class MarkdownSourceController extends TextEditingController {
   }
 
   static bool _onSeparator(String source, int i) {
-    final lineStart = source.lastIndexOf('\n', i - 1) + 1;
+    final lineStart = i == 0 ? 0 : source.lastIndexOf('\n', i - 1) + 1;
     var lineEnd = source.indexOf('\n', i);
     if (lineEnd == -1) lineEnd = source.length;
     return RegExp(r'^[\s|:\-]+$')

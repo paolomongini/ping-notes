@@ -1,8 +1,16 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:saber/pin/editor/markdown_editing.dart';
 import 'package:saber/pin/elements/markdown/markdown_element.dart';
 import 'package:saber/pin/elements/markdown/md_parser.dart';
+import 'package:saber/pin/elements/markdown/md_source_style.dart';
 import 'package:saber/pin/elements/pin_element.dart';
 import 'package:saber/pin/elements/standard_elements.dart';
+import 'package:saber/pin/model/geometry.dart';
+import 'package:saber/pin/model/manifest.dart';
+import 'package:saber/pin/model/open_notebook.dart';
+import 'package:saber/pin/model/outline.dart';
+import 'package:saber/pin/model/page_data.dart';
 
 /// The visible (non-marker) runs of [source]'s first block, as
 /// `text:styles` strings, for compact expectations.
@@ -286,6 +294,49 @@ void main() {
         expect(decoded, isA<UnknownElement>(), reason: '$bad');
         expect(decoded.toJson(), json);
       }
+    });
+  });
+
+  group('editor regressions', () {
+    testWidgets('a table starting with "-" can be written', (tester) async {
+      final controller = MarkdownSourceController(text: '--|--\n--|--');
+      addTearDown(controller.dispose);
+      late TextSpan span;
+      await tester.pumpWidget(
+        Builder(
+          builder: (context) {
+            span = controller.buildTextSpan(
+              context: context,
+              withComposing: false,
+            );
+            return const SizedBox();
+          },
+        ),
+      );
+      expect(span.toPlainText(), '--|--\n--|--');
+    });
+
+    test('a free block fits on a page narrower than a block', () async {
+      final notebook = OpenNotebook(
+        outline: NotebookOutline(
+          id: 'nb',
+          title: 't',
+          chapters: [
+            Chapter(id: 'ch', title: 't', items: [const PageRef('pg')]),
+          ],
+        ),
+        loadPage: (id) async =>
+            PageData(id: id, size: const PageSize(150, 200)),
+        knownPageSizes: {'pg': const PageSize(150, 200)},
+      );
+      await notebook.page('pg');
+      final editing = MarkdownEditing(notebook: notebook);
+      editing.create('pg', at: const Offset(100, 100));
+      final block =
+          notebook.loadedPage('pg')!.elements.single as MarkdownElement;
+      expect(block.rect!.width, lessThanOrEqualTo(150));
+      expect(block.rect!.x + block.rect!.width, lessThanOrEqualTo(150));
+      editing.dispose();
     });
   });
 }

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -69,6 +70,13 @@ class MarkdownEditing extends ChangeNotifier {
 
   final _hitMaps = <String, MdHitMap>{};
 
+  /// Forgets where texts are on screen (their page left the view).
+  void forgetHitMaps(Iterable<String> elementIds) {
+    for (final id in elementIds) {
+      if (_target?.elementId != id) _hitMaps.remove(id);
+    }
+  }
+
   /// Where the formatted text of [elementId] is on screen.
   MdHitMap hitMapFor(String elementId) =>
       _hitMaps.putIfAbsent(elementId, MdHitMap.new);
@@ -111,7 +119,13 @@ class MarkdownEditing extends ChangeNotifier {
 
   /// Ends writing. An element left empty is removed (in the same undo step
   /// as its creation and typing).
-  void stop() {
+  void stop({bool keepPendingClick = false}) {
+    // A click waiting to act (single vs double) is cancelled when writing is
+    // ended from outside (tool change, eraser).
+    if (!keepPendingClick) {
+      _pendingClick?.cancel();
+      _pendingClick = null;
+    }
     final target = _target;
     if (target == null) return;
     _sealTimer?.cancel();
@@ -139,8 +153,14 @@ class MarkdownEditing extends ChangeNotifier {
     controller.removeListener(_onTextChanged);
     _target = null;
     if (focusNode.hasFocus) focusNode.unfocus();
-    if (!_disposed) notifyListeners();
+    if (!_disposed) {
+      notifyListeners();
+      onStopped?.call();
+    }
   }
+
+  /// Writing ended: e.g. the pages take the keyboard back.
+  void Function()? onStopped;
 
   /// Starts writing a new text on [pageId]: the page's `flow` text, or a
   /// `free` block at [at] (page points).
@@ -158,9 +178,10 @@ class MarkdownEditing extends ChangeNotifier {
       rect: at == null
           ? null
           : PinRect(
-              at.dx.clamp(0, page.size.width - MdTypography.freeWidth),
-              at.dy.clamp(0, page.size.height - 20),
-              MdTypography.freeWidth,
+              at.dx.clamp(0, max(0, page.size.width - MdTypography.freeWidth)),
+              // Its move bar sits above it: keep that on the page.
+              at.dy.clamp(frameBar, max(frameBar, page.size.height - 20)),
+              min(MdTypography.freeWidth, page.size.width),
             ),
     );
     final key = Object();
@@ -264,6 +285,8 @@ class MarkdownEditing extends ChangeNotifier {
       return;
     }
     if (element.source == _source) return;
+    // Undo, redo or another view: what fitted before no longer applies.
+    _lastFit = null;
     final caret = _caret;
     _source = element.source;
     _activate(caret, caret);
@@ -380,8 +403,16 @@ class MarkdownEditing extends ChangeNotifier {
           next = null;
         }
         if (_disposed || !isEditing(page.id, element.id)) return;
+        // Typed while the next page loaded: start over with the new text.
+        if (_element?.source != source) {
+          _scheduleOverflowCheck();
+          return;
+        }
       }
     }
+    // Where a new page would go, known before anything is changed.
+    final at = notebook.outline.positionOfPage(page.id);
+    if (next == null && at == null) return;
     final caret = _caret;
     if (next != null && !_isBlank(next)) {
       final fit = _lastFit;
@@ -409,8 +440,6 @@ class MarkdownEditing extends ChangeNotifier {
     late final String nextPageId;
     late final String nextElementId;
     if (next == null) {
-      final at = notebook.outline.positionOfPage(page.id);
-      if (at == null) return;
       final created = PageData(
         id: PinId.generate('pg'),
         size: page.size,
@@ -425,7 +454,7 @@ class MarkdownEditing extends ChangeNotifier {
       );
       notebook.insertPages(
         [created],
-        Position(at.chapterId, (at.index ?? 0) + 1),
+        Position(at!.chapterId, (at.index ?? 0) + 1),
         mergeKey: _mergeKey,
       );
       nextPageId = created.id;
@@ -560,7 +589,7 @@ class MarkdownEditing extends ChangeNotifier {
       return;
     }
 
-    stop();
+    stop(keepPendingClick: true);
     // A double click always adds a free block; a single click writes the
     // page's text at that height, but only once it is clear that no second
     // click follows, so the two never mix.
@@ -602,9 +631,11 @@ class MarkdownEditing extends ChangeNotifier {
         (flow?.effectiveFontSize ?? newFontSize) /
         MarkdownElement.defaultFontSize;
     final line = MarkdownView.lineHeight * scale;
-    final maxLines = ((page.size.height - 2 * margin) / line).floor();
+    final room = page.size.height - 2 * margin;
+    // N line breaks make N + 1 lines: stay inside the page.
+    final maxBreaks = max(0, (room / line).floor() - 1);
     if (flow == null) {
-      final lines = ((point.dy - margin) / line).floor().clamp(0, maxLines);
+      final lines = ((point.dy - margin) / line).floor().clamp(0, maxBreaks);
       create(page.id, source: '\n' * lines);
       _padFrom = 0;
       return;
@@ -616,8 +647,16 @@ class MarkdownEditing extends ChangeNotifier {
       return;
     }
     // One line per Enter: down to the line that was clicked.
-    final add = (((point.dy - margin - height * scale) / line).floor() + 1)
-        .clamp(1, maxLines);
+    // One line per Enter, down to the clicked line, never past the bottom.
+    final roomLeft = ((room - height * scale) / line).floor();
+    final add = min(
+      ((point.dy - margin - height * scale) / line).floor() + 1,
+      roomLeft,
+    );
+    if (add < 1) {
+      start(page.id, flow.id, source.length);
+      return;
+    }
     start(page.id, flow.id, source.length);
     _padFrom = source.length;
     _write(source + '\n' * add);
@@ -743,9 +782,11 @@ class MarkdownEditing extends ChangeNotifier {
         point.dy <= rect.y &&
         point.dx >= rect.x &&
         point.dx <= right;
-    final height = _hitMaps[element.id] == null
-        ? 20.0
-        : _renderedHeight(element);
+    // Drawn at fontSize/11 of its layout size.
+    final height =
+        (_hitMaps[element.id] == null ? 20.0 : _renderedHeight(element)) *
+        element.effectiveFontSize /
+        MarkdownElement.defaultFontSize;
     final onEdge =
         (point.dx - right).abs() <= 4 &&
         point.dy >= rect.y &&
@@ -776,12 +817,24 @@ class MarkdownEditing extends ChangeNotifier {
         ? PinRect(
             start.x,
             start.y,
-            (start.width + delta.dx).clamp(60, page.size.width - start.x),
+            (start.width + delta.dx).clamp(
+              min(60, page.size.width - start.x),
+              max(
+                min(60, page.size.width - start.x),
+                page.size.width - start.x,
+              ),
+            ),
             start.height,
           )
         : PinRect(
-            (start.x + delta.dx).clamp(0, page.size.width - start.width),
-            (start.y + delta.dy).clamp(frameBar, page.size.height - 20),
+            (start.x + delta.dx).clamp(
+              0,
+              max(0, page.size.width - start.width),
+            ),
+            (start.y + delta.dy).clamp(
+              frameBar,
+              max(frameBar, page.size.height - 20),
+            ),
             start.width,
             start.height,
           );

@@ -211,6 +211,7 @@ class MarkdownView extends StatelessWidget {
       for (final line in document.blankLines) (line, null),
     ]..sort((a, b) => a.$1.start.compareTo(b.$1.start));
     var blockIndex = 0;
+    var blankIndex = 0;
     for (final (range, block) in items) {
       final index = block == null ? -1 : blockIndex++;
       if (active != null) {
@@ -226,7 +227,8 @@ class MarkdownView extends StatelessWidget {
       }
       if (block == null) {
         // An empty line the writer left: space, clickable to write there.
-        final key = hitMap?._key(-1, range.start);
+        // Keyed by order, not offset: typing does not make new keys.
+        final key = hitMap?._key(-1, blankIndex++);
         if (key != null)
           hitMap!._add(key, (start: range.start, end: range.start));
         children.add(SizedBox(key: key, height: lineHeight));
