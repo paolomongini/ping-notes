@@ -144,6 +144,40 @@ void main() {
     });
   });
 
+  group('blank lines and callouts', () {
+    test('blank lines beyond the separator show as space', () {
+      final doc = MdDocument.parse('a\n\n\n\nb\n\n\n');
+      expect(doc.blocks, hasLength(2));
+      // Lines: a(0) ''(2, separator) ''(3) ''(4) b(5) ''(7, separator)
+      // ''(8) ''(9): the separators do not show as space.
+      expect(doc.blankLines.map((r) => r.start), [3, 4, 8, 9]);
+      expect(MdDocument.parse('\n\nx').blankLines, hasLength(2));
+    });
+
+    test('callouts: type, color, title, Markdown content', () {
+      final doc = MdDocument.parse(
+        '> [!Teorema|rosso] Pitagora\n> \$a^2+b^2=c^2\$\n> - uno',
+      );
+      final block = doc.blocks.single;
+      expect(block.kind, MdBlockKind.callout);
+      expect(block.calloutType, 'teorema');
+      expect(block.calloutColor, 'rosso');
+      expect(doc.text(block.title!), 'Pitagora');
+      expect(block.lines.map((l) => doc.text(l.content)), [
+        '\$a^2+b^2=c^2\$',
+        '- uno',
+      ]);
+      expect(
+        MdDocument.parse('> [!nota]').blocks.single.kind,
+        MdBlockKind.callout,
+      );
+      expect(
+        MdDocument.parse('> citazione').blocks.single.kind,
+        MdBlockKind.quote,
+      );
+    });
+  });
+
   group('inline', () {
     test('emphasis, nested, with markers kept apart', () {
       expect(runs('a **b *c* d** e'), [

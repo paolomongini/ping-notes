@@ -65,9 +65,16 @@ class PinToolInput extends ChangeNotifier implements ViewportInput {
     return true;
   }
 
+  /// The press hit a code block's copy button: nothing else happens.
+  var _consumed = false;
+
   @override
   void pointerDown(PointerDownEvent event, PageHit hit, double scale) {
     _slot = hit.slot;
+    if (markdown?.tryCopy(hit.slot.pageId, event.position) ?? false) {
+      _consumed = true;
+      return;
+    }
     if (_toMarkdown) {
       markdown?.pointerDown(event, hit);
       return;
@@ -80,6 +87,7 @@ class PinToolInput extends ChangeNotifier implements ViewportInput {
 
   @override
   void pointerMove(PointerMoveEvent event, Offset pagePoint, double scale) {
+    if (_consumed) return;
     final slot = _slot;
     if (_toMarkdown && slot != null) {
       markdown?.pointerMove(event, (slot: slot, point: pagePoint));
@@ -90,6 +98,13 @@ class PinToolInput extends ChangeNotifier implements ViewportInput {
 
   @override
   void pointerUp(PointerEvent event) {
+    if (_consumed) {
+      _consumed = false;
+      _toMarkdown = false;
+      _target = null;
+      _slot = null;
+      return;
+    }
     if (_toMarkdown) {
       markdown?.pointerUp(event);
     } else {

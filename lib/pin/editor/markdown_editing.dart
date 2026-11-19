@@ -26,6 +26,9 @@ class MarkdownEditing extends ChangeNotifier {
 
   final OpenNotebook notebook;
 
+  /// Tells the user something (e.g. "code copied").
+  void Function(String message)? onMessage;
+
   /// Body size, in points, of the texts created from now on.
   double newFontSize = MarkdownElement.defaultFontSize;
 
@@ -104,7 +107,19 @@ class MarkdownEditing extends ChangeNotifier {
     final target = _target;
     if (target == null) return;
     _sealTimer?.cancel();
-    final element = _element;
+    var element = _element;
+    // Empty lines added to write lower down, and nothing written there.
+    final padFrom = _padFrom;
+    _padFrom = null;
+    if (element != null &&
+        padFrom != null &&
+        padFrom < element.source.length &&
+        element.source.substring(padFrom).trim().isEmpty &&
+        !notebook.readOnly) {
+      element = element.copyWith(source: element.source.substring(0, padFrom));
+      notebook.updateElements(target.pageId, [element], mergeKey: _mergeKey);
+      _source = element.source;
+    }
     if (element != null &&
         element.source.trim().isEmpty &&
         !notebook.readOnly) {
@@ -120,14 +135,14 @@ class MarkdownEditing extends ChangeNotifier {
 
   /// Starts writing a new text on [pageId]: the page's `flow` text, or a
   /// `free` block at [at] (page points).
-  void create(String pageId, {Offset? at}) {
+  void create(String pageId, {Offset? at, String source = ''}) {
     final page = notebook.loadedPage(pageId);
     if (page == null || notebook.readOnly) return;
     stop();
     final element = MarkdownElement(
       id: PinId.element(),
       layout: at == null ? MarkdownLayout.flow : MarkdownLayout.free,
-      source: '',
+      source: source,
       fontSize: newFontSize == MarkdownElement.defaultFontSize
           ? null
           : newFontSize,
@@ -141,7 +156,7 @@ class MarkdownEditing extends ChangeNotifier {
     );
     final key = Object();
     notebook.addElements(pageId, [element], mergeKey: key);
-    start(pageId, element.id, 0);
+    start(pageId, element.id, source.length);
     _mergeKey = key; // creating and typing: one undo step
   }
 
@@ -335,11 +350,113 @@ class MarkdownEditing extends ChangeNotifier {
     }
 
     stop();
-    if (doubleClick) {
+    // A double click always adds a free block; a single click writes the
+    // page's text at that height, but only once it is clear that no second
+    // click follows, so the two never mix.
+    if (doubleClick && _pendingClick != null) {
+      _pendingClick!.cancel();
+      _pendingClick = null;
       create(page.id, at: hit.point);
-    } else {
-      _writePage(page);
+      return;
     }
+    _pendingClick?.cancel();
+    final pageId = page.id, point = hit.point;
+    _pendingClick = Timer(doubleClickWait, () {
+      _pendingClick = null;
+      final page = notebook.loadedPage(pageId);
+      if (page != null && !isActive) _writePageAt(page, point);
+    });
+  }
+
+  /// How long a click waits for a second one before it acts.
+  static const doubleClickWait = Duration(milliseconds: 300);
+  Timer? _pendingClick;
+
+  /// Where the empty lines added by a click start (removed if nothing is
+  /// written after them).
+  int? _padFrom;
+
+  /// Writes the page's text at [point]'s height: empty lines are added
+  /// down to there.
+  void _writePageAt(PageData page, Offset point) {
+    const margin = MdTypography.pageMargin;
+    MarkdownElement? flow;
+    for (final element in page.elements) {
+      if (element is MarkdownElement && element.layout == MarkdownLayout.flow) {
+        flow = element;
+        break;
+      }
+    }
+    final scale =
+        (flow?.effectiveFontSize ?? newFontSize) /
+        MarkdownElement.defaultFontSize;
+    final line = MarkdownView.lineHeight * scale;
+    final maxLines = ((page.size.height - 2 * margin) / line).floor();
+    if (flow == null) {
+      final lines = ((point.dy - margin) / line).floor().clamp(0, maxLines);
+      create(page.id, source: '\n' * lines);
+      _padFrom = 0;
+      return;
+    }
+    final height = _hitMaps[flow.id]?.height;
+    final source = flow.source;
+    if (height == null || point.dy <= margin + height * scale) {
+      start(page.id, flow.id, source.length);
+      return;
+    }
+    final below = ((point.dy - margin - height * scale) / line).ceil();
+    // The first line break after the text only ends its last line.
+    final add = (source.endsWith('\n') ? below : below + 1).clamp(0, maxLines);
+    start(page.id, flow.id, source.length);
+    _padFrom = source.length;
+    _write(source + '\n' * add);
+    _activate(_source.length, _source.length);
+    notifyListeners();
+  }
+
+  /// A press on a code block's copy button (with any tool): copies the code.
+  bool tryCopy(String pageId, Offset global) {
+    final page = notebook.loadedPage(pageId);
+    if (page == null) return false;
+    for (final element in page.elements) {
+      if (element is! MarkdownElement) continue;
+      final text = _hitMaps[element.id]?.copyTextAt(global);
+      if (text != null) {
+        Clipboard.setData(ClipboardData(text: text));
+        onMessage?.call('Codice copiato');
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// Inserts [snippet] (with `‸` where the caret goes) as its own block at
+  /// the caret; when not writing, at the end of [pageId]'s text.
+  void insertSnippet(String snippet, {String? pageId}) {
+    if (!isActive) {
+      final page = pageId == null ? null : notebook.loadedPage(pageId);
+      if (page == null || notebook.readOnly) return;
+      _writePage(page);
+      if (!isActive) return;
+    }
+    final caret = _caret;
+    final before = _source.substring(0, caret);
+    final after = _source.substring(caret);
+    final prefix = before.isEmpty || before.endsWith('\n\n')
+        ? ''
+        : (before.endsWith('\n') ? '\n' : '\n\n');
+    final suffix = after.isEmpty || after.startsWith('\n\n')
+        ? ''
+        : (after.startsWith('\n') ? '\n' : '\n\n');
+    final at = snippet.indexOf('‸');
+    final text = snippet.replaceFirst('‸', '');
+    _seal();
+    _write(before + prefix + text + suffix + after);
+    final position = caret + prefix.length + (at < 0 ? text.length : at);
+    _activate(position, position);
+    _seal();
+    focusNode.requestFocus();
+    notifyListeners();
   }
 
   static final _wordChar = RegExp(r'[\p{L}\p{N}_]', unicode: true);
@@ -568,6 +685,22 @@ class MarkdownEditing extends ChangeNotifier {
     final caret = controller.selection.extentOffset;
     final (start, end) = _lineAt(text, caret);
     final line = text.substring(start, end);
+    // Quote and callout lines continue with their "> ".
+    final quote = RegExp(r'^([ \t]*>[ \t]?)').firstMatch(line);
+    if (quote != null) {
+      _seal();
+      if (line.substring(quote.end).trim().isEmpty) {
+        // An empty "> " line ends the block.
+        _replaceText(text.replaceRange(start, end, ''), start);
+        return true;
+      }
+      final insert = '\n${quote.group(1)}';
+      _replaceText(
+        text.replaceRange(caret, caret, insert),
+        caret + insert.length,
+      );
+      return true;
+    }
     final match = _item.firstMatch(line);
     if (match == null) return false;
     _seal();
@@ -680,6 +813,7 @@ class MarkdownEditing extends ChangeNotifier {
 
   @override
   void dispose() {
+    _pendingClick?.cancel();
     stop();
     _disposed = true;
     _sealTimer?.cancel();

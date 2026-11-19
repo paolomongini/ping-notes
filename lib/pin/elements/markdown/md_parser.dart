@@ -9,7 +9,20 @@ library;
 /// A source range `[start, end)`.
 typedef MdRange = ({int start, int end});
 
-enum MdBlockKind { heading, paragraph, list, quote, code, math, table, rule }
+enum MdBlockKind {
+  heading,
+  paragraph,
+  list,
+  quote,
+  code,
+  math,
+  table,
+  rule,
+
+  /// `> [!teorema] Titolo` (Obsidian callout): a colored box with a name;
+  /// its content is Markdown ([MdBlock.lines] without the `> `).
+  callout,
+}
 
 /// One line of a block's content: the [content] range holds inline
 /// Markdown; [marker] is the line's own syntax (`# `, `- `, `> `…).
@@ -49,6 +62,9 @@ final class MdBlock {
     this.language,
     this.items = const [],
     this.rows = const [],
+    this.calloutType,
+    this.calloutColor,
+    this.title,
   });
 
   final MdBlockKind kind;
@@ -71,7 +87,20 @@ final class MdBlock {
   /// Table cells per row (the separator row is not included); the first row
   /// is the header.
   final List<List<MdRange>> rows;
+
+  /// Callout type (`teorema`, `note`…), lower case.
+  final String? calloutType;
+
+  /// Callout color chosen with `[!type|color]`, lower case.
+  final String? calloutColor;
+
+  /// Callout title (may be empty: the type's name is shown).
+  final MdRange? title;
 }
+
+/// An empty line that shows as vertical space: every blank line except the
+/// one separating two blocks, so pressing Enter several times leaves room.
+typedef MdBlankLine = MdRange;
 
 enum MdStyle { bold, italic, strike, highlight, code, link, wikiLink, tag }
 
@@ -101,8 +130,15 @@ final class MdRun {
 final class MdDocument {
   new _(this.source, this.blocks);
 
-  factory parse(String source) =>
-      MdDocument._(source, _BlockParser(source).parse());
+  factory parse(String source) {
+    final parser = _BlockParser(source);
+    final blocks = parser.parse();
+    return MdDocument._(source, blocks).._blankLines = parser.blankLines;
+  }
+
+  /// Blank lines that show as space (see [MdBlankLine]), in order.
+  List<MdBlankLine> get blankLines => _blankLines;
+  var _blankLines = const <MdBlankLine>[];
 
   final String source;
   final List<MdBlock> blocks;
@@ -135,6 +171,10 @@ final _fence = RegExp(r'^ {0,3}(`{3,}|~{3,})[ \t]*([^`\s]*)');
 final _rule = RegExp(r'^ {0,3}([-*_])([ \t]*\1){2,}[ \t]*$');
 final _quote = RegExp(r'^ {0,3}> ?');
 final _listItem = RegExp(r'^([ \t]*)([-*+]|\d{1,9}[.)])([ \t]+|$)');
+final _callout = RegExp(
+  r'^\[!([\p{L}\w-]+)(\|([\p{L}\w-]+))?\][+-]?[ \t]*',
+  unicode: true,
+);
 final _task = RegExp(r'^\[([ xX])\][ \t]+');
 final _tableSeparator = RegExp(r'^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$');
 
@@ -162,14 +202,23 @@ class _BlockParser {
   String _text(int i) => source.substring(_lines[i].start, _lines[i].end);
   bool _blank(int i) => _text(i).trim().isEmpty;
 
+  /// Blank lines shown as space (all but the first after a block).
+  final blankLines = <MdRange>[];
+
   List<MdBlock> parse() {
     final blocks = <MdBlock>[];
     var i = 0;
+    var afterBlock = false;
     while (i < _lines.length) {
       if (_blank(i)) {
+        // The first blank line after a block only separates it from the
+        // next one; the others are space the writer asked for.
+        if (!afterBlock) blankLines.add(_lines[i]);
+        afterBlock = false;
         i++;
         continue;
       }
+      afterBlock = true;
       final (block, next) = _block(i);
       blocks.add(block);
       i = next;
@@ -314,6 +363,32 @@ class _BlockParser {
     var last = first;
     while (last + 1 < _lines.length && _quote.hasMatch(_text(last + 1))) {
       last++;
+    }
+    final firstMarker = _quote.firstMatch(_text(first))!;
+    final head = _callout.firstMatch(_text(first).substring(firstMarker.end));
+    if (head != null) {
+      final start = _lines[first].start + firstMarker.end;
+      return (
+        MdBlock(
+          kind: MdBlockKind.callout,
+          range: _span(first, last),
+          calloutType: head.group(1)!.toLowerCase(),
+          calloutColor: head.group(3)?.toLowerCase(),
+          title: (start: start + head.end, end: _lines[first].end),
+          lines: [
+            for (var k = first + 1; k <= last; k++)
+              () {
+                final marker = _quote.firstMatch(_text(k))!;
+                final lineStart = _lines[k].start;
+                return MdLine(
+                  marker: (start: lineStart, end: lineStart + marker.end),
+                  content: (start: lineStart + marker.end, end: _lines[k].end),
+                );
+              }(),
+          ],
+        ),
+        last + 1,
+      );
     }
     return (
       MdBlock(

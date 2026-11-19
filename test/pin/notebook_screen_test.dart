@@ -15,6 +15,7 @@ import 'package:saber/pin/editor/pin_toolbar.dart';
 import 'package:saber/pin/editor/text_selection_controller.dart';
 import 'package:saber/pin/editor/text_selection_overlay.dart';
 import 'package:saber/pin/elements/markdown/markdown_element.dart';
+import 'package:saber/pin/elements/markdown/md_view.dart';
 import 'package:saber/pin/elements/text_mark/text_mark_element.dart';
 import 'package:saber/pin/import/new_notebook.dart';
 import 'package:saber/pin/import/pdf_import.dart';
@@ -66,7 +67,9 @@ void main() {
                     id: PinId.element(),
                     layout: MarkdownLayout.flow,
                     source:
-                        '# Titolo\n\nTesto **grassetto** e \$x^2\$ e \$\\frac{\$.\n\n'
+                        '# Titolo\n\n```\ncodice\n```\n\n'
+                        '> [!teorema] Pitagora\n> \$a^2+b^2=c^2\$\n\n'
+                        'Testo **grassetto** e \$x^2\$ e \$\\frac{\$.\n\n'
                         '- [ ] compito\n- [x] fatto\n\n\$\$\\int_0^1 x\\,dx\$\$\n\n'
                         '| a | b |\n|---|---|\n| 1 | 2 |\n\n```\ncodice\n```\n\n> nota',
                   ),
@@ -110,6 +113,53 @@ void main() {
     }
     expect(tester.takeException(), isNull);
     expect(find.byType(PinPageView), findsWidgets);
+    // Wait for the pages themselves (real file reads).
+    for (
+      var i = 0;
+      i < 40 && find.byType(MarkdownView).evaluate().isEmpty;
+      i++
+    ) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+    }
+    // A colored block with its name and title.
+    expect(find.textContaining('Teorema'), findsOneWidget);
+    expect(find.textContaining('Pitagora'), findsOneWidget);
+
+    // The copy button of a code block copies it, even with the pen.
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String?;
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    final copy = await tester.startGesture(
+      tester.getCenter(
+        find
+            .descendant(
+              of: find.byType(MarkdownView),
+              matching: find.byIcon(Icons.content_copy),
+            )
+            .first,
+      ),
+      kind: PointerDeviceKind.mouse,
+    );
+    await copy.up();
+    await tester.pump();
+    expect(copied, 'codice');
+    expect(find.text('Codice copiato'), findsOneWidget);
 
     // The Text tool on a page without a PDF: a drag explains why nothing
     // is selected, and nothing breaks.
@@ -321,19 +371,20 @@ void main() {
     await tester.pump();
 
     // Page 2 is blank: a click starts its text.
-    // Scroll until page 2 fills the view.
-    for (var i = 0; i < 10; i++) {
-      final top = tester.getRect(find.byType(PinPageView).last).top;
-      if (top < 100) break;
-      await tester.drag(find.byType(PinViewport), Offset(0, -(top - 50)));
-      for (var k = 0; k < 10; k++) {
-        await tester.pump(const Duration(milliseconds: 100));
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 20)),
-        );
-      }
+    // Go to page 2 (blank).
+    final viewport = tester.state<PinViewportState>(find.byType(PinViewport));
+    final page2Id = viewport.layout.slots[1].pageId;
+    viewport.showPage(page2Id);
+    for (var k = 0; k < 10; k++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
     }
-    final page2 = tester.getRect(find.byType(PinPageView).last);
+    final page2View = find.byWidgetPredicate(
+      (w) => w is PinPageView && w.info.pageId == page2Id,
+    );
+    final page2 = tester.getRect(page2View);
     expect(page2.top, lessThan(100));
     // The margins show while writing (once the page has loaded).
     final guides = find.byWidgetPredicate(
@@ -363,6 +414,8 @@ void main() {
         kind: PointerDeviceKind.mouse,
       );
       await gesture.up();
+      // A single click acts once no second click can follow.
+      await tester.pump(const Duration(milliseconds: 400));
       // Real file reads (a page still loading) need real time.
       for (var i = 0; i < 5; i++) {
         await tester.runAsync(
@@ -370,6 +423,18 @@ void main() {
         );
         await tester.pump();
       }
+    }
+
+    Future<void> doubleClick(Offset at) async {
+      for (var i = 0; i < 2; i++) {
+        final gesture = await tester.startGesture(
+          at,
+          kind: PointerDeviceKind.mouse,
+        );
+        await gesture.up();
+        await tester.pump(const Duration(milliseconds: 80));
+      }
+      await tester.pump(const Duration(milliseconds: 400));
     }
 
     // A click and nothing typed leaves nothing behind.
@@ -380,6 +445,11 @@ void main() {
     expect(find.byType(EditableText), findsNothing);
 
     await click(spot);
+    // Writing starts at the height of the click (empty lines added above).
+    expect(
+      (tester.getRect(find.byType(EditableText)).top - spot.dy).abs(),
+      lessThan(40),
+    );
     await tester.enterText(find.byType(EditableText), '# Novità');
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
@@ -404,10 +474,13 @@ void main() {
 
     // A double click elsewhere adds a free block there.
     final spot2 = Offset(page2.center.dx, 600);
-    await click(spot2);
-    await tester.pump(const Duration(milliseconds: 100));
-    await click(spot2);
+    await doubleClick(spot2);
     expect(find.byType(EditableText), findsOneWidget);
+    // Only a free block: no page text was started by the first click.
+    expect(
+      (tester.getRect(find.byType(EditableText)).top - spot2.dy).abs(),
+      lessThan(20),
+    );
     await tester.enterText(find.byType(EditableText), 'Libero');
     await tester.pump();
 

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/toolbar/color_bar.dart';
 import 'package:saber/pin/editor/pin_tools.dart';
+import 'package:saber/pin/elements/markdown/md_view.dart';
 import 'package:saber/pin/elements/text_mark/text_mark_element.dart';
 import 'package:saber/pin/model/edit_history.dart';
 
@@ -19,6 +20,7 @@ class PinToolbar extends StatelessWidget {
     required this.historyChanges,
     this.onColorPicked,
     this.onFontSizePicked,
+    this.onInsert,
   });
 
   final PinToolState tools;
@@ -31,6 +33,19 @@ class PinToolbar extends StatelessWidget {
 
   /// Called after the user picks a color (e.g. to recolor a picked mark).
   final ValueChanged<Color>? onColorPicked;
+
+  /// Inserts a ready-made Markdown block (`‸` marks the caret).
+  final ValueChanged<String>? onInsert;
+
+  /// The Insert menu of the Write tool: label, icon, snippet.
+  static final insertables = <(String, IconData, String)>[
+    for (final (type, name, icon, _) in MdCallouts.kinds)
+      (name, icon, '> [!$type] ‸\n> '),
+    ('Formula', Icons.functions, '\$\$\n‸\n\$\$'),
+    ('Codice', Icons.code, '```\n‸\n```'),
+    ('Tabella', Icons.table_chart_outlined, '| ‸ |  |\n|---|---|\n|  |  |'),
+    ('Lista di cose da fare', Icons.checklist, '- [ ] ‸'),
+  ];
 
   /// Called after the user picks a text size with the Write tool.
   final ValueChanged<double>? onFontSizePicked;
@@ -202,6 +217,24 @@ class PinToolbar extends StatelessWidget {
               onFontSizePicked?.call(size);
             },
           ),
+        ),
+        PopupMenuButton<String>(
+          tooltip: 'Inserisci un blocco',
+          icon: const Icon(Icons.add_box_outlined),
+          onSelected: (snippet) => onInsert?.call(snippet),
+          itemBuilder: (context) => [
+            for (final (label, icon, snippet) in insertables)
+              PopupMenuItem(
+                value: snippet,
+                child: Row(
+                  children: [
+                    Icon(icon, size: 18),
+                    const SizedBox(width: 12),
+                    Text(label),
+                  ],
+                ),
+              ),
+          ],
         ),
       ],
       if (tools.tool == PinTool.text) ...[

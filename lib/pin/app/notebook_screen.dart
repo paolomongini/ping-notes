@@ -153,6 +153,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
         _links = links;
         _selection = selection;
         _markdown = MarkdownEditing(notebook: handle.notebook)
+          ..onMessage = _showMessage
           ..newFontSize = _tools.writeFontSize
           ..addListener(_onWritingChanged);
         _input = PinToolInput(
@@ -424,9 +425,13 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
   }
 
   /// A tap with a finger (or with the hand tool) follows a PDF link.
-  Future<void> _onTap(PageHit hit) async {
+  Future<void> _onTap(PageHit hit, Offset global) async {
     final notebook = _handle?.notebook, links = _links;
     if (notebook == null || links == null) return;
+    // A code block's copy button works with every tool.
+    if (_markdown?.tryCopy(hit.slot.pageId, global) ?? false) {
+      return;
+    }
     final source = notebook.loadedPage(hit.slot.pageId)?.background;
     if (source is! PdfBackground) return;
     final size = notebook.pageSize(hit.slot.pageId);
@@ -660,7 +665,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
                       notebook: handle.notebook,
                       camera: _camera,
                       input: widget.preview ? null : _input,
-                      onTap: (hit) => unawaited(_onTap(hit)),
+                      onTap: (hit, global) => unawaited(_onTap(hit, global)),
                       cursorAt: _cursorAt,
                       overlayBuilder: (context, camera) => Stack(
                         fit: StackFit.expand,
@@ -737,6 +742,8 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
               onRedo: _redo,
               onColorPicked: _onColorPicked,
               onFontSizePicked: _onFontSizePicked,
+              onInsert: (snippet) =>
+                  _markdown?.insertSnippet(snippet, pageId: _pageOnScreen()),
             ),
     );
   }

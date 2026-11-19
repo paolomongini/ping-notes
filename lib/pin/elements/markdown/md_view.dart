@@ -58,7 +58,31 @@ class MdHitMap {
   GlobalKey _key(int block, int part) =>
       _keys[(block, part)] ??= GlobalKey(debugLabel: 'md $block.$part');
 
-  void _clear() => _entries.clear();
+  void _clear() {
+    _entries.clear();
+    _copies.clear();
+  }
+
+  /// Copy buttons of code blocks: where they are and what they copy.
+  final _copies = <({GlobalKey key, String text})>[];
+
+  /// The code a copy button under [global] copies, or null.
+  String? copyTextAt(Offset global) {
+    for (final copy in _copies) {
+      final box = copy.key.currentContext?.findRenderObject() as RenderBox?;
+      if (box == null || !box.attached || !box.hasSize) continue;
+      final local = box.globalToLocal(global);
+      if ((Offset.zero & box.size).inflate(2).contains(local)) return copy.text;
+    }
+    return null;
+  }
+
+  /// The view's height in its own units (points at the default text size),
+  /// or null if not laid out.
+  double? get height {
+    final box = rootKey.currentContext?.findRenderObject() as RenderBox?;
+    return box != null && box.attached && box.hasSize ? box.size.height : null;
+  }
 
   void _add(GlobalKey key, MdRange block, [List<_Segment>? map]) =>
       _entries.add((key: key, block: block, map: map));
@@ -132,6 +156,9 @@ class MarkdownView extends StatelessWidget {
   final MdHitMap? hitMap;
   final ({MdRange range, Widget editor})? active;
 
+  /// The height of an empty line, in points at the default text size.
+  static const lineHeight = MdTypography.body * MdTypography.lineHeight;
+
   @override
   Widget build(BuildContext context) {
     hitMap?._clear();
@@ -145,14 +172,32 @@ class MarkdownView extends StatelessWidget {
       editorPlaced = true;
     }
 
-    for (final (i, block) in document.blocks.indexed) {
+    // Blocks and the blank lines that show as space, in source order.
+    final items = <(MdRange, MdBlock?)>[
+      for (final block in document.blocks) (block.range, block),
+      for (final line in document.blankLines) (line, null),
+    ]..sort((a, b) => a.$1.start.compareTo(b.$1.start));
+    var blockIndex = 0;
+    for (final (range, block) in items) {
+      final index = block == null ? -1 : blockIndex++;
       if (active != null) {
-        final range = active.range;
-        if (block.range.end >= range.start && block.range.start <= range.end) {
-          placeEditor(); // this block is being written
+        final writing = active.range;
+        final overlaps = block == null
+            ? range.start >= writing.start && range.start <= writing.end
+            : range.end >= writing.start && range.start <= writing.end;
+        if (overlaps) {
+          placeEditor(); // this is where the caret is
           continue;
         }
-        if (block.range.start > range.end) placeEditor();
+        if (range.start > writing.end) placeEditor();
+      }
+      if (block == null) {
+        // An empty line the writer left: space, clickable to write there.
+        final key = hitMap?._key(-1, range.start);
+        if (key != null)
+          hitMap!._add(key, (start: range.start, end: range.start));
+        children.add(SizedBox(key: key, height: lineHeight));
+        continue;
       }
       children.add(
         Padding(
@@ -162,7 +207,7 @@ class MarkdownView extends StatelessWidget {
           child: MarkdownBlockView(
             document: document,
             block: block,
-            index: i,
+            index: index,
             hitMap: hitMap,
           ),
         ),
@@ -216,8 +261,9 @@ class MarkdownBlockView extends StatelessWidget {
       var shown = 0;
       for (final (i, line) in lines.indexed) {
         if (i > 0) {
-          // A soft line break shows as a space.
-          spans.add(const TextSpan(text: ' '));
+          // Every line break is kept (as in Obsidian with strict line
+          // breaks off): what you type is what you see.
+          spans.add(const TextSpan(text: '\n'));
           map.add((shown: shown, source: lines[i - 1].end, length: 0));
           shown++;
         }
@@ -279,23 +325,7 @@ class MarkdownBlockView extends StatelessWidget {
         ], MdTypography.base.copyWith(color: MdTypography.muted)),
       ),
       MdBlockKind.list => _list(text),
-      MdBlockKind.code => box(
-        Container(
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: MdTypography.codeBackground,
-            borderRadius: BorderRadius.circular(4),
-          ),
-          child: Text(
-            block.lines.map((l) => document.text(l.content)).join('\n'),
-            style: MdTypography.base.copyWith(
-              fontFamily: MdTypography.monoFamily,
-              fontSize: 9.5,
-              height: 1.35,
-            ),
-          ),
-        ),
-      ),
+      MdBlockKind.code => _code(box),
       MdBlockKind.math => box(
         Center(
           child: _math(
@@ -305,10 +335,111 @@ class MarkdownBlockView extends StatelessWidget {
         ),
       ),
       MdBlockKind.table => _table(text),
+      MdBlockKind.callout => _callout(box),
       MdBlockKind.rule => box(
         const Divider(height: 12, thickness: 1, color: MdTypography.rule),
       ),
     };
+  }
+
+  Widget _code(Widget Function(Widget) box) {
+    final code = block.lines.map((l) => document.text(l.content)).join('\n');
+    final copyKey = hitMap?._key(index, 1000);
+    if (copyKey != null) hitMap!._copies.add((key: copyKey, text: code));
+    return box(
+      Container(
+        padding: const EdgeInsets.fromLTRB(8, 8, 28, 8),
+        decoration: BoxDecoration(
+          color: MdTypography.codeBackground,
+          borderRadius: BorderRadius.circular(4),
+        ),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Text(
+              code,
+              style: MdTypography.base.copyWith(
+                fontFamily: MdTypography.monoFamily,
+                fontSize: 9.5,
+                height: 1.35,
+              ),
+            ),
+            // Copy button (a click on it copies the code, with any tool).
+            Positioned(
+              top: -4,
+              right: -24,
+              child: Container(
+                key: copyKey,
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  color: const Color(0xffe4e4e4),
+                  borderRadius: BorderRadius.circular(3),
+                ),
+                child: const Icon(
+                  Icons.content_copy,
+                  size: 10,
+                  color: MdTypography.muted,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _callout(Widget Function(Widget) box) {
+    final style = MdCallouts.of(block.calloutType, block.calloutColor);
+    final title = block.title == null ? '' : document.text(block.title!).trim();
+    final inner = MdDocument.parse(
+      block.lines.map((l) => document.text(l.content)).join('\n'),
+    );
+    return box(
+      Container(
+        decoration: BoxDecoration(
+          color: style.color.withValues(alpha: 0.10),
+          border: Border(left: BorderSide(color: style.color, width: 3)),
+          borderRadius: BorderRadius.circular(3),
+        ),
+        padding: const EdgeInsets.fromLTRB(10, 6, 10, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                Icon(style.icon, size: 12, color: style.color),
+                const SizedBox(width: 5),
+                Expanded(
+                  child: Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: style.name,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color: style.color,
+                          ),
+                        ),
+                        if (title.isNotEmpty)
+                          TextSpan(
+                            text: '  $title',
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            if (inner.blocks.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              MarkdownView(document: inner),
+            ],
+          ],
+        ),
+      ),
+    );
   }
 
   /// The text style of inline [styles] over [base] (also used by the source
@@ -457,5 +588,82 @@ class MarkdownBlockView extends StatelessWidget {
       end--;
     }
     return (start: start, end: end);
+  }
+}
+
+/// Callout kinds ("blocchi colorati"): name, icon and color by type, with
+/// Italian and Obsidian (English) names; `[!type|color]` picks the color.
+abstract final class MdCallouts {
+  static const colors = <String, Color>{
+    'azzurro': Color(0xff0288d1),
+    'blu': Color(0xff1e5bb8),
+    'verde': Color(0xff2e7d32),
+    'rosso': Color(0xffc62828),
+    'arancio': Color(0xffef6c00),
+    'arancione': Color(0xffef6c00),
+    'giallo': Color(0xffc49000),
+    'viola': Color(0xff6a1b9a),
+    'rosa': Color(0xffad1457),
+    'grigio': Color(0xff616161),
+    'blue': Color(0xff1e5bb8),
+    'green': Color(0xff2e7d32),
+    'red': Color(0xffc62828),
+    'orange': Color(0xffef6c00),
+    'yellow': Color(0xffc49000),
+    'purple': Color(0xff6a1b9a),
+    'gray': Color(0xff616161),
+    'grey': Color(0xff616161),
+  };
+
+  /// The kinds offered by the Insert menu, in order.
+  static const kinds =
+      <(String type, String name, IconData icon, String color)>[
+        ('teorema', 'Teorema', Icons.workspace_premium_outlined, 'blu'),
+        ('definizione', 'Definizione', Icons.menu_book_outlined, 'verde'),
+        ('esercizio', 'Esercizio', Icons.edit_outlined, 'arancio'),
+        ('esempio', 'Esempio', Icons.lightbulb_outline, 'viola'),
+        ('nota', 'Nota', Icons.info_outline, 'azzurro'),
+        ('attenzione', 'Attenzione', Icons.warning_amber_outlined, 'rosso'),
+        ('dimostrazione', 'Dimostrazione', Icons.done_all, 'grigio'),
+      ];
+
+  static const _aliases = <String, String>{
+    'theorem': 'teorema',
+    'lemma': 'teorema',
+    'proposizione': 'teorema',
+    'corollario': 'teorema',
+    'definition': 'definizione',
+    'def': 'definizione',
+    'exercise': 'esercizio',
+    'example': 'esempio',
+    'note': 'nota',
+    'info': 'nota',
+    'tip': 'nota',
+    'warning': 'attenzione',
+    'danger': 'attenzione',
+    'caution': 'attenzione',
+    'proof': 'dimostrazione',
+  };
+
+  static ({String name, IconData icon, Color color}) of(
+    String? type,
+    String? color,
+  ) {
+    final raw = type ?? 'nota';
+    final key = _aliases[raw] ?? raw;
+    final kind = kinds.where((k) => k.$1 == key).firstOrNull;
+    final name = switch (raw) {
+      'lemma' => 'Lemma',
+      'proposizione' => 'Proposizione',
+      'corollario' => 'Corollario',
+      _ =>
+        kind?.$2 ??
+            (raw.isEmpty ? 'Nota' : raw[0].toUpperCase() + raw.substring(1)),
+    };
+    return (
+      name: name,
+      icon: kind?.$3 ?? Icons.label_outline,
+      color: colors[color] ?? colors[kind?.$4] ?? colors['grigio']!,
+    );
   }
 }

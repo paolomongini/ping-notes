@@ -53,6 +53,20 @@ class MarkdownSourceController extends TextEditingController {
             ),
           );
           continue;
+        case MdBlockKind.callout:
+          final callout = MdCallouts.of(block.calloutType, block.calloutColor);
+          paint(block.range, base);
+          final title = block.title!;
+          paint((start: block.range.start, end: title.start), marker);
+          paint(
+            title,
+            base.copyWith(fontWeight: FontWeight.w600, color: callout.color),
+          );
+          for (final line in block.lines) {
+            if (line.marker != null) paint(line.marker!, marker);
+            _inline(document, line.content, base, marker, paint);
+          }
+          continue;
         case MdBlockKind.rule:
           paint(block.range, marker);
           continue;
