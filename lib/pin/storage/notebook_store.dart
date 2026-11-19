@@ -8,17 +8,30 @@ import 'package:saber/pin/elements/standard_elements.dart';
 import 'package:saber/pin/model/manifest_repair.dart';
 import 'package:saber/pin/model/open_notebook.dart';
 import 'package:saber/pin/model/outline.dart';
+import 'package:saber/pin/model/page_data.dart';
 import 'package:saber/pin/storage/notebook_directory.dart';
 import 'package:saber/pin/storage/notebook_saver.dart';
 
 /// A notebook opened through the [NotebookStore]: its model, where it lives
 /// on disk, and the saver keeping them in step.
 class NotebookSession {
-  new _(this.directory, this.notebook, this.saver);
+  new _(this.directory, this.notebook, this.saver, this._registry);
 
   final NotebookDirectory directory;
   final OpenNotebook notebook;
   final NotebookSaver saver;
+  final ElementRegistry _registry;
+
+  /// A page for reading only (search, export): the model's copy if loaded
+  /// (it may hold unsaved changes), otherwise read from disk without
+  /// keeping it in memory, so reading a whole notebook does not load it.
+  Future<PageData> peekPage(String pageId) async {
+    final loaded = notebook.loadedPage(pageId);
+    if (loaded != null) return loaded;
+    final entry = saver.committed.pages[pageId];
+    if (entry == null) throw StateError('Page $pageId has no file on disk');
+    return directory.readPage(pageId, entry, _registry);
+  }
 
   var _users = 0;
 
@@ -83,6 +96,18 @@ class NotebookStore {
     return NotebookHandle._(this, key, session);
   }
 
+  /// The session of the notebook in [root] if it is open (or opening),
+  /// without opening it or counting as a user.
+  Future<NotebookSession?> sessionIfOpen(Directory root) async {
+    final future = _sessions[p.canonicalize(root.path)];
+    if (future == null) return null;
+    try {
+      return await future;
+    } on Object {
+      return null;
+    }
+  }
+
   /// Whether the notebook in [root] is open.
   bool isOpen(Directory root) =>
       _sessions.containsKey(p.canonicalize(root.path));
@@ -131,7 +156,7 @@ class NotebookStore {
       committed: manifest,
       delay: saveDelay,
     );
-    return NotebookSession._(directory, notebook, saver);
+    return NotebookSession._(directory, notebook, saver, registry);
   }
 
   Future<void> _release(String key) async {

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:saber/data/file_manager/file_manager.dart';
@@ -16,6 +17,8 @@ import 'package:saber/pin/editor/tool_input.dart';
 import 'package:saber/pin/elements/text_mark/text_mark_element.dart';
 import 'package:saber/pin/model/page_data.dart';
 import 'package:saber/pin/model/pin_id.dart';
+import 'package:saber/pin/search/notebook_search.dart';
+import 'package:saber/pin/search/search_ui.dart';
 import 'package:saber/pin/storage/notebook_store.dart';
 import 'package:saber/pin/text/pdf_links.dart';
 import 'package:saber/pin/text/pdf_text_cache.dart';
@@ -29,10 +32,31 @@ import 'package:url_launcher/url_launcher.dart';
 
 /// A Pin notebook, full screen.
 class PinNotebookScreen extends StatefulWidget {
-  const new({super.key, required this.path});
+  const new({
+    super.key,
+    required this.path,
+    this.initialPageId,
+    this.initialQuery,
+    this.initialMatch = 0,
+    this.preview = false,
+  });
 
   /// Notebook folder, relative to Saber's documents folder.
   final String path;
+
+  /// Opens on this page (e.g. a result of the search from Home).
+  final String? initialPageId;
+
+  /// Opens with the search bar showing this query.
+  final String? initialQuery;
+
+  /// Which match on [initialPageId] the search shows first (the result
+  /// picked in the search from Home).
+  final int initialMatch;
+
+  /// Shown beside the search results: no tools (only scrolling), not added
+  /// to Recent, and a button opens it full screen at the same place.
+  final bool preview;
 
   @override
   State<PinNotebookScreen> createState() => _PinNotebookScreenState();
@@ -51,6 +75,10 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
   TextSelectionController? _selection;
   PinToolInput? _input;
   final _viewportKey = GlobalKey<PinViewportState>();
+  NotebookSearch? _search;
+  var _searchOpen = false;
+  final _searchFocus = FocusNode();
+  SearchHit? _shownHit;
   late final AppLifecycleListener _lifecycle;
 
   @override
@@ -71,7 +99,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
         await handle.close();
         return;
       }
-      PinLibrary.markRecentlyOpened(widget.path);
+      if (!widget.preview) PinLibrary.markRecentlyOpened(widget.path);
       final directory = handle.session.directory;
       if (!File(p.join(directory.root.path, PinLibrary.thumbnailName))
           .existsSync()) {
@@ -101,6 +129,23 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
         _links = links;
         _selection = selection;
         _input = PinToolInput(tools: _tools, ink: ink, text: selection);
+        _search = NotebookSearch(
+          notebook: handle.notebook,
+          texts: texts,
+          // Reads pages without keeping them: a search must not load the
+          // whole notebook into memory.
+          readPage: handle.session.peekPage,
+        )..addListener(_onSearchChanged);
+        final query = widget.initialQuery;
+        if (query != null && query.isNotEmpty) {
+          _searchOpen = true;
+          _search!.search(
+            query,
+            savedSearchOptions(),
+            startPageId: widget.initialPageId,
+            startMatch: widget.initialMatch,
+          );
+        }
         selection.selectedMark.addListener(_onMarkPicked);
         _rasterizer = rasterizer;
         _tiles = TileCache(
@@ -108,6 +153,12 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
           budgetBytes: (Platform.isAndroid || Platform.isIOS ? 128 : 256) << 20,
         );
       });
+      final page = widget.initialPageId;
+      if (page != null) {
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => _viewportKey.currentState?.showPage(page),
+        );
+      }
     } catch (e) {
       if (mounted) setState(() => _error = e);
     }
@@ -119,8 +170,47 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
   void _flush() => _handle?.flush().ignore();
 
   @override
+  /// The preview follows the result picked beside it.
+  @override
+  void didUpdateWidget(PinNotebookScreen old) {
+    super.didUpdateWidget(old);
+    if (old.initialPageId == widget.initialPageId &&
+        old.initialQuery == widget.initialQuery &&
+        old.initialMatch == widget.initialMatch) {
+      return;
+    }
+    final query = widget.initialQuery;
+    if (query != null && query.isNotEmpty && _search != null) {
+      _shownHit = null;
+      _searchOpen = true;
+      _search!.search(
+        query,
+        savedSearchOptions(),
+        startPageId: widget.initialPageId,
+        startMatch: widget.initialMatch,
+      );
+    }
+    final page = widget.initialPageId;
+    if (page != null) _viewportKey.currentState?.showPage(page);
+  }
+
+  /// Opens this notebook full screen (from the preview), where it is shown.
+  void _openFull() => unawaited(
+    context.push(
+      PinRoutes.notebookPath(
+        widget.path,
+        page: _pageOnScreen(),
+        query: _searchOpen ? _search?.query : null,
+      ),
+    ),
+  );
+
+  @override
   void dispose() {
     _lifecycle.dispose();
+    _search?.dispose();
+    _searchFocus.dispose();
+    _pagesFocus.dispose();
     _input?.dispose();
     _selection?.dispose();
     _texts?.dispose();
@@ -134,7 +224,13 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
       // Save, then refresh the preview Saber's home screens show.
       handle
           .close()
-          .then((_) => PinLibrary.updateThumbnail(handle.session.directory))
+          .then((_) {
+            if (!widget.preview) {
+              return PinLibrary.updateThumbnail(handle.session.directory);
+            }
+          })
+          // Ready for the search from Home.
+          .then((_) => warmPdfText(handle.session.directory.root))
           .ignore();
     }
     _camera.dispose();
@@ -168,6 +264,62 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
   }
 
   void _escape() => _selection?.clear();
+
+  void _openSearch() {
+    if (_search == null) return;
+    if (_searchOpen) {
+      _searchFocus.requestFocus();
+      return;
+    }
+    setState(() => _searchOpen = true);
+  }
+
+  void _closeSearch() {
+    _search?.clear();
+    _shownHit = null;
+    setState(() => _searchOpen = false);
+    _pagesFocus.requestFocus();
+  }
+
+  /// The page at a third of the screen's height: where a search starts.
+  String? _pageOnScreen() {
+    final layout = _viewportKey.currentState?.layout;
+    final view = _camera.viewSize;
+    return layout
+        ?.nearest(_camera.toWorld(Offset(view.width / 2, view.height / 3)))
+        ?.pageId;
+  }
+
+  /// Brings the current search result into view when it changes.
+  void _onSearchChanged() {
+    final hit = _search?.currentHit;
+    if (hit == null || identical(hit, _shownHit)) return;
+    final slot = _viewportKey.currentState?.layout.slotOf(hit.pageId);
+    if (slot == null || _camera.viewSize.isEmpty) {
+      // Pages not laid out yet (just opened): try again after this frame.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _onSearchChanged();
+      });
+      return;
+    }
+    _shownHit = hit;
+    final visible = _camera.visibleWorld;
+    final Rect target;
+    if (hit.rects.isNotEmpty) {
+      target = hit.rects
+          .reduce((a, b) => a.expandToInclude(b))
+          .shift(slot.rect.topLeft);
+    } else {
+      final y = slot.rect.top + (hit.y ?? 0);
+      target = Rect.fromLTWH(slot.rect.left, y, slot.rect.width, 1);
+    }
+    // Already fully on screen: do not move.
+    if (visible.contains(target.topLeft) &&
+        visible.contains(target.bottomRight)) {
+      return;
+    }
+    _camera.jumpTo(target.top - visible.height / 3);
+  }
 
   /// The color a new mark of [style] takes (the Text tool's two colors).
   int _markColor(TextMarkStyle style) => _tools.markColor(style).toARGB32();
@@ -345,32 +497,39 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     final handle = _handle;
     final tiles = _tiles;
     final ink = _ink;
+    // Ctrl+F works everywhere; the page shortcuts (Canc, Ctrl+C, Ctrl+Z…)
+    // only when the pages have focus, so text fields (the search bar) keep
+    // their own Canc, Ctrl+C and Ctrl+Z.
     return CallbackShortcuts(
       bindings: {
-        const SingleActivator(LogicalKeyboardKey.keyZ, control: true): _undo,
-        const SingleActivator(LogicalKeyboardKey.keyZ, meta: true): _undo,
-        const SingleActivator(
-          LogicalKeyboardKey.keyZ,
-          control: true,
-          shift: true,
-        ): _redo,
-        const SingleActivator(LogicalKeyboardKey.keyY, control: true): _redo,
-        const SingleActivator(LogicalKeyboardKey.keyZ, meta: true, shift: true):
-            _redo,
-        const SingleActivator(LogicalKeyboardKey.keyC, control: true):
-            _copySelection,
-        const SingleActivator(LogicalKeyboardKey.keyC, meta: true):
-            _copySelection,
-        const SingleActivator(LogicalKeyboardKey.escape): _escape,
-        const SingleActivator(LogicalKeyboardKey.delete): _deleteMark,
-        const SingleActivator(LogicalKeyboardKey.backspace): _deleteMark,
+        const SingleActivator(LogicalKeyboardKey.keyF, control: true):
+            _openSearch,
+        const SingleActivator(LogicalKeyboardKey.keyF, meta: true): _openSearch,
       },
-      child: Focus(
-        autofocus: true,
-        child: _scaffold(context, handle, tiles, ink),
-      ),
+      child: _scaffold(context, handle, tiles, ink),
     );
   }
+
+  /// The shortcuts that act on the pages.
+  late final _pageShortcuts = <ShortcutActivator, VoidCallback>{
+    const SingleActivator(LogicalKeyboardKey.keyZ, control: true): _undo,
+    const SingleActivator(LogicalKeyboardKey.keyZ, meta: true): _undo,
+    const SingleActivator(LogicalKeyboardKey.keyZ, control: true, shift: true):
+        _redo,
+    const SingleActivator(LogicalKeyboardKey.keyY, control: true): _redo,
+    const SingleActivator(LogicalKeyboardKey.keyZ, meta: true, shift: true):
+        _redo,
+    const SingleActivator(LogicalKeyboardKey.keyC, control: true):
+        _copySelection,
+    const SingleActivator(LogicalKeyboardKey.keyC, meta: true): _copySelection,
+    const SingleActivator(LogicalKeyboardKey.escape): _escape,
+    const SingleActivator(LogicalKeyboardKey.delete): _deleteMark,
+    const SingleActivator(LogicalKeyboardKey.backspace): _deleteMark,
+  };
+
+  /// Focus of the pages: taken back by a click on them or by closing the
+  /// search bar.
+  final _pagesFocus = FocusNode(debugLabel: 'pages');
 
   Widget _scaffold(
     BuildContext context,
@@ -380,11 +539,36 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
   ) {
     return Scaffold(
       appBar: AppBar(
+        // The preview sits beside the results, which have the back arrow.
+        automaticallyImplyLeading: !widget.preview,
         title: Text(
           handle?.notebook.outline.title ??
               p.basenameWithoutExtension(widget.path),
         ),
+        bottom: _searchOpen && _search != null
+            ? PreferredSize(
+                preferredSize: const Size.fromHeight(52),
+                child: NotebookSearchBar(
+                  // A new query from outside (the preview) refills the field.
+                  search: _search!,
+                  focusNode: _searchFocus,
+                  onClose: _closeSearch,
+                  startPageId: _pageOnScreen,
+                ),
+              )
+            : null,
         actions: [
+          if (widget.preview)
+            IconButton(
+              tooltip: 'Apri a schermo intero',
+              icon: const Icon(Icons.open_in_full),
+              onPressed: handle == null ? null : _openFull,
+            ),
+          IconButton(
+            tooltip: 'Cerca (Ctrl+F)',
+            icon: const Icon(Icons.search),
+            onPressed: handle == null ? null : _openSearch,
+          ),
           ListenableBuilder(
             listenable: _camera,
             builder: (context, _) =>
@@ -397,71 +581,95 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
           ),
         ],
       ),
-      body: switch ((handle, tiles, _error)) {
-        (_, _, final Object error) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Text('Impossibile aprire il quaderno:\n$error'),
+      body: CallbackShortcuts(
+        // The preview only shows: no undo, no deleting.
+        bindings: widget.preview ? const {} : _pageShortcuts,
+        child: Focus(
+          focusNode: _pagesFocus,
+          autofocus: true,
+          child: Listener(
+            onPointerDown: (_) => _pagesFocus.requestFocus(),
+            child: switch ((handle, tiles, _error)) {
+              (_, _, final Object error) => Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text('Impossibile aprire il quaderno:\n$error'),
+                ),
+              ),
+              (final NotebookHandle handle, final TileCache tiles, _) => Stack(
+                children: [
+                  Positioned.fill(
+                    child: PinViewport(
+                      key: _viewportKey,
+                      notebook: handle.notebook,
+                      camera: _camera,
+                      input: widget.preview ? null : _input,
+                      onTap: (hit) => unawaited(_onTap(hit)),
+                      cursorAt: _cursorAt,
+                      overlayBuilder: (context, camera) => Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          if (_search case final search?)
+                            CustomPaint(
+                              painter: SearchHighlightPainter(
+                                search: search,
+                                camera: camera,
+                                visibleSlots: (world) =>
+                                    _viewportKey.currentState?.layout.visible(
+                                      world,
+                                    ) ??
+                                    const [],
+                              ),
+                            ),
+                          if (_selection case final selection?)
+                            CustomPaint(
+                              painter: TextSelectionPainter(
+                                selection: selection.selection,
+                                selectedMark: selection.selectedMark,
+                                camera: camera,
+                                color: Theme.of(context).colorScheme.primary
+                                    .withValues(alpha: 0.3),
+                              ),
+                            ),
+                          if (ink != null)
+                            CustomPaint(
+                              painter: LiveInkPainter(
+                                live: ink.live,
+                                origin: camera.origin,
+                                scale: camera.scale,
+                              ),
+                            ),
+                        ],
+                      ),
+                      pageBuilder: (context, info) => PinPageView(
+                        notebook: handle.notebook,
+                        info: info,
+                        tiles: tiles,
+                        hidden: ink?.hidden,
+                        assetPath: (asset) =>
+                            handle.session.directory.assetFile(asset).path,
+                      ),
+                    ),
+                  ),
+                  if (_selection case final selection?)
+                    TextSelectionMenu(
+                      selection: selection.selection,
+                      selectedMark: selection.selectedMark,
+                      camera: _camera,
+                      onCopy: _copySelection,
+                      canEdit: !handle.notebook.readOnly,
+                      onMark: _mark,
+                      onDelete: _deleteMark,
+                    ),
+                ],
+              ),
+              _ => const Center(child: CircularProgressIndicator()),
+            },
           ),
         ),
-        (final NotebookHandle handle, final TileCache tiles, _) => Stack(
-          children: [
-            Positioned.fill(
-              child: PinViewport(
-                key: _viewportKey,
-                notebook: handle.notebook,
-                camera: _camera,
-                input: _input,
-                onTap: (hit) => unawaited(_onTap(hit)),
-                cursorAt: _cursorAt,
-                overlayBuilder: (context, camera) => Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    if (_selection case final selection?)
-                      CustomPaint(
-                        painter: TextSelectionPainter(
-                          selection: selection.selection,
-                          selectedMark: selection.selectedMark,
-                          camera: camera,
-                          color: Theme.of(context).colorScheme.primary
-                              .withValues(alpha: 0.3),
-                        ),
-                      ),
-                    if (ink != null)
-                      CustomPaint(
-                        painter: LiveInkPainter(
-                          live: ink.live,
-                          origin: camera.origin,
-                          scale: camera.scale,
-                        ),
-                      ),
-                  ],
-                ),
-                pageBuilder: (context, info) => PinPageView(
-                  notebook: handle.notebook,
-                  info: info,
-                  tiles: tiles,
-                  hidden: ink?.hidden,
-                  assetPath: (asset) =>
-                      handle.session.directory.assetFile(asset).path,
-                ),
-              ),
-            ),
-            if (_selection case final selection?)
-              TextSelectionMenu(
-                selection: selection.selection,
-                selectedMark: selection.selectedMark,
-                camera: _camera,
-                onCopy: _copySelection,
-                canEdit: !handle.notebook.readOnly,
-                onMark: _mark,
-                onDelete: _deleteMark,
-              ),
-          ],
-        ),
-        _ => const Center(child: CircularProgressIndicator()),
-      },
-      bottomNavigationBar: handle == null || handle.notebook.readOnly
+      ),
+      bottomNavigationBar:
+          widget.preview || handle == null || handle.notebook.readOnly
           ? null
           : PinToolbar(
               tools: _tools,

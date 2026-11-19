@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:ui';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -18,6 +19,7 @@ import 'package:saber/pin/import/pdf_import.dart';
 import 'package:saber/pin/model/geometry.dart';
 import 'package:saber/pin/model/page_data.dart';
 import 'package:saber/pin/model/pin_id.dart';
+import 'package:saber/pin/search/search_ui.dart';
 import 'package:saber/pin/text/page_text.dart';
 import 'package:saber/pin/viewport/page_layout.dart';
 import 'package:saber/pin/viewport/pin_page_view.dart';
@@ -192,6 +194,81 @@ void main() {
       expect(pages, contains('"type":"textMark"'));
       expect(pages, contains('"text":"Hello"'));
     }, skip: skip != null);
+  });
+
+  testWidgets('Ctrl+F searches the PDF text with options', (tester) async {
+    final pdfium = File(
+      p.absolute('build/linux/x64/debug/bundle/lib/libpdfium.so'),
+    );
+    if (!pdfium.existsSync()) return; // needs a Linux build
+    tester.view.physicalSize = const Size(1200, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final savedCase = stows.pinSearchCaseSensitive.value;
+    addTearDown(() => stows.pinSearchCaseSensitive.value = savedCase);
+    stows.pinSearchCaseSensitive.value = false;
+    await tester.runAsync(() async {
+      Pdfrx.pdfiumModulePath = pdfium.path;
+      await pdfrxInitialize();
+      await importPdf(
+        pdf: File('test/pin/fixtures/text.pdf'),
+        parent: folder,
+        title: 'Cerca',
+      );
+    });
+    Future<void> settle(bool Function() done) async {
+      for (var i = 0; i < 60 && !done(); i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pump();
+      }
+    }
+
+    await tester.pumpWidget(
+      MaterialApp(home: PinNotebookScreen(path: '$relativeFolder/Cerca.pin')),
+    );
+    await settle(() => find.byType(PinPageView).evaluate().isNotEmpty);
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyF);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pump();
+    expect(find.byType(NotebookSearchBar), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'ESEMPIO');
+    await settle(() => find.text('1 di 1').evaluate().isNotEmpty);
+    expect(find.text('1 di 1'), findsOneWidget); // across "esem-" / "pio"
+
+    await tester.tap(find.text('Aa'));
+    await settle(() => find.text('Nessun risultato').evaluate().isNotEmpty);
+    expect(find.text('Nessun risultato'), findsOneWidget);
+    expect(stows.pinSearchCaseSensitive.value, isTrue); // remembered
+
+    // Keys typed in the search field edit the text (they are not the
+    // pages' shortcuts: Canc deletes a mark only on the pages).
+    await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+    await tester.pump();
+    expect(find.text('ESEMPI'), findsOneWidget);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.delete);
+    await tester.pump();
+    expect(find.text('ESEMPI'), findsNothing);
+
+    await tester.tap(find.byTooltip('Chiudi (Esc)'));
+    await tester.pump();
+    expect(find.byType(NotebookSearchBar), findsNothing);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox());
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+    }
   });
 
   testWidgets('the selection menu sits in a stack and lets taps through', (

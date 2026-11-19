@@ -406,6 +406,23 @@ class Stows {
     volatile: !_isOnMainIsolate,
   );
 
+  // Pin: search options (Aa, whole word, regex), remembered.
+  final pinSearchCaseSensitive = PlainStow(
+    'pinSearchCaseSensitive',
+    false,
+    volatile: !_isOnMainIsolate,
+  );
+  final pinSearchWholeWord = PlainStow(
+    'pinSearchWholeWord',
+    false,
+    volatile: !_isOnMainIsolate,
+  );
+  final pinSearchRegex = PlainStow(
+    'pinSearchRegex',
+    false,
+    volatile: !_isOnMainIsolate,
+  );
+
   // Pin: the highlighter turns strokes over PDF text into text marks.
   final pinHighlighterSnapsToText = PlainStow(
     'pinHighlighterSnapsToText',
