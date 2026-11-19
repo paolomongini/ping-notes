@@ -299,6 +299,10 @@ class _PinPageViewState extends State<PinPageView> {
     final document = markdownDocumentOf(element);
     final markdown = widget.markdown;
     final editing = markdown != null && markdown.isEditing(page.id, element.id);
+    // Remember that this page shows the editor (even if it started before
+    // this view existed): when writing moves elsewhere it must rebuild, or
+    // the editor would be in two places at once.
+    if (editing) _editedHere = element.id;
     final scaleOfText =
         element.effectiveFontSize / MarkdownElement.defaultFontSize;
     const margin = MdTypography.pageMargin;

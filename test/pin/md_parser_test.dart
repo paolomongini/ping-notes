@@ -145,12 +145,12 @@ void main() {
   });
 
   group('blank lines and callouts', () {
-    test('blank lines beyond the separator show as space', () {
+    test('every blank line shows as a line of space', () {
       final doc = MdDocument.parse('a\n\n\n\nb\n\n\n');
       expect(doc.blocks, hasLength(2));
-      // Lines: a(0) ''(2, separator) ''(3) ''(4) b(5) ''(7, separator)
-      // ''(8) ''(9): the separators do not show as space.
-      expect(doc.blankLines.map((r) => r.start), [3, 4, 8, 9]);
+      // Lines: a(0) ''(2) ''(3) ''(4) b(5) ''(7) ''(8) ''(9): every
+      // empty line is a line, as on a notebook page.
+      expect(doc.blankLines.map((r) => r.start), [2, 3, 4, 7, 8, 9]);
       expect(MdDocument.parse('\n\nx').blankLines, hasLength(2));
     });
 

@@ -593,6 +593,67 @@ void main() {
       tester.state<PinViewportState>(find.byType(PinViewport)).layout.slots,
       hasLength(2),
     );
+
+    // The next page is taken: writing past the bottom of page 1 stops
+    // there, nothing moves, and the user is told.
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    final current = tester.state<PinViewportState>(find.byType(PinViewport));
+    final page1Id = current.layout.slots[0].pageId;
+    current.showPage(page1Id);
+    await settle();
+    final page1 = tester.getRect(
+      find.byWidgetPredicate(
+        (w) => w is PinPageView && w.info.pageId == page1Id,
+      ),
+    );
+    // Page 2 gets a drawing-free but written line, so it is taken.
+    current.showPage(page2Id);
+    await settle();
+    final page2b = tester.getRect(
+      find.byWidgetPredicate(
+        (w) => w is PinPageView && w.info.pageId == page2Id,
+      ),
+    );
+    final g2 = await tester.startGesture(
+      Offset(page2b.center.dx, page2b.top + 120),
+      kind: PointerDeviceKind.mouse,
+    );
+    await g2.up();
+    await tester.pump(const Duration(milliseconds: 400));
+    await settle();
+    await tester.enterText(find.byType(EditableText), 'occupata');
+    await settle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await settle();
+    current.showPage(page1Id);
+    await settle();
+    final g1 = await tester.startGesture(
+      Offset(page1.center.dx, page1.top + 60),
+      kind: PointerDeviceKind.mouse,
+    );
+    await g1.up();
+    await tester.pump(const Duration(milliseconds: 400));
+    await settle();
+    expect(find.byType(EditableText), findsOneWidget);
+    final before = tester
+        .widget<EditableText>(find.byType(EditableText))
+        .controller
+        .text;
+    await tester.enterText(
+      find.byType(EditableText),
+      [for (var i = 1; i <= 120; i++) 'troppo $i'].join('\n'),
+    );
+    await settle();
+    expect(find.textContaining('La pagina dopo è occupata'), findsOneWidget);
+    expect(
+      tester.state<PinViewportState>(find.byType(PinViewport)).layout.slots,
+      hasLength(2),
+    );
+    expect(
+      tester.widget<EditableText>(find.byType(EditableText)).controller.text,
+      before,
+    );
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(const SizedBox());

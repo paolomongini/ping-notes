@@ -97,6 +97,7 @@ class MarkdownEditing extends ChangeNotifier {
       stop();
       _target = (pageId: pageId, elementId: elementId);
       _mergeKey = Object();
+      _lastFit = null;
       notebook.addListener(_onNotebookChanged);
       controller.addListener(_onTextChanged);
     }
@@ -290,7 +291,7 @@ class MarkdownEditing extends ChangeNotifier {
     _overflowCheckPending = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _overflowCheckPending = false;
-      if (!_disposed) _checkOverflow();
+      if (!_disposed) unawaited(_checkOverflow());
     });
   }
 
@@ -302,7 +303,15 @@ class MarkdownEditing extends ChangeNotifier {
     MdBlockKind.callout,
   };
 
-  void _checkOverflow() {
+  /// The page's text as it was when it last fitted (to refuse a change that
+  /// cannot go anywhere).
+  String? _lastFit;
+
+  /// When the text passes the bottom margin, what is past it (an Enter on
+  /// the last line, the word that does not fit) goes to the first line of
+  /// the next page, if that page is blank (or created, at the end of the
+  /// notebook). If the next page is taken, the change is refused.
+  Future<void> _checkOverflow() async {
     final element = _element;
     final target = _target;
     if (element == null ||
@@ -314,106 +323,162 @@ class MarkdownEditing extends ChangeNotifier {
     final page = notebook.loadedPage(target.pageId);
     final map = _hitMaps[element.id];
     final height = map?.height;
-    if (page == null || map == null || height == null) return;
+    final root = map?.rootKey.currentContext?.findRenderObject() as RenderBox?;
+    if (page == null || map == null || height == null || root == null) return;
     final scale = element.effectiveFontSize / MarkdownElement.defaultFontSize;
     const margin = MdTypography.pageMargin;
     final limit = (page.size.height - 2 * margin) / scale;
-    if (height <= limit + 0.5) return;
-
     final source = element.source;
-    final starts = [
-      0,
-      for (var i = 1; i <= source.length; i++)
-        if (source[i - 1] == '\n') i,
-    ];
-    double? top(int offset) {
-      if (offset >= _active.start && offset <= _active.end) {
-        final editor = editorKey.currentState?.renderEditable;
-        final root =
-            map.rootKey.currentContext?.findRenderObject() as RenderBox?;
-        if (editor == null || root == null || !editor.attached) return null;
-        final caret = editor.getLocalRectForCaret(
-          TextPosition(offset: offset - _active.start),
-        );
-        return root.globalToLocal(editor.localToGlobal(caret.topLeft)).dy;
-      }
-      return map.topOf(offset);
+    if (height <= limit + 0.5) {
+      _lastFit = source;
+      return;
     }
 
-    // The first line whose bottom (the next line's top) is past the limit.
-    int? split;
-    for (var k = 0; k < starts.length; k++) {
-      final bottom = k + 1 < starts.length ? top(starts[k + 1]) : height;
-      if (bottom != null && bottom > limit + 0.5) {
-        split = starts[k];
-        break;
-      }
+    // Where the text crosses the bottom: the source position at the start
+    // of the first line drawn past the limit.
+    // A little inside the left edge: exactly on it, rounding can fall
+    // outside the editor.
+    final position = hitAt(page, root.localToGlobal(Offset(4, limit + 1)));
+    var split = position == null || position.elementId != element.id
+        ? source.length
+        : position.offset;
+    // A word that does not fit goes whole; a line break stays behind.
+    final lineStart = split == 0 ? 0 : source.lastIndexOf('\n', split - 1) + 1;
+    if (split > lineStart) {
+      final space = source.lastIndexOf(' ', split - 1);
+      if (space >= lineStart) split = space + 1;
     }
-    if (split == null) return;
-    var cut = split;
     for (final block in MdDocument.parse(source).blocks) {
       if (_keepTogether.contains(block.kind) &&
-          cut > block.range.start &&
-          cut <= block.range.end) {
-        cut = block.range.start;
+          split > block.range.start &&
+          split <= block.range.end) {
+        split = block.range.start;
       }
     }
-    if (cut <= 0) return; // one line or block taller than a page
-    split = cut;
+    if (split <= 0) return; // a single line or block taller than a page
 
     var kept = source.substring(0, split);
-    while (kept.endsWith('\n')) {
-      kept = kept.substring(0, kept.length - 1);
-    }
+    if (kept.endsWith('\n')) kept = kept.substring(0, kept.length - 1);
     var moved = source.substring(split);
     var dropped = 0;
-    while (moved.startsWith('\n')) {
+    while (moved.startsWith(' ')) {
       moved = moved.substring(1);
       dropped++;
     }
-    final caret = _caret;
-    final at = notebook.outline.positionOfPage(page.id);
-    if (at == null) return;
 
-    final newPage = PageData(
-      id: PinId.generate('pg'),
-      size: page.size,
-      elements: [
-        MarkdownElement(
-          id: PinId.element(),
-          layout: MarkdownLayout.flow,
-          source: moved,
-          fontSize: element.fontSize,
-        ),
-      ],
-    );
-    // One undo step with the typing that caused it.
+    // The next page: blank (or missing) takes the rest; taken refuses it.
+    final ids = notebook.outline.pageIds.toList();
+    final index = ids.indexOf(page.id);
+    final nextId = index + 1 < ids.length ? ids[index + 1] : null;
+    PageData? next;
+    if (nextId != null) {
+      next = notebook.loadedPage(nextId);
+      if (next == null) {
+        try {
+          next = await notebook.page(nextId);
+        } on Object {
+          next = null;
+        }
+        if (_disposed || !isEditing(page.id, element.id)) return;
+      }
+    }
+    final caret = _caret;
+    if (next != null && !_isBlank(next)) {
+      final fit = _lastFit;
+      if (fit != null && fit != source && _element?.source == source) {
+        _source = fit;
+        notebook.updateElements(page.id, [
+          element.copyWith(source: fit),
+        ], mergeKey: _mergeKey);
+        _activate(caret.clamp(0, fit.length), caret.clamp(0, fit.length));
+        notifyListeners();
+      }
+      onMessage?.call(
+        'La pagina dopo è occupata: per continuare aggiungi una pagina.',
+      );
+      return;
+    }
+
     _source = kept;
     notebook.updateElements(page.id, [
       element.copyWith(source: kept),
     ], mergeKey: _mergeKey);
-    notebook.insertPages(
-      [newPage],
-      Position(at.chapterId, (at.index ?? 0) + 1),
-      mergeKey: _mergeKey,
-    );
+    _lastFit = kept;
+
+    // One undo step with the typing that caused it.
+    late final String nextPageId;
+    late final String nextElementId;
+    if (next == null) {
+      final at = notebook.outline.positionOfPage(page.id);
+      if (at == null) return;
+      final created = PageData(
+        id: PinId.generate('pg'),
+        size: page.size,
+        elements: [
+          MarkdownElement(
+            id: PinId.element(),
+            layout: MarkdownLayout.flow,
+            source: moved,
+            fontSize: element.fontSize,
+          ),
+        ],
+      );
+      notebook.insertPages(
+        [created],
+        Position(at.chapterId, (at.index ?? 0) + 1),
+        mergeKey: _mergeKey,
+      );
+      nextPageId = created.id;
+      nextElementId = created.elements.single.id;
+    } else {
+      nextPageId = next.id;
+      final existing = next.elements.whereType<MarkdownElement>().where(
+        (e) => e.layout == MarkdownLayout.flow,
+      );
+      if (existing.isEmpty) {
+        final text = MarkdownElement(
+          id: PinId.element(),
+          layout: MarkdownLayout.flow,
+          source: moved,
+          fontSize: element.fontSize,
+        );
+        notebook.addElements(next.id, [text], mergeKey: _mergeKey);
+        nextElementId = text.id;
+      } else {
+        final text = existing.first;
+        notebook.updateElements(next.id, [
+          text.copyWith(source: moved + text.source),
+        ], mergeKey: _mergeKey);
+        nextElementId = text.id;
+      }
+    }
 
     if (caret >= split) {
-      final onNewPage = (caret - split - dropped).clamp(0, moved.length);
+      final onNext = (caret - split - dropped).clamp(0, moved.length);
       final key = _mergeKey;
       _following = true;
       try {
-        start(newPage.id, newPage.elements.single.id, onNewPage);
+        start(nextPageId, nextElementId, onNext);
       } finally {
         _following = false;
       }
       _mergeKey = key;
-      onFollowPage?.call(newPage.id);
+      onFollowPage?.call(nextPageId);
     } else {
       _activate(caret.clamp(0, kept.length), caret.clamp(0, kept.length));
       notifyListeners();
     }
   }
+
+  /// A page the text can continue on: no PDF, nothing on it but empty text.
+  static bool _isBlank(PageData page) =>
+      page.background is! PdfBackground &&
+      page.elements.every(
+        (e) =>
+            e is MarkdownElement &&
+            e.layout == MarkdownLayout.flow &&
+            e.source.trim().isEmpty,
+      );
 
   // ---- Pointer (Text tool) ----
 
@@ -550,9 +615,9 @@ class MarkdownEditing extends ChangeNotifier {
       start(page.id, flow.id, source.length);
       return;
     }
-    final below = ((point.dy - margin - height * scale) / line).ceil();
-    // The first line break after the text only ends its last line.
-    final add = (source.endsWith('\n') ? below : below + 1).clamp(0, maxLines);
+    // One line per Enter: down to the line that was clicked.
+    final add = (((point.dy - margin - height * scale) / line).floor() + 1)
+        .clamp(1, maxLines);
     start(page.id, flow.id, source.length);
     _padFrom = source.length;
     _write(source + '\n' * add);

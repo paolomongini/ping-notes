@@ -201,7 +201,6 @@ class MarkdownView extends StatelessWidget {
     var editorPlaced = false;
     void placeEditor() {
       if (active == null || editorPlaced) return;
-      if (children.isNotEmpty) children.add(const SizedBox(height: 7));
       children.add(active.editor);
       editorPlaced = true;
     }
@@ -261,9 +260,16 @@ class MarkdownView extends StatelessWidget {
     );
   }
 
+  /// Lines follow each other like on a notebook page: no hidden space
+  /// between blocks (an empty line is a line), just a little air above a
+  /// heading and around boxes.
   static double _spaceBefore(MdBlock block) => switch (block.kind) {
-    MdBlockKind.heading => block.level <= 2 ? 14 : 10,
-    _ => 7,
+    MdBlockKind.heading => 3,
+    MdBlockKind.code ||
+    MdBlockKind.math ||
+    MdBlockKind.callout ||
+    MdBlockKind.table => 2,
+    _ => 0,
   };
 }
 

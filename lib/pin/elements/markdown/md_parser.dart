@@ -98,8 +98,8 @@ final class MdBlock {
   final MdRange? title;
 }
 
-/// An empty line that shows as vertical space: every blank line except the
-/// one separating two blocks, so pressing Enter several times leaves room.
+/// An empty line, shown as one line of space: the text is laid out like a
+/// notebook, one line per Enter (docs/pin/markdown.md §4).
 typedef MdBlankLine = MdRange;
 
 enum MdStyle { bold, italic, strike, highlight, code, link, wikiLink, tag }
@@ -202,23 +202,18 @@ class _BlockParser {
   String _text(int i) => source.substring(_lines[i].start, _lines[i].end);
   bool _blank(int i) => _text(i).trim().isEmpty;
 
-  /// Blank lines shown as space (all but the first after a block).
+  /// Blank lines, each shown as one line of space.
   final blankLines = <MdRange>[];
 
   List<MdBlock> parse() {
     final blocks = <MdBlock>[];
     var i = 0;
-    var afterBlock = false;
     while (i < _lines.length) {
       if (_blank(i)) {
-        // The first blank line after a block only separates it from the
-        // next one; the others are space the writer asked for.
-        if (!afterBlock) blankLines.add(_lines[i]);
-        afterBlock = false;
+        blankLines.add(_lines[i]);
         i++;
         continue;
       }
-      afterBlock = true;
       final (block, next) = _block(i);
       blocks.add(block);
       i = next;
