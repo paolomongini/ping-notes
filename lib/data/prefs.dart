@@ -423,6 +423,13 @@ class Stows {
     volatile: !_isOnMainIsolate,
   );
 
+  // Pin: body size (points) of new Markdown texts.
+  final pinWriteFontSize = PlainStow(
+    'pinWriteFontSize',
+    11.0,
+    volatile: !_isOnMainIsolate,
+  );
+
   // Pin: the highlighter turns strokes over PDF text into text marks.
   final pinHighlighterSnapsToText = PlainStow(
     'pinHighlighterSnapsToText',

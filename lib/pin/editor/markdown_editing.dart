@@ -10,10 +10,11 @@ import 'package:saber/pin/model/geometry.dart';
 import 'package:saber/pin/model/open_notebook.dart';
 import 'package:saber/pin/model/page_data.dart';
 import 'package:saber/pin/model/pin_id.dart';
-import 'package:saber/pin/text/pdf_text_cache.dart';
 import 'package:saber/pin/viewport/pin_viewport.dart';
 
-/// Writing Markdown on the pages (docs/pin/markdown.md §3–4): one element at
+/// Writing Markdown on the pages with the Write tool (docs/pin/markdown.md
+/// §3–4): a click writes the page's text inside the margins, a double click
+/// adds a free block there. One element at
 /// a time, one block of it "active" (shown as colored source in an editor),
 /// the rest formatted.
 ///
@@ -21,12 +22,27 @@ import 'package:saber/pin/viewport/pin_viewport.dart';
 /// run of typing (closed by a pause, leaving the block, or a formatting
 /// shortcut). An element left empty is removed when writing ends.
 class MarkdownEditing extends ChangeNotifier {
-  new({required this.notebook, this.texts});
+  new({required this.notebook});
 
   final OpenNotebook notebook;
 
-  /// PDF text, to tell whether a double click on a PDF page is on text.
-  final PdfTextCache? texts;
+  /// Body size, in points, of the texts created from now on.
+  double newFontSize = MarkdownElement.defaultFontSize;
+
+  /// The body size of the text being written (null when not writing).
+  double? get fontSize => _element?.effectiveFontSize;
+
+  /// Changes the body size of the text being written (one undo step).
+  void setFontSize(double size) {
+    final element = _element;
+    final target = _target;
+    if (element == null || target == null || notebook.readOnly) return;
+    if (element.effectiveFontSize == size) return;
+    _seal();
+    notebook.updateElements(target.pageId, [element.copyWith(fontSize: size)]);
+    notebook.history.seal();
+    notifyListeners();
+  }
 
   final controller = MarkdownSourceController();
   final focusNode = FocusNode(debugLabel: 'markdown editor');
@@ -112,6 +128,9 @@ class MarkdownEditing extends ChangeNotifier {
       id: PinId.element(),
       layout: at == null ? MarkdownLayout.flow : MarkdownLayout.free,
       source: '',
+      fontSize: newFontSize == MarkdownElement.defaultFontSize
+          ? null
+          : newFontSize,
       rect: at == null
           ? null
           : PinRect(
@@ -196,13 +215,7 @@ class MarkdownEditing extends ChangeNotifier {
     if (element == null || target == null || notebook.readOnly) return;
     _source = source;
     notebook.updateElements(target.pageId, [
-      MarkdownElement(
-        id: element.id,
-        layout: element.layout,
-        source: source,
-        rect: element.rect,
-        extra: element.extra,
-      ),
+      element.copyWith(source: source),
     ], mergeKey: _mergeKey);
     _sealTimer?.cancel();
     _sealTimer = Timer(sealAfter, _seal);
@@ -274,10 +287,11 @@ class MarkdownEditing extends ChangeNotifier {
     return (Offset.zero & box.size).contains(box.globalToLocal(global));
   }
 
-  /// A press of the Text tool. Returns whether it is about Markdown (then
-  /// [pointerMove] and [pointerUp] follow); otherwise the PDF selection
-  /// handles it.
-  bool pointerDown(PointerDownEvent event, PageHit hit) {
+  /// A press of the Write tool: on text it places the caret (a double
+  /// click selects the word); elsewhere a click writes the page's text and a
+  /// double click adds a free block. Then [pointerMove] and [pointerUp]
+  /// follow.
+  void pointerDown(PointerDownEvent event, PageHit hit) {
     final page = notebook.loadedPage(hit.slot.pageId);
     final last = _lastDown, lastPosition = _lastDownPosition;
     final doubleClick =
@@ -287,54 +301,63 @@ class MarkdownEditing extends ChangeNotifier {
         (event.position - lastPosition).distance < 8;
     _lastDown = event.timeStamp;
     _lastDownPosition = event.position;
-    if (notebook.readOnly) return false;
+    if (notebook.readOnly) return;
     if (page == null) {
-      // Still loading: once it is there, a blank page starts its text (a
-      // PDF page is left to the PDF selection).
+      // Still loading: write its text once it is there.
       final down = event.timeStamp;
       notebook.page(hit.slot.pageId).then((page) {
-        if (_lastDown != down || isActive) return;
-        if (page.background is! PdfBackground) _writeBlankPage(page);
+        if (_lastDown == down && !isActive) _writePage(page);
       }).ignore();
-      return false;
+      return;
     }
 
     // The frame of a free block being written: move or widen it.
     final frame = _frameAt(page, hit.point);
     if (frame != null) {
       _frameDrag = frame;
-      return true;
+      return;
     }
 
     final onText = hitAt(page, event.position);
     if (onText != null) {
-      final extend =
-          HardwareKeyboard.instance.isShiftPressed &&
-          isEditing(page.id, onText.elementId);
-      if (extend) {
+      final editingIt = isEditing(page.id, onText.elementId);
+      if (HardwareKeyboard.instance.isShiftPressed && editingIt) {
         moveTo(onText.offset, extend: true);
+      } else if (doubleClick && editingIt) {
+        final (start, end) = _wordAt(onText.offset);
+        moveTo(start);
+        moveTo(end, extend: true);
       } else {
         start(page.id, onText.elementId, onText.offset);
       }
       _dragging = true;
-      return true;
+      return;
     }
 
     stop();
-    if (page.background is! PdfBackground) {
-      _writeBlankPage(page);
-      return true;
-    }
-    // A PDF page: a double click where the PDF has no text adds a block.
-    if (doubleClick && !_onPdfText(page, hit.point)) {
+    if (doubleClick) {
       create(page.id, at: hit.point);
-      return true;
+    } else {
+      _writePage(page);
     }
-    return false;
   }
 
-  /// A blank page: write its text, continuing at the end.
-  void _writeBlankPage(PageData page) {
+  static final _wordChar = RegExp(r'[\p{L}\p{N}_]', unicode: true);
+
+  /// The word around source position [offset].
+  (int, int) _wordAt(int offset) {
+    var start = offset, end = offset;
+    while (start > 0 && _wordChar.hasMatch(_source[start - 1])) {
+      start--;
+    }
+    while (end < _source.length && _wordChar.hasMatch(_source[end])) {
+      end++;
+    }
+    return (start, end);
+  }
+
+  /// Writes the page's `flow` text, continuing at its end (or starts it).
+  void _writePage(PageData page) {
     for (final element in page.elements) {
       if (element is MarkdownElement && element.layout == MarkdownLayout.flow) {
         start(page.id, element.id, element.source.length);
@@ -342,14 +365,6 @@ class MarkdownEditing extends ChangeNotifier {
       }
     }
     create(page.id);
-  }
-
-  bool _onPdfText(PageData page, Offset point) {
-    final background = page.background;
-    if (background is! PdfBackground) return false;
-    final text = texts?.peek(background.asset, background.page, page.size);
-    if (text == null) return false;
-    return text.lines.any((line) => line.bounds.inflate(2).contains(point));
   }
 
   void pointerMove(PointerMoveEvent event, PageHit hit) {
@@ -443,13 +458,7 @@ class MarkdownEditing extends ChangeNotifier {
             start.height,
           );
     notebook.updateElements(target.pageId, [
-      MarkdownElement(
-        id: element.id,
-        layout: element.layout,
-        source: element.source,
-        rect: rect,
-        extra: element.extra,
-      ),
+      element.copyWith(rect: rect),
     ], mergeKey: drag.key);
   }
 

@@ -18,6 +18,7 @@ class PinToolbar extends StatelessWidget {
     required this.onRedo,
     required this.historyChanges,
     this.onColorPicked,
+    this.onFontSizePicked,
   });
 
   final PinToolState tools;
@@ -31,6 +32,25 @@ class PinToolbar extends StatelessWidget {
   /// Called after the user picks a color (e.g. to recolor a picked mark).
   final ValueChanged<Color>? onColorPicked;
 
+  /// Called after the user picks a text size with the Write tool.
+  final ValueChanged<double>? onFontSizePicked;
+
+  /// Text sizes offered with the Write tool, in points.
+  static const fontSizes = [
+    8.0,
+    9.0,
+    10.0,
+    11.0,
+    12.0,
+    14.0,
+    16.0,
+    18.0,
+    20.0,
+    24.0,
+    28.0,
+    36.0,
+  ];
+
   static const height = 56.0;
 
   static const _toolIcons = <PinTool, (IconData, String)>{
@@ -40,6 +60,7 @@ class PinToolbar extends StatelessWidget {
     PinTool.pencil: (Icons.draw_outlined, 'Matita'),
     PinTool.eraser: (Icons.auto_fix_normal, 'Gomma'),
     PinTool.text: (Icons.text_fields, 'Testo: seleziona e copia dal PDF'),
+    PinTool.write: (Icons.edit_note, 'Scrivi: testo Markdown'),
     PinTool.hand: (Icons.pan_tool_outlined, 'Mano: scorri con penna e mouse'),
   };
 
@@ -71,7 +92,9 @@ class PinToolbar extends StatelessWidget {
                 // Saber's color bar takes the room that is left.
                 Expanded(
                   child:
-                      tools.tool == PinTool.eraser || tools.tool == PinTool.hand
+                      tools.tool == PinTool.eraser ||
+                          tools.tool == PinTool.hand ||
+                          tools.tool == PinTool.write
                       ? const SizedBox.shrink()
                       : ColorBar(
                           axis: Axis.horizontal,
@@ -154,6 +177,31 @@ class PinToolbar extends StatelessWidget {
           icon: const Icon(Icons.format_color_text),
           onPressed: () =>
               tools.highlighterSnapsToText = !tools.highlighterSnapsToText,
+        ),
+      ],
+      if (tools.tool == PinTool.write) ...[
+        const _Divider(),
+        Tooltip(
+          message: 'Dimensione del testo (punti)',
+          child: DropdownButton<double>(
+            value: fontSizes.contains(tools.writeFontSize)
+                ? tools.writeFontSize
+                : null,
+            hint: Text(tools.writeFontSize.toStringAsFixed(0)),
+            underline: const SizedBox.shrink(),
+            items: [
+              for (final size in fontSizes)
+                DropdownMenuItem(
+                  value: size,
+                  child: Text('${size.toStringAsFixed(0)} pt'),
+                ),
+            ],
+            onChanged: (size) {
+              if (size == null) return;
+              tools.writeFontSize = size;
+              onFontSizePicked?.call(size);
+            },
+          ),
         ),
       ],
       if (tools.tool == PinTool.text) ...[

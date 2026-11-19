@@ -30,7 +30,11 @@ class PinPageView extends StatefulWidget {
     required this.assetPath,
     this.hidden,
     this.markdown,
+    this.writingGuides,
   });
+
+  /// True while the Write tool is on: the page shows its text margins.
+  final ValueListenable<bool>? writingGuides;
 
   /// Writing Markdown: the element being written shows its editor.
   final MarkdownEditing? markdown;
@@ -59,6 +63,7 @@ class _PinPageViewState extends State<PinPageView> {
   @override
   void dispose() {
     widget.markdown?.removeListener(_onMarkdownChanged);
+    widget.writingGuides?.removeListener(_onGuidesChanged);
     _pencilShader?.dispose();
     super.dispose();
   }
@@ -67,8 +72,11 @@ class _PinPageViewState extends State<PinPageView> {
   void initState() {
     super.initState();
     widget.markdown?.addListener(_onMarkdownChanged);
+    widget.writingGuides?.addListener(_onGuidesChanged);
     _load();
   }
+
+  void _onGuidesChanged() => setState(() {});
 
   /// Rebuild only when this page's text is (or was) being written.
   String? _editedHere;
@@ -89,6 +97,10 @@ class _PinPageViewState extends State<PinPageView> {
   @override
   void didUpdateWidget(PinPageView oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.writingGuides != widget.writingGuides) {
+      oldWidget.writingGuides?.removeListener(_onGuidesChanged);
+      widget.writingGuides?.addListener(_onGuidesChanged);
+    }
     if (oldWidget.markdown != widget.markdown) {
       oldWidget.markdown?.removeListener(_onMarkdownChanged);
       widget.markdown?.addListener(_onMarkdownChanged);
@@ -259,6 +271,13 @@ class _PinPageViewState extends State<PinPageView> {
       }
     }
     return [
+      if (widget.writingGuides?.value ?? false)
+        IgnorePointer(
+          child: CustomPaint(
+            size: Size.infinite,
+            painter: _MarginGuidesPainter(page.size),
+          ),
+        ),
       ...widgets,
       if (hasInk)
         CustomPaint(
@@ -280,6 +299,8 @@ class _PinPageViewState extends State<PinPageView> {
     final document = markdownDocumentOf(element);
     final markdown = widget.markdown;
     final editing = markdown != null && markdown.isEditing(page.id, element.id);
+    final scaleOfText =
+        element.effectiveFontSize / MarkdownElement.defaultFontSize;
     const margin = MdTypography.pageMargin;
     final Rect area;
     double? height;
@@ -302,7 +323,9 @@ class _PinPageViewState extends State<PinPageView> {
             fit: BoxFit.fitWidth,
             alignment: Alignment.topLeft,
             child: Container(
-              width: area.width,
+              // Laid out at the default size and scaled: a bigger font makes
+              // the same text proportionally bigger (headings, formulas…).
+              width: area.width / scaleOfText,
               // A free block being written shows its frame.
               decoration: editing && element.layout == MarkdownLayout.free
                   ? BoxDecoration(
@@ -336,4 +359,39 @@ class _PinPageViewState extends State<PinPageView> {
     PatternBackground(color: final int color) => Color(color),
     _ => Colors.white,
   };
+}
+
+/// The text margins of a page (Write tool), as thin blue lines.
+class _MarginGuidesPainter extends CustomPainter {
+  new(this.page);
+
+  final PageSize page;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final scale = size.width / page.width;
+    const m = MdTypography.pageMargin;
+    final paint = Paint()
+      ..color = MdTypography.accent.withValues(alpha: 0.45)
+      ..strokeWidth = 1;
+    final left = m * scale, right = (page.width - m) * scale;
+    final top = m * scale, bottom = (page.height - m) * scale;
+    canvas
+      ..drawLine(Offset(left, 0), Offset(left, size.height), paint)
+      ..drawLine(Offset(right, 0), Offset(right, size.height), paint)
+      ..drawLine(
+        Offset(0, top),
+        Offset(size.width, top),
+        paint..color = paint.color.withValues(alpha: 0.25),
+      )
+      ..drawLine(Offset(0, bottom), Offset(size.width, bottom), paint);
+    // The writing area, lightly tinted.
+    canvas.drawRect(
+      Rect.fromLTRB(left, top, right, bottom),
+      Paint()..color = MdTypography.accent.withValues(alpha: 0.03),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_MarginGuidesPainter old) => old.page != page;
 }

@@ -75,6 +75,27 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
   PdfLinkCache? _links;
   TextSelectionController? _selection;
   MarkdownEditing? _markdown;
+
+  /// Whether the pages show their text margins (the Write tool is on).
+  final _writingGuides = ValueNotifier(false);
+
+  void _onToolsChanged() {
+    _writingGuides.value = _tools.tool == PinTool.write;
+    _markdown?.newFontSize = _tools.writeFontSize;
+  }
+
+  /// Writing in a text shows its size in the toolbar.
+  void _onWritingChanged() {
+    final size = _markdown?.fontSize;
+    if (size != null) _tools.writeFontSize = size;
+  }
+
+  void _onFontSizePicked(double size) {
+    _markdown
+      ?..newFontSize = size
+      ..setFontSize(size);
+  }
+
   PinToolInput? _input;
   final _viewportKey = GlobalKey<PinViewportState>();
   NotebookSearch? _search;
@@ -86,6 +107,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
   @override
   void initState() {
     super.initState();
+    _tools.addListener(_onToolsChanged);
     // Save when the app goes to the background: the OS may kill it there.
     _lifecycle = AppLifecycleListener(onPause: _flush, onHide: _flush);
     _open();
@@ -130,7 +152,9 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
         _texts = texts;
         _links = links;
         _selection = selection;
-        _markdown = MarkdownEditing(notebook: handle.notebook, texts: texts);
+        _markdown = MarkdownEditing(notebook: handle.notebook)
+          ..newFontSize = _tools.writeFontSize
+          ..addListener(_onWritingChanged);
         _input = PinToolInput(
           tools: _tools,
           ink: ink,
@@ -215,6 +239,8 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
 
   @override
   void dispose() {
+    _tools.removeListener(_onToolsChanged);
+    _writingGuides.dispose();
     _lifecycle.dispose();
     _search?.dispose();
     _markdown?.dispose();
@@ -417,6 +443,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
   MouseCursor _cursorAt(PageHit hit) {
     final selection = _selection;
     final tool = _tools.tool;
+    if (tool == PinTool.write) return SystemMouseCursors.text;
     if (selection == null || (tool != PinTool.text && tool != PinTool.hand)) {
       return MouseCursor.defer;
     }
@@ -676,6 +703,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
                         tiles: tiles,
                         hidden: ink?.hidden,
                         markdown: _markdown,
+                        writingGuides: _writingGuides,
                         assetPath: (asset) =>
                             handle.session.directory.assetFile(asset).path,
                       ),
@@ -708,6 +736,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
               onUndo: _undo,
               onRedo: _redo,
               onColorPicked: _onColorPicked,
+              onFontSizePicked: _onFontSizePicked,
             ),
     );
   }

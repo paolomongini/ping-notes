@@ -11,6 +11,7 @@ import 'package:saber/data/flavor_config.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/pin/app/notebook_screen.dart';
 import 'package:saber/pin/app/pin_app.dart';
+import 'package:saber/pin/editor/pin_toolbar.dart';
 import 'package:saber/pin/editor/text_selection_controller.dart';
 import 'package:saber/pin/editor/text_selection_overlay.dart';
 import 'package:saber/pin/elements/markdown/markdown_element.dart';
@@ -295,7 +296,7 @@ void main() {
     }
   });
 
-  testWidgets('write Markdown on a blank page with the Text tool', (
+  testWidgets('write Markdown on a blank page with the Write tool', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1000, 800);
@@ -316,7 +317,7 @@ void main() {
       );
       await tester.pump();
     }
-    await tester.tap(find.byTooltip('Testo: seleziona e copia dal PDF'));
+    await tester.tap(find.byTooltip('Scrivi: testo Markdown'));
     await tester.pump();
 
     // Page 2 is blank: a click starts its text.
@@ -334,6 +335,27 @@ void main() {
     }
     final page2 = tester.getRect(find.byType(PinPageView).last);
     expect(page2.top, lessThan(100));
+    // The margins show while writing (once the page has loaded).
+    final guides = find.byWidgetPredicate(
+      (w) =>
+          w is CustomPaint &&
+          w.painter.runtimeType.toString() == '_MarginGuidesPainter',
+    );
+    for (var i = 0; i < 40 && guides.evaluate().isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+    }
+    expect(
+      find.byWidgetPredicate(
+        (w) =>
+            w is CustomPaint &&
+            w.painter.runtimeType.toString() == '_MarginGuidesPainter',
+      ),
+      findsWidgets,
+    );
+
     final spot = Offset(page2.center.dx, 400);
     Future<void> click(Offset at) async {
       final gesture = await tester.startGesture(
@@ -379,6 +401,27 @@ void main() {
     await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     await tester.pump();
     expect(find.textContaining('Novità'), findsNothing);
+
+    // A double click elsewhere adds a free block there.
+    final spot2 = Offset(page2.center.dx, 600);
+    await click(spot2);
+    await tester.pump(const Duration(milliseconds: 100));
+    await click(spot2);
+    expect(find.byType(EditableText), findsOneWidget);
+    await tester.enterText(find.byType(EditableText), 'Libero');
+    await tester.pump();
+
+    // The size picked in the toolbar applies to it.
+    expect(find.byType(DropdownButton<double>), findsOneWidget);
+    final before = tester.getRect(find.byType(EditableText)).height;
+    tester.widget<PinToolbar>(find.byType(PinToolbar)).onFontSizePicked!(22);
+    await tester.pump();
+    final after = tester.getRect(find.byType(EditableText)).height;
+    expect(after, closeTo(before * 2, before * 0.2)); // 11 pt → 22 pt
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    final texts = find.textContaining('Libero');
+    expect(texts, findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(const SizedBox());

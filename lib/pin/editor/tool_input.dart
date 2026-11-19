@@ -37,20 +37,26 @@ class PinToolInput extends ChangeNotifier implements ViewportInput {
   ViewportInput? _target;
 
   bool get _textTool => tools.tool == PinTool.text;
+  bool get _writeTool => tools.tool == PinTool.write && markdown != null;
 
   void _onToolChanged() {
-    if (!_textTool) {
-      text.clear();
-      markdown?.stop();
-    }
+    if (!_textTool) text.clear();
+    if (!_writeTool) markdown?.stop();
   }
 
   @override
   Set<PointerDeviceKind>? get scrollDevices =>
-      _textTool ? text.scrollDevices : ink.scrollDevices;
+      _textTool || _writeTool ? text.scrollDevices : ink.scrollDevices;
 
   @override
   bool accepts(PointerDownEvent event) {
+    if (_writeTool && !InkController.wantsEraser(event)) {
+      // Writing takes the pen and the mouse, like the Text tool.
+      if (!text.accepts(event)) return false;
+      _target = null;
+      _toMarkdown = true;
+      return true;
+    }
     final ViewportInput target = _textTool && !InkController.wantsEraser(event)
         ? text
         : ink;
@@ -62,16 +68,11 @@ class PinToolInput extends ChangeNotifier implements ViewportInput {
   @override
   void pointerDown(PointerDownEvent event, PageHit hit, double scale) {
     _slot = hit.slot;
-    if (identical(_target, text)) {
-      final markdown = this.markdown;
-      if (markdown != null && markdown.pointerDown(event, hit)) {
-        _toMarkdown = true;
-        text.clear();
-        return;
-      }
-    } else {
-      markdown?.stop(); // drawing or erasing ends the writing
+    if (_toMarkdown) {
+      markdown?.pointerDown(event, hit);
+      return;
     }
+    markdown?.stop(); // drawing or erasing ends the writing
     _target?.pointerDown(event, hit, scale);
   }
 

@@ -1,5 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:saber/pin/elements/markdown/markdown_element.dart';
 import 'package:saber/pin/elements/markdown/md_parser.dart';
+import 'package:saber/pin/elements/pin_element.dart';
+import 'package:saber/pin/elements/standard_elements.dart';
 
 /// The visible (non-marker) runs of [source]'s first block, as
 /// `text:styles` strings, for compact expectations.
@@ -206,6 +209,49 @@ void main() {
         at = run.range.end;
       }
       expect(at, source.length);
+    });
+  });
+
+  group('element', () {
+    test('font size: saved, read back, optional', () {
+      const element = MarkdownElement(
+        id: 'el_1',
+        layout: MarkdownLayout.flow,
+        source: '# A',
+        fontSize: 14,
+      );
+      final json = element.toJson();
+      expect(json['fontSize'], 14);
+      final back = standardElements.decode(json) as MarkdownElement;
+      expect(back.fontSize, 14);
+      expect(back.toJson(), json);
+      final plain = standardElements.decode(
+        const MarkdownElement(
+          id: 'el_2',
+          layout: MarkdownLayout.flow,
+          source: 'x',
+        ).toJson(),
+      ) as MarkdownElement;
+      expect(plain.fontSize, isNull);
+      expect(plain.effectiveFontSize, 11);
+      expect(plain.copyWith(source: 'y').fontSize, isNull);
+      expect(back.copyWith(source: 'y').fontSize, 14);
+    });
+
+    test('a font size out of range keeps the element unchanged', () {
+      for (final bad in [0, -3, 500, 'grande']) {
+        final json = {
+          ...const MarkdownElement(
+            id: 'el_1',
+            layout: MarkdownLayout.flow,
+            source: 'x',
+          ).toJson(),
+          'fontSize': bad,
+        };
+        final decoded = standardElements.decode(json);
+        expect(decoded, isA<UnknownElement>(), reason: '$bad');
+        expect(decoded.toJson(), json);
+      }
     });
   });
 }
