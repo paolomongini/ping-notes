@@ -861,6 +861,22 @@ class MarkdownEditing extends ChangeNotifier {
       moveTo(_active.end + 1, extend: shift);
       return KeyEventResult.handled;
     }
+    // Canc at the end of the block / Backspace at its start reach the line
+    // break outside it: the lines below move up (or join the one above).
+    if (key == LogicalKeyboardKey.delete &&
+        selection.isCollapsed &&
+        caret == text.length &&
+        _active.end < _source.length) {
+      _removeAt(_active.end, caretAfter: _active.end);
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.backspace &&
+        selection.isCollapsed &&
+        caret == 0 &&
+        _active.start > 0) {
+      _removeAt(_active.start - 1, caretAfter: _active.start - 1);
+      return KeyEventResult.handled;
+    }
     if (key == LogicalKeyboardKey.enter && !shift && selection.isCollapsed) {
       if (_continueList()) return KeyEventResult.handled;
     }
@@ -868,6 +884,15 @@ class MarkdownEditing extends ChangeNotifier {
       if (_indentListItem(outdent: shift)) return KeyEventResult.handled;
     }
     return KeyEventResult.ignored;
+  }
+
+  /// Removes the source character at [index] (outside the active block)
+  /// and puts the caret at [caretAfter].
+  void _removeAt(int index, {required int caretAfter}) {
+    if (index < 0 || index >= _source.length) return;
+    _write(_source.replaceRange(index, index + 1, ''));
+    _activate(caretAfter, caretAfter);
+    notifyListeners();
   }
 
   /// The line of the editor text holding [offset]: `[start, end)`.

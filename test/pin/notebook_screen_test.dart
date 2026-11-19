@@ -474,6 +474,28 @@ void main() {
     await tester.pump();
     expect(find.textContaining('Novità'), findsNothing);
 
+    // Canc on an empty line moves the line below up; Backspace at the start
+    // of a line joins it to the one above.
+    await click(spot);
+    final caretLine = tester.widget<EditableText>(find.byType(EditableText));
+    caretLine.controller.text = 'sopra';
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump();
+    final editing = tester.widget<EditableText>(find.byType(EditableText));
+    editing.controller.text = 'sotto';
+    editing.controller.selection = const TextSelection.collapsed(offset: 0);
+    await tester.pump();
+    final lowBefore = tester.getRect(find.byType(EditableText)).top;
+    await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+    await tester.pump();
+    final lowAfter = tester.getRect(find.byType(EditableText)).top;
+    expect(lowAfter, lessThan(lowBefore - 5), reason: 'the line moved up');
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+
     // A double click elsewhere adds a free block there.
     final spot2 = Offset(page2.center.dx, 600);
     await doubleClick(spot2);
