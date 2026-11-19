@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:saber/data/file_manager/file_manager.dart';
-import 'package:saber/data/prefs.dart';
 import 'package:saber/pin/app/notebook_screen.dart';
 import 'package:saber/pin/app/pin_app.dart';
 import 'package:saber/pin/search/library_search.dart';
@@ -60,8 +59,11 @@ class LibrarySearchScreen extends StatefulWidget {
 class _LibrarySearchScreenState extends State<LibrarySearchScreen> {
   LibrarySearch? _search;
   final _controller = TextEditingController();
-  var _options = NotebookSearchBar.savedOptions();
-  late var _onlyFolder = widget.folder != '/';
+  var _options = savedSearchOptions();
+  late var _onlyFolder = _hasFolder;
+
+  /// Browse inside a folder (not the root): the search can stay in it.
+  bool get _hasFolder => widget.folder.isNotEmpty && widget.folder != '/';
   Timer? _debounce;
 
   /// Notebooks whose results are all shown (not just the first few).
@@ -84,6 +86,7 @@ class _LibrarySearchScreenState extends State<LibrarySearchScreen> {
       _search = LibrarySearch(
         documents: Directory(FileManager.documentsDirectory),
         store: store,
+        openSession: pinNotebookStore.sessionIfOpen,
       );
     });
   }
@@ -109,9 +112,7 @@ class _LibrarySearchScreenState extends State<LibrarySearchScreen> {
 
   void _setOptions(SearchOptions options) {
     setState(() => _options = options);
-    stows.pinSearchCaseSensitive.value = options.caseSensitive;
-    stows.pinSearchWholeWord.value = options.wholeWord;
-    stows.pinSearchRegex.value = options.regex;
+    saveSearchOptions(options);
     _run();
   }
 
@@ -129,6 +130,7 @@ class _LibrarySearchScreenState extends State<LibrarySearchScreen> {
           notebook.path,
           page: hit.pageId,
           query: hit.pageId == null ? null : query,
+          match: hit.indexOnPage,
         ),
       ),
     );
@@ -165,6 +167,7 @@ class _LibrarySearchScreenState extends State<LibrarySearchScreen> {
                     initialQuery: previewed.hit.pageId == null
                         ? null
                         : previewed.query,
+                    initialMatch: previewed.hit.indexOnPage,
                     preview: true,
                   ),
           ),
@@ -190,28 +193,9 @@ class _LibrarySearchScreenState extends State<LibrarySearchScreen> {
         padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
         child: Row(
           children: [
-            SearchOptionToggle(
-              label: 'Aa',
-              tooltip: 'Maiuscole/minuscole e accenti',
-              value: _options.caseSensitive,
-              onChanged: (v) =>
-                  _setOptions(_options.copyWith(caseSensitive: v)),
-            ),
-            SearchOptionToggle(
-              label: 'ab',
-              tooltip: 'Parola intera',
-              value: _options.wholeWord,
-              underline: true,
-              onChanged: (v) => _setOptions(_options.copyWith(wholeWord: v)),
-            ),
-            SearchOptionToggle(
-              label: '.*',
-              tooltip: 'Espressione regolare',
-              value: _options.regex,
-              onChanged: (v) => _setOptions(_options.copyWith(regex: v)),
-            ),
+            SearchOptionsRow(options: _options, onChanged: _setOptions),
             const SizedBox(width: 12),
-            if (widget.folder != '/')
+            if (_hasFolder)
               Flexible(
                 child: FilterChip(
                   label: Text(

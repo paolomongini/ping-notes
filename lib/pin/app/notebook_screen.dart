@@ -37,6 +37,7 @@ class PinNotebookScreen extends StatefulWidget {
     required this.path,
     this.initialPageId,
     this.initialQuery,
+    this.initialMatch = 0,
     this.preview = false,
   });
 
@@ -48,6 +49,10 @@ class PinNotebookScreen extends StatefulWidget {
 
   /// Opens with the search bar showing this query.
   final String? initialQuery;
+
+  /// Which match on [initialPageId] the search shows first (the result
+  /// picked in the search from Home).
+  final int initialMatch;
 
   /// Shown beside the search results: no tools (only scrolling), not added
   /// to Recent, and a button opens it full screen at the same place.
@@ -124,15 +129,21 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
         _links = links;
         _selection = selection;
         _input = PinToolInput(tools: _tools, ink: ink, text: selection);
-        _search = NotebookSearch(notebook: handle.notebook, texts: texts)
-          ..addListener(_onSearchChanged);
+        _search = NotebookSearch(
+          notebook: handle.notebook,
+          texts: texts,
+          // Reads pages without keeping them: a search must not load the
+          // whole notebook into memory.
+          readPage: handle.session.peekPage,
+        )..addListener(_onSearchChanged);
         final query = widget.initialQuery;
         if (query != null && query.isNotEmpty) {
           _searchOpen = true;
           _search!.search(
             query,
-            NotebookSearchBar.savedOptions(),
+            savedSearchOptions(),
             startPageId: widget.initialPageId,
+            startMatch: widget.initialMatch,
           );
         }
         selection.selectedMark.addListener(_onMarkPicked);
@@ -164,7 +175,8 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
   void didUpdateWidget(PinNotebookScreen old) {
     super.didUpdateWidget(old);
     if (old.initialPageId == widget.initialPageId &&
-        old.initialQuery == widget.initialQuery) {
+        old.initialQuery == widget.initialQuery &&
+        old.initialMatch == widget.initialMatch) {
       return;
     }
     final query = widget.initialQuery;
@@ -173,8 +185,9 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
       _searchOpen = true;
       _search!.search(
         query,
-        NotebookSearchBar.savedOptions(),
+        savedSearchOptions(),
         startPageId: widget.initialPageId,
+        startMatch: widget.initialMatch,
       );
     }
     final page = widget.initialPageId;
@@ -281,9 +294,15 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
   void _onSearchChanged() {
     final hit = _search?.currentHit;
     if (hit == null || identical(hit, _shownHit)) return;
-    _shownHit = hit;
     final slot = _viewportKey.currentState?.layout.slotOf(hit.pageId);
-    if (slot == null) return;
+    if (slot == null || _camera.viewSize.isEmpty) {
+      // Pages not laid out yet (just opened): try again after this frame.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _onSearchChanged();
+      });
+      return;
+    }
+    _shownHit = hit;
     final visible = _camera.visibleWorld;
     final Rect target;
     if (hit.rects.isNotEmpty) {
@@ -531,7 +550,6 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
                 preferredSize: const Size.fromHeight(52),
                 child: NotebookSearchBar(
                   // A new query from outside (the preview) refills the field.
-                  key: ValueKey(widget.initialQuery),
                   search: _search!,
                   focusNode: _searchFocus,
                   onClose: _closeSearch,
@@ -564,7 +582,8 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
         ],
       ),
       body: CallbackShortcuts(
-        bindings: _pageShortcuts,
+        // The preview only shows: no undo, no deleting.
+        bindings: widget.preview ? const {} : _pageShortcuts,
         child: Focus(
           focusNode: _pagesFocus,
           autofocus: true,
@@ -595,10 +614,11 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
                               painter: SearchHighlightPainter(
                                 search: search,
                                 camera: camera,
-                                slotOf: (id) => _viewportKey
-                                    .currentState
-                                    ?.layout
-                                    .slotOf(id),
+                                visibleSlots: (world) =>
+                                    _viewportKey.currentState?.layout.visible(
+                                      world,
+                                    ) ??
+                                    const [],
                               ),
                             ),
                           if (_selection case final selection?)

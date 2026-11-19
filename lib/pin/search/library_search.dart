@@ -10,13 +10,23 @@ import 'package:saber/pin/model/page_data.dart';
 import 'package:saber/pin/search/pdf_text_store.dart';
 import 'package:saber/pin/search/text_matcher.dart';
 import 'package:saber/pin/storage/notebook_directory.dart';
+import 'package:saber/pin/storage/notebook_store.dart';
 
 /// A piece of text around a match: [before] [match] [after].
 typedef Snippet = ({String before, String match, String after});
 
 /// One match in a notebook.
 final class LibraryHit {
-  const new({required this.pageId, required this.pageNumber, this.snippet});
+  const new({
+    required this.pageId,
+    required this.pageNumber,
+    this.snippet,
+    this.indexOnPage = 0,
+  });
+
+  /// Which match on its page this is (PDF text first, then Markdown, as in
+  /// Ctrl+F), so the notebook can show exactly this one.
+  final int indexOnPage;
 
   /// Null for a match in the notebook's title.
   final String? pageId;
@@ -41,7 +51,11 @@ final class NotebookResults {
 /// options as Ctrl+F. Results arrive notebook by notebook; a new search
 /// cancels the running one.
 class LibrarySearch extends ChangeNotifier {
-  new({required this.documents, required this.store});
+  new({required this.documents, required this.store, this.openSession});
+
+  /// The session of a notebook that is open in the app, if any: it is
+  /// searched in memory (with its unsaved changes) instead of on disk.
+  final Future<NotebookSession?> Function(Directory root)? openSession;
 
   /// Saber's documents folder: paths are relative to it.
   final Directory documents;
@@ -137,7 +151,8 @@ class LibrarySearch extends ChangeNotifier {
     Future<void> visit(Directory dir) async {
       final List<FileSystemEntity> children;
       try {
-        children = await dir.list().toList();
+        // Not following links: a link to a parent folder would loop.
+        children = await dir.list(followLinks: false).toList();
       } on FileSystemException {
         return;
       }
@@ -165,38 +180,61 @@ class LibrarySearch extends ChangeNotifier {
     bool Function() stale,
   ) async {
     final directory = NotebookDirectory(root);
-    final Manifest manifest;
-    try {
-      manifest = await directory.readManifest();
-    } on Object {
-      return null; // Damaged: nothing to search.
+    // An open notebook: its model, which may hold unsaved changes.
+    final session = await openSession?.call(root);
+    final String title;
+    final List<String> pageIds;
+    final Future<PageData> Function(String id) readPage;
+    if (session != null) {
+      title = session.notebook.outline.title;
+      pageIds = session.notebook.outline.pageIds.toList();
+      readPage = session.peekPage;
+    } else {
+      final Manifest manifest;
+      try {
+        manifest = await directory.readManifest();
+      } on Object {
+        return null; // Damaged: nothing to search.
+      }
+      title = manifest.title;
+      pageIds = manifest.pageIds.toList();
+      readPage = (id) {
+        final entry = manifest.pages[id];
+        if (entry == null) throw StateError('No file for $id');
+        return directory.readPage(id, entry, standardElements);
+      };
     }
     final relative = p
         .relative(root.path, from: documents.path)
         .replaceAll(r'\', '/');
-    final results = NotebookResults(path: '/$relative', title: manifest.title);
-    if (matcher.hasMatch(manifest.title)) {
+    final results = NotebookResults(path: '/$relative', title: title);
+    if (matcher.hasMatch(title)) {
       results.hits.add(const LibraryHit(pageId: null, pageNumber: 0));
     }
-    for (final (index, pageId) in manifest.pageIds.indexed) {
+    // Each PDF's text is read once per notebook, not once per page.
+    final pdfTexts = <String, Future<List<String>?>>{};
+    for (final (index, pageId) in pageIds.indexed) {
       if (stale()) return null;
-      final entry = manifest.pages[pageId];
-      if (entry == null) continue;
       final PageData page;
       try {
-        page = await directory.readPage(pageId, entry, standardElements);
+        page = await readPage(pageId);
       } on Object {
         continue;
       }
+      var onPage = 0;
       void add(String text, (int, int) range) => results.hits.add(
         LibraryHit(
           pageId: pageId,
           pageNumber: index + 1,
           snippet: snippetOf(text, range),
+          indexOnPage: onPage++,
         ),
       );
       if (page.background case PdfBackground(:final asset, page: final n)) {
-        final pages = await store.pagesOf(asset, directory.assetFile(asset));
+        final pages = await (pdfTexts[asset] ??= store.pagesOf(
+          asset,
+          directory.assetFile(asset),
+        ));
         if (pages != null && n >= 0 && n < pages.length) {
           for (final range in matcher.findAll(pages[n])) {
             add(pages[n], range);

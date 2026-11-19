@@ -30,30 +30,69 @@ final class SearchHit {
   final double? y;
 }
 
+/// Reads a page for searching without keeping it in memory
+/// ([NotebookSession.peekPage]).
+typedef PageReader = Future<PageData> Function(String pageId);
+
 /// Searches one open notebook (Ctrl+F): PDF text of every page, Markdown
 /// blocks, chapter and bookmark titles. Pages are read in order starting
 /// from the one on screen; results appear as they are found and a new query
 /// cancels the running search.
+///
+/// Matches on a page come in the same order as in the search from Home (PDF
+/// text, then Markdown), so a result picked there is found here by its
+/// index on the page.
 class NotebookSearch extends ChangeNotifier {
-  new({required this.notebook, required this.texts});
+  new({required this.notebook, required this.texts, required this.readPage});
 
   final OpenNotebook notebook;
   final PdfTextCache texts;
+  final PageReader readPage;
 
   var _query = '';
   String get query => _query;
   var _options = const SearchOptions();
   SearchOptions get options => _options;
 
-  /// Results in notebook order (titles first).
-  List<SearchHit> get hits => _hits;
+  /// Title matches (no page to read), then page matches by page.
+  var _titles = <SearchHit>[];
+  final _byPage = <String, List<SearchHit>>{};
+
+  /// Results in notebook order, rebuilt only when something was found.
+  List<SearchHit> get hits {
+    if (_hitsDirty) {
+      _hits = [
+        ..._titles,
+        for (final id in notebook.outline.pageIds) ...?_byPage[id],
+      ];
+      _currentIndex = null;
+      _hitsDirty = false;
+    }
+    return _hits;
+  }
+
   var _hits = <SearchHit>[];
+  var _hitsDirty = false;
+
+  /// The results on [pageId], for painting only the pages on screen.
+  List<SearchHit> hitsOn(String pageId) => _byPage[pageId] ?? const [];
 
   /// The result shown, or -1. Tracked by identity: results found later
   /// (pages before the one on screen) do not move it.
-  int get current => _currentHit == null ? -1 : _hits.indexOf(_currentHit!);
+  int get current {
+    final hit = _currentHit;
+    if (hit == null) return -1;
+    return _currentIndex ??= hits.indexOf(hit);
+  }
+
+  int? _currentIndex;
   SearchHit? _currentHit;
   SearchHit? get currentHit => _currentHit;
+
+  void _setCurrent(SearchHit? hit) {
+    _currentHit = hit;
+    _currentIndex = null;
+  }
 
   /// Whether pages are still being read.
   bool get running => _running;
@@ -66,13 +105,22 @@ class NotebookSearch extends ChangeNotifier {
   var _generation = 0;
   var _disposed = false;
 
-  /// Starts a new search ([startPageId]: the page on screen, read first).
-  void search(String query, SearchOptions options, {String? startPageId}) {
+  /// Starts a new search. [startPageId] (the page on screen) is read first
+  /// and its [startMatch]-th match becomes the current result.
+  void search(
+    String query,
+    SearchOptions options, {
+    String? startPageId,
+    int startMatch = 0,
+  }) {
     _query = query;
     _options = options;
     _generation++;
+    _titles = [];
+    _byPage.clear();
     _hits = [];
-    _currentHit = null;
+    _hitsDirty = false;
+    _setCurrent(null);
     _error = null;
     _running = false;
     if (query.isEmpty) {
@@ -89,52 +137,55 @@ class NotebookSearch extends ChangeNotifier {
     }
     _running = true;
     notifyListeners();
-    unawaited(_run(_generation, matcher, startPageId));
+    unawaited(_run(_generation, matcher, startPageId, startMatch));
   }
 
   Future<void> _run(
     int generation,
     TextMatcher matcher,
     String? startPageId,
+    int startMatch,
   ) async {
     bool stale() => _disposed || generation != _generation;
     final ids = notebook.outline.pageIds.toList();
-    final order = {for (final (i, id) in ids.indexed) id: i};
-    final found = <String, List<SearchHit>>{};
 
-    // Titles: no page reading needed.
-    final titles = <SearchHit>[..._titleHits(matcher)];
-
-    void publish() {
-      _hits = [...titles, for (final id in ids) ...?found[id]];
-      notifyListeners();
-    }
-
-    publish();
+    _titles = [..._titleHits(matcher)];
+    _hitsDirty = true;
+    notifyListeners();
 
     // From the page on screen to the end, then from the start.
-    final start = startPageId == null ? 0 : (order[startPageId] ?? 0);
-    final sequence = [...ids.skip(start), ...ids.take(start)];
+    final start = startPageId == null ? 0 : ids.indexOf(startPageId);
+    final sequence = [
+      ...ids.skip(start < 0 ? 0 : start),
+      ...ids.take(start < 0 ? 0 : start),
+    ];
     for (final id in sequence) {
       if (stale()) return;
       final PageData page;
       try {
-        page = notebook.loadedPage(id) ?? await notebook.page(id);
+        page = await readPage(id);
       } on Object {
         continue; // An unreadable page has nothing to find.
       }
       if (stale()) return;
-      final hits = await _pageHits(page, matcher);
+      final found = await _pageHits(page, matcher);
       if (stale()) return;
-      if (hits.isEmpty) continue;
-      found[id] = hits;
-      // The first result shown is the first one from the page on screen on.
-      _currentHit ??= hits.first;
-      publish();
+      if (found.isEmpty) continue;
+      _byPage[id] = found;
+      _hitsDirty = true;
+      if (_currentHit == null) {
+        // The picked match on the start page, else the first one found.
+        _setCurrent(
+          id == startPageId && startMatch < found.length
+              ? found[startMatch]
+              : found.first,
+        );
+      }
+      notifyListeners();
     }
     if (stale()) return;
     // Only titles matched: show the first.
-    _currentHit ??= _hits.firstOrNull;
+    if (_currentHit == null) _setCurrent(hits.firstOrNull);
     _running = false;
     notifyListeners();
   }
@@ -186,14 +237,16 @@ class NotebookSearch extends ChangeNotifier {
 
   /// Moves to the next (or previous) result, wrapping around.
   void step({bool back = false}) {
-    if (_hits.isEmpty) return;
+    final all = hits;
+    if (all.isEmpty) return;
     final index = current;
     final next = index == -1
         ? 0
         : back
-        ? (index - 1 + _hits.length) % _hits.length
-        : (index + 1) % _hits.length;
-    _currentHit = _hits[next];
+        ? (index - 1 + all.length) % all.length
+        : (index + 1) % all.length;
+    _setCurrent(all[next]);
+    _currentIndex = next;
     notifyListeners();
   }
 

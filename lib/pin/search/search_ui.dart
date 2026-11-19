@@ -6,8 +6,58 @@ import 'package:saber/pin/search/text_matcher.dart';
 import 'package:saber/pin/viewport/page_layout.dart';
 import 'package:saber/pin/viewport/viewport_camera.dart';
 
+/// The search options the user last chose (shared by Ctrl+F and the search
+/// from Home).
+SearchOptions savedSearchOptions() => SearchOptions(
+  caseSensitive: stows.pinSearchCaseSensitive.value,
+  wholeWord: stows.pinSearchWholeWord.value,
+  regex: stows.pinSearchRegex.value,
+);
+
+void saveSearchOptions(SearchOptions options) {
+  stows.pinSearchCaseSensitive.value = options.caseSensitive;
+  stows.pinSearchWholeWord.value = options.wholeWord;
+  stows.pinSearchRegex.value = options.regex;
+}
+
+/// The Aa / ab / .* toggles, as in VS Code.
+class SearchOptionsRow extends StatelessWidget {
+  const new({super.key, required this.options, required this.onChanged});
+
+  final SearchOptions options;
+  final ValueChanged<SearchOptions> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      SearchOptionToggle(
+        label: 'Aa',
+        tooltip: 'Maiuscole/minuscole e accenti',
+        value: options.caseSensitive,
+        onChanged: (v) => onChanged(options.copyWith(caseSensitive: v)),
+      ),
+      SearchOptionToggle(
+        label: 'ab',
+        tooltip: 'Parola intera',
+        value: options.wholeWord,
+        underline: true,
+        onChanged: (v) => onChanged(options.copyWith(wholeWord: v)),
+      ),
+      SearchOptionToggle(
+        label: '.*',
+        tooltip: 'Espressione regolare',
+        value: options.regex,
+        onChanged: (v) => onChanged(options.copyWith(regex: v)),
+      ),
+    ],
+  );
+}
+
 /// The search bar of a notebook (Ctrl+F), like VS Code's: query, "3 di 27",
-/// Aa / ab / .* toggles (remembered), previous / next, close.
+/// Aa / ab / .* toggles (remembered), previous / next, close. Its options
+/// are the search's, so a search started elsewhere (the preview beside the
+/// search from Home) shows its own.
 class NotebookSearchBar extends StatefulWidget {
   const new({
     super.key,
@@ -25,19 +75,25 @@ class NotebookSearchBar extends StatefulWidget {
 
   final FocusNode? focusNode;
 
-  static SearchOptions savedOptions() => SearchOptions(
-    caseSensitive: stows.pinSearchCaseSensitive.value,
-    wholeWord: stows.pinSearchWholeWord.value,
-    regex: stows.pinSearchRegex.value,
-  );
-
   @override
   State<NotebookSearchBar> createState() => _NotebookSearchBarState();
 }
 
 class _NotebookSearchBarState extends State<NotebookSearchBar> {
   late final _controller = TextEditingController(text: widget.search.query);
-  late var _options = NotebookSearchBar.savedOptions();
+
+  /// Options of a bar opened without a search: the remembered ones.
+  late var _idleOptions = savedSearchOptions();
+
+  @override
+  void didUpdateWidget(NotebookSearchBar old) {
+    super.didUpdateWidget(old);
+    // A query set from outside (the preview follows the picked result).
+    if (widget.search.query != _controller.text &&
+        widget.search.query.isNotEmpty) {
+      _controller.text = widget.search.query;
+    }
+  }
 
   @override
   void dispose() {
@@ -45,18 +101,19 @@ class _NotebookSearchBarState extends State<NotebookSearchBar> {
     super.dispose();
   }
 
-  void _run() => widget.search.search(
+  SearchOptions get _options =>
+      widget.search.query.isEmpty ? _idleOptions : widget.search.options;
+
+  void _run([SearchOptions? options]) => widget.search.search(
     _controller.text,
-    _options,
+    options ?? _options,
     startPageId: widget.startPageId(),
   );
 
   void _setOptions(SearchOptions options) {
-    setState(() => _options = options);
-    stows.pinSearchCaseSensitive.value = options.caseSensitive;
-    stows.pinSearchWholeWord.value = options.wholeWord;
-    stows.pinSearchRegex.value = options.regex;
-    _run();
+    saveSearchOptions(options);
+    setState(() => _idleOptions = options);
+    _run(options);
   }
 
   @override
@@ -110,27 +167,7 @@ class _NotebookSearchBarState extends State<NotebookSearchBar> {
                     ),
                   ),
                 ),
-                SearchOptionToggle(
-                  label: 'Aa',
-                  tooltip: 'Maiuscole/minuscole e accenti',
-                  value: _options.caseSensitive,
-                  onChanged: (v) =>
-                      _setOptions(_options.copyWith(caseSensitive: v)),
-                ),
-                SearchOptionToggle(
-                  label: 'ab',
-                  tooltip: 'Parola intera',
-                  value: _options.wholeWord,
-                  underline: true,
-                  onChanged: (v) =>
-                      _setOptions(_options.copyWith(wholeWord: v)),
-                ),
-                SearchOptionToggle(
-                  label: '.*',
-                  tooltip: 'Espressione regolare',
-                  value: _options.regex,
-                  onChanged: (v) => _setOptions(_options.copyWith(regex: v)),
-                ),
+                SearchOptionsRow(options: _options, onChanged: _setOptions),
                 SizedBox(
                   width: 120,
                   child: Text(
@@ -217,22 +254,23 @@ class SearchOptionToggle extends StatelessWidget {
 }
 
 /// Paints search results over the pages (orange; the current one stronger),
-/// in screen coordinates.
+/// in screen coordinates. Only pages on screen are visited, so the cost per
+/// frame does not grow with the number of results.
 class SearchHighlightPainter extends CustomPainter {
-  new({required this.search, required this.camera, required this.slotOf})
+  new({required this.search, required this.camera, required this.visibleSlots})
     : super(repaint: Listenable.merge([search, camera]));
 
   final NotebookSearch search;
   final ViewportCamera camera;
-  final PageSlot? Function(String pageId) slotOf;
+
+  /// The page slots intersecting [visible] (world coordinates).
+  final List<PageSlot> Function(Rect visible) visibleSlots;
 
   static const _color = Color(0xffff9800);
 
   @override
   void paint(Canvas canvas, Size size) {
-    final hits = search.hits;
-    if (hits.isEmpty) return;
-    final visible = camera.visibleWorld;
+    if (search.query.isEmpty) return;
     final current = search.currentHit;
     final normal = Paint()..color = _color.withValues(alpha: 0.35);
     final strong = Paint()..color = _color.withValues(alpha: 0.7);
@@ -240,18 +278,17 @@ class SearchHighlightPainter extends CustomPainter {
       ..color = _color
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2;
-    for (final hit in hits) {
-      if (hit.rects.isEmpty) continue;
-      final slot = slotOf(hit.pageId);
-      if (slot == null || !slot.rect.overlaps(visible)) continue;
-      for (final rect in hit.rects) {
-        final screen = camera.rectToScreen(rect.shift(slot.rect.topLeft));
-        if (identical(hit, current)) {
-          canvas
-            ..drawRect(screen, strong)
-            ..drawRect(screen.inflate(1.5), outline);
-        } else {
-          canvas.drawRect(screen, normal);
+    for (final slot in visibleSlots(camera.visibleWorld)) {
+      for (final hit in search.hitsOn(slot.pageId)) {
+        for (final rect in hit.rects) {
+          final screen = camera.rectToScreen(rect.shift(slot.rect.topLeft));
+          if (identical(hit, current)) {
+            canvas
+              ..drawRect(screen, strong)
+              ..drawRect(screen.inflate(1.5), outline);
+          } else {
+            canvas.drawRect(screen, normal);
+          }
         }
       }
     }

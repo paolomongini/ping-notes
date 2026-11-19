@@ -11,12 +11,14 @@ import 'package:saber/pin/storage/notebook_store.dart';
 /// pane shares the same in-memory notebook.
 final pinNotebookStore = NotebookStore();
 
-PdfTextStore? _textStore;
+Future<PdfTextStore>? _textStore;
 
 /// The extracted text of PDFs, for the search from Home (app data folder).
-Future<PdfTextStore> pinTextStore() async => _textStore ??= PdfTextStore(
-  Directory(p.join((await getApplicationSupportDirectory()).path, 'pin_text')),
-);
+/// One instance, even when two searches ask at once.
+Future<PdfTextStore> pinTextStore() =>
+    _textStore ??= getApplicationSupportDirectory().then(
+      (dir) => PdfTextStore(Directory(p.join(dir.path, 'pin_text'))),
+    );
 
 /// Stores the text of [notebook]'s PDFs ahead of a search (no-op when
 /// already stored).
@@ -36,10 +38,21 @@ abstract final class PinRoutes {
   static const notebook = '/pin/notebook';
 
   /// [path] is relative to Saber's documents folder, like Saber's own paths.
-  /// [page] opens it on that page; [query] with the search bar filled.
-  static String notebookPath(String path, {String? page, String? query}) => Uri(
+  /// [page] opens it on that page; [query] with the search bar filled;
+  /// [match]: which match on [page] to show first.
+  static String notebookPath(
+    String path, {
+    String? page,
+    String? query,
+    int? match,
+  }) => Uri(
     path: notebook,
-    queryParameters: {'path': path, 'page': ?page, 'q': ?query},
+    queryParameters: {
+      'path': path,
+      'page': ?page,
+      'q': ?query,
+      'm': ?match?.toString(),
+    },
   ).toString();
 }
 
@@ -51,6 +64,7 @@ final pinRoutes = <GoRoute>[
       path: state.uri.queryParameters['path'] ?? '/',
       initialPageId: state.uri.queryParameters['page'],
       initialQuery: state.uri.queryParameters['q'],
+      initialMatch: int.tryParse(state.uri.queryParameters['m'] ?? '') ?? 0,
     ),
   ),
 ];

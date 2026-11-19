@@ -144,6 +144,17 @@ void main() {
     },
   );
 
+  test('matches on a page are numbered as Ctrl+F orders them', () async {
+    final mechanics = (await run('a'))
+        .firstWhere((r) => r.title == 'Meccanica');
+    for (final page in [1, 2]) {
+      final onPage = mechanics.hits.where((h) => h.pageNumber == page);
+      expect(onPage.map((h) => h.indexOnPage), [
+        for (var i = 0; i < onPage.length; i++) i,
+      ]);
+    }
+  });
+
   test('a folder limits the search to it and its subfolders', () async {
     final results = await run('derivata', folder: '/Scuola');
     expect(results.single.title, 'Meccanica');
