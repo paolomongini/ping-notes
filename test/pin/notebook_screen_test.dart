@@ -47,6 +47,8 @@ void main() {
   });
 
   setUp(() async {
+    // Remembered preferences must not leak from one test to the next.
+    stows.pinWriteFontSize.value = 11;
     relativeFolder =
         '/pin_screen_test_${DateTime.now().microsecondsSinceEpoch}';
     folder = Directory('${FileManager.documentsDirectory}$relativeFolder')
