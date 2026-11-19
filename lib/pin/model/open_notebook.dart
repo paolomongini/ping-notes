@@ -198,7 +198,8 @@ class OpenNotebook extends ChangeNotifier {
   // ---- Pages ----
 
   /// Inserts new [pages] at [at]. Their ids must be new to this notebook.
-  void insertPages(List<PageData> pages, Position at) {
+  /// [mergeKey]: see [EditHistory.record].
+  void insertPages(List<PageData> pages, Position at, {Object? mergeKey}) {
     _requireWritable();
     for (final page in pages) {
       if (_outline.containsPage(page.id) || _pages.containsKey(page.id)) {
@@ -215,6 +216,7 @@ class OpenNotebook extends ChangeNotifier {
         pagesBefore: {for (final page in pages) page.id: null},
         pagesAfter: {for (final page in pages) page.id: page},
       ),
+      mergeKey: mergeKey,
     );
   }
 

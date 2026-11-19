@@ -77,6 +77,40 @@ class MdHitMap {
     return null;
   }
 
+  /// The top of the line holding source position [offset], in the view's
+  /// own units (points at the default text size), or null if it is not
+  /// laid out or not shown here (e.g. in the block being written).
+  double? topOf(int offset) {
+    final root = rootKey.currentContext?.findRenderObject() as RenderBox?;
+    if (root == null || !root.attached || !root.hasSize) return null;
+    for (final entry in _entries) {
+      if (offset > entry.block.end) continue;
+      final box = entry.key.currentContext?.findRenderObject() as RenderBox?;
+      if (box == null || !box.attached || !box.hasSize) continue;
+      var local = Offset.zero;
+      final map = entry.map;
+      if (map != null &&
+          box is RenderParagraph &&
+          offset >= entry.block.start) {
+        var shown = -1;
+        for (final segment in map) {
+          if (offset < segment.source) {
+            shown = segment.shown;
+            break;
+          }
+          if (offset <= segment.source + segment.length) {
+            shown = segment.shown + (offset - segment.source);
+            break;
+          }
+        }
+        if (shown < 0) continue; // past this text: a later entry
+        local = box.getOffsetForCaret(TextPosition(offset: shown), Rect.zero);
+      }
+      return root.globalToLocal(box.localToGlobal(local)).dy;
+    }
+    return null;
+  }
+
   /// The view's height in its own units (points at the default text size),
   /// or null if not laid out.
   double? get height {

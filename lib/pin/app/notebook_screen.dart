@@ -154,6 +154,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
         _selection = selection;
         _markdown = MarkdownEditing(notebook: handle.notebook)
           ..onMessage = _showMessage
+          ..onFollowPage = ((id) => _viewportKey.currentState?.showPage(id))
           ..newFontSize = _tools.writeFontSize
           ..addListener(_onWritingChanged);
         _input = PinToolInput(

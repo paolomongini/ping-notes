@@ -506,6 +506,97 @@ void main() {
     }
   });
 
+  testWidgets('text past the bottom of a page goes on a new page', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1000, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PinNotebookScreen(path: '$relativeFolder/Quaderno.pin'),
+      ),
+    );
+    Future<void> settle([int rounds = 10]) async {
+      for (var i = 0; i < rounds; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    await settle(20);
+    final viewport = tester.state<PinViewportState>(find.byType(PinViewport));
+    expect(viewport.layout.slots, hasLength(2));
+    final page2Id = viewport.layout.slots[1].pageId;
+    viewport.showPage(page2Id);
+    await settle();
+    await tester.tap(find.byTooltip('Scrivi: testo Markdown'));
+    await tester.pump();
+    final page2 = tester.getRect(
+      find.byWidgetPredicate(
+        (w) => w is PinPageView && w.info.pageId == page2Id,
+      ),
+    );
+    final gesture = await tester.startGesture(
+      Offset(page2.center.dx, page2.top + 120),
+      kind: PointerDeviceKind.mouse,
+    );
+    await gesture.up();
+    await tester.pump(const Duration(milliseconds: 400));
+    await settle();
+    expect(find.byType(EditableText), findsOneWidget);
+
+    // 80 lines: about 46 fit on an A4 page at 11 pt.
+    final lines = [for (var i = 1; i <= 80; i++) 'riga $i'].join('\n');
+    await tester.enterText(find.byType(EditableText), lines);
+    await settle();
+
+    final slots = tester
+        .state<PinViewportState>(find.byType(PinViewport))
+        .layout
+        .slots;
+    expect(slots, hasLength(3), reason: 'a page was added after page 2');
+    expect(slots[1].pageId, page2Id);
+    // The caret followed the moved lines onto the new page.
+    final editor = tester.widget<EditableText>(find.byType(EditableText));
+    expect(editor.controller.text, contains('riga 80'));
+    expect(editor.controller.text, isNot(contains('riga 1\n')));
+
+    // A very long paste fills as many new pages as needed.
+    final many = [for (var i = 1; i <= 200; i++) 'altra $i'].join('\n');
+    await tester.enterText(find.byType(EditableText), many);
+    await settle(20);
+    final after = tester
+        .state<PinViewportState>(find.byType(PinViewport))
+        .layout
+        .slots;
+    expect(after.length, greaterThanOrEqualTo(6));
+    expect(
+      tester.widget<EditableText>(find.byType(EditableText)).controller.text,
+      contains('altra 200'),
+    );
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await settle();
+
+    // One Ctrl+Z: the typing and the new page go away together.
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await settle();
+    expect(
+      tester.state<PinViewportState>(find.byType(PinViewport)).layout.slots,
+      hasLength(2),
+    );
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox());
+    await settle();
+  });
+
   testWidgets('the selection menu sits in a stack and lets taps through', (
     tester,
   ) async {
