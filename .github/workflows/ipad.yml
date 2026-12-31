@@ -47,7 +47,7 @@ jobs:
       - name: Build the app
         run: |
           flutter config --no-cli-animations
-          flutter build ios --release --no-codesign --dart-define=UPDATE_CHECK=false
+          flutter build ios --release --no-codesign --dart-define=APP_STORE=Sideload --dart-define=UPDATE_CHECK=false
 
       - name: Pack the IPA
         run: |
