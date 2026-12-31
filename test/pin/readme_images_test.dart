@@ -8,10 +8,14 @@ import 'dart:math';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golden_screenshot/golden_screenshot.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
+import 'package:pdfrx/pdfrx.dart';
 import 'package:saber/components/theming/saber_theme.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/data/flavor_config.dart';
@@ -21,12 +25,15 @@ import 'package:saber/pin/app/pin_app.dart';
 import 'package:saber/pin/editor/shapes.dart';
 import 'package:saber/pin/elements/image/image_element.dart';
 import 'package:saber/pin/elements/markdown/markdown_element.dart';
+import 'package:saber/pin/elements/pin_element.dart';
 import 'package:saber/pin/elements/stroke/stroke_element.dart';
+import 'package:saber/pin/elements/text_mark/text_mark_element.dart';
 import 'package:saber/pin/import/new_notebook.dart';
 import 'package:saber/pin/model/geometry.dart';
 import 'package:saber/pin/model/manifest.dart';
 import 'package:saber/pin/model/page_data.dart';
 import 'package:saber/pin/model/pin_id.dart';
+import 'package:saber/pin/sidebar/notebook_sidebar.dart';
 import 'package:saber/pin/viewport/pin_viewport.dart';
 
 import '../utils/test_mock_channel_handlers.dart';
@@ -84,6 +91,10 @@ final _words = jsonDecode(
   File('test/pin/fixtures/readme/words.json').readAsStringSync(),
 ) as Map<String, Object?>;
 
+/// How far the stylus goes to write [word].
+double _width(String word, {double height = 18}) =>
+    ((_words[word]! as Map)['width']! as num) * height;
+
 /// [word] written by hand, on a line that starts at [at].
 List<StrokeElement> _written(
   String word,
@@ -135,6 +146,12 @@ $$m\,\frac{d^2x}{dt^2} = -k\,x \quad\Rightarrow\quad x(t) = A\cos(\omega t + \va
 
 - [x] Derive the equation
 - [ ] Exercises 12 and 15
+
+
+
+
+
+
 
 ## Graph'''),
       // The highlighter, over the first line.
@@ -267,6 +284,226 @@ PageData _sheet() => PageData(
   ],
 );
 
+TextMarkElement _mark(
+  String text,
+  Rect rect, {
+  TextMarkStyle style = TextMarkStyle.highlight,
+  int color = 0x64ffd600,
+}) => TextMarkElement(
+  id: PinId.element(),
+  style: style,
+  color: color,
+  rects: [rect],
+  text: text,
+);
+
+/// The lecture notes of waves.pdf, with what a student adds to them.
+List<PageData> _lecture(String pdf) => [
+  PageData(
+    id: 'pg_w1',
+    size: PageSize.a4Portrait,
+    background: PdfBackground(asset: pdf, page: 0),
+    elements: [
+      _mark('wavelength', const Rect.fromLTRB(293, 193, 352, 207)),
+      _mark(
+        'amplitude',
+        const Rect.fromLTRB(61, 209, 114, 223),
+        color: 0x6400c853,
+      ),
+      _mark(
+        'period',
+        const Rect.fromLTRB(134, 420, 170, 434),
+        style: TextMarkStyle.underline,
+        color: 0xffdc2626,
+      ),
+      ..._written('crest', const Offset(140, 246), color: 0xffdc2626),
+      _arrow(const Offset(134, 243), const Offset(126, 250), color: 0xffdc2626),
+      ..._written('trough', const Offset(104, 324), color: 0xffdc2626),
+      _arrow(const Offset(162, 319), const Offset(182, 320), color: 0xffdc2626),
+      ..._written('energy, not matter', const Offset(392, 66), height: 17),
+    ],
+  ),
+  for (var page = 1; page < 3; page++)
+    PageData(
+      id: 'pg_w${page + 1}',
+      size: PageSize.a4Portrait,
+      background: PdfBackground(asset: pdf, page: page),
+    ),
+];
+
+/// A page drawn by hand: a block on an inclined plane.
+final _drawing = PageData(
+  id: 'pg_draw',
+  size: PageSize.a4Portrait,
+  elements: [
+    ..._written('Inclined plane', const Offset(70, 92), height: 30),
+    _shape(
+      ShapeKind.line,
+      const Offset(90, 360),
+      const Offset(470, 360),
+      size: 2.4,
+    ),
+    _shape(
+      ShapeKind.line,
+      const Offset(90, 360),
+      const Offset(470, 170),
+      size: 2.4,
+    ),
+    _shape(
+      ShapeKind.line,
+      const Offset(470, 170),
+      const Offset(470, 360),
+      size: 2.4,
+    ),
+    // The block, turned like the plane.
+    for (final (a, b) in const [
+      (Offset(240, 285), Offset(311.6, 249.2)),
+      (Offset(311.6, 249.2), Offset(284.7, 195.5)),
+      (Offset(284.7, 195.5), Offset(213.2, 231.3)),
+      (Offset(213.2, 231.3), Offset(240, 285)),
+    ])
+      _ink([a, b], size: 2.6, tool: 'ShapePen'),
+    _arrow(const Offset(262, 240), const Offset(262, 335), color: 0xffc2410c),
+    ..._written('mg', const Offset(272, 336), color: 0xffc2410c),
+    _arrow(const Offset(262, 240), const Offset(219, 154), color: 0xff7c3aed),
+    ..._written('N', const Offset(196, 160), color: 0xff7c3aed),
+    _arrow(const Offset(313, 215), const Offset(385, 179), color: 0xff0f766e),
+    ..._written('friction', const Offset(338, 168), color: 0xff0f766e),
+    _ink(
+      _curve(
+        30,
+        (t) =>
+            const Offset(90, 360) +
+            Offset(cos(-0.4636 * t), sin(-0.4636 * t)) * 58,
+      ),
+      color: 0xffdc2626,
+    ),
+    _text(r'$\alpha$', const PinRect(154, 334, 30, null), 14),
+  ],
+);
+
+/// A page to cover with post-its.
+final _project = PageData(
+  id: 'pg_project',
+  size: PageSize.a4Portrait,
+  elements: [
+    _text(r'''
+# A wave machine
+
+Skewers and tape on a table: push one end and watch the wave travel.
+
+## What we need
+
+- [x] 40 wooden skewers
+- [x] 4 m of wide tape
+- [ ] Two stands
+
+## Measures
+
+| Skewers | Tension | Speed |
+|---|---|---|
+| plain | low | 0.4 m/s |
+| plain | high | 0.9 m/s |
+| with weights | high | 0.5 m/s |
+
+> [!warning] Careful
+> Measure the speed on the *first* pass, before the wave comes back.'''),
+  ],
+);
+
+PageData _note(
+  String id,
+  double width,
+  double height,
+  int color,
+  List<PinElement> elements,
+) => PageData(
+  id: id,
+  size: PageSize(width, height),
+  background: PatternBackground(color: color),
+  elements: elements,
+);
+
+PageData _paper(
+  String id,
+  double width,
+  double height,
+  List<PinElement> elements,
+) => PageData(id: id, size: PageSize(width, height), elements: elements);
+
+/// A stylus with its tip at [tip], over a picture where someone writes.
+class _StylusPainter extends CustomPainter {
+  const new(this.tip);
+
+  final Offset tip;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const length = 200.0, half = 8.0, cone = 27.0;
+    Path body(double grow) => Path()
+      ..moveTo(0, 0)
+      ..lineTo(cone, -half - grow)
+      ..lineTo(length, -half - grow)
+      ..arcToPoint(
+        Offset(length, half + grow),
+        radius: const Radius.circular(half),
+      )
+      ..lineTo(cone, half + grow)
+      ..close();
+    canvas
+      ..save()
+      ..translate(tip.dx, tip.dy)
+      ..save()
+      ..rotate(-0.74)
+      ..drawPath(
+        body(1),
+        Paint()
+          ..color = const Color(0x40000000)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
+      )
+      ..restore()
+      ..rotate(-0.85)
+      ..drawPath(
+        body(0),
+        Paint()
+          ..shader = ui.Gradient.linear(
+            const Offset(0, -half),
+            const Offset(0, half),
+            const [Color(0xffffffff), Color(0xfff3f4f6), Color(0xffc3c8d0)],
+            const [0, 0.55, 1],
+          ),
+      )
+      ..drawPath(
+        body(0),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1
+          ..color = const Color(0xff8b929d),
+      )
+      ..drawLine(
+        const Offset(cone, -half),
+        const Offset(cone, half),
+        Paint()..color = const Color(0xffa3aab5),
+      )
+      ..drawPath(
+        Path()
+          ..moveTo(0, 0)
+          ..lineTo(9, -half / 3)
+          ..lineTo(9, half / 3)
+          ..close(),
+        Paint()..color = const Color(0xff374151),
+      )
+      ..drawRect(
+        const Rect.fromLTRB(length - 34, -half, length - 29, half),
+        Paint()..color = const Color(0xffffc107),
+      )
+      ..restore();
+  }
+
+  @override
+  bool shouldRepaint(_StylusPainter old) => old.tip != tip;
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setupMockPathProvider();
@@ -279,6 +516,15 @@ void main() {
     setUpAll(() async {
       await FileManager.init(shouldWatchRootDirectory: false);
       await stows.recentFiles.waitUntilRead();
+      final mono = FontLoader('FiraMono')
+        ..addFont(
+          rootBundle.load('assets/google_fonts/Fira_Mono/FiraMono-Regular.ttf'),
+        );
+      await mono.load();
+      Pdfrx.pdfiumModulePath = p.absolute(
+        'build/linux/x64/debug/bundle/lib/libpdfium.so',
+      );
+      await pdfrxInitialize();
     });
 
     setUp(() async {
@@ -292,18 +538,22 @@ void main() {
       await createNotebook(
         parent: folder,
         title: 'Science notes',
-        build: (staging) async => (
-          pages: [
-            ..._pages,
-            _cell(
-              await staging.putAsset(
-                File('test/pin/fixtures/readme/cell.png').readAsBytesSync(),
-                'png',
-              ),
-            ),
-          ],
-          settings: <String, Object?>{},
-        ),
+        build: (staging) async {
+          Future<String> asset(String name) => staging.putAsset(
+            File('test/pin/fixtures/readme/$name').readAsBytesSync(),
+            p.extension(name).substring(1),
+          );
+          return (
+            pages: [
+              ..._pages,
+              ..._lecture(await asset('waves.pdf')),
+              _drawing,
+              _project,
+              _cell(await asset('cell.png')),
+            ],
+            settings: <String, Object?>{},
+          );
+        },
       );
     });
 
@@ -321,6 +571,9 @@ void main() {
 
     final boundary = GlobalKey();
 
+    /// Where the stylus is, on the screen.
+    final stylus = ValueNotifier<Offset?>(null);
+
     Future<void> open(WidgetTester tester, ThemeData theme) async {
       await tester.pumpWidget(
         RepaintBoundary(
@@ -329,6 +582,21 @@ void main() {
             debugShowCheckedModeBanner: false,
             theme: theme,
             home: PinNotebookScreen(path: path),
+            builder: (context, child) => Stack(
+              children: [
+                child!,
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: ValueListenableBuilder(
+                      valueListenable: stylus,
+                      builder: (context, tip, _) => tip == null
+                          ? const SizedBox()
+                          : CustomPaint(painter: _StylusPainter(tip)),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       );
@@ -357,24 +625,42 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
     }
 
-    testWidgets('notebook', (tester) async {
-      tester.view.physicalSize = const Size(2720, 1880);
-      tester.view.devicePixelRatio = 2;
+    testWidgets('all', (tester) async {
       addTearDown(tester.view.reset);
+      void screen(double width, double height) {
+        tester.view.devicePixelRatio = 2;
+        tester.view.physicalSize = Size(width, height) * 2;
+      }
 
-      Future<void> shot(String name) async {
+      /// Lets files, assets and PDF tiles arrive.
+      Future<void> rest() async {
+        for (var i = 0; i < 25; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)),
+          );
+          await tester.pump(const Duration(milliseconds: 40));
+        }
+      }
+
+      Future<void> shot(String name, {Rect? crop}) async {
+        await rest();
         final render =
             boundary.currentContext!.findRenderObject()!
                 as RenderRepaintBoundary;
         await tester.runAsync(() async {
-          final image = await render.toImage(pixelRatio: 1.4);
+          final image = await (render.debugLayer! as OffsetLayer).toImage(
+            crop ?? Offset.zero & render.size,
+            pixelRatio: 1.6,
+          );
           final png = await image.toByteData(format: ui.ImageByteFormat.png);
           File('$_folder/$name.png')
             ..createSync(recursive: true)
             ..writeAsBytesSync(png!.buffer.asUint8List());
         });
+        stylus.value = null;
       }
 
+      screen(1360, 940);
       await open(
         tester,
         SaberTheme.createThemeFromSeed(
@@ -384,64 +670,296 @@ void main() {
         ),
       );
       final view = tester.state<PinViewportState>(find.byType(PinViewport));
-      view.widget.notebook
+      final notebook = view.widget.notebook;
+      final sheets = view.widget.sheets!;
+      await tester.runAsync(() async {
+        for (final id in notebook.outline.pageIds) {
+          await notebook.page(id);
+        }
+      });
+
+      Offset at(String page, double x, double y) =>
+          (tester.renderObject(find.byType(PinViewport)) as RenderBox)
+              .localToGlobal(
+                view.camera.toScreen(
+                  view.layout.slotOf(page)!.rect.topLeft + Offset(x, y),
+                ),
+              );
+
+      /// Puts the point [corner] of [page] in the corner of the view.
+      Future<void> look(String page, double zoom, Offset corner) async {
+        await tester.pumpAndSettle();
+        final slot = view.layout.slotOf(page)!.rect;
+        view.camera
+          ..zoomAt(Offset.zero, zoom / view.camera.scale)
+          ..panByScreen(-view.camera.toScreen(slot.topLeft + corner));
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> tool(String label) async {
+        await tester.tap(find.byTooltip(label));
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> sidebar({required bool open}) async {
+        if (find.byType(NotebookSidebar).evaluate().isNotEmpty != open) {
+          await tester.tap(find.byTooltip('Sidebar'));
+          await tester.pumpAndSettle();
+        }
+      }
+
+      for (final (id, page, y, title, level) in const [
+        ('bm_1', 'pg_1', 0.0, 'Physics', 0),
+        ('bm_2', 'pg_1', 1.0, 'Oscillations', 1),
+        ('bm_3', 'pg_w1', 0.0, 'Lecture 3', 1),
+        ('bm_4', 'pg_w2', 0.0, 'On the exam', 2),
+        ('bm_5', 'pg_draw', 0.0, 'Exercises', 1),
+        ('bm_6', 'pg_2', 0.0, 'Biology', 0),
+      ]) {
+        notebook.addBookmark(
+          Bookmark(id: id, pageId: page, title: title, y: y, level: level),
+        );
+      }
+
+      // ---- The notebook ----
+      notebook
         ..addSheet('pg_1', SheetSide.right, _sheet())
         ..addPostIt(
           'pg_1',
-          PageData(
-            id: 'pg_note',
-            size: const PageSize(150, 110),
-            background: const PatternBackground(color: 0xfffff176),
-            elements: [_text('**Exam:** remember the *units*!')],
-          ),
+          _note('pg_note', 150, 110, 0xfffff176, [
+            _text('**Exam:** remember the *units*!'),
+          ]),
           x: 420,
           y: 560,
         );
       await tester.loadAssets();
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Spring and mass').first);
-      await tester.pumpAndSettle();
-      final slot = view.layout.slotOf('pg_1')!.rect;
-      Future<void> look(double zoom, Offset corner) async {
-        view.camera.zoomAt(Offset.zero, zoom / view.camera.scale);
-        view.camera.panByScreen(-view.camera.toScreen(slot.topLeft + corner));
-        await tester.pumpAndSettle();
-      }
-
-      await look(1.08, const Offset(-20, 0));
+      sheets.setOpen('pg_sheet', open: true);
+      await look('pg_1', 1.08, const Offset(-20, 0));
       await tester.loadAssets();
-      await tester.pumpAndSettle();
+      stylus.value = at('pg_1', 172 + _width('damped'), 742);
       await shot('notebook');
 
-      // The same page with its post-it down and lifted.
-      await tester.tap(find.byTooltip('Sidebar'));
-      tester.view.physicalSize = const Size(1500, 1960);
-      view.widget.notebook.addPostIt(
-        'pg_2',
-        _labels(),
-        x: 80,
-        y: 134,
-        opacity: 0.35,
+      // ---- The outline, with two priorities ----
+      Rect panel() =>
+          tester.getRect(find.byType(NotebookSidebar)).topLeft &
+          const Size(282, 620);
+      await settle(
+        tester,
+        () => find.text('2 Superposition').evaluate().isNotEmpty,
       );
+      await shot('outline-bookmarks', crop: panel());
+      stows.pinOutlineOrder.value = 'pdf,headings,bookmarks';
+      await sidebar(open: false);
+      await sidebar(open: true);
+      await shot('outline-pdf', crop: panel());
+      stows.pinOutlineOrder.value = 'bookmarks,pdf,headings';
+
+      // ---- Post-its ----
+      notebook
+        ..addPostIt(
+          'pg_project',
+          _note('n_yellow', 150, 104, 0xfffff176, [
+            ..._written('do this first', const Offset(14, 56)),
+            _arrow(const Offset(60, 72), const Offset(18, 94)),
+          ]),
+          x: 330,
+          y: 150,
+        )
+        ..addPostIt(
+          'pg_project',
+          _note('n_pink', 160, 120, 0xfff8bbd0, [
+            _text(
+              r'''
+**Ask**
+
+Does $v = \sqrt{F/\mu}$ hold for skewers too?''',
+              const PinRect(34, 10, 118, null),
+            ),
+          ]),
+          x: 500,
+          y: 60,
+          stick: StickSide.left,
+        )
+        ..addPostIt(
+          'pg_project',
+          _note('n_green', 170, 130, 0xffc8e6c9, [
+            _text('**Next time**\n\n- film it\n- count the frames'),
+          ]),
+          x: 535,
+          y: 262,
+        )
+        ..addPostIt(
+          'n_green',
+          _note('n_blue', 104, 62, 0xffb3e5fc, [
+            ..._written('buy a rope', const Offset(8, 44), height: 15),
+          ]),
+          x: 96,
+          y: 84,
+        )
+        ..addPostIt(
+          'pg_project',
+          _note('n_orange', 480, 64, 0xffffcc80, const []),
+          x: 34,
+          y: 375,
+          opacity: 0.4,
+          stick: StickSide.left,
+        );
+      await sidebar(open: false);
+      screen(1000, 700);
+      await look('pg_project', 1.22, const Offset(-50, 40));
+      stylus.value = at('n_blue', 8 + _width('buy a rope', height: 15), 44);
+      await shot('postits');
+
+      // ---- Pages ----
+      screen(1000, 700);
+      await sidebar(open: true);
+      await tester.tap(find.text('Pages'));
+      stows.pinPageThumbnailSize.value = 170;
+      await look('pg_w1', 0.95, const Offset(-20, -10));
+      await rest();
+      await tester.tap(
+        find
+            .descendant(
+              of: find.byType(NotebookSidebar),
+              matching: find.byTooltip('More'),
+            )
+            .first,
+      );
+      await shot('pages');
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();
-      await tester.loadAssets();
-      final cell = view.layout.slotOf('pg_2')!.rect;
-      view.camera
-        ..zoomAt(Offset.zero, 1.18 / view.camera.scale)
-        ..panByScreen(
-          -view.camera.toScreen(cell.topLeft - const Offset(20, 0)),
+      await sidebar(open: false);
+
+      // ---- A PDF, and the same one very close ----
+      screen(900, 640);
+      await look('pg_w1', 1.4, const Offset(-22, 44));
+      stylus.value = at('pg_w1', 104 + _width('trough'), 324);
+      await shot('pdf');
+      await look('pg_w1', 10, const Offset(288, 184));
+      await shot('pdf-zoom');
+
+      // ---- Sheets at the side ----
+      notebook
+        ..addSheet(
+          'pg_w2',
+          SheetSide.right,
+          _paper('s_example', 250, 330, [
+            _text(r'''
+## Worked example
+
+Two speakers play $f = 680\,\text{Hz}$.
+
+$$\lambda = \frac{v}{f} = \frac{340}{680} = 0.5\,\text{m}$$
+
+> [!example] Where is it silent?
+> Where $\Delta r = 0.25\,\text{m}$''', const PinRect(14, 8, 222, null)),
+            ..._written(
+              'on the exam!',
+              const Offset(70, 300),
+              color: 0xffdc2626,
+            ),
+          ]),
+        )
+        ..addSheet(
+          'pg_w2',
+          SheetSide.right,
+          _paper('s_questions', 250, 220, [_text('## Questions')]),
+        )
+        ..addSheet(
+          's_example',
+          SheetSide.right,
+          _paper('s_sketch', 190, 200, [
+            _text('**Sketch**', const PinRect(12, 8, 150, null)),
+            for (final y in const [60.0, 150.0]) ...[
+              _shape(
+                ShapeKind.rectangle,
+                Offset(16, y - 12),
+                Offset(40, y + 12),
+                color: 0xff1d4ed8,
+              ),
+              _arrow(Offset(46, y), const Offset(148, 105)),
+            ],
+            _shape(
+              ShapeKind.circle,
+              const Offset(150, 96),
+              const Offset(168, 114),
+              color: 0xffdc2626,
+            ),
+          ]),
+        )
+        ..addSheet(
+          'pg_w2',
+          SheetSide.left,
+          _paper('s_words', 200, 300, [_text('## New words')]),
         );
-      for (var i = 0; i < 20; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 20)),
-        );
-        await tester.pump();
+      sheets
+        ..setOpen('s_example', open: true)
+        ..setOpen('s_sketch', open: true);
+      screen(1240, 760);
+      await look('pg_w2', 1.06, const Offset(-44, -8));
+      stylus.value = at('s_example', 70 + _width('on the exam!'), 300);
+      await shot('sheets');
+
+      // ---- Drawing, and the lasso ----
+      screen(900, 620);
+      await tool('Lasso: circle to select');
+      await look('pg_draw', 1.5, const Offset(0, 40));
+      final around = [
+        for (var i = 0; i <= 40; i++)
+          at(
+            'pg_draw',
+            352 + 62 * cos(i / 40 * 2 * pi),
+            184 + 46 * sin(i / 40 * 2 * pi),
+          ),
+      ];
+      final lasso = await tester.startGesture(
+        around.first,
+        kind: PointerDeviceKind.mouse,
+      );
+      for (final point in around) {
+        await lasso.moveTo(point);
+        await tester.pump(const Duration(milliseconds: 8));
       }
-      await shot('postit-down');
-      view.widget.sheets!.setLifted('pg_labels', lifted: true);
+      await lasso.up();
+      await shot('drawing');
+
+      // ---- Writing in Markdown ----
+      await tool('Write: Markdown text');
+      screen(900, 640);
+      await look('pg_1', 1.3, const Offset(-20, 60));
+      final click = await tester.startGesture(
+        tester.getCenter(find.textContaining('It does not depend').first),
+        kind: PointerDeviceKind.mouse,
+      );
+      await click.up();
+      await tester.pump(const Duration(milliseconds: 400));
+      await shot('markdown');
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump();
+
+      // ---- Search ----
+      await tool('Fountain pen');
+      stows.pinSearchRegex.value = true;
+      screen(900, 560);
+      await look('pg_w1', 1.3, const Offset(-20, 60));
+      await tester.tap(find.byTooltip('Search (Ctrl+F)'));
       await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first, r'wave(length)?s?');
+      await rest();
+      await shot('search');
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      stows.pinSearchRegex.value = false;
+
+      // ---- The same page with its post-it down and lifted ----
+      screen(750, 980);
+      notebook.addPostIt('pg_2', _labels(), x: 80, y: 134, opacity: 0.35);
+      await look('pg_2', 1.18, const Offset(-20, 0));
+      stylus.value = at('pg_labels', 350 + _width('Nucleolus'), 176);
+      await shot('postit-down');
+      sheets.setLifted('pg_labels', lifted: true);
       await shot('postit-lifted');
       await close(tester);
-    });
+    }, timeout: const Timeout(Duration(minutes: 3)));
   }, skip: _folder == null ? 'set PIN_README_IMAGES to draw them' : null);
 }
