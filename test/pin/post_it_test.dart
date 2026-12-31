@@ -281,7 +281,20 @@ void main() {
       await tester.tapAt(at(place), kind: PointerDeviceKind.mouse);
       await tester.pump(const Duration(milliseconds: 600));
       await tester.pumpAndSettle();
+      // Placing it and starting to write are one undo step.
+      notebook.undo();
+      await tester.pumpAndSettle();
+      expect(notes(), isEmpty);
+      await tool(postIt);
+      // A double click does not lift what it has just placed.
+      for (var i = 0; i < 2; i++) {
+        await tester.tapAt(at(place), kind: PointerDeviceKind.mouse);
+        await tester.pump(const Duration(milliseconds: 80));
+      }
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pumpAndSettle();
       final a = notes().single.pageId;
+      expect(sheets.isLifted(a), isFalse);
       expect(rectOf(a).topCenter.dx, closeTo(place.dx, 0.5));
       expect(strip(a).rect.contains(place), isTrue);
       tester.testTextInput.enterText('Chiedere al **prof**');
@@ -295,6 +308,15 @@ void main() {
         ),
       );
       expect(notebook.loadedPage('pg_1')!.elements, isEmpty);
+
+      // The strip with the Write tool, then a pen: its first stroke is drawn.
+      for (var i = 0; i < 2; i++) {
+        await tester.tapAt(
+          at(strip(a).rect.center),
+          kind: PointerDeviceKind.mouse,
+        );
+        await tester.pumpAndSettle();
+      }
 
       // A stroke begun on it stays on it, one from the strip does not begin.
       await tool(pen);
@@ -317,6 +339,20 @@ void main() {
       await tester.pumpAndSettle();
       expect(rectOf(a), before);
       notebook.redo();
+      await tester.pumpAndSettle();
+      expect(rectOf(a), moved);
+
+      // A cancelled drag puts it back.
+      final cancelled = await tester.startGesture(
+        at(strip(a).rect.center),
+        kind: PointerDeviceKind.touch,
+      );
+      for (var i = 0; i < 10; i++) {
+        await cancelled.moveBy(const Offset(10, 10));
+        await tester.pump(const Duration(milliseconds: 8));
+      }
+      expect(rectOf(a), isNot(moved));
+      await cancelled.cancel();
       await tester.pumpAndSettle();
       expect(rectOf(a), moved);
 
@@ -429,6 +465,8 @@ void main() {
         c,
       );
       await shot(tester, 'fuori');
+      expect(view.layout.bounds.right, greaterThan(view.layout.fitted.right));
+      expect(view.layout.fitted.width, view.layout.column.width);
       notebook.undo();
       await tester.pumpAndSettle();
       expect(notebook.outline.attachmentOf(c)!.mother, a);

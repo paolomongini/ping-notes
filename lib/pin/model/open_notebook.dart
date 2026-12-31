@@ -240,6 +240,7 @@ class OpenNotebook extends ChangeNotifier {
     required double y,
     StickSide stick = StickSide.top,
     double opacity = 1,
+    Object? mergeKey,
   }) => _attach(
     'Nuovo post-it',
     mother,
@@ -252,14 +253,16 @@ class OpenNotebook extends ChangeNotifier {
       opacity: opacity,
     ),
     page,
+    mergeKey: mergeKey,
   );
 
   void _attach(
     String label,
     String mother,
     Attachment attachment,
-    PageData page,
-  ) {
+    PageData page, {
+    Object? mergeKey,
+  }) {
     _requireWritable();
     if (!_outline.containsPage(mother)) {
       throw ArgumentError.value(mother, 'mother', 'not in this notebook');
@@ -280,6 +283,7 @@ class OpenNotebook extends ChangeNotifier {
         pagesBefore: {page.id: null},
         pagesAfter: {page.id: page},
       ),
+      mergeKey: mergeKey,
     );
   }
 

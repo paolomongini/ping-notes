@@ -49,7 +49,13 @@ Color stickyColorOf(Color paper) =>
 
 /// Puts a new post-it on [mother] (a page, a sheet or another post-it), looking like the last one changed,
 /// with the middle of its sticky side at [at]. Returns its id.
-String addPostItAt(OpenNotebook notebook, String mother, Offset at) {
+/// [mergeKey]: see `EditHistory.record`.
+String addPostItAt(
+  OpenNotebook notebook,
+  String mother,
+  Offset at, {
+  Object? mergeKey,
+}) {
   final size = PageSize(
     max(stows.pinPostItWidth.value, minPostItSize.width),
     max(stows.pinPostItHeight.value, minPostItSize.height),
@@ -65,21 +71,15 @@ String addPostItAt(OpenNotebook notebook, String mother, Offset at) {
     x: at.dx - size.width / 2,
     y: at.dy - PostItStrip.width / 2,
     opacity: stows.pinPostItOpacity.value.clamp(0.1, 1),
+    mergeKey: mergeKey,
   );
   return page.id;
 }
 
-/// The next post-it will look like [pageId].
-void rememberPostItLook(OpenNotebook notebook, String pageId) {
-  final attachment = notebook.outline.attachmentOf(pageId)?.attachment;
-  if (attachment == null || !attachment.isPostIt) return;
-  final size = notebook.pageSize(pageId);
+/// The next post-it will be as big.
+void rememberPostItSize(PageSize size) {
   stows.pinPostItWidth.value = size.width;
   stows.pinPostItHeight.value = size.height;
-  stows.pinPostItOpacity.value = attachment.opacity;
-  if (notebook.loadedPage(pageId) case final page?) {
-    stows.pinPostItColor.value = postItColorOf(page).toARGB32();
-  }
 }
 
 /// The menu of post-it [pageId].
@@ -106,13 +106,34 @@ Future<void> showPostItMenu(
       .where((child) => child.isPostIt)
       .last;
 
-  void setColor(Color color) => notebook.updatePage(
-    pageId,
-    (page) => page.copyWith(
-      background: PatternBackground(color: color.withAlpha(255).toARGB32()),
-    ),
-    label: 'Colore del post-it',
-  );
+  // What is changed here is also for the next post-it; the rest is not.
+  void setColor(Color color) {
+    final argb = color.withAlpha(255).toARGB32();
+    notebook.updatePage(
+      pageId,
+      (page) => page.copyWith(background: PatternBackground(color: argb)),
+      label: 'Colore del post-it',
+    );
+    stows.pinPostItColor.value = argb;
+  }
+
+  void setSize(PageSize size) {
+    notebook.updatePage(
+      pageId,
+      (page) => page.copyWith(size: size),
+      label: 'Grandezza del post-it',
+    );
+    rememberPostItSize(size);
+  }
+
+  void setOpacity(double opacity) {
+    notebook.updateAttachment(
+      pageId,
+      (a) => a.copyWith(opacity: opacity),
+      label: 'Trasparenza del post-it',
+    );
+    stows.pinPostItOpacity.value = opacity;
+  }
 
   Future<void> pickColor() async {
     if (!context.mounted) return;
@@ -182,15 +203,7 @@ Future<void> showPostItMenu(
       if (page != null) ...[
         row('Grandezza', [
           for (final (size, label) in postItSizes)
-            choice(
-              label,
-              () => notebook.updatePage(
-                pageId,
-                (page) => page.copyWith(size: size),
-                label: 'Grandezza del post-it',
-              ),
-              selected: page.size == size,
-            ),
+            choice(label, () => setSize(size), selected: page.size == size),
         ]),
         row('Colore', [
           for (final (color, label) in postItColors)
@@ -215,11 +228,7 @@ Future<void> showPostItMenu(
         for (final (opacity, label) in postItOpacities)
           choice(
             label,
-            () => notebook.updateAttachment(
-              pageId,
-              (a) => a.copyWith(opacity: opacity),
-              label: 'Trasparenza del post-it',
-            ),
+            () => setOpacity(opacity),
             selected: attachment.opacity == opacity,
           ),
       ]),
@@ -239,7 +248,6 @@ Future<void> showPostItMenu(
   // It may have gone away while the menu was open.
   if (action == null || !notebook.outline.containsPage(pageId)) return;
   await action();
-  rememberPostItLook(notebook, pageId);
 }
 
 Future<Color?> _pickColor(BuildContext context, Color initial) {
@@ -415,36 +423,47 @@ class _PostItStripViewState extends State<PostItStripView> {
       waitDuration: const Duration(milliseconds: 700),
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: widget.onTap,
-          onSecondaryTapUp: (details) => widget.onMenu(details.globalPosition),
-          onLongPressStart: (details) => widget.onMenu(details.globalPosition),
-          onPanStart: !widget.canMove
-              ? null
-              : (details) {
-                  _pointer = widget.worldAt(details.globalPosition);
-                  _grab = _pointer - widget.strip.note.topLeft;
-                },
-          onPanUpdate: widget.canMove ? _update : null,
-          onPanEnd: widget.canMove ? (_) => _end() : null,
-          onPanCancel: () {
+        child: Listener(
+          // A cancelled drag ends like any other for the detector below: the
+          // post-it must go back to its place.
+          onPointerCancel: (_) {
             if (_grab == null) return;
             _grab = null;
             widget.sheets.endMove();
           },
-          child: !lifted
-              ? const SizedBox.expand()
-              : ValueListenableBuilder<PageData?>(
-                  valueListenable: widget.notebook.watchPage(_id),
-                  builder: (context, page, _) => DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: stickyColorOf(postItColorOf(page)),
-                      border: Border.all(color: const Color(0x55000000)),
-                      borderRadius: BorderRadius.circular(2),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: widget.onTap,
+            onSecondaryTapUp: (details) =>
+                widget.onMenu(details.globalPosition),
+            onLongPressStart: (details) =>
+                widget.onMenu(details.globalPosition),
+            onPanStart: !widget.canMove
+                ? null
+                : (details) {
+                    _pointer = widget.worldAt(details.globalPosition);
+                    _grab = _pointer - widget.strip.note.topLeft;
+                  },
+            onPanUpdate: widget.canMove ? _update : null,
+            onPanEnd: widget.canMove ? (_) => _end() : null,
+            onPanCancel: () {
+              if (_grab == null) return;
+              _grab = null;
+              widget.sheets.endMove();
+            },
+            child: !lifted
+                ? const SizedBox.expand()
+                : ValueListenableBuilder<PageData?>(
+                    valueListenable: widget.notebook.watchPage(_id),
+                    builder: (context, page, _) => DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: stickyColorOf(postItColorOf(page)),
+                        border: Border.all(color: const Color(0x55000000)),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
                     ),
                   ),
-                ),
+          ),
         ),
       ),
     );

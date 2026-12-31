@@ -205,7 +205,10 @@ class _SheetCornerState extends State<SheetCorner> {
         (page) => page.copyWith(size: size),
         label: 'Ridimensiona foglio',
       );
-      rememberPostItLook(widget.notebook, _id);
+      if (widget.notebook.outline.attachmentOf(_id)?.attachment.isPostIt ??
+          false) {
+        rememberPostItSize(size);
+      }
     }
     widget.sheets.endResize();
   }
@@ -217,19 +220,26 @@ class _SheetCornerState extends State<SheetCorner> {
       cursor: onRight
           ? SystemMouseCursors.resizeUpLeftDownRight
           : SystemMouseCursors.resizeUpRightDownLeft,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onPanStart: (_) {
-          _start = widget.notebook.pageSize(_id);
-          _moved = Offset.zero;
-        },
-        onPanUpdate: _update,
-        onPanEnd: (_) => _end(),
-        onPanCancel: () {
+      child: Listener(
+        // A cancelled drag ends like any other for the detector below.
+        onPointerCancel: (_) {
           _start = null;
           widget.sheets.endResize();
         },
-        child: CustomPaint(painter: _CornerPainter(onRight: onRight)),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onPanStart: (_) {
+            _start = widget.notebook.pageSize(_id);
+            _moved = Offset.zero;
+          },
+          onPanUpdate: _update,
+          onPanEnd: (_) => _end(),
+          onPanCancel: () {
+            _start = null;
+            widget.sheets.endResize();
+          },
+          child: CustomPaint(painter: _CornerPainter(onRight: onRight)),
+        ),
       ),
     );
   }

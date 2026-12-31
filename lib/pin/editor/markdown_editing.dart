@@ -163,8 +163,14 @@ class MarkdownEditing extends ChangeNotifier {
   void Function()? onStopped;
 
   /// Starts writing a new text on [pageId]: the page's `flow` text, or a
-  /// `free` block at [at] (page points).
-  void create(String pageId, {Offset? at, String source = ''}) {
+  /// `free` block at [at] (page points). With [mergeKey] it is one undo step
+  /// with the edit that had the same key.
+  void create(
+    String pageId, {
+    Offset? at,
+    String source = '',
+    Object? mergeKey,
+  }) {
     final page = notebook.loadedPage(pageId);
     if (page == null || notebook.readOnly) return;
     stop();
@@ -184,7 +190,7 @@ class MarkdownEditing extends ChangeNotifier {
               min(MdTypography.freeWidth, page.size.width),
             ),
     );
-    final key = Object();
+    final key = mergeKey ?? Object();
     notebook.addElements(pageId, [element], mergeKey: key);
     start(pageId, element.id, source.length);
     _mergeKey = key; // creating and typing: one undo step

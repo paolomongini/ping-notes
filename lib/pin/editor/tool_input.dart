@@ -61,6 +61,9 @@ class PinToolInput extends ChangeNotifier implements ViewportInput {
 
   @override
   bool accepts(PointerDownEvent event) {
+    // The last press may have ended on a strip, without getting here.
+    _toMarkdown = false;
+    _consumed = false;
     _placesPostIt = _postItTool && !InkController.wantsEraser(event);
     if (_placesPostIt) {
       _target = null;

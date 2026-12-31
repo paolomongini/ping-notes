@@ -564,6 +564,10 @@ class _PagesPanelState extends State<PagesPanel> {
       // The part on the page: the rest would cover the next thumbnails.
       final page = layout.slotOf(id)!.rect;
       if (!strip.note.overlaps(page)) continue;
+      // For its color; one that cannot be read stays yellow.
+      if (_notebook.loadedPage(strip.pageId) == null) {
+        _notebook.page(strip.pageId).ignore();
+      }
       final rect = strip.note.intersect(page).shift(-page.topLeft);
       yield Positioned(
         key: ValueKey(('postit', strip.pageId)),

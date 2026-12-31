@@ -269,12 +269,13 @@ class ContinuousLayout {
       y = end + gap;
     }
     _slots = List.unmodifiable(slots);
-    var everything = Rect.fromLTRB(
+    fitted = Rect.fromLTRB(
       left,
       0,
       right,
       slots.isEmpty ? 2 * padding : y - gap + padding,
     );
+    var everything = fitted;
     if (stuck case final stuck?) {
       everything = everything.expandToInclude(stuck.inflate(8));
     }
@@ -329,6 +330,9 @@ class ContinuousLayout {
 
   /// Everything there is to see, padding included.
   late final Rect bounds;
+
+  /// [bounds] without what sticks out of the pages and the sheets.
+  late final Rect fitted;
 
   /// Left and right of the numbered pages alone, padding included.
   late final Rect column;

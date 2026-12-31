@@ -411,6 +411,7 @@ class PinViewportState extends State<PinViewport>
           constraints.biggest,
           layout.bounds,
           column: layout.column,
+          fit: layout.fitted,
         )) {
           // Whoever shows the zoom or the current page hears about it, but
           // not while building.

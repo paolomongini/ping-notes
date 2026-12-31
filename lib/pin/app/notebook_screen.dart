@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -426,7 +427,13 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
 
   // ---- Post-its ----
 
+  /// The post-it just placed, for as long as a double click lasts: its
+  /// sticky side is under the pointer, and the second click must not lift it.
+  String? _justPlaced;
+  Timer? _placedTimer;
+
   void _toggleNote(String pageId) {
+    if (pageId == _justPlaced) return;
     // Nobody may be left writing on a post-it that is not there any more.
     _markdown?.stop();
     _selection?.clear();
@@ -439,9 +446,18 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     if (notebook == null || notebook.readOnly) return;
     // Beside the page, or between two.
     if (!(Offset.zero & hit.slot.rect.size).contains(hit.point)) return;
-    final id = addPostItAt(notebook, hit.slot.pageId, hit.point);
+    final step = Object();
+    final id = addPostItAt(
+      notebook,
+      hit.slot.pageId,
+      hit.point,
+      mergeKey: step,
+    );
+    _justPlaced = id;
+    _placedTimer?.cancel();
+    _placedTimer = Timer(kDoubleTapTimeout, () => _justPlaced = null);
     _tools.select(PinTool.write);
-    _markdown?.create(id);
+    _markdown?.create(id, mergeKey: step);
   }
 
   Future<void> _deleteSheet(String pageId) async {
@@ -695,6 +711,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
 
   @override
   void dispose() {
+    _placedTimer?.cancel();
     _tools.removeListener(_onToolsChanged);
     _writingGuides.dispose();
     _lifecycle.dispose();
