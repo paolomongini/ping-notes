@@ -29,8 +29,10 @@ import 'package:saber/pin/elements/pin_element.dart';
 import 'package:saber/pin/elements/stroke/stroke_element.dart';
 import 'package:saber/pin/elements/text_mark/text_mark_element.dart';
 import 'package:saber/pin/import/new_notebook.dart';
+import 'package:saber/pin/import/pdf_import.dart';
 import 'package:saber/pin/model/geometry.dart';
 import 'package:saber/pin/model/manifest.dart';
+import 'package:saber/pin/model/outline.dart';
 import 'package:saber/pin/model/page_data.dart';
 import 'package:saber/pin/model/pin_id.dart';
 import 'package:saber/pin/sidebar/notebook_sidebar.dart';
@@ -297,6 +299,24 @@ TextMarkElement _mark(
   text: text,
 );
 
+/// The highlighter moved by hand from [a] to [b].
+StrokeElement _swash(
+  Offset a,
+  Offset b, {
+  int color = 0x64ffd600,
+  double size = 15,
+}) => _ink(
+  _curve(
+    40,
+    (t) =>
+        Offset.lerp(a, b, t)! +
+        Offset(0, 1.6 * sin(t * 7) - 1.2 * sin(t * 17 + 1)),
+  ),
+  color: color,
+  size: size,
+  tool: 'Highlighter',
+);
+
 /// The lecture notes of waves.pdf, with what a student adds to them.
 List<PageData> _lecture(String pdf) => [
   PageData(
@@ -316,6 +336,14 @@ List<PageData> _lecture(String pdf) => [
         style: TextMarkStyle.underline,
         color: 0xffdc2626,
       ),
+      // The formula, a part of the figure and the handwriting.
+      _swash(const Offset(208, 402), const Offset(386, 399), size: 28),
+      _swash(const Offset(263, 230), const Offset(403, 229), color: 0x64f06292),
+      _swash(
+        const Offset(388, 61),
+        Offset(396 + _width('energy, not matter', height: 17), 58),
+        color: 0x6400c853,
+      ),
       ..._written('crest', const Offset(140, 246), color: 0xffdc2626),
       _arrow(const Offset(134, 243), const Offset(126, 250), color: 0xffdc2626),
       ..._written('trough', const Offset(104, 324), color: 0xffdc2626),
@@ -330,6 +358,29 @@ List<PageData> _lecture(String pdf) => [
       background: PdfBackground(asset: pdf, page: page),
     ),
 ];
+
+/// A blank page put between those of the lecture.
+final _examples = PageData(
+  id: 'pg_examples',
+  size: PageSize.a4Portrait,
+  elements: [
+    ..._written('My examples', const Offset(70, 100), height: 32),
+    for (final (y, label, waves, color) in const [
+      (210.0, 'loose rope: slow', 5, 0xff1d4ed8),
+      (400.0, 'tight rope: fast', 2, 0xffdc2626),
+    ]) ...[
+      ..._written(label, Offset(70, y - 50), height: 22, color: color),
+      _ink(
+        _curve(
+          160,
+          (t) => Offset(70 + 440 * t, y + 30 - 34 * sin(t * waves * 2 * pi)),
+        ),
+        color: color,
+        size: 2.4,
+      ),
+    ],
+  ],
+);
 
 /// A page drawn by hand: a block on an inclined plane.
 final _drawing = PageData(
@@ -574,13 +625,17 @@ void main() {
     /// Where the stylus is, on the screen.
     final stylus = ValueNotifier<Offset?>(null);
 
-    Future<void> open(WidgetTester tester, ThemeData theme) async {
+    Future<void> open(WidgetTester tester, String path) async {
       await tester.pumpWidget(
         RepaintBoundary(
           key: boundary,
           child: MaterialApp(
             debugShowCheckedModeBanner: false,
-            theme: theme,
+            theme: SaberTheme.createThemeFromSeed(
+              const Color(0xffffc107),
+              Brightness.light,
+              TargetPlatform.linux,
+            ),
             home: PinNotebookScreen(path: path),
             builder: (context, child) => Stack(
               children: [
@@ -604,16 +659,6 @@ void main() {
         tester,
         () => find.byType(PinViewport).evaluate().isNotEmpty,
       );
-      await settle(
-        tester,
-        () =>
-            tester
-                .state<PinViewportState>(find.byType(PinViewport))
-                .widget
-                .notebook
-                .loadedPage('pg_1') !=
-            null,
-      );
       await tester.pump();
     }
 
@@ -625,6 +670,33 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
     }
 
+    /// Lets files, assets and PDF tiles arrive.
+    Future<void> rest(WidgetTester tester) async {
+      for (var i = 0; i < 25; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump(const Duration(milliseconds: 40));
+      }
+    }
+
+    Future<void> shot(WidgetTester tester, String name, {Rect? crop}) async {
+      await rest(tester);
+      final render =
+          boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      await tester.runAsync(() async {
+        final image = await (render.debugLayer! as OffsetLayer).toImage(
+          crop ?? Offset.zero & render.size,
+          pixelRatio: 1.6,
+        );
+        final png = await image.toByteData(format: ui.ImageByteFormat.png);
+        File('$_folder/$name.png')
+          ..createSync(recursive: true)
+          ..writeAsBytesSync(png!.buffer.asUint8List());
+      });
+      stylus.value = null;
+    }
+
     testWidgets('all', (tester) async {
       addTearDown(tester.view.reset);
       void screen(double width, double height) {
@@ -632,46 +704,12 @@ void main() {
         tester.view.physicalSize = Size(width, height) * 2;
       }
 
-      /// Lets files, assets and PDF tiles arrive.
-      Future<void> rest() async {
-        for (var i = 0; i < 25; i++) {
-          await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 20)),
-          );
-          await tester.pump(const Duration(milliseconds: 40));
-        }
-      }
-
-      Future<void> shot(String name, {Rect? crop}) async {
-        await rest();
-        final render =
-            boundary.currentContext!.findRenderObject()!
-                as RenderRepaintBoundary;
-        await tester.runAsync(() async {
-          final image = await (render.debugLayer! as OffsetLayer).toImage(
-            crop ?? Offset.zero & render.size,
-            pixelRatio: 1.6,
-          );
-          final png = await image.toByteData(format: ui.ImageByteFormat.png);
-          File('$_folder/$name.png')
-            ..createSync(recursive: true)
-            ..writeAsBytesSync(png!.buffer.asUint8List());
-        });
-        stylus.value = null;
-      }
-
       screen(1360, 940);
-      await open(
-        tester,
-        SaberTheme.createThemeFromSeed(
-          const Color(0xffffc107),
-          Brightness.light,
-          TargetPlatform.linux,
-        ),
-      );
+      await open(tester, path);
       final view = tester.state<PinViewportState>(find.byType(PinViewport));
       final notebook = view.widget.notebook;
       final sheets = view.widget.sheets!;
+      await settle(tester, () => notebook.loadedPage('pg_1') != null);
       await tester.runAsync(() async {
         for (final id in notebook.outline.pageIds) {
           await notebook.page(id);
@@ -737,7 +775,7 @@ void main() {
       await look('pg_1', 1.08, const Offset(-20, 0));
       await tester.loadAssets();
       stylus.value = at('pg_1', 172 + _width('damped'), 742);
-      await shot('notebook');
+      await shot(tester, 'notebook');
 
       // ---- The outline, with two priorities ----
       Rect panel() =>
@@ -747,11 +785,11 @@ void main() {
         tester,
         () => find.text('2 Superposition').evaluate().isNotEmpty,
       );
-      await shot('outline-bookmarks', crop: panel());
+      await shot(tester, 'outline-bookmarks', crop: panel());
       stows.pinOutlineOrder.value = 'pdf,headings,bookmarks';
       await sidebar(open: false);
       await sidebar(open: true);
-      await shot('outline-pdf', crop: panel());
+      await shot(tester, 'outline-pdf', crop: panel());
       stows.pinOutlineOrder.value = 'bookmarks,pdf,headings';
 
       // ---- Post-its ----
@@ -808,35 +846,29 @@ Does $v = \sqrt{F/\mu}$ hold for skewers too?''',
       screen(1000, 700);
       await look('pg_project', 1.22, const Offset(-50, 40));
       stylus.value = at('n_blue', 8 + _width('buy a rope', height: 15), 44);
-      await shot('postits');
+      await shot(tester, 'postits');
 
       // ---- Pages ----
       screen(1000, 700);
       await sidebar(open: true);
       await tester.tap(find.text('Pages'));
-      stows.pinPageThumbnailSize.value = 170;
-      await look('pg_w1', 0.95, const Offset(-20, -10));
-      await rest();
-      await tester.tap(
-        find
-            .descendant(
-              of: find.byType(NotebookSidebar),
-              matching: find.byTooltip('More'),
-            )
-            .first,
-      );
-      await shot('pages');
-      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-      await tester.pumpAndSettle();
+      notebook.insertPages([
+        _examples,
+      ], Position(notebook.outline.chapters.single.id, 2));
+      stows.pinPageThumbnailSize.value = 120;
+      await look('pg_examples', 0.95, const Offset(-20, 60));
+      await rest(tester);
+      stylus.value = at('pg_examples', 510, 430);
+      await shot(tester, 'pages');
       await sidebar(open: false);
 
       // ---- A PDF, and the same one very close ----
       screen(900, 640);
       await look('pg_w1', 1.4, const Offset(-22, 44));
-      stylus.value = at('pg_w1', 104 + _width('trough'), 324);
-      await shot('pdf');
+      stylus.value = at('pg_w1', 394, 398);
+      await shot(tester, 'pdf');
       await look('pg_w1', 10, const Offset(288, 184));
-      await shot('pdf-zoom');
+      await shot(tester, 'pdf-zoom');
 
       // ---- Sheets at the side ----
       notebook
@@ -898,7 +930,7 @@ $$\lambda = \frac{v}{f} = \frac{340}{680} = 0.5\,\text{m}$$
       screen(1240, 760);
       await look('pg_w2', 1.06, const Offset(-44, -8));
       stylus.value = at('s_example', 70 + _width('on the exam!'), 300);
-      await shot('sheets');
+      await shot(tester, 'sheets');
 
       // ---- Drawing, and the lasso ----
       screen(900, 620);
@@ -921,7 +953,7 @@ $$\lambda = \frac{v}{f} = \frac{340}{680} = 0.5\,\text{m}$$
         await tester.pump(const Duration(milliseconds: 8));
       }
       await lasso.up();
-      await shot('drawing');
+      await shot(tester, 'drawing');
 
       // ---- Writing in Markdown ----
       await tool('Write: Markdown text');
@@ -933,7 +965,7 @@ $$\lambda = \frac{v}{f} = \frac{340}{680} = 0.5\,\text{m}$$
       );
       await click.up();
       await tester.pump(const Duration(milliseconds: 400));
-      await shot('markdown');
+      await shot(tester, 'markdown');
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pump();
 
@@ -945,8 +977,8 @@ $$\lambda = \frac{v}{f} = \frac{340}{680} = 0.5\,\text{m}$$
       await tester.tap(find.byTooltip('Search (Ctrl+F)'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).first, r'wave(length)?s?');
-      await rest();
-      await shot('search');
+      await rest(tester);
+      await shot(tester, 'search');
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();
       stows.pinSearchRegex.value = false;
@@ -956,10 +988,31 @@ $$\lambda = \frac{v}{f} = \frac{340}{680} = 0.5\,\text{m}$$
       notebook.addPostIt('pg_2', _labels(), x: 80, y: 134, opacity: 0.35);
       await look('pg_2', 1.18, const Offset(-20, 0));
       stylus.value = at('pg_labels', 350 + _width('Nucleolus'), 176);
-      await shot('postit-down');
+      await shot(tester, 'postit-down');
       sheets.setLifted('pg_labels', lifted: true);
-      await shot('postit-lifted');
+      await shot(tester, 'postit-lifted');
       await close(tester);
-    }, timeout: const Timeout(Duration(minutes: 3)));
+    }, timeout: const Timeout(Duration(minutes: 1)));
+
+    testWidgets('a PDF just imported', (tester) async {
+      tester.view.devicePixelRatio = 2;
+      tester.view.physicalSize = const Size(2000, 1300);
+      addTearDown(tester.view.reset);
+      await tester.runAsync(
+        () => importPdf(
+          pdf: File('test/pin/fixtures/readme/waves.pdf'),
+          parent: folder,
+          title: 'Waves',
+        ),
+      );
+      await open(tester, p.join(p.dirname(path), 'Waves.pin'));
+      await tester.loadAssets();
+      await settle(
+        tester,
+        () => find.text('2 Superposition').evaluate().isNotEmpty,
+      );
+      await shot(tester, 'pdf-import');
+      await close(tester);
+    });
   }, skip: _folder == null ? 'set PIN_README_IMAGES to draw them' : null);
 }

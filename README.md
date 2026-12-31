@@ -1,128 +1,121 @@
 # <img src="assets/icon/icon.png" width="30" height="30" alt=""> Ping Notes
 
-*Ping Is Not Goodnotes.* A notebook app for handwriting, PDFs and Markdown.
+*Ping Is Not Goodnotes.*
 
-**Ping Notes is a fork of [Saber](https://github.com/saber-notes/saber)**, the open-source handwriting
-app by [Adil Hanney](https://github.com/adil192) and its contributors. Its pens, and much of what is
-under them, are their work: thank you!
+Ping Notes is a free notebook app in which you write by hand, type in Markdown and annotate PDFs on the same pages.
+It is a fork of [Saber](https://github.com/saber-notes/saber), the open-source handwriting app by [Adil Hanney](https://github.com/adil192) and its contributors, whose pens it still uses.
 
-> Work in progress: there are no releases yet.
+> The app is under development and has not been released yet. If you want to try it today, you can [build it on Linux](#build).
 
-![A notebook: the outline at the left, text, formulas and a graph drawn by hand, a post-it, and a sheet attached at the side](docs/images/notebook.png)
+![A notebook with its outline, typed notes with formulas, a graph drawn by hand, a post-it and a sheet attached at the side](docs/images/notebook.png)
 
-Handwriting, typed notes, formulas and PDFs live on the same page, and paper sticks to paper: post-its
-you can lift, sheets that unfold at the side of a page. The notebook builds its own table of contents,
-and you decide what comes first in it.
+All the features described below are included in the free app, and you can create as many notebooks as you want.
+As a comparison, the free plan of Goodnotes [is limited to three notebooks](https://support.goodnotes.com/hc/en-us/articles/13808767840015).
+You can use Ping Notes offline and without an account, because the notebooks are stored as folders on your device.
 
-**Every feature on this page is free: no locked tools, and no limit on the number of notebooks.** (The free plan of Goodnotes, for comparison, [stops at
-three](https://support.goodnotes.com/hc/en-us/articles/13808767840015).) The code is open, you do not
-need an account, and your notebooks are plain folders on your device.
+[Handwriting](#handwriting) · [PDFs](#pdfs) · [Markdown](#markdown-and-formulas) · [Outline](#outline) · [Pages](#pages) · [Side sheets](#side-sheets) · [Post-its](#post-its) · [Search](#search) · [Roadmap](#roadmap)
 
-**Contents:** [Pen](#write-and-draw-with-the-pen) · [Markdown](#type-in-markdown) ·
-[PDFs](#pdfs-that-stay-sharp) · [Outline](#an-outline-in-the-order-you-choose) ·
-[Pages](#add-move-and-remove-pages) · [Side sheets](#sheets-at-the-side) ·
-[Post-its](#post-its-that-behave-like-paper) · [Search](#search-everything) · [Roadmap](#roadmap)
+## Handwriting
 
-## Write and draw with the pen
+You can write with a fountain pen, a ballpoint, a pencil or a highlighter, and each of them remembers its own color and size.
+If you sketch a line, a rectangle, a circle or a triangle with the shape tool, the app replaces the sketch with a clean shape when you lift the pen.
 
-![A block on an inclined plane, drawn by hand, with one arrow and its name picked by the lasso](docs/images/drawing.png)
+![A block on an inclined plane, drawn by hand, with an arrow and its name selected by the lasso](docs/images/drawing.png)
 
-- **Fountain pen, ballpoint, pencil and highlighter**, each with its own color and size.
-- **Shapes that straighten themselves:** sketch a line, rectangle, circle, triangle or star and it
-  becomes a clean one. Or pick the shape and drag.
-- **Lasso:** circle strokes, pictures or text blocks, then move, resize, recolor, copy or duplicate
-  them. Drop them on another page, a side sheet or a post-it.
-- **Write on anything:** blank pages, PDFs, typed text, side sheets, post-its.
-- **Undo** covers everything you do in the notebook, pages and post-its included.
+With the lasso you circle a part of a drawing, such as the green arrow in this picture, and then you move it, resize it, recolor it or copy it.
+A selection can also be dropped on another page or on a post-it.
 
-## Type in Markdown
+## PDFs
 
-![A page of notes; the block being edited shows its Markdown source, the others are formatted](docs/images/markdown.png)
+When you import a PDF, Ping Notes creates a notebook with one page for each page of the document, in the original size.
+The table of contents of the PDF appears in the sidebar, its links can be clicked, and the file you started from is not modified.
 
-Only the block you are editing shows its source; everything else is already formatted.
+![A PDF just imported, with its table of contents in the sidebar](docs/images/pdf-import.png)
 
-- Titles, lists, checkboxes you can tick, tables, quotes, and code with a copy button.
-- **LaTeX formulas**, in a line `$…$` or on their own `$$…$$`.
-- **Colored blocks** for theorems, definitions, exercises, examples, proofs, notes and warnings.
-- **Click** to write inside the margins, at the height you clicked. **Double-click** to put a free block
-  anywhere, even on a PDF next to an exercise.
-- Every page keeps its own text, so what you type never pushes your drawings out of place.
+You can then write anywhere on these pages.
+In the next picture the two words in the text were highlighted by selecting them, as in a PDF reader, while the formula, the figure and the handwritten note were highlighted freehand with the pen.
+Text can also be underlined, struck through and copied.
 
-## PDFs that stay sharp
+![The first page with selected words highlighted, and a formula, a part of the figure and a handwritten note highlighted by hand](docs/images/pdf.png)
 
-| The page | The same page at 1000% |
+Many apps convert the pages of a PDF into images, which become blurry when you zoom in.
+Ping Notes keeps the original file and draws the visible part of the page again at each zoom level, so small print and figures remain sharp up to 1000%.
+
+![The word "wavelength" at 1000% zoom, with sharp edges](docs/images/pdf-zoom.png)
+
+## Markdown and formulas
+
+Typed text is written in Markdown and formatted while you type.
+The paragraph with the cursor shows its source, like the theorem in this picture, and the rest of the page looks as it will when you read it.
+
+![A page of notes in which the block being edited shows its Markdown source](docs/images/markdown.png)
+
+Besides titles, lists, tables and code, you can insert LaTeX formulas, checkboxes and colored blocks for theorems, definitions, exercises and proofs.
+A click starts writing inside the margins of the page, at the height of the click.
+With a double click you place a separate text block at that point, for example next to an exercise in a PDF.
+
+## Outline
+
+The outline in the sidebar is a tree that you use to move around the notebook.
+It contains the bookmarks that you add as chapters and subchapters, the table of contents of the imported PDFs, and the `#` titles found in your Markdown text.
+
+Since these entries often overlap, you choose which kind comes first by dragging the symbols above the tree.
+The two pictures show one notebook with two different orders.
+
+| Bookmarks, PDF, `#` titles | PDF, `#` titles, bookmarks |
 |---|---|
-| ![A page of lecture notes with highlighted words and notes written by hand](docs/images/pdf.png) | ![One highlighted word filling the screen, with sharp edges](docs/images/pdf-zoom.png) |
+| ![The outline with the bookmarks as chapters, and the PDF sections and titles inside them](docs/images/outline-bookmarks.png) | ![The outline with the PDF sections and titles at the top level, and the bookmarks inside them](docs/images/outline-pdf.png) |
 
-A PDF is never turned into a picture: it is drawn again from the original file at every zoom.
+On the left the bookmarks "Physics" and "Lecture 3" act as chapters and contain the sections of the PDF.
+On the right the sections of the PDF are at the top level, and the bookmark "On the exam" is found inside one of them.
+Each kind of entry can also be hidden with a click on its symbol.
 
-- **Select and copy** its text; **highlight, underline or strike** it in the colors you like.
-- A highlighter that can **snap to the lines** of the text while you draw freehand.
-- **Links work**, both to other pages and to the web.
-- Write on it, type on it, and add blank pages between its pages for your own notes.
+## Pages
 
-## An outline in the order you choose
+The sidebar also shows a thumbnail of each page.
+From there you add, duplicate, delete and reorder pages, one at a time or several together, and every change can be undone.
+In this picture a blank page has been added between two pages of a PDF and used for some examples.
 
-The sidebar gathers three things into one tree:
+![Page thumbnails, with a handwritten page between two pages of a PDF](docs/images/pages.png)
 
-- **Bookmarks**, your own chapters: put them anywhere and nest them as deep as you like;
-- **the PDF's own table of contents**, read by itself;
-- **the `#` titles** of your Markdown, found while you type.
+## Side sheets
 
-**You decide who is in charge.** Drag the symbols at the top to change the order, and the whole tree
-rearranges; click one to hide or show its entries. This is the same notebook, twice:
+If a page is full, you can attach another sheet to its right or left side and continue there.
 
-| Bookmarks, then PDF, then `#` | PDF, then `#`, then bookmarks |
-|---|---|
-| ![The tree with the user's bookmarks as chapters; PDF sections and titles are inside them](docs/images/outline-bookmarks.png) | ![The same tree with the PDF sections and titles outside, and the bookmarks inside them](docs/images/outline-pdf.png) |
-| Your chapters hold everything else. | The lecture notes lead, your bookmarks follow. |
+![A PDF page with two open sheets at its right and two folded ones](docs/images/sheets.png)
 
-## Add, move and remove pages
+A sheet has its own size, text and drawings, and other sheets can be attached to it, like the sketch next to the worked example.
+When you do not need a sheet, you fold it with a click and a narrow strip with its title remains next to the page.
+"New words" and "Questions" are folded in this picture.
 
-![Page thumbnails at the left, with the menu of a page open](docs/images/pages.png)
+## Post-its
 
-- **Thumbnails** of the real pages, as large or small as you like, with their post-its and side sheets.
-- **Add** a page before or after any other, also in the middle of a PDF.
-- **Drag** to reorder, one page or many at once. **Duplicate** and **delete**; undo brings them back.
+Post-its can be placed on pages, on side sheets and on other post-its, and they can stick out of the page.
+You choose their color, their size and the side with the adhesive strip, and you can type or draw on them.
 
-## Sheets at the side
+![A page with post-its of different colors, one attached to another and a transparent one over a paragraph](docs/images/postits.png)
 
-![A PDF page with two sheets open at its right, one attached to the other, and two folded ones](docs/images/sheets.png)
-
-When a page is full, attach another one to its side: a worked example, a sketch, a list of new words.
-
-- At the **right or left**, several on each side, and **sheets attached to sheets**.
-- **Fold** one and only a strip with its title remains; click the strip to open it again.
-- Each has its own size, text and drawings, and never covers the others.
-
-## Post-its that behave like paper
-
-![A page with post-its of several colors, one stuck on another, one see-through over a paragraph](docs/images/postits.png)
-
-- Any **size and color**, on pages, side sheets and **other post-its**; they can stick out of the page.
-- The sticky strip can be on **any of the four sides**.
-- Type on them, draw on them, drag them somewhere else.
-- **See-through** if you want, and only the paper: what you wrote stays solid.
-
-**Click the strip and the post-it lifts.** Label a picture without touching it, lift the names, and test
-yourself:
+A post-it can also be made transparent.
+In the example below, the parts of a cell are named on a transparent post-it that covers the picture.
+A click on the adhesive strip lifts the post-it and uncovers the cell without the names, which is useful when you want to test yourself before an exam.
 
 | Post-it down | Post-it lifted |
 |---|---|
-| ![The parts of a cell, named by hand on a see-through post-it](docs/images/postit-down.png) | ![The same page with the post-it lifted: the cell without names](docs/images/postit-lifted.png) |
+| ![The parts of a cell, named by hand on a transparent post-it](docs/images/postit-down.png) | ![The page with the post-it lifted, and the cell without names](docs/images/postit-lifted.png) |
 
-## Search everything
+## Search
 
-![Searching a PDF with a regular expression: every match is highlighted](docs/images/search.png)
+You can search in the open notebook or in all your notebooks at once.
+The search covers the text of the PDFs and everything you typed, including side sheets and post-its, but handwriting is not recognized.
+For more precise searches there are options for upper and lower case, whole words and regular expressions.
 
-- In the open notebook or **across all of them**: PDF text, your Markdown, side sheets and post-its.
-- Match case, whole words, or **regular expressions**, like in a code editor.
+![A search with a regular expression, with the results highlighted in a PDF](docs/images/search.png)
 
-## Your files stay yours
+## Files
 
-- A notebook is a **folder**: your PDFs and pictures as they were, and pages in readable JSON.
-- It works **offline**, and saves by itself while you work.
-- It **imports Saber notes** (`.sbn2`).
+A notebook is a folder that contains your PDFs and images without changes, together with the pages in JSON format.
+Changes are saved automatically while you work.
+Notes made with Saber (`.sbn2`) can be imported.
 
 ## Roadmap
 
@@ -154,17 +147,15 @@ cd ping-notes
 
 ## Contribute
 
-Ideas, bug reports and code are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+Ideas, bug reports and code are welcome, and [CONTRIBUTING.md](CONTRIBUTING.md) explains how to send them.
 
 ## Thanks to Saber
 
-Ping Notes started in November 2026 from the code of [Saber](https://github.com/saber-notes/saber) and
-would not exist without it. Thank you to Adil Hanney and to everyone who contributed to Saber. If you
-want a finished app for handwritten notes today, try it, and consider
-[supporting its author](https://github.com/sponsors/adil192).
+Ping Notes started in November 2026 from the code of [Saber](https://github.com/saber-notes/saber), and it would not exist without the work of Adil Hanney and of everyone who contributed to that project.
+Thank you!
+If you need a finished app for handwritten notes today, we recommend Saber, whose author you can [support on GitHub](https://github.com/sponsors/adil192).
 
-Ping Notes is a separate project, changed in many ways and not endorsed by Saber: please report its
-problems [here](https://github.com/paolomongini/ping-notes/issues), not to them.
+Ping Notes is a separate project and is not endorsed by Saber, so please report its problems [here](https://github.com/paolomongini/ping-notes/issues) and not to them.
 
 ## License
 
