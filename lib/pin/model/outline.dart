@@ -11,6 +11,10 @@ final class Position {
   final int? index;
 }
 
+/// Where a chapter sits: inside chapter `parentId` (null = top level), at
+/// `index` among its items.
+typedef ChapterPlace = ({String? parentId, int index});
+
 /// The structure of a notebook, without where its pages are stored:
 /// title, nested chapters, bookmarks, conflict flags, settings.
 ///
@@ -141,6 +145,40 @@ final class NotebookOutline {
       if (found != null) return found;
     }
     return null;
+  }
+
+  /// Where chapter [chapterId] sits: its parent (null = top level) and its
+  /// index among the parent's items. Null if there is no such chapter.
+  ChapterPlace? placeOfChapter(String chapterId) {
+    ChapterPlace? search(List<ChapterItem> items, String? parentId) {
+      for (final (index, item) in items.indexed) {
+        if (item is! Chapter) continue;
+        if (item.id == chapterId) return (parentId: parentId, index: index);
+        final found = search(item.items, item.id);
+        if (found != null) return found;
+      }
+      return null;
+    }
+
+    return search(chapters, null);
+  }
+
+  /// The items beside each other in chapter [parentId] (null = top level).
+  List<ChapterItem> itemsOf(String? parentId) => parentId == null
+      ? chapters
+      : findChapter(parentId)?.items ?? const <ChapterItem>[];
+
+  /// Like [insertItems], but a chapter can also go to the top level
+  /// (`parentId` null).
+  NotebookOutline insertChapter(ChapterPlace at, Chapter chapter) {
+    final parentId = at.parentId;
+    if (parentId != null) {
+      return insertItems(Position(parentId, at.index), [chapter]);
+    }
+    return copyWith(
+      chapters: [...chapters]
+        ..insert(at.index.clamp(0, chapters.length), chapter),
+    );
   }
 
   NotebookOutline copyWith({

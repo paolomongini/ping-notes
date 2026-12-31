@@ -152,6 +152,9 @@ final class Bookmark {
 
   static const _keys = {'id', 'page', 'title', 'y'};
 
+  Bookmark withTitle(String title) =>
+      Bookmark(id: id, pageId: pageId, title: title, y: y, extra: extra);
+
   Json toJson() => {...extra, 'id': id, 'page': pageId, 'title': title, 'y': y};
 
   factory fromJson(Json json) => Bookmark(
