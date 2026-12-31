@@ -222,6 +222,29 @@ class OpenNotebook extends ChangeNotifier {
     _changePage(label, next);
   }
 
+  /// Replaces whole [pages], all loaded, and the notebook's [settings] if
+  /// given, in one undo step.
+  void updatePages(
+    List<PageData> pages, {
+    Json? settings,
+    String label = 'Edit pages',
+  }) {
+    _requireWritable();
+    final before = {for (final page in pages) page.id: _requireLoaded(page.id)};
+    if (pages.isEmpty && settings == null) return;
+    _apply(
+      NotebookEdit(
+        label: label,
+        outlineBefore: settings == null ? null : _outline,
+        outlineAfter: settings == null
+            ? null
+            : _outline.copyWith(settings: settings),
+        pagesBefore: before,
+        pagesAfter: {for (final page in pages) page.id: page},
+      ),
+    );
+  }
+
   // ---- Pages ----
 
   /// Inserts new [pages] at [at]. Their ids must be new to this notebook.

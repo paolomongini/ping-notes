@@ -7,9 +7,11 @@ import 'package:pdfrx/pdfrx.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/pin/elements/ink_element.dart';
+import 'package:saber/pin/elements/pin_element.dart';
 import 'package:saber/pin/elements/standard_elements.dart';
 import 'package:saber/pin/elements/stroke/stroke_render.dart';
 import 'package:saber/pin/model/page_data.dart';
+import 'package:saber/pin/paper/paper.dart';
 import 'package:saber/pin/storage/atomic_file.dart';
 import 'package:saber/pin/storage/notebook_directory.dart';
 
@@ -69,7 +71,7 @@ abstract final class PinLibrary {
         manifest.pages[firstId]!,
         standardElements,
       );
-      final png = await _renderPng(notebook, page);
+      final png = await _renderPng(notebook, page, manifest.settings);
       if (png == null) return;
       await writeFileAtomically(
         File(p.join(notebook.root.path, thumbnailName)),
@@ -87,6 +89,7 @@ abstract final class PinLibrary {
   static Future<Uint8List?> _renderPng(
     NotebookDirectory notebook,
     PageData page,
+    Json settings,
   ) async {
     const width = thumbnailWidth;
     final height = (thumbnailWidth * page.size.height / page.size.width)
@@ -124,6 +127,12 @@ abstract final class PinLibrary {
         await document.dispose();
       }
     }
+
+    PaperPainter.of(
+      page.background,
+      pageWidth: page.size.width,
+      settings: settings,
+    )?.paint(canvas, ui.Size(width.toDouble(), height.toDouble()));
 
     final strokes = [
       for (final element in page.elements.whereType<InkElement>())

@@ -13,6 +13,7 @@ import 'package:saber/pin/model/open_notebook.dart';
 import 'package:saber/pin/model/outline.dart';
 import 'package:saber/pin/model/page_data.dart';
 import 'package:saber/pin/model/pin_id.dart';
+import 'package:saber/pin/paper/paper.dart';
 import 'package:saber/pin/viewport/pin_viewport.dart';
 
 /// Writing Markdown on the pages with the Write tool: a click writes the page's text inside the margins, a double click
@@ -683,6 +684,11 @@ class MarkdownEditing extends ChangeNotifier {
       final created = PageData(
         id: PinId.generate('pg'),
         size: page.size,
+        // The text goes on, and so does the paper.
+        background: paperForNewPage(
+          notebook.outline.settings,
+          beside: page.background,
+        ),
         elements: [
           MarkdownElement(
             id: PinId.element(),

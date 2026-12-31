@@ -19,26 +19,50 @@ sealed class PageBackground {
   factory fromJson(Json json) {
     try {
       if (json.containsKey('pdf')) {
+        final over = patternFrom(json['over']);
         return PdfBackground(
           asset: json['pdf']! as String,
           page: json['page']! as int,
-          extra: extraFields(json, PdfBackground._keys),
+          over: over,
+          extra: extraFields(json, {
+            ...PdfBackground._keys,
+            if (over != null) 'over',
+          }),
         );
       }
       if (json.containsKey('pattern')) {
         final color = json['color'] as String?;
+        // One that cannot be read is kept as it is.
+        final measures = {
+          for (final key in PatternBackground._measures)
+            if (json[key] case final num value when value.isFinite && value > 0)
+              key: value.toDouble(),
+        };
         return PatternBackground(
           pattern: json['pattern']! as String,
           color: color == null
               ? null
               : int.parse(color.substring(1), radix: 16),
-          extra: extraFields(json, PatternBackground._keys),
+          spacing: measures['spacing'],
+          thickness: measures['thickness'],
+          margin: measures['margin'],
+          extra: extraFields(json, {
+            ...PatternBackground._keys,
+            ...measures.keys,
+          }),
         );
       }
     } on Object {
       // Fall through: keep what we cannot read.
     }
     return UnknownBackground(json);
+  }
+
+  /// The paper written as [json]; null if there is none or it is not one.
+  static PatternBackground? patternFrom(Object? json) {
+    if (json is! Json) return null;
+    final background = PageBackground.fromJson(json);
+    return background is PatternBackground ? background : null;
   }
 }
 
@@ -55,20 +79,62 @@ final class UnknownBackground extends PageBackground {
 
 /// A plain sheet: lines, grid, dots, … (Saber's background pattern names).
 final class PatternBackground extends PageBackground {
-  const new({this.pattern = none, this.color, super.extra});
+  const new({
+    this.pattern = none,
+    this.color,
+    this.spacing,
+    this.thickness,
+    this.margin,
+    super.extra,
+  });
 
   static const none = 'none';
   static const _keys = {'pattern', 'color'};
+  static const _measures = {'spacing', 'thickness', 'margin'};
 
   final String pattern;
 
   /// ARGB, or null for the theme's default paper color.
   final int? color;
 
+  // In points; null for the usual one of [pattern].
+
+  /// Between the lines or the dots.
+  final double? spacing;
+
+  /// Of the lines or the dots.
+  final double? thickness;
+
+  /// From the edge of the page to the margin line.
+  final double? margin;
+
+  /// The same sheet with the lines of [other].
+  PatternBackground withLinesOf(PatternBackground other) => PatternBackground(
+    pattern: other.pattern,
+    color: color,
+    spacing: other.spacing,
+    thickness: other.thickness,
+    margin: other.margin,
+    extra: {...extra}..removeWhere((key, _) => _measures.contains(key)),
+  );
+
+  /// The same sheet in another color.
+  PatternBackground withColor(int color) => PatternBackground(
+    pattern: pattern,
+    color: color,
+    spacing: spacing,
+    thickness: thickness,
+    margin: margin,
+    extra: extra,
+  );
+
   @override
   Json toJson() => {
     ...extra,
     'pattern': pattern,
+    'spacing': ?spacing,
+    'thickness': ?thickness,
+    'margin': ?margin,
     'color': color == null
         ? null
         : '#${color!.toRadixString(16).padLeft(8, '0')}',
@@ -78,15 +144,18 @@ final class PatternBackground extends PageBackground {
   bool operator ==(Object other) =>
       other is PatternBackground &&
       other.pattern == pattern &&
-      other.color == color;
+      other.color == color &&
+      other.spacing == spacing &&
+      other.thickness == thickness &&
+      other.margin == margin;
 
   @override
-  int get hashCode => Object.hash(pattern, color);
+  int get hashCode => Object.hash(pattern, color, spacing, thickness, margin);
 }
 
 /// A page of a PDF stored in `assets/`, drawn as vectors.
 final class PdfBackground extends PageBackground {
-  const new({required this.asset, required this.page, super.extra});
+  const new({required this.asset, required this.page, this.over, super.extra});
 
   static const _keys = {'pdf', 'page'};
 
@@ -96,15 +165,33 @@ final class PdfBackground extends PageBackground {
   /// Zero-based page number in the PDF.
   final int page;
 
+  /// Lines drawn over the PDF, under the ink; its color does not count.
+  final PatternBackground? over;
+
+  PdfBackground withOver(PatternBackground? over) => PdfBackground(
+    asset: asset,
+    page: page,
+    over: over,
+    extra: {...extra}..remove('over'),
+  );
+
   @override
-  Json toJson() => {...extra, 'pdf': asset, 'page': page};
+  Json toJson() => {
+    ...extra,
+    'pdf': asset,
+    'page': page,
+    'over': ?over?.toJson(),
+  };
 
   @override
   bool operator ==(Object other) =>
-      other is PdfBackground && other.asset == asset && other.page == page;
+      other is PdfBackground &&
+      other.asset == asset &&
+      other.page == page &&
+      other.over == over;
 
   @override
-  int get hashCode => Object.hash(asset, page);
+  int get hashCode => Object.hash(asset, page, over);
 }
 
 /// The content of one page, as stored in `pages/<id>.<hash>.json`.

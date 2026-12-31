@@ -15,6 +15,7 @@ import 'package:saber/pin/model/geometry.dart';
 import 'package:saber/pin/model/manifest.dart';
 import 'package:saber/pin/model/open_notebook.dart';
 import 'package:saber/pin/model/page_data.dart';
+import 'package:saber/pin/paper/paper.dart';
 import 'package:saber/pin/sheets/post_it.dart';
 import 'package:saber/pin/viewport/page_layout.dart';
 import 'package:saber/pin/viewport/pdf/pdf_page_layer.dart';
@@ -178,7 +179,6 @@ class _PinPageViewState extends State<PinPageView> {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                if (postIt != null) _stickySide(postIt, page),
                 if (page?.background case final PdfBackground pdf)
                   PdfPageLayer(
                     asset: pdf.asset,
@@ -188,6 +188,16 @@ class _PinPageViewState extends State<PinPageView> {
                     visible: widget.info.visible,
                     cache: widget.tiles,
                   ),
+                if (PaperPainter.of(
+                      page?.background,
+                      pageWidth: page?.size.width ?? 0,
+                      settings: widget.notebook.outline.settings,
+                      opacity: postIt?.opacity ?? 1,
+                    )
+                    case final paper?)
+                  // Apart from the ink: writing does not draw it again.
+                  RepaintBoundary(child: CustomPaint(painter: paper)),
+                if (postIt != null) _stickySide(postIt, page),
                 if (page != null)
                   if (widget.hidden case final hidden?)
                     ValueListenableBuilder(

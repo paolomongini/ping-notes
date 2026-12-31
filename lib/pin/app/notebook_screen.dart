@@ -25,6 +25,7 @@ import 'package:saber/pin/elements/text_mark/text_mark_element.dart';
 import 'package:saber/pin/model/manifest.dart';
 import 'package:saber/pin/model/page_data.dart';
 import 'package:saber/pin/model/pin_id.dart';
+import 'package:saber/pin/paper/paper_dialog.dart';
 import 'package:saber/pin/search/notebook_search.dart';
 import 'package:saber/pin/search/search_ui.dart';
 import 'package:saber/pin/sheets/post_it.dart';
@@ -586,6 +587,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
         notebook: notebook,
         pageId: pageId,
         onDelete: () => unawaited(_deleteSheet(pageId)),
+        onMessage: _showMessage,
       );
       return;
     }
@@ -608,6 +610,12 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
         Offset.zero & overlay.size,
       ),
       items: [
+        PopupMenuItem(
+          value: () => unawaited(
+            choosePaper(context, notebook, [pageId], onMessage: _showMessage),
+          ),
+          child: const Text('Paper…'),
+        ),
         if (sheet == null) ...[
           attach(SheetSide.right, 'Attach a sheet on the right'),
           attach(SheetSide.left, 'Attach a sheet on the left'),

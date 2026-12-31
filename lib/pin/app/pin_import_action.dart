@@ -14,6 +14,7 @@ import 'package:saber/pin/import/saber_import.dart';
 import 'package:saber/pin/model/geometry.dart';
 import 'package:saber/pin/model/page_data.dart';
 import 'package:saber/pin/model/pin_id.dart';
+import 'package:saber/pin/paper/paper_dialog.dart';
 import 'package:saber/pin/storage/notebook_directory.dart';
 
 /// Lets the user pick a PDF or a Saber note and imports it as a new Pin
@@ -35,7 +36,14 @@ Future<void> pinImportFromPicker(BuildContext context, String? path) async {
     final NotebookDirectory notebook;
     String? warning;
     if (lower.endsWith('.pdf')) {
-      notebook = await importPdf(pdf: File(filePath), parent: parent);
+      final chosen = await askImportPaper(context);
+      if (chosen == null) return;
+      notebook = await importPdf(
+        pdf: File(filePath),
+        parent: parent,
+        paper: chosen.paper,
+        overPdf: chosen.overPdf,
+      );
     } else if (lower.endsWith('.sbn') ||
         lower.endsWith('.sbn2') ||
         lower.endsWith('.sba')) {

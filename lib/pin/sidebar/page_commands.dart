@@ -4,6 +4,7 @@ import 'package:saber/pin/model/open_notebook.dart';
 import 'package:saber/pin/model/outline.dart';
 import 'package:saber/pin/model/page_data.dart';
 import 'package:saber/pin/model/pin_id.dart';
+import 'package:saber/pin/paper/paper.dart';
 import 'package:saber/pin/sidebar/outline_rows.dart';
 import 'package:saber/pin/sidebar/sidebar_dialogs.dart';
 
@@ -28,7 +29,7 @@ Future<String?> addBlankPage(
   final page = PageData(
     id: PinId.page(),
     size: notebook.pageSize(pageId),
-    background: paper is PatternBackground ? paper : const PatternBackground(),
+    background: paperForNewPage(notebook.outline.settings, beside: paper),
   );
   notebook.insertPages([
     page,

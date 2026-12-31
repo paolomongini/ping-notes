@@ -8,6 +8,7 @@ import 'package:saber/pin/model/geometry.dart';
 import 'package:saber/pin/model/open_notebook.dart';
 import 'package:saber/pin/model/page_data.dart';
 import 'package:saber/pin/model/pin_id.dart';
+import 'package:saber/pin/paper/paper_dialog.dart';
 import 'package:saber/pin/sheets/sheets_controller.dart';
 import 'package:saber/pin/viewport/page_layout.dart';
 
@@ -89,6 +90,7 @@ Future<void> showPostItMenu(
   required OpenNotebook notebook,
   required String pageId,
   required VoidCallback onDelete,
+  required void Function(String message) onMessage,
 }) async {
   final overlay = Overlay.of(context).context.findRenderObject()! as RenderBox;
   // Its size and color are changed on the page itself; one that cannot be
@@ -111,7 +113,12 @@ Future<void> showPostItMenu(
     final argb = color.withAlpha(255).toARGB32();
     notebook.updatePage(
       pageId,
-      (page) => page.copyWith(background: PatternBackground(color: argb)),
+      (page) => page.copyWith(
+        background: switch (page.background) {
+          final PatternBackground paper => paper.withColor(argb),
+          _ => PatternBackground(color: argb),
+        },
+      ),
       label: 'Post-it color',
     );
     stows.pinPostItColor.value = argb;
@@ -223,6 +230,11 @@ Future<void> showPostItMenu(
             ),
           ),
         ]),
+        PopupMenuItem(
+          value: () =>
+              choosePaper(context, notebook, [pageId], onMessage: onMessage),
+          child: const Text('Paper…'),
+        ),
       ],
       row('Paper transparency', [
         for (final (opacity, label) in postItOpacities)
