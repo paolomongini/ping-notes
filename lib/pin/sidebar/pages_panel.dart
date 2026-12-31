@@ -561,7 +561,10 @@ class _PagesPanelState extends State<PagesPanel> {
     // Still seen on the smallest thumbnails, and within [_gap].
     final width = (ContinuousLayout.stripWidth * scale).clamp(6.0, _gap - 1);
     for (final strip in layout.visibleNotes(layout.bounds)) {
-      final rect = strip.note.shift(-layout.slotOf(id)!.rect.topLeft);
+      // The part on the page: the rest would cover the next thumbnails.
+      final page = layout.slotOf(id)!.rect;
+      if (!strip.note.overlaps(page)) continue;
+      final rect = strip.note.intersect(page).shift(-page.topLeft);
       yield Positioned(
         key: ValueKey(('postit', strip.pageId)),
         left: rect.left * scale,

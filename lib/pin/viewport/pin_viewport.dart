@@ -127,10 +127,19 @@ class PinViewportState extends State<PinViewport>
 
   ContinuousLayout get layout => _layout ??= _buildLayout();
 
+  /// Of the last layout.
+  Rect? _bounds;
+
+  /// The place in the world of a point of the screen.
+  Offset worldAt(Offset global) => camera.toWorld(
+    (context.findRenderObject()! as RenderBox).globalToLocal(global),
+  );
+
   ContinuousLayout _buildLayout() {
     final notebook = widget.notebook, sheets = widget.sheets;
     _layoutVersion = notebook.layoutVersion;
-    return ContinuousLayout(
+    final moving = sheets?.moving;
+    final layout = ContinuousLayout(
       [
         for (final id in notebook.outline.pageIds)
           (id: id, size: notebook.pageSize(id)),
@@ -139,8 +148,11 @@ class PinViewportState extends State<PinViewport>
       sizeOf: (id) => sheets?.resizing[id] ?? notebook.pageSize(id),
       isOpen: sheets?.isOpen,
       isLifted: sheets?.isLifted,
-      movedTo: sheets?.movedTo,
+      moving: moving,
+      boundsWhileMoving: moving == null ? null : _bounds,
     );
+    _bounds = layout.bounds;
+    return layout;
   }
 
   @override
@@ -462,7 +474,12 @@ class PinViewportState extends State<PinViewport>
                                 for (final strip in layout.visibleStrips(
                                   camera.visibleWorld,
                                 ))
-                                  ..._stripAndCorner(context, strip, build),
+                                  ..._stripAndCorner(
+                                    context,
+                                    strip,
+                                    layout.visibleNotes(camera.visibleWorld),
+                                    build,
+                                  ),
                                 if (widget.buildNoteStrip case final build?)
                                   ..._noteControls(context, build),
                               ],
@@ -514,21 +531,46 @@ class PinViewportState extends State<PinViewport>
     );
   }
 
+  /// A strip or a corner at [world], without the parts under [above].
+  Widget _control(
+    Object key,
+    Rect world,
+    Iterable<PostItStrip> above,
+    Widget child,
+  ) {
+    final rect = camera.rectToScreen(world);
+    return Positioned.fromRect(
+      key: ValueKey(key),
+      rect: rect,
+      child: ClipPath(
+        clipper: _Uncovered([
+          for (final note in above)
+            if (!note.lifted && note.note.overlaps(world))
+              camera.rectToScreen(note.note).shift(-rect.topLeft),
+        ]),
+        child: child,
+      ),
+    );
+  }
+
   List<Widget> _stripAndCorner(
     BuildContext context,
     SheetStrip strip,
+    List<PostItStrip> notes,
     Widget Function(BuildContext, SheetStrip, double) build,
   ) => [
-    Positioned.fromRect(
-      key: ValueKey(('strip', strip.pageId)),
-      rect: camera.rectToScreen(strip.rect),
-      child: build(context, strip, camera.scale),
+    _control(
+      ('strip', strip.pageId),
+      strip.rect,
+      notes,
+      build(context, strip, camera.scale),
     ),
     if (cornerOf(strip) case final corner?)
-      Positioned.fromRect(
-        key: ValueKey(('corner', strip.pageId)),
-        rect: camera.rectToScreen(corner),
-        child: SheetCorner(
+      _control(
+        ('corner', strip.pageId),
+        corner,
+        notes,
+        SheetCorner(
           pageId: strip.pageId,
           onRight: strip.side == SheetSide.right,
           notebook: widget.notebook,
@@ -546,27 +588,18 @@ class PinViewportState extends State<PinViewport>
   ) sync* {
     final notes = layout.visibleNotes(camera.visibleWorld);
     for (final (index, note) in notes.indexed) {
-      Widget control(String kind, Rect world, Widget child) {
-        final rect = camera.rectToScreen(world);
-        return Positioned.fromRect(
-          key: ValueKey((kind, note.pageId)),
-          rect: rect,
-          child: ClipPath(
-            clipper: _Uncovered([
-              for (final above in notes.skip(index + 1))
-                if (!above.lifted && above.note.overlaps(world))
-                  camera.rectToScreen(above.note).shift(-rect.topLeft),
-            ]),
-            child: child,
-          ),
-        );
-      }
-
-      yield control('sticky', note.rect, build(context, note, camera.scale));
+      final above = notes.skip(index + 1);
+      yield _control(
+        ('sticky', note.pageId),
+        note.rect,
+        above,
+        build(context, note, camera.scale),
+      );
       if (_noteCorner(note) case final corner?) {
-        yield control(
-          'corner',
+        yield _control(
+          ('corner', note.pageId),
           corner,
+          above,
           SheetCorner(
             pageId: note.pageId,
             onRight: true,

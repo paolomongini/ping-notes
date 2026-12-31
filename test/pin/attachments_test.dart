@@ -390,6 +390,26 @@ void main() {
       },
     );
 
+    test('a post-it goes to another page, with what is on it', () async {
+      await undoable(
+        (n) async =>
+            n.updateAttachment('n_1', (a) => a.copyWith(x: -8), to: 'pg_a'),
+        (n) {
+          expect(notes(n).map((a) => a.pageId), ['n_2']);
+          expect(notes(n, 'pg_a').map((a) => a.pageId), ['n_4', 'n_1']);
+          expect(notes(n, 'pg_a').last.x, -8);
+          expect(notes(n, 'n_1').single.pageId, 'n_3');
+          for (final bad in ['n_1', 'n_3', 'ghost']) {
+            expect(
+              () => n.updateAttachment('n_1', (a) => a, to: bad),
+              throwsArgumentError,
+            );
+          }
+        },
+        prepare: stickMore,
+      );
+    });
+
     test('deleting a page deletes its post-its', () async {
       await undoable(
         (n) => n.deletePages({n.outline.pageIds.first}),

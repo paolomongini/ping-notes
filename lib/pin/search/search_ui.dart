@@ -286,7 +286,7 @@ class SearchHighlightPainter extends CustomPainter {
       if (slot.postIt == null) {
         // What is under a post-it is not seen.
         for (final note in slots) {
-          if (note.index != slot.index || note.postIt?.opacity != 1) continue;
+          if (note.postIt?.opacity != 1) continue;
           canvas.clipRect(
             camera.rectToScreen(note.rect),
             clipOp: ClipOp.difference,

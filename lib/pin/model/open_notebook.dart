@@ -284,12 +284,14 @@ class OpenNotebook extends ChangeNotifier {
   }
 
   /// Changes how [pageId] is fastened (moved, turned, more transparent…);
-  /// [toFront] also puts it in front of the others on the same page.
+  /// [toFront] also puts it in front of the others on the same page. With
+  /// [to] it is fastened to that page instead, in front of the others there.
   void updateAttachment(
     String pageId,
     Attachment Function(Attachment attachment) update, {
     String label = 'Modifica post-it',
     bool toFront = false,
+    String? to,
   }) {
     _requireWritable();
     final place = _outline.attachmentOf(pageId);
@@ -298,6 +300,27 @@ class OpenNotebook extends ChangeNotifier {
     }
     final next = update(place.attachment);
     if (next.pageId != pageId) throw ArgumentError('update changed the page');
+    if (to != null && to != place.mother) {
+      if (!_outline.containsPage(to)) {
+        throw ArgumentError.value(to, 'to', 'not in this notebook');
+      }
+      if (Attachment.withAttached(_outline.attachments, pageId).contains(to)) {
+        throw ArgumentError.value(to, 'to', 'fastened to $pageId itself');
+      }
+      final attachments = {..._outline.attachments};
+      final left = [
+        for (final child in attachments[place.mother]!)
+          if (child.pageId != pageId) child,
+      ];
+      if (left.isEmpty) {
+        attachments.remove(place.mother);
+      } else {
+        attachments[place.mother] = left;
+      }
+      attachments[to] = [...?attachments[to], next];
+      _setOutline(label, _outline.copyWith(attachments: attachments));
+      return;
+    }
     final siblings = _outline.attachments[place.mother]!;
     _setOutline(
       label,

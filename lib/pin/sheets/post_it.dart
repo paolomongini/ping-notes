@@ -50,28 +50,20 @@ Color stickyColorOf(Color paper) =>
 /// Puts a new post-it on [mother] (a page, a sheet or another post-it), looking like the last one changed,
 /// with the middle of its sticky side at [at]. Returns its id.
 String addPostItAt(OpenNotebook notebook, String mother, Offset at) {
-  final ground = postItGround(notebook, mother);
-  final room = ground.base.size;
   final size = PageSize(
-    min(max(stows.pinPostItWidth.value, minPostItSize.width), room.width),
-    min(max(stows.pinPostItHeight.value, minPostItSize.height), room.height),
+    max(stows.pinPostItWidth.value, minPostItSize.width),
+    max(stows.pinPostItHeight.value, minPostItSize.height),
   );
   final page = PageData(
     id: PinId.page(),
     size: size,
     background: PatternBackground(color: stows.pinPostItColor.value),
   );
-  final note = PostItStrip.place(
-    at - Offset(size.width / 2, PostItStrip.width / 2),
-    Size(size.width, size.height),
-    mother: ground.mother,
-    base: ground.base,
-  ).shift(-ground.mother.topLeft);
   notebook.addPostIt(
     mother,
     page,
-    x: note.left,
-    y: note.top,
+    x: at.dx - size.width / 2,
+    y: at.dy - PostItStrip.width / 2,
     opacity: stows.pinPostItOpacity.value.clamp(0.1, 1),
   );
   return page.id;
@@ -110,7 +102,6 @@ Future<void> showPostItMenu(
   final place = notebook.outline.attachmentOf(pageId);
   if (place == null || !context.mounted) return;
   final attachment = place.attachment;
-  final room = postItGround(notebook, place.mother).base.size;
   final front = notebook.outline.attachments[place.mother]!
       .where((child) => child.isPostIt)
       .last;
@@ -195,12 +186,7 @@ Future<void> showPostItMenu(
               label,
               () => notebook.updatePage(
                 pageId,
-                (page) => page.copyWith(
-                  size: PageSize(
-                    min(size.width, room.width),
-                    min(size.height, room.height),
-                  ),
-                ),
+                (page) => page.copyWith(size: size),
                 label: 'Grandezza del post-it',
               ),
               selected: page.size == size,
@@ -326,7 +312,7 @@ class PostItSwatch extends StatelessWidget {
 }
 
 /// The sticky side of a post-it, to grab: a tap lifts or lowers it, a drag
-/// moves it (letting go is one undo step). It draws itself only when lifted:
+/// moves it; let go, it sticks to what is under the pointer (one undo step). It draws itself only when lifted:
 /// otherwise it is part of the paper, below what is written on it.
 class PostItStripView extends StatefulWidget {
   const new({
@@ -334,8 +320,9 @@ class PostItStripView extends StatefulWidget {
     required this.notebook,
     required this.sheets,
     required this.strip,
-    required this.scale,
     required this.canMove,
+    required this.worldAt,
+    required this.targetAt,
     required this.onTap,
     required this.onMenu,
   });
@@ -343,8 +330,14 @@ class PostItStripView extends StatefulWidget {
   final OpenNotebook notebook;
   final SheetsController sheets;
   final PostItStrip strip;
-  final double scale;
   final bool canMove;
+
+  /// The place in the world of a point of the screen.
+  final Offset Function(Offset global) worldAt;
+
+  /// What a post-it let go there sticks to.
+  final PageSlot? Function(Offset world) targetAt;
+
   final VoidCallback onTap;
 
   /// A right click or a long press.
@@ -355,9 +348,11 @@ class PostItStripView extends StatefulWidget {
 }
 
 class _PostItStripViewState extends State<PostItStripView> {
-  /// Where the drag started; null if there is none.
-  Offset? _start;
-  Offset _moved = Offset.zero;
+  /// Where it was grabbed, from its corner; null if it is not dragged.
+  Offset? _grab;
+
+  /// Where the pointer is, in the world.
+  Offset _pointer = Offset.zero;
 
   String get _id => widget.strip.pageId;
 
@@ -371,37 +366,42 @@ class _PostItStripViewState extends State<PostItStripView> {
   @override
   void dispose() {
     // Gone in the middle of a drag (scrolled away, or undone).
-    if (_start != null) scheduleMicrotask(widget.sheets.endMove);
+    if (_grab != null) scheduleMicrotask(widget.sheets.endMove);
     super.dispose();
   }
 
   void _update(DragUpdateDetails details) {
-    final start = _start;
-    if (start == null) return;
-    _moved += details.delta / widget.scale;
-    final strip = widget.strip;
-    widget.sheets.move(
-      _id,
-      PostItStrip.place(
-            start + _moved,
-            strip.note.size,
-            mother: strip.mother,
-            base: strip.base,
-          ).topLeft -
-          strip.mother.topLeft,
-    );
+    final grab = _grab;
+    if (grab == null) return;
+    _pointer = widget.worldAt(details.globalPosition);
+    widget.sheets.move(_id, _pointer - grab);
   }
 
   void _end() {
-    final at = widget.sheets.movedTo(_id), start = _start;
-    _start = null;
-    if (at != null &&
-        at != start &&
+    final moving = widget.sheets.moving, target = widget.targetAt(_pointer);
+    _grab = null;
+    if (moving != null &&
+        moving.pageId == _id &&
+        target != null &&
         widget.notebook.outline.attachmentOf(_id) != null) {
+      final size = widget.strip.note.size;
       widget.notebook.updateAttachment(
         _id,
-        (a) => a.copyWith(x: at.dx, y: at.dy),
+        (a) {
+          final at = PostItStrip.place(
+            moving.at - target.rect.topLeft,
+            size,
+            a.stick,
+            mother: target.rect,
+          ).topLeft;
+          return a.copyWith(
+            x: at.dx - target.rect.left,
+            y: at.dy - target.rect.top,
+          );
+        },
         label: 'Sposta post-it',
+        to: target.pageId,
+        toFront: true,
       );
     }
     widget.sheets.endMove();
@@ -422,16 +422,15 @@ class _PostItStripViewState extends State<PostItStripView> {
           onLongPressStart: (details) => widget.onMenu(details.globalPosition),
           onPanStart: !widget.canMove
               ? null
-              : (_) {
-                  _start =
-                      widget.strip.note.topLeft - widget.strip.mother.topLeft;
-                  _moved = Offset.zero;
+              : (details) {
+                  _pointer = widget.worldAt(details.globalPosition);
+                  _grab = _pointer - widget.strip.note.topLeft;
                 },
           onPanUpdate: widget.canMove ? _update : null,
           onPanEnd: widget.canMove ? (_) => _end() : null,
           onPanCancel: () {
-            if (_start == null) return;
-            _start = null;
+            if (_grab == null) return;
+            _grab = null;
             widget.sheets.endMove();
           },
           child: !lifted

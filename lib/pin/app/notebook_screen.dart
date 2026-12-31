@@ -1174,7 +1174,12 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
                             notebook: handle.notebook,
                             sheets: _sheets,
                             strip: strip,
-                            scale: scale,
+                            worldAt: (global) =>
+                                _viewportKey.currentState!.worldAt(global),
+                            targetAt: (world) => _viewportKey
+                                .currentState!
+                                .layout
+                                .dropTarget(world),
                             canMove:
                                 !widget.preview && !handle.notebook.readOnly,
                             onTap: () => _toggleNote(strip.pageId),

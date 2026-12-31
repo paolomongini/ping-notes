@@ -1,6 +1,7 @@
 import 'dart:math';
 
-import 'package:flutter/widgets.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart';
 import 'package:saber/pin/model/geometry.dart';
 import 'package:saber/pin/model/manifest.dart';
 import 'package:saber/pin/model/open_notebook.dart';
@@ -42,11 +43,10 @@ class SheetsController extends ChangeNotifier {
     }
   }
 
-  /// The post-it being dragged and where it is, until it is let go.
+  /// The post-it being dragged and the place of its corner in the world,
+  /// until it is let go.
+  ({String pageId, Offset at})? get moving => _moving;
   ({String pageId, Offset at})? _moving;
-
-  Offset? movedTo(String pageId) =>
-      _moving?.pageId == pageId ? _moving!.at : null;
 
   void move(String pageId, Offset at) {
     _moving = (pageId: pageId, at: at);
@@ -98,27 +98,8 @@ double sheetRoom(
   return room;
 }
 
-/// Where [mother] is on the page or sheet that everything stuck on it is on
-/// in the end, and that page or sheet (with its corner at zero).
-({Rect mother, Rect base}) postItGround(OpenNotebook notebook, String mother) {
-  final size = notebook.pageSize(mother);
-  final place = notebook.outline.attachmentOf(mother);
-  if (place == null || !place.attachment.isPostIt) {
-    final rect = Offset.zero & Size(size.width, size.height);
-    return (mother: rect, base: rect);
-  }
-  final below = postItGround(notebook, place.mother);
-  final rect = PostItStrip.place(
-    Offset(place.attachment.x, place.attachment.y),
-    Size(size.width, size.height),
-    mother: below.mother,
-    base: below.base,
-  );
-  return (mother: rect, base: below.base);
-}
-
-/// The size nearest to [wanted] that sheet [pageId] can take: within the
-/// room at the side of its mother, and not less than its own sheets need.
+/// The size nearest to [wanted] that [pageId] can take. A post-it may go past
+/// what it is on; a sheet stays within the room at the side of its mother, and not less than its own sheets need.
 PageSize allowedSheetSize(
   OpenNotebook notebook,
   String pageId,
@@ -126,21 +107,10 @@ PageSize allowedSheetSize(
 ) {
   final place = notebook.outline.attachmentOf(pageId);
   if (place == null) return wanted;
-  if (place.attachment case final note when note.isPostIt) {
-    final (:mother, :base) = postItGround(notebook, place.mother);
-    final now = notebook.pageSize(pageId);
-    // Where it is shown, whatever the file says.
-    final shown = PostItStrip.place(
-      Offset(note.x, note.y),
-      Size(now.width, now.height),
-      mother: mother,
-      base: base,
-    );
-    double fit(double wanted, double smallest, double room) =>
-        wanted.clamp(smallest, max(smallest, room));
+  if (place.attachment.isPostIt) {
     return PageSize(
-      fit(wanted.width, minPostItSize.width, base.right - shown.left),
-      fit(wanted.height, minPostItSize.height, base.bottom - shown.top),
+      wanted.width.clamp(minPostItSize.width, _maxSheetWidth),
+      wanted.height.clamp(minPostItSize.height, _maxSheetWidth),
     );
   }
   final side = place.attachment.side;

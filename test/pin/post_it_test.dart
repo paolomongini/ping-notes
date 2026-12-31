@@ -53,7 +53,10 @@ void main() {
     expect(layout.nearest(on(170, 170))!.pageId, 'high');
     expect(layout.nearest(on(20, 520))!.pageId, 'p1', reason: 'lifted');
     final off = layout.slotOf('off')!.rect;
-    expect(off.topRight, page.topRight, reason: 'brought back on the page');
+    expect(off.left, page.right - 7, reason: 'the strip touches the page');
+    expect(off.top, page.top - 7);
+    expect(layout.nearest(off.centerRight - const Offset(1, 0))!.pageId, 'off');
+    expect(layout.bounds.contains(off.bottomRight), isTrue);
     expect(layout.slotOf('up'), isNull);
     expect(layout.visible(page).map((s) => s.pageId), [
       'p1',
@@ -62,7 +65,6 @@ void main() {
       'off',
     ]);
     expect(layout.visibleNotes(page), hasLength(4));
-    expect(layout.visibleNotes(layout.slotOf('p0')!.rect), isEmpty);
     for (final side in StickSide.values) {
       final strip = PostItStrip.stickyPart(const Size(100, 80), side);
       expect(
@@ -110,14 +112,19 @@ void main() {
       final order = [for (final s in layout.visible(layout.bounds)) s.pageId];
       for (final MapEntry(key: id, value: mother) in motherOf.entries) {
         final note = layout.slotOf(id)!.rect;
-        var base = mother;
-        while (motherOf[base] != null) {
-          base = motherOf[base]!;
-        }
-        final edges = layout.slotOf(base)!.rect.inflate(0.001);
-        expect(edges.expandToInclude(note), edges);
         final below = layout.slotOf(mother)!.rect;
-        expect(note.intersect(below).shortestSide, greaterThan(19.9));
+        final sticky = PostItStrip.stickyPart(
+          note.size,
+          StickSide.top,
+        ).shift(note.topLeft);
+        expect(sticky.intersect(below).shortestSide, greaterThan(6.9));
+        expect(layout.bounds.expandToInclude(note), layout.bounds);
+        expect(
+          layout.visible(note.center & const Size(1, 1)).map((s) => s.pageId),
+          contains(id),
+        );
+        final top = layout.nearest(note.center)!.pageId;
+        expect(order.indexOf(top), greaterThanOrEqualTo(order.indexOf(id)));
         expect(order.indexOf(id), greaterThan(order.indexOf(mother)));
       }
     }
@@ -402,10 +409,29 @@ void main() {
         (rectOf(c).topLeft - cBefore.topLeft - shift).distance,
         lessThan(0.01),
       );
-      // Dragged away, it stays attached to the one below and on the page.
+      // Let go on the page, it is the page's.
       await drag(at(strip(c).rect.center), const Offset(-30, 0));
-      expect(rectOf(c).overlaps(rectOf(a)), isTrue);
-      expect(rectOf(c).left, greaterThanOrEqualTo(page.left));
+      expect(notebook.outline.attachmentOf(c)!.mother, isNot(a));
+      // Let go on a post-it, it is that one's: the pointer decides.
+      final grabbed = at(strip(c).rect.topRight + const Offset(-20, 6));
+      final onto = at(rectOf(a).topLeft + const Offset(30, 60));
+      await drag(grabbed, (onto - grabbed) / 20);
+      expect(notebook.outline.attachmentOf(c)!.mother, a);
+      expect(rectOf(c).left, lessThan(rectOf(a).left - 100));
+      // Half out of the page: it stays where it is left.
+      final edge = at(Offset(page.right - 5, page.top + 60));
+      final from = at(strip(c).rect.topLeft + const Offset(20, 6));
+      await drag(from, (edge - from) / 20);
+      expect(notebook.outline.attachmentOf(c)!.mother, 'pg_1');
+      expect(rectOf(c).right, greaterThan(page.right + 100));
+      expect(
+        view.layout.nearest(rectOf(c).centerRight - const Offset(9, 0))!.pageId,
+        c,
+      );
+      await shot(tester, 'fuori');
+      notebook.undo();
+      await tester.pumpAndSettle();
+      expect(notebook.outline.attachmentOf(c)!.mother, a);
       await tester.tapAt(at(rectOf(a).centerRight - const Offset(5, 60)));
       await tester.pumpAndSettle();
       expect(view.layout.slotOf(a), isNull);
@@ -419,9 +445,21 @@ void main() {
       sheets.setOpen(side, open: true);
       await tester.pumpAndSettle();
       final d = await stickOn(side, rectOf(side).topLeft + const Offset(8, 60));
-      expect(rectOf(d).left, rectOf(side).left);
+      expect(rectOf(d).left, lessThan(rectOf(side).left));
       expect(notebook.outline.attachmentOf(d)!.mother, side);
       await shot(tester, 'su_foglietto');
+      // From the sheet to the page and back, also when let go outside of
+      // both, just past the sheet's edge.
+      Future<void> letGo(Offset world) async {
+        final from = at(strip(d).rect.center);
+        await drag(from, (at(world) - from) / 20);
+      }
+
+      await letGo(rectOf('pg_1').topLeft + const Offset(200, 30));
+      expect(notebook.outline.attachmentOf(d)!.mother, 'pg_1');
+      await letGo(rectOf(side).topRight + const Offset(6, 40));
+      expect(notebook.outline.attachmentOf(d)!.mother, side);
+      expect(strip(d).rect.overlaps(rectOf(side)), isTrue);
       sheets.setOpen(side, open: false);
       await tester.pumpAndSettle();
       expect(view.layout.slotOf(d), isNull);
