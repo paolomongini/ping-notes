@@ -223,6 +223,43 @@ class OpenNotebook extends ChangeNotifier {
   /// Fastens the new [page] beside [mother], below the sheets already there.
   /// The sheets of a sheet are all on its own side.
   void addSheet(String mother, SheetSide side, PageData page) {
+    final own = _outline.attachmentOf(mother)?.attachment;
+    _attach(
+      'Attacca foglio',
+      mother,
+      Attachment(pageId: page.id, side: own?.side ?? side),
+      page,
+    );
+  }
+
+  /// Puts the new [page] on [mother] as a post-it, in front of the others.
+  void addPostIt(
+    String mother,
+    PageData page, {
+    required double x,
+    required double y,
+    StickSide stick = StickSide.top,
+    double opacity = 1,
+  }) => _attach(
+    'Nuovo post-it',
+    mother,
+    Attachment(
+      pageId: page.id,
+      kind: Attachment.postIt,
+      x: x,
+      y: y,
+      stick: stick,
+      opacity: opacity,
+    ),
+    page,
+  );
+
+  void _attach(
+    String label,
+    String mother,
+    Attachment attachment,
+    PageData page,
+  ) {
     _requireWritable();
     if (!_outline.containsPage(mother)) {
       throw ArgumentError.value(mother, 'mother', 'not in this notebook');
@@ -230,22 +267,49 @@ class OpenNotebook extends ChangeNotifier {
     if (_outline.containsPage(page.id) || _pages.containsKey(page.id)) {
       throw ArgumentError('Page ${page.id} already exists');
     }
-    final own = _outline.attachmentOf(mother)?.attachment;
     _apply(
       NotebookEdit(
-        label: 'Attacca foglio',
+        label: label,
         outlineBefore: _outline,
         outlineAfter: _outline.copyWith(
           attachments: {
             ..._outline.attachments,
-            mother: [
-              ...?_outline.attachments[mother],
-              Attachment(pageId: page.id, side: own?.side ?? side),
-            ],
+            mother: [...?_outline.attachments[mother], attachment],
           },
         ),
         pagesBefore: {page.id: null},
         pagesAfter: {page.id: page},
+      ),
+    );
+  }
+
+  /// Changes how [pageId] is fastened (moved, turned, more transparent…);
+  /// [toFront] also puts it in front of the others on the same page.
+  void updateAttachment(
+    String pageId,
+    Attachment Function(Attachment attachment) update, {
+    String label = 'Modifica post-it',
+    bool toFront = false,
+  }) {
+    _requireWritable();
+    final place = _outline.attachmentOf(pageId);
+    if (place == null) {
+      throw ArgumentError.value(pageId, 'pageId', 'not fastened to a page');
+    }
+    final next = update(place.attachment);
+    if (next.pageId != pageId) throw ArgumentError('update changed the page');
+    final siblings = _outline.attachments[place.mother]!;
+    _setOutline(
+      label,
+      _outline.copyWith(
+        attachments: {
+          ..._outline.attachments,
+          place.mother: [
+            for (final child in siblings)
+              if (child.pageId != pageId) child else if (!toFront) next,
+            if (toFront) next,
+          ],
+        },
       ),
     );
   }

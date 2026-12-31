@@ -139,6 +139,10 @@ final class NotebookOutline {
 
     for (final (index, pageId) in pageIds.indexed) {
       yield (pageId: pageId, number: index + 1);
+      for (final child in attachments[pageId] ?? const <Attachment>[]) {
+        if (!child.isPostIt || !seen.add(child.pageId)) continue;
+        yield (pageId: child.pageId, number: index + 1);
+      }
       for (final sheet in sheets(pageId)) {
         yield (pageId: sheet, number: index + 1);
       }

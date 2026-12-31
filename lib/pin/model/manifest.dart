@@ -193,36 +193,74 @@ final class Bookmark {
 /// Which side of a page a sheet hangs from.
 enum SheetSide { left, right }
 
+/// The side of a post-it that sticks to the page. Its text stays upright.
+enum StickSide {
+  top,
+  right,
+  bottom,
+  left;
+
+  /// The next one, clockwise.
+  StickSide get next => values[(index + 1) % values.length];
+}
+
 /// A page fastened to another page (its mother) instead of being listed in a
-/// chapter. The mother's list order is the order from top to bottom.
+/// chapter. The mother's list order is the order of its sheets from top to
+/// bottom, and of its post-its from the lowest to the one in front.
 final class Attachment {
   const new({
     required this.pageId,
     this.kind = sheet,
     this.side = SheetSide.right,
+    this.x = 0,
+    this.y = 0,
+    this.stick = StickSide.top,
+    this.opacity = 1,
     this.extra = const {},
   });
 
   /// A sheet beside its mother.
   static const sheet = 'sheet';
 
+  /// A small page on top of its mother.
+  static const postIt = 'postit';
+
   final String pageId;
 
-  /// [sheet], or a kind from a newer Pin: kept as is, and not shown.
+  /// [sheet], [postIt], or a kind from a newer Pin: kept as is, and not shown.
   final String kind;
 
   /// Only for a [sheet].
   final SheetSide side;
 
+  /// Only for a [postIt]: its top left corner on the mother, in points, the
+  /// side that sticks, and how opaque its paper is (not what is on it).
+  final double x;
+  final double y;
+  final StickSide stick;
+  final double opacity;
+
   /// Unknown fields, written back unchanged.
   final Json extra;
 
   bool get isSheet => kind == sheet;
+  bool get isPostIt => kind == postIt;
 
-  Attachment copyWith({String? pageId, SheetSide? side}) => Attachment(
+  Attachment copyWith({
+    String? pageId,
+    SheetSide? side,
+    double? x,
+    double? y,
+    StickSide? stick,
+    double? opacity,
+  }) => Attachment(
     pageId: pageId ?? this.pageId,
     kind: kind,
     side: side ?? this.side,
+    x: x ?? this.x,
+    y: y ?? this.y,
+    stick: stick ?? this.stick,
+    opacity: opacity ?? this.opacity,
     extra: extra,
   );
 
@@ -231,6 +269,7 @@ final class Attachment {
     'page': pageId,
     'kind': kind,
     if (isSheet) 'side': side.name,
+    if (isPostIt) ...{'x': x, 'y': y, 'stick': stick.name, 'opacity': opacity},
   };
 
   /// Null if it does not say which page: that page, if any, is recovered as
@@ -239,11 +278,28 @@ final class Attachment {
     if (json is! Json) return null;
     final pageId = json['page'], kind = json['kind'];
     if (pageId is! String || kind is! String) return null;
+    // How it looks: a bad value must not lose the page.
+    double number(String key, double fallback) => switch (json[key]) {
+      final num n when n.isFinite => n.toDouble(),
+      _ => fallback,
+    };
+    final isPostIt = kind == postIt;
     return Attachment(
       pageId: pageId,
       kind: kind,
+      x: isPostIt ? number('x', 0) : 0,
+      y: isPostIt ? number('y', 0) : 0,
+      stick: isPostIt
+          ? StickSide.values.asNameMap()[json['stick']] ?? StickSide.top
+          : StickSide.top,
+      opacity: isPostIt ? number('opacity', 1).clamp(0.1, 1).toDouble() : 1,
       side: json['side'] == 'left' ? SheetSide.left : SheetSide.right,
-      extra: extraFields(json, {'page', 'kind', if (kind == sheet) 'side'}),
+      extra: extraFields(json, {
+        'page',
+        'kind',
+        if (kind == sheet) 'side',
+        if (isPostIt) ...{'x', 'y', 'stick', 'opacity'},
+      }),
     );
   }
 
