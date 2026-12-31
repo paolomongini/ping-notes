@@ -15,8 +15,7 @@ import 'package:saber/pin/model/page_data.dart';
 import 'package:saber/pin/model/pin_id.dart';
 import 'package:saber/pin/viewport/pin_viewport.dart';
 
-/// Writing Markdown on the pages with the Write tool (docs/pin/markdown.md
-/// §3–4): a click writes the page's text inside the margins, a double click
+/// Writing Markdown on the pages with the Write tool: a click writes the page's text inside the margins, a double click
 /// adds a free block there. One element at
 /// a time, one block of it "active" (shown as colored source in an editor),
 /// the rest formatted.
@@ -522,7 +521,7 @@ class MarkdownEditing extends ChangeNotifier {
   var _following = false;
 
   /// After the next frame (when the text is laid out), moves the lines past
-  /// the bottom margin to a new page (docs/pin/markdown.md §5).
+  /// the bottom margin to a new page.
   void _scheduleOverflowCheck() {
     if (_overflowCheckPending) return;
     _overflowCheckPending = true;

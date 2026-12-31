@@ -66,3 +66,8 @@ coverage/
 
 # temp files for fdroid pubspec.lock
 /tmpfdroid/
+
+# Private notes: plans, decisions and working rules stay on this computer
+/CLAUDE.md
+/CLAUDE.local.md
+/docs/pin/*.md

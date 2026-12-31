@@ -44,7 +44,7 @@ final class TextMarkSource {
 }
 
 /// A highlight, underline or strike-through on PDF text: one straight,
-/// even stroke per line, as tall as the line (see docs/pin/text-search.md).
+/// even stroke per line, as tall as the line.
 final class TextMarkElement extends PinElement implements InkElement {
   new({
     required super.id,

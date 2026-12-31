@@ -99,7 +99,7 @@ final class MdBlock {
 }
 
 /// An empty line, shown as one line of space: the text is laid out like a
-/// notebook, one line per Enter (docs/pin/markdown.md §4).
+/// notebook, one line per Enter.
 typedef MdBlankLine = MdRange;
 
 enum MdStyle { bold, italic, strike, highlight, code, link, wikiLink, tag }
