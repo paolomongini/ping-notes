@@ -134,6 +134,42 @@ final class MdMetrics {
   StrutStyle? strut(TextStyle style) =>
       isFree ? null : StrutStyle.fromTextStyle(style, forceStrutHeight: true);
 
+  static final _baselines = <(String?, FontWeight?, double, double), double>{};
+
+  /// How far down a line of [style] its letters stand.
+  double baselineOf(TextStyle style) {
+    final key = (
+      style.fontFamily,
+      style.fontWeight,
+      style.fontSize!,
+      style.height!,
+    );
+    return _baselines[key] ??= () {
+      final painter = TextPainter(
+        text: TextSpan(text: 'x', style: style),
+        strutStyle: strut(style),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      final baseline = painter.computeDistanceToActualBaseline(
+        TextBaseline.alphabetic,
+      );
+      painter.dispose();
+      return baseline;
+    }();
+  }
+
+  /// How much lower than Flutter puts it a text of [style] is drawn, so
+  /// that the letters stand just above the rule under their line, as when
+  /// writing by hand. Only drawn there: it takes the same squares.
+  double dropOf(TextStyle style) => isFree
+      ? 0
+      : style.fontSize! * style.height! - body * 0.08 - baselineOf(style);
+
+  /// [child], a text of [style], on its rule (see [dropOf]).
+  Widget dropped(TextStyle style, Widget child) => isFree
+      ? child
+      : Transform.translate(offset: Offset(0, dropOf(style)), child: child);
+
   /// Lines follow each other like on a notebook page: no hidden space
   /// between blocks (an empty line is a line). Without squares, just a
   /// little air above a heading and around boxes.
@@ -171,36 +207,18 @@ class MdSnap extends SingleChildRenderObjectWidget {
 
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderSnap(metrics, atTop: atTop, inline: false);
+      _RenderSnap(metrics, atTop: atTop);
 
   @override
   void updateRenderObject(BuildContext context, RenderObject renderObject) =>
       (renderObject as _RenderSnap).update(metrics, atTop: atTop);
 }
 
-/// A formula among the words of a line: one that fits in the line does not
-/// make it taller, a taller one makes it whole squares.
-class _InlineSnap extends SingleChildRenderObjectWidget {
-  const new({required this.metrics, required Widget super.child});
-
-  final MdMetrics metrics;
-
-  @override
-  RenderObject createRenderObject(BuildContext context) =>
-      _RenderSnap(metrics, atTop: false, inline: true);
-
-  @override
-  void updateRenderObject(BuildContext context, RenderObject renderObject) =>
-      (renderObject as _RenderSnap).update(metrics, atTop: false);
-}
-
 class _RenderSnap extends RenderShiftedBox {
-  new(this._metrics, {required this._atTop, required this.inline})
-    : super(null);
+  new(this._metrics, {required this._atTop}) : super(null);
 
   MdMetrics _metrics;
   bool _atTop;
-  final bool inline;
 
   void update(MdMetrics metrics, {required bool atTop}) {
     if (metrics == _metrics && atTop == _atTop) return;
@@ -209,29 +227,19 @@ class _RenderSnap extends RenderShiftedBox {
     markNeedsLayout();
   }
 
-  double _heightFor(double height) {
-    if (_metrics.isFree) return height;
-    if (!inline) return _metrics.snap(height);
-    // What sticks out of the line a little is still far from the others.
-    if (height <= _metrics.line * 1.1) {
-      return min(height, _metrics.body * 0.8);
-    }
-    return _metrics.snap(height);
-  }
-
   @override
   double computeMinIntrinsicHeight(double width) =>
-      _heightFor(super.computeMinIntrinsicHeight(width));
+      _metrics.snap(super.computeMinIntrinsicHeight(width));
 
   @override
   double computeMaxIntrinsicHeight(double width) =>
-      _heightFor(super.computeMaxIntrinsicHeight(width));
+      _metrics.snap(super.computeMaxIntrinsicHeight(width));
 
   @override
   Size computeDryLayout(BoxConstraints constraints) {
     final inner = constraints.copyWith(minHeight: 0);
     final size = child?.getDryLayout(inner) ?? Size.zero;
-    return constraints.constrain(Size(size.width, _heightFor(size.height)));
+    return constraints.constrain(Size(size.width, _metrics.snap(size.height)));
   }
 
   @override
@@ -243,11 +251,114 @@ class _RenderSnap extends RenderShiftedBox {
     }
     child.layout(constraints.copyWith(minHeight: 0), parentUsesSize: true);
     size = constraints.constrain(
-      Size(child.size.width, _heightFor(child.size.height)),
+      Size(child.size.width, _metrics.snap(child.size.height)),
     );
     (child.parentData! as BoxParentData).offset = Offset(
       0,
       _atTop ? 0 : (size.height - child.size.height) / 2,
+    );
+  }
+}
+
+/// A formula among the words of a line, in the middle of its height. One
+/// that fits in the line does not make it taller; a taller one adds whole
+/// squares above and below, so the words stay on their rule.
+class _InlineSnap extends SingleChildRenderObjectWidget {
+  const new({
+    required this.square,
+    required this.line,
+    required this.baseline,
+    required Widget super.child,
+  });
+
+  final double square;
+
+  /// The height of the line, and how far down it the words stand.
+  final double line;
+  final double baseline;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderInlineSnap((square: square, line: line, baseline: baseline));
+
+  @override
+  void updateRenderObject(BuildContext context, RenderObject renderObject) =>
+      (renderObject as _RenderInlineSnap).measures = (
+        square: square,
+        line: line,
+        baseline: baseline,
+      );
+}
+
+typedef _LineMeasures = ({double square, double line, double baseline});
+
+class _RenderInlineSnap extends RenderShiftedBox {
+  new(this._measures) : super(null);
+
+  _LineMeasures _measures;
+  set measures(_LineMeasures measures) {
+    if (measures == _measures) return;
+    _measures = measures;
+    markNeedsLayout();
+  }
+
+  /// The room above and below the line for a formula of [height].
+  ({double above, double below}) _roomFor(double height) {
+    final (:square, :line, baseline: _) = _measures;
+    final out = (height - line) / 2;
+    // What sticks out a little is still far from the other lines; below
+    // there is more air.
+    double squares(double length) => max(0, (length / square).ceil()) * square;
+    return (
+      above: squares(out - line * 0.05),
+      below: squares(out - line * 0.15),
+    );
+  }
+
+  Size _sizeFor(Size child) {
+    final (:above, :below) = _roomFor(child.height);
+    return Size(child.width, above + _measures.line + below);
+  }
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      _sizeFor(Size(0, super.computeMinIntrinsicHeight(width))).height;
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      _sizeFor(Size(0, super.computeMaxIntrinsicHeight(width))).height;
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) => constraints.constrain(
+    _sizeFor(child?.getDryLayout(constraints.loosen()) ?? Size.zero),
+  );
+
+  @override
+  double? computeDryBaseline(
+    BoxConstraints constraints,
+    TextBaseline baseline,
+  ) {
+    final height = child?.getDryLayout(constraints.loosen()).height ?? 0;
+    return _roomFor(height).above + _measures.baseline;
+  }
+
+  @override
+  double? computeDistanceToActualBaseline(TextBaseline baseline) =>
+      _roomFor(child?.size.height ?? 0).above + _measures.baseline;
+
+  @override
+  void performLayout() {
+    final child = this.child;
+    if (child == null) {
+      size = constraints.smallest;
+      return;
+    }
+    child.layout(constraints.loosen(), parentUsesSize: true);
+    size = constraints.constrain(_sizeFor(child.size));
+    (child.parentData! as BoxParentData).offset = Offset(
+      0,
+      _roomFor(child.size.height).above +
+          (_measures.line - child.size.height) / 2,
     );
   }
 }
@@ -646,7 +757,10 @@ class MarkdownView extends StatelessWidget {
           // An empty line the writer left: space, clickable to write there.
           final key = shown.nextKey();
           shown.entries.add((key: key, range: (start: 0, end: 0), map: null));
-          return SizedBox(key: key, height: metrics.line);
+          return metrics.dropped(
+            metrics.base,
+            SizedBox(key: key, height: metrics.line),
+          );
         },
       );
       children.add(
@@ -786,7 +900,8 @@ class _BlockBuilder {
       metrics.isFree ? _build() : MdSnap(metrics: metrics, child: _build());
 
   Widget _build() {
-    Widget text(List<MdRange> lines, TextStyle style) {
+    // Without [drop] what is around the text puts it on its rule.
+    Widget text(List<MdRange> lines, TextStyle style, {bool drop = true}) {
       final spans = <InlineSpan>[];
       final map = <_Segment>[];
       var shown = 0;
@@ -809,16 +924,22 @@ class _BlockBuilder {
           if (run.math) {
             formulas = true;
             final tex = document.text(run.range);
+            final formula = MarkdownBlockView.mathView(
+              tex,
+              fontSize: style.fontSize,
+            );
             spans.add(
               WidgetSpan(
-                alignment: PlaceholderAlignment.middle,
-                child: _InlineSnap(
-                  metrics: metrics,
-                  child: MarkdownBlockView.mathView(
-                    tex,
-                    fontSize: style.fontSize,
-                  ),
-                ),
+                alignment: metrics.isFree ? .middle : .baseline,
+                baseline: metrics.isFree ? null : .alphabetic,
+                child: metrics.isFree
+                    ? formula
+                    : _InlineSnap(
+                        square: metrics.square,
+                        line: style.fontSize! * style.height!,
+                        baseline: metrics.baselineOf(style),
+                        child: formula,
+                      ),
               ),
             );
             add(run.range.start, length: 0, span: tex.length);
@@ -834,14 +955,13 @@ class _BlockBuilder {
           }
         }
       }
-      return _snapped(
-        Text.rich(
-          TextSpan(style: style, children: spans),
-          key: _record((start: lines.first.start, end: lines.last.end), map),
-          // A tall formula may need more than a line.
-          strutStyle: formulas ? null : metrics.strut(style),
-        ),
+      final words = Text.rich(
+        TextSpan(style: style, children: spans),
+        key: _record((start: lines.first.start, end: lines.last.end), map),
+        // A tall formula may need more than a line.
+        strutStyle: formulas ? null : metrics.strut(style),
       );
+      return drop ? _snapped(metrics.dropped(style, words)) : words;
     }
 
     Widget box(Widget child) =>
@@ -854,33 +974,49 @@ class _BlockBuilder {
       MdBlockKind.paragraph => text([
         for (final l in block.lines) l.content,
       ], metrics.base),
-      MdBlockKind.quote => Container(
-        padding: const EdgeInsets.only(left: 10),
-        decoration: const BoxDecoration(
-          border: Border(left: BorderSide(color: MdTypography.rule, width: 3)),
+      MdBlockKind.quote => metrics.dropped(
+        metrics.base,
+        Container(
+          padding: const EdgeInsets.only(left: 10),
+          decoration: const BoxDecoration(
+            border: Border(
+              left: BorderSide(color: MdTypography.rule, width: 3),
+            ),
+          ),
+          child: text(
+            [for (final l in block.lines) l.content],
+            metrics.base.copyWith(color: MdTypography.muted),
+            drop: false,
+          ),
         ),
-        child: text([
-          for (final l in block.lines) l.content,
-        ], metrics.base.copyWith(color: MdTypography.muted)),
       ),
       MdBlockKind.list => _list(text),
-      MdBlockKind.code => _code(),
-      MdBlockKind.math => box(
-        Center(
-          child: MarkdownBlockView.mathView(
-            block.lines.map((l) => document.text(l.content)).join('\n').trim(),
-            display: true,
-            fontSize: metrics.body,
+      MdBlockKind.code => metrics.dropped(metrics.code, _code()),
+      MdBlockKind.math => metrics.dropped(
+        metrics.base,
+        box(
+          Center(
+            child: MarkdownBlockView.mathView(
+              block.lines
+                  .map((l) => document.text(l.content))
+                  .join('\n')
+                  .trim(),
+              display: true,
+              fontSize: metrics.body,
+            ),
           ),
         ),
       ),
       MdBlockKind.table => _table(text),
       MdBlockKind.callout => _callout(),
-      MdBlockKind.rule => box(
-        Divider(
-          height: metrics.isFree ? 12 : metrics.line,
-          thickness: 1,
-          color: MdTypography.rule,
+      MdBlockKind.rule => metrics.dropped(
+        metrics.base,
+        box(
+          Divider(
+            height: metrics.isFree ? 12 : metrics.line,
+            thickness: 1,
+            color: MdTypography.rule,
+          ),
         ),
       ),
     };
@@ -992,47 +1128,52 @@ class _BlockBuilder {
     final inner = MdDocument.parse(
       block.lines.map((l) => document.text(l.content)).join('\n'),
     );
-    return Container(
-      decoration: BoxDecoration(
-        color: style.color.withValues(alpha: 0.10),
-        border: Border(left: BorderSide(color: style.color, width: 3)),
-        borderRadius: BorderRadius.circular(3),
-      ),
+    final drop = metrics.dropOf(metrics.base);
+    final content = Padding(
+      // The border is 3 wide.
       padding: metrics.isFree
-          ? const EdgeInsets.fromLTRB(10, 6, 10, 8)
-          : const EdgeInsets.symmetric(horizontal: 10),
+          ? const EdgeInsets.fromLTRB(13, 6, 10, 8)
+          : const EdgeInsets.only(left: 13, right: 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
           Row(
             children: [
-              Icon(style.icon, size: 12, color: style.color),
+              metrics.dropped(
+                metrics.base,
+                Icon(style.icon, size: 12, color: style.color),
+              ),
               const SizedBox(width: 5),
               Expanded(
                 child: _snapped(
-                  Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(
-                          text: style.name,
-                          style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            color: style.color,
-                          ),
-                        ),
-                        if (title.isNotEmpty)
+                  metrics.dropped(
+                    metrics.base,
+                    Text.rich(
+                      TextSpan(
+                        children: [
                           TextSpan(
-                            text: '  $title',
-                            style: const TextStyle(fontWeight: FontWeight.w600),
+                            text: style.name,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w600,
+                              color: style.color,
+                            ),
                           ),
-                      ],
+                          if (title.isNotEmpty)
+                            TextSpan(
+                              text: '  $title',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                        ],
+                      ),
+                      key: _record((
+                        start: block.range.start,
+                        end: block.title!.end,
+                      ), titleMap),
+                      strutStyle: metrics.strut(metrics.base),
                     ),
-                    key: _record((
-                      start: block.range.start,
-                      end: block.title!.end,
-                    ), titleMap),
-                    strutStyle: metrics.strut(metrics.base),
                   ),
                 ),
               ),
@@ -1044,6 +1185,26 @@ class _BlockBuilder {
           ],
         ],
       ),
+    );
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        // As low as the text in it (the blocks inside go down by themselves).
+        Positioned(
+          left: 0,
+          right: 0,
+          top: drop,
+          bottom: -drop,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: style.color.withValues(alpha: 0.10),
+              border: Border(left: BorderSide(color: style.color, width: 3)),
+              borderRadius: BorderRadius.circular(3),
+            ),
+          ),
+        ),
+        content,
+      ],
     );
   }
 
@@ -1073,7 +1234,12 @@ class _BlockBuilder {
         if (key != null) {
           nested!.add(key, (start: range.start, end: range.start));
         }
-        children.add(SizedBox(key: key, height: metrics.line));
+        children.add(
+          metrics.dropped(
+            metrics.base,
+            SizedBox(key: key, height: metrics.line),
+          ),
+        );
         continue;
       }
       children.add(
@@ -1104,7 +1270,7 @@ class _BlockBuilder {
               children: [
                 SizedBox(
                   width: 18,
-                  child: switch (item) {
+                  child: metrics.dropped(metrics.base, switch (item) {
                     MdListItem(task: final bool done) => Padding(
                       padding: const EdgeInsets.only(top: 3),
                       child: Icon(
@@ -1123,7 +1289,7 @@ class _BlockBuilder {
                       style: metrics.base,
                       strutStyle: metrics.strut(metrics.base),
                     ),
-                  },
+                  }),
                 ),
                 Expanded(
                   child: text(

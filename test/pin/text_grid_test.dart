@@ -224,6 +224,35 @@ void main() {
             reason: '$font/$squares ${paragraph.text.toPlainText()}',
           );
         }
+        // The letters stand just above a rule, formula in the line or not.
+        for (final paragraph in tester.renderObjectList<RenderParagraph>(
+          find.descendant(
+            of: find.byType(MarkdownView),
+            matching: find.byWidgetPredicate(
+              (w) =>
+                  w is RichText &&
+                  RegExp('[a-z]{3}').hasMatch(w.text.toPlainText()),
+            ),
+          ),
+        )) {
+          final shown = paragraph.text.toPlainText();
+          for (final words in RegExp('[^\uFFFC]+').allMatches(shown)) {
+            for (final box in paragraph.getBoxesForSelection(
+              TextSelection(baseOffset: words.start, extentOffset: words.end),
+            )) {
+              // The part of a letter's height above its baseline.
+              final baseline = box.top + (box.bottom - box.top) * 0.757;
+              final y = paragraph
+                  .localToGlobal(Offset(0, baseline), ancestor: view)
+                  .dy;
+              expect(
+                metrics.square - y % metrics.square,
+                closeTo(metrics.body * 0.08, 0.6),
+                reason: '$font on $notebook/$squares $shown',
+              );
+            }
+          }
+        }
         final target = Platform.environment['PIN_SHOTS'];
         if (target != null) {
           final render =

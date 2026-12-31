@@ -1724,22 +1724,25 @@ class MarkdownEditing extends ChangeNotifier {
         : _grid.metricsOf(element);
     final editor = Focus(
       onKeyEvent: onKey,
-      child: EditableText(
-        key: editorKey,
-        controller: controller,
-        focusNode: focusNode,
-        style: metrics.base,
-        strutStyle: metrics.strut(controller.lineStyle),
-        cursorColor: MdTypography.accent,
-        backgroundCursorColor: const Color(0xffbdbdbd),
-        selectionColor: MdTypography.selection,
-        maxLines: null,
-        keyboardType: TextInputType.multiline,
-        textScaler: TextScaler.noScaling,
-        cursorWidth: 1.2,
-        // By default a click outside takes the keyboard away: a button of
-        // the toolbar, or another block, would stop the writing.
-        onTapOutside: (_) {},
+      child: metrics.dropped(
+        controller.lineStyle,
+        EditableText(
+          key: editorKey,
+          controller: controller,
+          focusNode: focusNode,
+          style: metrics.base,
+          strutStyle: metrics.strut(controller.lineStyle),
+          cursorColor: MdTypography.accent,
+          backgroundCursorColor: const Color(0xffbdbdbd),
+          selectionColor: MdTypography.selection,
+          maxLines: null,
+          keyboardType: TextInputType.multiline,
+          textScaler: TextScaler.noScaling,
+          cursorWidth: 1.2,
+          // By default a click outside takes the keyboard away: a button of
+          // the toolbar, or another block, would stop the writing.
+          onTapOutside: (_) {},
+        ),
       ),
     );
     final document = _document;
@@ -1759,11 +1762,14 @@ class MarkdownEditing extends ChangeNotifier {
         if (metrics.isFree) const SizedBox(height: 4),
         MdSnap(
           metrics: metrics,
-          child: Center(
-            child: MarkdownBlockView.mathView(
-              tex,
-              display: true,
-              fontSize: metrics.body,
+          child: metrics.dropped(
+            metrics.base,
+            Center(
+              child: MarkdownBlockView.mathView(
+                tex,
+                display: true,
+                fontSize: metrics.body,
+              ),
             ),
           ),
         ),
