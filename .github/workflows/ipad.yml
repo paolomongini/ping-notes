@@ -1,0 +1,67 @@
+name: Build for iPad
+
+# Builds an unsigned IPA. Whoever installs it signs it with their own Apple
+# account (e.g. with SideStore), so no Apple secrets are needed here.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - pin
+
+concurrency:
+  group: ipad-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build for iPad
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Xcode
+        run: |
+          xcode="$(ls -d /Applications/Xcode_27*.app | sort -V | tail -n 1)"
+          echo "Using $xcode"
+          sudo xcode-select -s "$xcode"
+          xcodebuild -version
+          xcodebuild -runFirstLaunch
+          xcodebuild -downloadPlatform iOS
+
+      - name: Setup Flutter
+        uses: adil192/setup-flutter-submodule@d8efcdf5681479df2b54bd512c9bd0a20e9910ec # v3
+        with:
+          flutter-path: submodules/flutter
+          cache-flutter: false
+          cache-pub: false
+          no-save-caches: true
+
+      - name: Build the app
+        run: |
+          flutter config --no-cli-animations
+          flutter build ios --release --no-codesign --dart-define=APP_STORE=Sideload --dart-define=UPDATE_CHECK=false
+
+      - name: Pack the IPA
+        run: |
+          mkdir -p ipa/Payload
+          cp -R build/ios/iphoneos/Runner.app ipa/Payload/
+          cd ipa
+          zip -qry PingNotes.ipa Payload
+          ls -lh PingNotes.ipa
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" Payload/Runner.app/Info.plist
+
+      - name: Upload the IPA
+        uses: actions/upload-artifact@v7
+        with:
+          name: PingNotes-iPad
+          path: ipa/PingNotes.ipa
+          if-no-files-found: error
+          retention-days: 14
