@@ -34,7 +34,11 @@ class PinPageView extends StatefulWidget {
     this.hidden,
     this.markdown,
     this.writingGuides,
+    this.only,
   });
+
+  /// Draws only these elements, without paper: they are being moved.
+  final Set<String>? only;
 
   /// True while the Write tool is on: the page shows its text margins.
   final ValueListenable<bool>? writingGuides;
@@ -141,6 +145,13 @@ class _PinPageViewState extends State<PinPageView> {
     return ValueListenableBuilder<PageData?>(
       valueListenable: widget.notebook.watchPage(widget.info.pageId),
       builder: (context, page, _) {
+        if (widget.only != null) {
+          return Stack(
+            fit: StackFit.expand,
+            clipBehavior: Clip.none,
+            children: page == null ? const [] : _elements(page, const {}),
+          );
+        }
         final conflict = widget.notebook.outline.conflicts.contains(
           widget.info.pageId,
         );
@@ -211,6 +222,10 @@ class _PinPageViewState extends State<PinPageView> {
   Set<String>? _strokesHidden;
   List<StrokeElement> _strokes = const [];
 
+  bool _shows(PinElement element, Set<String> hiddenIds) =>
+      !hiddenIds.contains(element.id) &&
+      (widget.only?.contains(element.id) ?? true);
+
   List<StrokeElement> _strokesOf(PageData page, Set<String> hiddenIds) {
     if (!identical(page, _strokesPage) ||
         !identical(hiddenIds, _strokesHidden)) {
@@ -218,7 +233,7 @@ class _PinPageViewState extends State<PinPageView> {
       _strokesHidden = hiddenIds;
       _strokes = [
         for (final element in page.elements)
-          if (element is InkElement && !hiddenIds.contains(element.id))
+          if (element is InkElement && _shows(element, hiddenIds))
             ...element.inkStrokes,
       ];
     }
@@ -236,7 +251,7 @@ class _PinPageViewState extends State<PinPageView> {
     var hasInk = false;
     final widgets = <Widget>[];
     for (final element in page.elements) {
-      if (hiddenIds.contains(element.id)) continue;
+      if (!_shows(element, hiddenIds)) continue;
       switch (element) {
         case InkElement():
           hasInk = true;

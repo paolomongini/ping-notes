@@ -369,6 +369,8 @@ void main() {
       );
       await tester.pump();
     }
+    await tester.ensureVisible(find.byTooltip('Scrivi: testo Markdown'));
+    await tester.pump();
     await tester.tap(find.byTooltip('Scrivi: testo Markdown'));
     await tester.pump();
 
@@ -556,6 +558,8 @@ void main() {
     final page2Id = viewport.layout.slots[1].pageId;
     viewport.showPage(page2Id);
     await settle();
+    await tester.ensureVisible(find.byTooltip('Scrivi: testo Markdown'));
+    await tester.pump();
     await tester.tap(find.byTooltip('Scrivi: testo Markdown'));
     await tester.pump();
     final page2 = tester.getRect(

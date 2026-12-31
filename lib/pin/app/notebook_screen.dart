@@ -12,12 +12,15 @@ import 'package:saber/data/prefs.dart';
 import 'package:saber/pin/app/pin_app.dart';
 import 'package:saber/pin/app/pin_library.dart';
 import 'package:saber/pin/editor/ink_controller.dart';
+import 'package:saber/pin/editor/lasso_controller.dart';
+import 'package:saber/pin/editor/lasso_overlay.dart';
 import 'package:saber/pin/editor/markdown_editing.dart';
 import 'package:saber/pin/editor/pin_toolbar.dart';
 import 'package:saber/pin/editor/pin_tools.dart';
 import 'package:saber/pin/editor/text_selection_controller.dart';
 import 'package:saber/pin/editor/text_selection_overlay.dart';
 import 'package:saber/pin/editor/tool_input.dart';
+import 'package:saber/pin/elements/markdown/markdown_element.dart';
 import 'package:saber/pin/elements/text_mark/text_mark_element.dart';
 import 'package:saber/pin/model/manifest.dart';
 import 'package:saber/pin/model/page_data.dart';
@@ -87,6 +90,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
   PdfLinkCache? _links;
   TextSelectionController? _selection;
   MarkdownEditing? _markdown;
+  LassoController? _lasso;
 
   /// Whether the pages show their text margins (the Write tool is on).
   final _writingGuides = ValueNotifier(false);
@@ -174,12 +178,23 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
           ..onFollowPage = ((id) => _viewportKey.currentState?.showPage(id))
           ..newFontSize = _tools.writeFontSize
           ..addListener(_onWritingChanged);
+        _lasso = LassoController(
+          notebook: handle.notebook,
+          hidden: ink.hidden,
+          slotOf: (id) => _viewportKey.currentState?.layout.slotOf(id),
+          targetAt: (world) =>
+              _viewportKey.currentState?.layout.dropTarget(world),
+          heightOf: (element) =>
+              element is MarkdownElement ? _markdown?.heightOf(element) : null,
+          onMessage: _showMessage,
+        )..addListener(_onLassoChanged);
         _input = PinToolInput(
           tools: _tools,
           ink: ink,
           text: selection,
           markdown: _markdown,
           onPlacePostIt: _placePostIt,
+          lasso: _lasso,
         );
         _search = NotebookSearch(
           notebook: handle.notebook,
@@ -361,6 +376,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     // Nobody may be left writing on a sheet that is not there any more.
     _markdown?.stop();
     _selection?.clear();
+    _lasso?.clear();
     final open = !_sheets.isOpen(pageId);
     _sheets.setOpen(pageId, open: open);
     if (open) _revealSheet(pageId);
@@ -425,6 +441,26 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     _revealSheet(id);
   }
 
+  // ---- Lasso ----
+
+  var _couldPaste = LassoController.canPaste;
+
+  /// The paste button wakes up when something is copied.
+  void _onLassoChanged() {
+    if (_couldPaste == LassoController.canPaste) return;
+    setState(() => _couldPaste = LassoController.canPaste);
+  }
+
+  /// Pastes in the middle of the screen.
+  void _paste() {
+    final lasso = _lasso, center = _camera.visibleWorld.center;
+    final slot = _viewportKey.currentState?.layout.nearest(center);
+    if (lasso == null || slot == null || !LassoController.canPaste) return;
+    if (lasso.notebook.readOnly) return;
+    _tools.select(PinTool.lasso);
+    lasso.paste(slot.pageId, center - slot.rect.topLeft);
+  }
+
   // ---- Post-its ----
 
   /// The post-it just placed, for as long as a double click lasts: its
@@ -437,6 +473,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     // Nobody may be left writing on a post-it that is not there any more.
     _markdown?.stop();
     _selection?.clear();
+    _lasso?.clear();
     _sheets.setLifted(pageId, lifted: !_sheets.isLifted(pageId));
   }
 
@@ -718,6 +755,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     _search?.dispose();
     _outlineIndex?.dispose();
     _markdown?.dispose();
+    _lasso?.dispose();
     _searchFocus.dispose();
     _pagesFocus.dispose();
     _input?.dispose();
@@ -766,6 +804,10 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
   }
 
   void _copySelection() {
+    if (_lasso?.selection != null) {
+      _lasso!.copy();
+      return;
+    }
     final text =
         _selection?.selection.value?.copyText ??
         _selection?.selectedMark.value?.mark.text;
@@ -774,7 +816,10 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     _showMessage('Testo copiato');
   }
 
-  void _escape() => _selection?.clear();
+  void _escape() {
+    _selection?.clear();
+    _lasso?.clear();
+  }
 
   void _openSearch() {
     if (_search == null) return;
@@ -858,7 +903,11 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
   }
 
   /// A color picked with the Text tool also recolors the picked mark.
-  void _onColorPicked(Color _) {
+  void _onColorPicked(Color color) {
+    if (_tools.tool == PinTool.lasso) {
+      _lasso?.recolor(color);
+      return;
+    }
     final controller = _selection, notebook = _handle?.notebook;
     final picked = controller?.selectedMark.value;
     if (picked == null || notebook == null || notebook.readOnly) return;
@@ -907,6 +956,10 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
   }
 
   void _deleteMark() {
+    if (_lasso?.selection != null) {
+      _lasso!.delete();
+      return;
+    }
     final controller = _selection, notebook = _handle?.notebook;
     final picked = controller?.selectedMark.value;
     if (picked == null || notebook == null || notebook.readOnly) return;
@@ -927,6 +980,10 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     if (_markdown?.tryCopy(hit.slot.pageId, global) ?? false) {
       return;
     }
+    if (_tools.tool == PinTool.lasso && !widget.preview) {
+      _lasso?.tap(hit.slot.pageId, hit.point, _camera.scale);
+      return;
+    }
     final source = notebook.loadedPage(hit.slot.pageId)?.background;
     if (source is! PdfBackground) return;
     final size = notebook.pageSize(hit.slot.pageId);
@@ -945,6 +1002,14 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     final tool = _tools.tool;
     if (tool == PinTool.write) return SystemMouseCursors.text;
     if (tool == PinTool.postIt) return SystemMouseCursors.copy;
+    if (tool == PinTool.lasso) {
+      final over = _lasso?.at(hit.slot.rect.topLeft + hit.point, _camera.scale);
+      return over?.corner ?? false
+          ? SystemMouseCursors.resizeUpLeftDownRight
+          : over?.inside ?? false
+          ? SystemMouseCursors.move
+          : SystemMouseCursors.precise;
+    }
     if (selection == null || (tool != PinTool.text && tool != PinTool.hand)) {
       return MouseCursor.defer;
     }
@@ -1059,6 +1124,16 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     const SingleActivator(LogicalKeyboardKey.keyC, control: true):
         _copySelection,
     const SingleActivator(LogicalKeyboardKey.keyC, meta: true): _copySelection,
+    for (final (control, meta) in [(true, false), (false, true)]) ...{
+      SingleActivator(LogicalKeyboardKey.keyV, control: control, meta: meta):
+          _paste,
+      SingleActivator(
+        LogicalKeyboardKey.keyX,
+        control: control,
+        meta: meta,
+      ): () =>
+          _lasso?.cut(),
+    },
     const SingleActivator(LogicalKeyboardKey.escape): _escape,
     const SingleActivator(LogicalKeyboardKey.delete): _deleteMark,
     const SingleActivator(LogicalKeyboardKey.backspace): _deleteMark,
@@ -1230,6 +1305,24 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
                                     .withValues(alpha: 0.3),
                               ),
                             ),
+                          if (_lasso case final lasso?)
+                            LassoOverlay(
+                              lasso: lasso,
+                              camera: camera,
+                              buildElements: (slot, ids) => PinPageView(
+                                notebook: handle.notebook,
+                                info: PageViewInfo(
+                                  slot: slot,
+                                  scale: camera.scale,
+                                  visible: Rect.zero,
+                                ),
+                                tiles: tiles,
+                                only: ids,
+                                assetPath: (asset) => handle.session.directory
+                                    .assetFile(asset)
+                                    .path,
+                              ),
+                            ),
                           if (ink != null)
                             CustomPaint(
                               painter: LiveInkPainter(
@@ -1252,6 +1345,8 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
                       ),
                     ),
                   ),
+                  if (_lasso case final lasso?)
+                    LassoMenu(lasso: lasso, camera: _camera),
                   if (_selection case final selection?)
                     TextSelectionMenu(
                       selection: selection.selection,
@@ -1279,6 +1374,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
               onUndo: _undo,
               onRedo: _redo,
               onColorPicked: _onColorPicked,
+              onPaste: () => LassoController.canPaste ? _paste : null,
               onFontSizePicked: _onFontSizePicked,
               onInsert: (snippet) =>
                   _markdown?.insertSnippet(snippet, pageId: _writingPage()),

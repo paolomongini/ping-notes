@@ -83,6 +83,10 @@ void main() {
     expect(find.byType(ColorBar), findsOneWidget);
     expect(find.byTooltip('Colore delle evidenziazioni'), findsNothing);
 
+    await tester.ensureVisible(
+      find.byTooltip('Testo: seleziona e copia dal PDF'),
+    );
+    await tester.pump();
     await tester.tap(find.byTooltip('Testo: seleziona e copia dal PDF'));
     await tester.pump();
     expect(find.byTooltip('Colore delle evidenziazioni'), findsOneWidget);
@@ -95,6 +99,10 @@ void main() {
       Colors.green.withAlpha(Highlighter.alpha),
     );
     // Lines: their own color.
+    await tester.ensureVisible(
+      find.byTooltip('Colore di sottolineature e barrature'),
+    );
+    await tester.pump();
     await tester.tap(find.byTooltip('Colore di sottolineature e barrature'));
     await tester.pump();
     tools.color = Colors.blue;

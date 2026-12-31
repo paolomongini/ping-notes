@@ -833,6 +833,14 @@ class MarkdownEditing extends ChangeNotifier {
   }
 
   /// The block's height in points, as last drawn.
+  /// How tall [element] is drawn, in page points; null if it is not.
+  double? heightOf(MarkdownElement element) =>
+      _hitMaps[element.id]?.rootKey.currentContext == null
+      ? null
+      : _renderedHeight(element) *
+            element.effectiveFontSize /
+            MarkdownElement.defaultFontSize;
+
   double _renderedHeight(MarkdownElement element) {
     final box =
         _hitMaps[element.id]?.rootKey.currentContext?.findRenderObject()

@@ -15,6 +15,9 @@ enum PinTool {
   pencil,
   eraser,
 
+  /// Picks strokes, images and free texts to move, resize, copy…
+  lasso,
+
   /// Selects and copies PDF text; a click follows links.
   text,
 
@@ -103,10 +106,15 @@ class PinToolState extends ChangeNotifier {
 
   Pen get currentPen => penFor(_tool);
 
+  /// The last color given to what the lasso picked: the pens keep theirs.
+  Color? _lassoColor;
+
   /// The color the color bar shows and sets: the pen's, the paper of the
   /// next post-it with the Post-it tool, or with the Text tool the marks' (see [editsHighlightColor]). Picked colors join
   /// Saber's recent colors.
-  Color get color => _tool == PinTool.postIt
+  Color get color => _tool == PinTool.lasso
+      ? _lassoColor ?? currentPen.color.withAlpha(255)
+      : _tool == PinTool.postIt
       ? Color(stows.pinPostItColor.value)
       : _tool == PinTool.text
       ? markColor(
@@ -118,6 +126,11 @@ class PinToolState extends ChangeNotifier {
   set color(Color color) {
     if (color.withAlpha(255) == this.color.withAlpha(255)) return;
     addRecentColor(color.withAlpha(255));
+    if (_tool == PinTool.lasso) {
+      _lassoColor = color.withAlpha(255);
+      notifyListeners();
+      return;
+    }
     if (_tool == PinTool.postIt) {
       stows.pinPostItColor.value = color.withAlpha(255).toARGB32();
       notifyListeners();
