@@ -1,8 +1,11 @@
+import 'dart:ui';
+
 import 'package:saber/pin/elements/pin_element.dart';
+import 'package:saber/pin/elements/placed_element.dart';
 import 'package:saber/pin/model/geometry.dart';
 
 /// A raster or vector image stored in the notebook's `assets/` folder.
-final class ImageElement extends PinElement {
+final class ImageElement extends PinElement implements PlacedElement {
   const new({
     required super.id,
     required this.asset,
@@ -28,6 +31,29 @@ final class ImageElement extends PinElement {
 
   @override
   Json fieldsToJson() => {'asset': asset, 'rect': rect.toJson()};
+
+  @override
+  bool get isPlaced => true;
+
+  @override
+  Rect boundsWith(double contentHeight) =>
+      Rect.fromLTWH(rect.x, rect.y, rect.width, rect.height ?? contentHeight);
+
+  @override
+  List<Offset> lassoPoints(double contentHeight) =>
+      pointsInside(boundsWith(contentHeight));
+
+  @override
+  bool hits(Offset point, double slack, double contentHeight) =>
+      boundsWith(contentHeight).inflate(slack).contains(point);
+
+  @override
+  ImageElement transformed(PlacedTransform transform) => ImageElement(
+    id: id,
+    asset: asset,
+    rect: rect.transformed(transform),
+    extra: extra,
+  );
 
   factory fromJson(Json json) => ImageElement(
     id: json['id']! as String,

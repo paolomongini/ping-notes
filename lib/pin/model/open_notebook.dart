@@ -183,6 +183,33 @@ class OpenNotebook extends ChangeNotifier {
     );
   }
 
+  /// Puts [moved], elements of page [from] as they are to be, in front on
+  /// page [to] instead (loaded too): one undo step.
+  void moveElements(String from, String to, List<PinElement> moved) {
+    if (from == to) throw ArgumentError.value(to, 'to', 'the same page');
+    final source = _requireLoaded(from), target = _requireLoaded(to);
+    final ids = {for (final element in moved) element.id};
+    _requireElements(source, ids);
+    if (target.elements.any((e) => ids.contains(e.id))) {
+      throw ArgumentError('An element is already on page $to');
+    }
+    _apply(
+      NotebookEdit(
+        label: 'Sposta',
+        pagesBefore: {from: source, to: target},
+        pagesAfter: {
+          from: source.copyWith(
+            elements: [
+              for (final e in source.elements)
+                if (!ids.contains(e.id)) e,
+            ],
+          ),
+          to: target.copyWith(elements: [...target.elements, ...moved]),
+        },
+      ),
+    );
+  }
+
   /// General page change (size, background, …). [update] must keep the id.
   void updatePage(
     String pageId,

@@ -1,4 +1,7 @@
+import 'dart:ui';
+
 import 'package:saber/pin/elements/pin_element.dart';
+import 'package:saber/pin/elements/placed_element.dart';
 import 'package:saber/pin/model/geometry.dart';
 
 enum MarkdownLayout {
@@ -11,7 +14,7 @@ enum MarkdownLayout {
 }
 
 /// A block of Markdown (with `$…$` math). The source is stored as plain text.
-final class MarkdownElement extends PinElement {
+final class MarkdownElement extends PinElement implements PlacedElement {
   const new({
     required super.id,
     required this.layout,
@@ -86,6 +89,34 @@ final class MarkdownElement extends PinElement {
       extra: extraFields(json, _keys),
     );
   }
+
+  /// Only a free block: the page's text follows the page.
+  @override
+  bool get isPlaced => rect != null;
+
+  @override
+  Rect boundsWith(double contentHeight) => switch (rect) {
+    null => Rect.zero,
+    final r => Rect.fromLTWH(r.x, r.y, r.width, r.height ?? contentHeight),
+  };
+
+  @override
+  List<Offset> lassoPoints(double contentHeight) =>
+      pointsInside(boundsWith(contentHeight));
+
+  @override
+  bool hits(Offset point, double slack, double contentHeight) =>
+      boundsWith(contentHeight).inflate(slack).contains(point);
+
+  @override
+  MarkdownElement transformed(PlacedTransform transform) => copyWith(
+    rect: rect?.transformed(transform),
+    fontSize: transform.scale == 1
+        ? null
+        : (effectiveFontSize * transform.scale)
+              .clamp(minFontSize, maxFontSize)
+              .toDouble(),
+  );
 
   /// A copy with some fields changed (the id stays).
   MarkdownElement copyWith({String? source, PinRect? rect, double? fontSize}) =>

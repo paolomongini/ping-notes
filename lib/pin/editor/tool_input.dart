@@ -1,6 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/pin/editor/ink_controller.dart';
+import 'package:saber/pin/editor/lasso_controller.dart';
 import 'package:saber/pin/editor/markdown_editing.dart';
 import 'package:saber/pin/editor/pin_tools.dart';
 import 'package:saber/pin/editor/text_selection_controller.dart';
@@ -17,6 +18,7 @@ class PinToolInput extends ChangeNotifier implements ViewportInput {
     required this.text,
     this.markdown,
     this.onPlacePostIt,
+    this.lasso,
   }) {
     tools.addListener(_onToolChanged);
     // The ink controller already forwards tool changes.
@@ -30,6 +32,8 @@ class PinToolInput extends ChangeNotifier implements ViewportInput {
   /// Writing Markdown with the Text tool (takes presses on text, blank
   /// pages, double clicks on PDF pages).
   final MarkdownEditing? markdown;
+
+  final LassoController? lasso;
 
   /// A click with the Post-it tool.
   final void Function(PageHit hit)? onPlacePostIt;
@@ -45,17 +49,19 @@ class PinToolInput extends ChangeNotifier implements ViewportInput {
   ViewportInput? _target;
 
   bool get _textTool => tools.tool == PinTool.text;
+  bool get _lassoTool => tools.tool == PinTool.lasso && lasso != null;
   bool get _postItTool => tools.tool == PinTool.postIt;
   bool get _writeTool => tools.tool == PinTool.write && markdown != null;
 
   void _onToolChanged() {
     if (!_textTool) text.clear();
+    if (!_lassoTool) lasso?.clear();
     if (!_writeTool) markdown?.stop();
   }
 
   @override
   Set<PointerDeviceKind>? get scrollDevices =>
-      _textTool || _writeTool || _postItTool
+      _textTool || _writeTool || _postItTool || _lassoTool
       ? text.scrollDevices
       : ink.scrollDevices;
 
@@ -76,8 +82,12 @@ class PinToolInput extends ChangeNotifier implements ViewportInput {
       _toMarkdown = true;
       return true;
     }
-    final ViewportInput target = _textTool && !InkController.wantsEraser(event)
+    final ViewportInput target = InkController.wantsEraser(event)
+        ? ink
+        : _textTool
         ? text
+        : _lassoTool
+        ? lasso!
         : ink;
     if (!target.accepts(event)) return false;
     _target = target;

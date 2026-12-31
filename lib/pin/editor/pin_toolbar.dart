@@ -22,6 +22,7 @@ class PinToolbar extends StatelessWidget {
     this.onColorPicked,
     this.onFontSizePicked,
     this.onInsert,
+    this.onPaste,
   });
 
   final PinToolState tools;
@@ -37,6 +38,9 @@ class PinToolbar extends StatelessWidget {
 
   /// Inserts a ready-made Markdown block (`‸` marks the caret).
   final ValueChanged<String>? onInsert;
+
+  /// Pastes what the lasso copied; null if there is nothing.
+  final VoidCallback? Function()? onPaste;
 
   /// The Insert menu of the Write tool: label, icon, snippet.
   static final insertables = <(String, IconData, String)>[
@@ -75,6 +79,7 @@ class PinToolbar extends StatelessWidget {
     PinTool.highlighter: (Icons.highlight, 'Evidenziatore'),
     PinTool.pencil: (Icons.draw_outlined, 'Matita'),
     PinTool.eraser: (Icons.auto_fix_normal, 'Gomma'),
+    PinTool.lasso: (Icons.highlight_alt, 'Lazo: cerchia per selezionare'),
     PinTool.text: (Icons.text_fields, 'Testo: seleziona e copia dal PDF'),
     PinTool.write: (Icons.edit_note, 'Scrivi: testo Markdown'),
     PinTool.postIt: (
@@ -186,6 +191,17 @@ class PinToolbar extends StatelessWidget {
           style: selectedStyle(tools.tool == tool),
           onPressed: () => tools.select(tool),
         ),
+      if (tools.tool == PinTool.lasso) ...[
+        const _Divider(),
+        ListenableBuilder(
+          listenable: historyChanges,
+          builder: (context, _) => IconButton(
+            tooltip: 'Incolla (Ctrl+V)',
+            icon: const Icon(Icons.paste),
+            onPressed: onPaste?.call(),
+          ),
+        ),
+      ],
       if (tools.tool == PinTool.postIt) ...[
         const _Divider(),
         for (final (color, label) in postItColors)

@@ -112,6 +112,11 @@ void main() {
         await nb.page('pg_2');
         nb.updateElements('pg_2', [text('el_2a', 'cambiato')]);
       },
+      'moveElements': (nb) async {
+        await nb.page('pg_1');
+        await nb.page('pg_2');
+        nb.moveElements('pg_2', 'pg_1', [text('el_2a', 'spostato')]);
+      },
       'updatePage': (nb) async {
         await nb.page('pg_2');
         nb.updatePage('pg_2', (p) => p.copyWith(size: PageSize.a5Portrait));
@@ -214,6 +219,15 @@ void main() {
       );
       expect(
         () => f.notebook.updateElements('pg_1', [stroke('el_missing')]),
+        throwsArgumentError,
+      );
+      await f.notebook.page('pg_2');
+      expect(
+        () => f.notebook.moveElements('pg_2', 'pg_1', [stroke('el_1b')]),
+        throwsArgumentError,
+      );
+      expect(
+        () => f.notebook.moveElements('pg_1', 'pg_1', [stroke('el_1b')]),
         throwsArgumentError,
       );
     });
