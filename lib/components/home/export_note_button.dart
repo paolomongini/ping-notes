@@ -95,7 +95,7 @@ class _ExportNoteButtonState extends State<ExportNoteButton> {
                 padding: .zero,
                 // Pin: notebooks cannot be exported yet.
                 tooltip: _hasPinNotebook
-                    ? 'I quaderni Pin non si possono ancora esportare'
+                    ? 'I quaderni Ping non si possono ancora esportare'
                     : t.home.tooltips.exportNote,
                 onPressed: _hasPinNotebook ? null : toggleChildren,
                 icon: const Icon(Icons.share),

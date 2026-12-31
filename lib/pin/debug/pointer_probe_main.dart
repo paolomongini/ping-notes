@@ -85,7 +85,7 @@ class _PointerProbeState extends State<PointerProbe> {
     final pressureVaries = _maxPressure > _minPressure;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Pin · prova penna/tavoletta'),
+        title: const Text('Ping · prova penna/tavoletta'),
         actions: [
           TextButton(
             onPressed: () => setState(() {

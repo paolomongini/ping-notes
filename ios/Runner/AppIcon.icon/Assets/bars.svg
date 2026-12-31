@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  
+  <g id="bars">
+    <rect x="246" y="164" width="128" height="696" rx="10" fill="#fff"/>
+    <path d="M548.0 602q0 -14 14 -14h84q14 0 14 14V850q0 10 -10 10H558.0q-10 0 -10 -10Z" fill="#fff"/>
+    
+  </g>
+</svg>
