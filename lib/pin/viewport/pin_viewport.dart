@@ -419,17 +419,23 @@ class PinViewportState extends State<PinViewport>
                         ),
                       ),
                       // Above the pages' gestures: a tap on a strip is only
-                      // for it, at once.
+                      // for it, at once. Drags from a strip scroll as well.
                       if (widget.buildStrip case final build?)
-                        ListenableBuilder(
-                          listenable: camera,
-                          builder: (context, _) => Stack(
-                            children: [
-                              for (final strip in layout.visibleStrips(
-                                camera.visibleWorld,
-                              ))
-                                ..._stripAndCorner(context, strip, build),
-                            ],
+                        GestureDetector(
+                          supportedDevices: widget.input?.scrollDevices,
+                          onScaleStart: _onScaleStart,
+                          onScaleUpdate: _onScaleUpdate,
+                          onScaleEnd: _onScaleEnd,
+                          child: ListenableBuilder(
+                            listenable: camera,
+                            builder: (context, _) => Stack(
+                              children: [
+                                for (final strip in layout.visibleStrips(
+                                  camera.visibleWorld,
+                                ))
+                                  ..._stripAndCorner(context, strip, build),
+                              ],
+                            ),
                           ),
                         ),
                     ],

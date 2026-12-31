@@ -216,7 +216,7 @@ List<OutlineEntry> headingsOfPage(PageData page) {
         key: '${page.id}/${element.id}/$index',
         level: block.level,
         title: title,
-        y: (rect?.y ?? margin) + top * scale,
+        y: (rect?.y ?? MdTypography.topMarginOf(page.size)) + top * scale,
       ));
     }
   }

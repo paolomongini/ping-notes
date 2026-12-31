@@ -54,19 +54,31 @@ class ViewportCamera extends ChangeNotifier {
         _initialized) {
       return false;
     }
-    final refit =
-        _initialized &&
-        view.width != _view.width &&
-        (_scale - _fitWidthScale(_column)).abs() < 1e-6;
+    final pages = column ?? content;
+    Rect? refit;
+    if (_initialized) {
+      if (view.width != _view.width) {
+        refit = _isFitted(_column)
+            ? pages
+            : _isFitted(_content)
+            ? content
+            : null;
+      } else if (content.width < _content.width &&
+          !_isFitted(_column) &&
+          _isFitted(_content)) {
+        // Fitted with sheets open, and one was closed.
+        refit = content;
+      }
+    }
     _view = view;
     _content = content;
-    _column = column ?? content;
+    _column = pages;
     if (!_initialized && !view.isEmpty) {
       _initialized = true;
       _scale = _fitWidthScale(_column);
       _origin = Offset(_column.left, content.top);
-    } else if (refit) {
-      _scale = _fitWidthScale(_column);
+    } else if (refit != null) {
+      _scale = _fitWidthScale(refit);
     }
     _clamp();
     return true;
@@ -76,7 +88,13 @@ class ViewportCamera extends ChangeNotifier {
   void notifyConfigured() => notifyListeners();
 
   /// The zoom relative to the numbered pages fitted in width (1 = fitted).
-  double get relativeZoom => _scale / _fitWidthScale(_column);
+  ///
+  /// Fitted with sheets open also counts as fitted: a notebook opens with
+  /// all of them closed.
+  double get relativeZoom =>
+      _isFitted(_content) ? 1 : _scale / _fitWidthScale(_column);
+
+  bool _isFitted(Rect part) => (_scale - _fitWidthScale(part)).abs() < 1e-6;
 
   /// Goes back to a remembered view: world point [origin] at the top left,
   /// [relativeZoom] as it was then.

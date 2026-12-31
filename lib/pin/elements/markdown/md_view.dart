@@ -1,8 +1,11 @@
+import 'dart:math';
+
 import 'package:flutter/rendering.dart';
 import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/pin/elements/markdown/markdown_element.dart';
 import 'package:saber/pin/elements/markdown/md_parser.dart';
+import 'package:saber/pin/model/geometry.dart';
 
 final _documents = Expando<MdDocument>('markdown document');
 
@@ -27,6 +30,11 @@ abstract final class MdTypography {
   /// full ones would leave no room to write.
   static double marginOf(double pageWidth) =>
       (20 + (pageWidth - 200) * 0.18).clamp(12, pageMargin).toDouble();
+
+  /// Above and below the text: as at the sides, but on a low sheet less, so
+  /// that there is always room for a line.
+  static double topMarginOf(PageSize page) =>
+      min(marginOf(page.width), page.height * 0.14);
 
   /// Width of a new free block.
   static const freeWidth = 240.0;

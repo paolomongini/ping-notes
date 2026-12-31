@@ -627,15 +627,30 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
   }
 
   /// Opens this notebook full screen (from the preview), where it is shown.
-  void _openFull() => unawaited(
-    context.push(
-      PinRoutes.notebookPath(
-        widget.path,
-        page: _pageOnScreen(),
-        query: _searchOpen ? _search?.query : null,
+  void _openFull() {
+    var page = _pageOnScreen();
+    int? match;
+    // A result on a sheet that is in view: that sheet, opened there too.
+    final hit = _searchOpen ? _search?.currentHit : null;
+    final slot = _viewportKey.currentState?.layout.slotOf(hit?.pageId ?? '');
+    if (hit != null &&
+        slot != null &&
+        slot.isSheet &&
+        slot.rect.overlaps(_camera.visibleWorld)) {
+      page = hit.pageId;
+      match = _search!.hitsOn(hit.pageId).indexOf(hit);
+    }
+    unawaited(
+      context.push(
+        PinRoutes.notebookPath(
+          widget.path,
+          page: page,
+          query: _searchOpen ? _search?.query : null,
+          match: match,
+        ),
       ),
-    ),
-  );
+    );
+  }
 
   @override
   void dispose() {
@@ -726,6 +741,15 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     return layout
         ?.nearestPage(_camera.toWorld(Offset(view.width / 2, view.height / 3)))
         ?.pageId;
+  }
+
+  /// Where what is inserted from the toolbar goes: the sheet in the middle of
+  /// the screen, or else the page.
+  String? _writingPage() {
+    final slot = _viewportKey.currentState?.layout.nearest(
+      _camera.toWorld(_camera.viewSize.center(Offset.zero)),
+    );
+    return slot != null && slot.isSheet ? slot.pageId : _pageOnScreen();
   }
 
   /// Brings the current search result into view when it changes.
@@ -1176,7 +1200,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
               onColorPicked: _onColorPicked,
               onFontSizePicked: _onFontSizePicked,
               onInsert: (snippet) =>
-                  _markdown?.insertSnippet(snippet, pageId: _pageOnScreen()),
+                  _markdown?.insertSnippet(snippet, pageId: _writingPage()),
             ),
     );
   }

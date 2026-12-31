@@ -23,6 +23,7 @@ import 'package:saber/pin/sidebar/pages_panel.dart';
 import 'package:saber/pin/viewport/page_layout.dart';
 import 'package:saber/pin/viewport/pin_page_view.dart';
 import 'package:saber/pin/viewport/pin_viewport.dart';
+import 'package:saber/pin/viewport/viewport_camera.dart';
 
 import '../utils/test_mock_channel_handlers.dart';
 
@@ -105,6 +106,29 @@ void main() {
         expect(layout.stripOf(strip.pageId)!.rect, strip.rect);
       }
     }
+  });
+
+  test('fitted with a sheet open, fitted again when it is closed', () {
+    const pages = Rect.fromLTWH(0, 0, 600, 5000);
+    const withSheet = Rect.fromLTWH(0, 0, 900, 5000);
+    const view = Size(1200, 800);
+    final camera = ViewportCamera()..configure(view, pages);
+    camera.configure(view, withSheet, column: pages);
+    expect(camera.scale, 2, reason: 'opening does not zoom');
+    camera.fitWidth();
+    expect(camera.scale, closeTo(4 / 3, 1e-9));
+    expect(camera.relativeZoom, 1, reason: 'it reopens fitted');
+    camera.configure(const Size(900, 800), withSheet, column: pages);
+    expect(camera.scale, 1);
+    camera.configure(const Size(900, 800), pages, column: pages);
+    expect(camera.scale, 1.5);
+    // A zoom chosen by the user is kept.
+    camera
+      ..configure(view, withSheet, column: pages)
+      ..zoomAt(Offset.zero, 1.1);
+    final chosen = camera.scale;
+    camera.configure(view, pages, column: pages);
+    expect(camera.scale, chosen);
   });
 
   group('the notebook screen', () {
@@ -469,6 +493,134 @@ void main() {
         view.camera.visibleWorld.overlaps(view.layout.slotOf('pg_s')!.rect),
         isTrue,
       );
+      await close(tester);
+    });
+
+    testWidgets('writing on a sheet stops at its bottom', (tester) async {
+      tester.view.physicalSize = const Size(1300, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await open(tester);
+      final view = tester.state<PinViewportState>(find.byType(PinViewport));
+      final notebook = view.widget.notebook;
+      notebook.addSheet(
+        'pg_1',
+        SheetSide.right,
+        PageData(id: 'pg_s', size: const PageSize(300, 200)),
+      );
+      view.camera.zoomAt(const Offset(650, 0), 0.5);
+      await tester.pumpAndSettle();
+      Offset at(Offset world) =>
+          tester.getTopLeft(find.byType(PinViewport)) +
+          view.camera.toScreen(world);
+      Rect sheet() => view.layout.slotOf('pg_s')!.rect;
+      await tester.tapAt(at(view.layout.stripOf('pg_s')!.rect.center));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Scrivi: testo Markdown'));
+      await tester.pumpAndSettle();
+      // At the top: lower, empty lines would be added above.
+      await tester.tapAt(
+        at(sheet().topCenter + const Offset(0, 30)),
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+
+      String text() => notebook
+          .loadedPage('pg_s')!
+          .elements
+          .whereType<MarkdownElement>()
+          .single
+          .source;
+      Future<void> type(String text) async {
+        await tester.enterText(find.byType(EditableText), text);
+        await tester.pumpAndSettle();
+      }
+
+      String lines(int count) =>
+          [for (var i = 0; i < count; i++) 'riga $i'].join('\n');
+      final fits = lines(8);
+      await type(fits);
+      expect(text(), fits);
+      await type(lines(40));
+      expect(text(), fits, reason: 'refused');
+      expect(find.textContaining('Il foglio è pieno'), findsOneWidget);
+      // Also when it is a single block that grows.
+      await type('```\n${lines(5)}\n```');
+      final code = text();
+      expect(code, contains('riga 4'));
+      await type('```\n${lines(40)}\n```');
+      expect(text(), code);
+      expect(notebook.loadedPage('pg_2')?.elements ?? const [], isEmpty);
+
+      // Made smaller while writing: what is too long can be shortened.
+      await type(fits);
+      notebook.updatePage(
+        'pg_s',
+        (page) => page.copyWith(size: const PageSize(300, 60)),
+      );
+      await tester.pumpAndSettle();
+      final shorter = fits.substring(0, fits.length - 1);
+      await type(shorter);
+      expect(text(), shorter);
+      await type('$shorter e altro');
+      expect(text(), shorter);
+      // On the lowest sheet there is still room for a line.
+      await type('una riga');
+      expect(text(), 'una riga');
+      expect(tester.takeException(), isNull);
+      await close(tester);
+    });
+
+    testWidgets('strips do not block scrolling, nor a corner that goes away', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1300, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await open(tester);
+      final view = tester.state<PinViewportState>(find.byType(PinViewport));
+      final notebook = view.widget.notebook;
+      notebook.addSheet(
+        'pg_1',
+        SheetSide.right,
+        PageData(id: 'pg_s', size: const PageSize(300, 400)),
+      );
+      view.camera.zoomAt(const Offset(650, 0), 0.5);
+      await tester.pumpAndSettle();
+      Offset at(Offset world) =>
+          tester.getTopLeft(find.byType(PinViewport)) +
+          view.camera.toScreen(world);
+
+      // A finger that starts on the strip scrolls and does not open it.
+      final strip = view.layout.stripOf('pg_s')!.rect;
+      await tester.dragFrom(at(strip.center), const Offset(0, -150));
+      await tester.pumpAndSettle();
+      expect(view.camera.origin.dy, greaterThan(50));
+      expect(view.layout.slotOf('pg_s'), isNull);
+      view.camera.jumpTo(0);
+      await tester.pumpAndSettle();
+      await tester.tapAt(at(strip.center));
+      await tester.pumpAndSettle();
+
+      // The sheet goes away while its corner is dragged, then comes back.
+      final sheet = view.layout.slotOf('pg_s')!.rect;
+      final gesture = await tester.startGesture(
+        at(sheet.bottomRight - const Offset(5, 5)),
+        kind: PointerDeviceKind.mouse,
+      );
+      for (var i = 0; i < 5; i++) {
+        await gesture.moveBy(const Offset(10, 10));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(view.layout.slotOf('pg_s')!.rect.width, greaterThan(310));
+      notebook.undo();
+      await tester.pumpAndSettle();
+      await gesture.up();
+      notebook.redo();
+      await tester.pumpAndSettle();
+      expect(view.layout.slotOf('pg_s')!.rect.width, closeTo(300, 0.01));
+      expect(tester.takeException(), isNull);
       await close(tester);
     });
 

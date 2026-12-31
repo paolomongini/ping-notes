@@ -17,6 +17,14 @@ class SheetsController extends ChangeNotifier {
   Map<String, PageSize> get resizing => _resizing;
   var _resizing = const <String, PageSize>{};
 
+  var _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
   bool isOpen(String pageId) => _open.contains(pageId);
 
   void setOpen(String pageId, {required bool open}) {
@@ -30,7 +38,7 @@ class SheetsController extends ChangeNotifier {
   }
 
   void endResize() {
-    if (_resizing.isEmpty) return;
+    if (_resizing.isEmpty || _disposed) return;
     _resizing = const {};
     notifyListeners();
   }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/pin/elements/markdown/markdown_element.dart';
 import 'package:saber/pin/model/geometry.dart';
@@ -163,6 +165,14 @@ class _SheetCornerState extends State<SheetCorner> {
   Offset _moved = Offset.zero;
 
   String get _id => widget.strip.pageId;
+
+  @override
+  void dispose() {
+    // Gone in the middle of a drag (scrolled away, or undone): the sheet
+    // must not stay at a size that was never saved.
+    if (_start != null) scheduleMicrotask(widget.sheets.endResize);
+    super.dispose();
+  }
 
   void _update(DragUpdateDetails details) {
     final start = _start;

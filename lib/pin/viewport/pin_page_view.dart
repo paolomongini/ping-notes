@@ -324,8 +324,9 @@ class _PinPageViewState extends State<PinPageView> {
       area = Rect.fromLTWH(rect.x, rect.y, rect.width, 0);
       height = rect.height;
     } else {
-      area = Rect.fromLTWH(margin, margin, page.size.width - 2 * margin, 0);
-      height = page.size.height - 2 * margin;
+      final top = MdTypography.topMarginOf(page.size);
+      area = Rect.fromLTWH(margin, top, page.size.width - 2 * margin, 0);
+      height = page.size.height - 2 * top;
     }
     return Positioned(
       left: area.left * toScreen,
@@ -386,11 +387,12 @@ class _MarginGuidesPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final scale = size.width / page.width;
     final m = MdTypography.marginOf(page.width);
+    final v = MdTypography.topMarginOf(page);
     final paint = Paint()
       ..color = MdTypography.accent.withValues(alpha: 0.45)
       ..strokeWidth = 1;
     final left = m * scale, right = (page.width - m) * scale;
-    final top = m * scale, bottom = (page.height - m) * scale;
+    final top = v * scale, bottom = (page.height - v) * scale;
     canvas
       ..drawLine(Offset(left, 0), Offset(left, size.height), paint)
       ..drawLine(Offset(right, 0), Offset(right, size.height), paint)
