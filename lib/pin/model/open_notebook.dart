@@ -344,14 +344,21 @@ class OpenNotebook extends ChangeNotifier {
     _setOutline('Rinomina quaderno', _outline.copyWith(title: title));
   }
 
-  void addBookmark(Bookmark bookmark) {
+  /// Adds a bookmark; [levels] are new levels for others, in the same undo
+  /// step.
+  void addBookmark(Bookmark bookmark, {Map<String, int> levels = const {}}) {
     _requireWritable();
     if (!_outline.containsPage(bookmark.pageId)) {
       throw ArgumentError.value(bookmark.pageId, 'pageId', 'no such page');
     }
     _setOutline(
       'Aggiungi segnalibro',
-      _outline.copyWith(bookmarks: [..._outline.bookmarks, bookmark]),
+      _outline.copyWith(
+        bookmarks: [
+          for (final b in _outline.bookmarks) b.copyWith(level: levels[b.id]),
+          bookmark,
+        ],
+      ),
     );
   }
 

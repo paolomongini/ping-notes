@@ -194,10 +194,36 @@ void main() {
         ('b', 3, 0, 1),
         ('c', 4, 0, 0),
       ]);
-      expect(levelForNew(outline, '2', 0), 1);
-      expect(levelForNew(outline, '3', 50), 1);
-      expect(levelForNew(outline, '4', 50), 0);
-      expect(levelForNew(_outline([]), '1', 0), 0);
+      expect(levelForNew(outline, '2', 0).level, 1);
+      expect(levelForNew(outline, '3', 50).level, 1);
+      expect(levelForNew(outline, '4', 50).level, 0);
+      expect(levelForNew(_outline([]), '1', 0).level, 0);
+    });
+
+    test('nor of one whose own parent is gone', () {
+      // Shown at the margin, but its level says 1.
+      final notebook = OpenNotebook(
+        outline: _outline([('orphan', 3, 0, 1), ('inside', 4, 0, 2)]),
+        loadPage: (id) async => throw StateError('not needed'),
+      );
+      final before = notebook.outline;
+      final (:level, :others) = levelForNew(before, '1', 0);
+      notebook.addBookmark(
+        Bookmark(id: 'new', pageId: '1', title: 'new', level: level),
+        levels: others,
+      );
+      expect(
+        [
+          for (final row in bookmarkTree(notebook.outline))
+            (row.key, row.depth),
+        ],
+        [('new', 0), ('orphan', 0), ('inside', 1)],
+      );
+      notebook.undo();
+      expect(
+        [for (final b in notebook.outline.bookmarks) b.level],
+        [for (final b in before.bookmarks) b.level],
+      );
     });
   });
 
@@ -613,6 +639,13 @@ void main() {
           view.camera.origin.dy,
           closeTo(view.layout.slotOf(second)!.rect.top + 200 - 12, 1),
         );
+        // A destination that gives no height is the top of its page.
+        await tester.tap(inSidebar(find.text('Senza altezza')));
+        await tester.pumpAndSettle();
+        expect(
+          view.camera.origin.dy,
+          closeTo(view.layout.slotOf(second)!.rect.top - 12, 1),
+        );
         expect(tester.takeException(), isNull);
         await close(tester);
       },
@@ -766,6 +799,91 @@ void main() {
         viewport(tester).widget.notebook.outline.pageIds.toList(),
         expected,
       );
+      await close(tester);
+    });
+
+    testWidgets('the current page is the one looked at or picked', (
+      tester,
+    ) async {
+      stows.pinPageThumbnailSize.value = 64;
+      stows.pinSidebarPages.value = true;
+      useSize(tester, const Size(1100, 1800));
+      await open(tester);
+      final view = viewport(tester);
+      List<String> ids() => view.widget.notebook.outline.pageIds.toList();
+      await tester.tap(find.byTooltip('Barra laterale'));
+      await tester.pumpAndSettle();
+      Finder thumb(String id) => inSidebar(
+        find.descendant(
+          of: find.byKey(ValueKey(id)),
+          matching: find.byType(PinPageView),
+        ),
+      );
+      Future<void> tap(String id, [LogicalKeyboardKey? key]) async {
+        if (key != null) await tester.sendKeyDownEvent(key);
+        await tester.tap(thumb(id), warnIfMissed: false);
+        if (key != null) await tester.sendKeyUpEvent(key);
+        await tester.pumpAndSettle();
+      }
+
+      double shownAt(String id) =>
+          view.camera.toScreen(view.layout.slotOf(id)!.rect.topLeft).dy;
+
+      // A page picked while the pages still coast is shown where it should.
+      await tester.fling(find.byType(PinViewport), const Offset(0, -300), 2000);
+      await tester.pump(const Duration(milliseconds: 100));
+      final coasting = view.camera.origin.dy;
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(view.camera.origin.dy, greaterThan(coasting));
+      await tap('pg_2');
+      expect(
+        view.camera.origin.dy,
+        closeTo(view.layout.slotOf('pg_2')!.rect.top - 12, 1),
+      );
+
+      // Moved to the end and back with undo: the view stays at the end, so
+      // the page that left is not the current one any more.
+      await tap('pg_1');
+      final start = tester.getCenter(thumb('pg_1'));
+      final end = tester.getRect(thumb('pg_6')).bottomCenter;
+      final gesture = await tester.startGesture(
+        start,
+        kind: PointerDeviceKind.mouse,
+      );
+      for (var i = 1; i <= 10; i++) {
+        await gesture.moveTo(Offset.lerp(start, end, i / 10)!);
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(ids().last, 'pg_1');
+      expect(inSidebar(find.text('Pagina 6 di 6')), findsOneWidget);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pumpAndSettle();
+      expect(ids().first, 'pg_1');
+      expect(inSidebar(find.text('Pagina 1 di 6')), findsNothing);
+
+      // Deleting a page above keeps the picked one, and the view on it.
+      await tap('pg_6');
+      expect(inSidebar(find.text('Pagina 6 di 6')), findsOneWidget);
+      final lookedAt = shownAt('pg_6');
+      await tap('pg_2', LogicalKeyboardKey.controlLeft);
+      await tester.tap(find.byTooltip('Elimina'));
+      await settle(tester, () => ids().length == 5);
+      await tester.pumpAndSettle();
+      expect(shownAt('pg_6'), closeTo(lookedAt, 0.5));
+      expect(inSidebar(find.text('Pagina 5 di 5')), findsOneWidget);
+
+      // Shift+click works after the last page clicked was deleted.
+      await tap('pg_3');
+      await tester.tap(find.byTooltip('Elimina'));
+      await settle(tester, () => ids().length == 4);
+      await tester.pumpAndSettle();
+      await tap('pg_6', LogicalKeyboardKey.shiftLeft);
+      expect(inSidebar(find.textContaining('selezionat')), findsOneWidget);
+      expect(tester.takeException(), isNull);
       await close(tester);
     });
 

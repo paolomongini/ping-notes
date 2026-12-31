@@ -242,19 +242,39 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
   /// The page being looked at and the height at the top of the view.
   final _place = ValueNotifier<NotebookPlace?>(null);
 
-  /// Where the camera was after going to a place picked in the sidebar: that
-  /// place stays the current one until the view moves. The last pages may
-  /// not reach the top of a tall window, and the commands must act on the
-  /// page that was picked, not on the one above it.
-  ({Offset origin, double scale})? _openedAt;
+  /// Where the camera and the page were after going to a place picked in the
+  /// sidebar: that place stays the current one until either moves. The last
+  /// pages may not reach the top of a tall window, and the commands must act
+  /// on the page that was picked, not on the one above it.
+  ({Offset origin, double scale, double top})? _openedAt;
+
+  /// While pages are being moved or removed: the current place is settled
+  /// once, at the end.
+  var _changingPages = false;
+
+  double? _topOf(String? pageId) =>
+      _viewportKey.currentState?.layout.slotOf(pageId ?? '')?.rect.top;
+
+  /// The place picked in the sidebar, if the view is still there.
+  NotebookPlace? get _pickedPlace {
+    final place = _place.value;
+    final top = _topOf(place?.pageId);
+    if (top == null) return null;
+    final now = (origin: _camera.origin, scale: _camera.scale, top: top);
+    return _openedAt == now ? place : null;
+  }
+
+  void _setPicked(NotebookPlace place) {
+    _openedAt = (
+      origin: _camera.origin,
+      scale: _camera.scale,
+      top: _topOf(place.pageId)!,
+    );
+    _place.value = place;
+  }
 
   void _onCameraMoved() {
-    final picked = _place.value;
-    if (picked != null &&
-        _openedAt == (origin: _camera.origin, scale: _camera.scale) &&
-        _viewportKey.currentState?.layout.slotOf(picked.pageId) != null) {
-      return;
-    }
+    if (_changingPages || _pickedPlace != null) return;
     _openedAt = null;
     _place.value = _placeOnScreen();
   }
@@ -282,8 +302,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
       final viewport = mounted ? _viewportKey.currentState : null;
       if (viewport?.layout.slotOf(place.pageId) == null) return;
       viewport!.showPage(place.pageId, y: place.y);
-      _openedAt = (origin: _camera.origin, scale: _camera.scale);
-      _place.value = place;
+      _setPicked(place);
     });
     WidgetsBinding.instance.scheduleFrame();
   }
@@ -295,20 +314,34 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     _markdown?.stop();
     _selection?.clear();
     _pagesFocus.requestFocus();
-    double? topOf(String? pageId) =>
-        _viewportKey.currentState?.layout.slotOf(pageId ?? '')?.rect.top;
-    final pageId = _pageOnScreen();
-    final before = topOf(pageId);
-    await change();
-    if (!mounted || before == null) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final after = topOf(pageId);
-      if (after != null && after != before) {
-        _camera.jumpTo(_camera.origin.dy + after - before);
-      }
-      _openedAt = null;
+    final picked = _pickedPlace;
+    final pageId = picked?.pageId ?? _pageOnScreen();
+    final before = _topOf(pageId);
+    _changingPages = true;
+    try {
+      await change();
+    } on Object {
+      _changingPages = false;
       _onCameraMoved();
+      rethrow;
+    }
+    if (!mounted) return;
+    _viewportKey.currentState?.stopInertia();
+    // Read before the next frame, which may move it to fit fewer pages.
+    final origin = _camera.origin.dy;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _changingPages = false;
+      if (!mounted) return;
+      final after = _topOf(pageId);
+      if (before != null && after != null && after != before) {
+        _camera.jumpTo(origin + after - before);
+      }
+      if (picked != null && after != null) {
+        _setPicked(picked);
+      } else {
+        _openedAt = null;
+        _onCameraMoved();
+      }
     });
     WidgetsBinding.instance.scheduleFrame();
   }

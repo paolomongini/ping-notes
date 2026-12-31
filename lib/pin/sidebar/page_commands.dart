@@ -52,14 +52,16 @@ Future<void> addBookmarkAt(
   final outline = notebook.outline;
   if (title == null || !context.mounted) return;
   if (!outline.containsPage(place.pageId)) return;
+  final (:level, :others) = levelForNew(outline, place.pageId, place.y);
   notebook.addBookmark(
     Bookmark(
       id: PinId.bookmark(),
       pageId: place.pageId,
       title: title,
       y: place.y,
-      level: levelForNew(outline, place.pageId, place.y),
+      level: level,
     ),
+    levels: others,
   );
 }
 

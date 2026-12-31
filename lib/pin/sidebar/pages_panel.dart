@@ -137,6 +137,7 @@ class _PagesPanelState extends State<PagesPanel> {
     _layoutVersion = _notebook.layoutVersion;
     _ids = _notebook.outline.pageIds.toList();
     _selected.retainAll(_ids);
+    if (!_ids.contains(_anchor)) _anchor = null;
     _tops = const [];
   }
 

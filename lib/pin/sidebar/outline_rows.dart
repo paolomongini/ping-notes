@@ -293,15 +293,28 @@ Map<String, int> _inside(List<BookmarkRow> tree, int index, int by) => {
 /// The level for a new bookmark on [pageId] at height [y]: beside the one
 /// before it, or beside the one after if that is deeper, so that no other
 /// bookmark changes parent.
-int levelForNew(NotebookOutline outline, String pageId, double y) {
+///
+/// `others` are levels to store with it: a bookmark shown less deep than its
+/// own level, because what it was inside is gone, stays where it is shown.
+({int level, Map<String, int> others}) levelForNew(
+  NotebookOutline outline,
+  String pageId,
+  double y,
+) {
   final page = outline.pageIds.toList().indexOf(pageId) + 1;
   final tree = bookmarkTree(outline);
   final after = tree.indexWhere(
     (row) => row.page > page || (row.page == page && row.y > y),
   );
   final before = after < 0 ? tree.length - 1 : after - 1;
-  return max(
-    before < 0 ? 0 : tree[before].depth,
-    after < 0 ? 0 : tree[after].depth,
+  return (
+    level: max(
+      before < 0 ? 0 : tree[before].depth,
+      after < 0 ? 0 : tree[after].depth,
+    ),
+    others: {
+      for (final row in tree.skip(before + 1))
+        if (row.bookmark.level != row.depth) row.key: row.depth,
+    },
   );
 }

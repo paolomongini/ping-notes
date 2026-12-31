@@ -62,7 +62,8 @@ double _heightOf(PdfDest dest, PdfPage page) {
   };
   // PDF heights go up from the bottom of the unrotated page: on a rotated
   // one they are not heights any more, so the top of the page is used.
-  if (top == null || !top.isFinite || page.height <= 0) return 0;
+  // pdfium gives 0 for a height the file leaves out ("keep the current one").
+  if (top == null || !top.isFinite || top <= 0 || page.height <= 0) return 0;
   if (page.rotation != PdfPageRotation.none) return 0;
   return ((page.height - top) / page.height).clamp(0.0, 1.0);
 }
