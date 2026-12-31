@@ -409,7 +409,7 @@ void main() {
     expect(safeFolderName('Analisi 2'), 'Analisi 2');
     expect(safeFolderName(r'a/b\c:d*e?f"g<h>i|j'), 'a_b_c_d_e_f_g_h_i_j');
     expect(safeFolderName('  fine.  '), 'fine');
-    expect(safeFolderName('...'), 'Quaderno');
+    expect(safeFolderName('...'), 'Notebook');
     expect(safeFolderName('CON'), 'CON_');
     expect(safeFolderName('nul.txt'), 'nul.txt_');
     final long = safeFolderName('è' * 300);

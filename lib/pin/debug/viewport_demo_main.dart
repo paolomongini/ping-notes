@@ -63,18 +63,18 @@ class _DemoAppState extends State<_DemoApp> {
         title: ListenableBuilder(
           listenable: camera,
           builder: (context, _) => Text(
-            'Ping · viewport ($_pageCount pagine) · '
+            'Ping · viewport ($_pageCount pages) · '
             'zoom ${(camera.scale * 100).round()}%',
           ),
         ),
         actions: [
           IconButton(
-            tooltip: 'Prestazioni',
+            tooltip: 'Performance',
             icon: const Icon(Icons.speed),
             onPressed: () => setState(() => performance = !performance),
           ),
           IconButton(
-            tooltip: 'Adatta larghezza',
+            tooltip: 'Fit to width',
             icon: const Icon(Icons.fit_screen),
             onPressed: camera.fitWidth,
           ),

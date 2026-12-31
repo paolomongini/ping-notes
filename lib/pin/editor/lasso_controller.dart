@@ -340,7 +340,7 @@ class LassoController extends ChangeNotifier implements ViewportInput {
         try {
           await notebook.page(to.pageId);
         } on Object {
-          onMessage?.call('Questa pagina non si legge: non spostato.');
+          onMessage?.call('This page cannot be read: not moved.');
           to = null;
         }
         if (_disposed || !identical(_live, live)) return;
@@ -472,9 +472,7 @@ class LassoController extends ChangeNotifier implements ViewportInput {
           if (element is! ImageElement) element,
       ];
       if (elements.length < count) {
-        onMessage?.call(
-          'Le immagini non si possono ancora incollare in un altro quaderno.',
-        );
+        onMessage?.call('Images cannot be pasted into another notebook yet.');
       }
     }
     final box = _boundsOf(elements);

@@ -269,8 +269,8 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      const postIt = 'Post-it: clicca dove metterlo';
-      const pen = 'Penna stilografica';
+      const postIt = 'Post-it: click where to put it';
+      const pen = 'Fountain pen';
 
       // A drag with the tool puts nothing; a click does, and writing starts.
       await tool(postIt);
@@ -380,17 +380,17 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      await menu(a, find.text('Ruota la striscia'));
+      await menu(a, find.text('Turn the strip'));
       expect(note(a).stick, StickSide.right);
       expect(strip(a).rect.right, moved.right);
-      await menu(a, find.byTooltip('Azzurro').last);
+      await menu(a, find.byTooltip('Light blue').last);
       expect(
         notebook.loadedPage(a)!.background,
         const PatternBackground(color: 0xffb3e5fc),
       );
       await menu(a, find.text('30%'));
       expect(note(a).opacity, 0.7);
-      await menu(a, find.text('Grande'));
+      await menu(a, find.text('Large'));
       expect(notebook.pageSize(a), const PageSize(250, 220));
 
       // The corner, and the next one looks the same.
@@ -413,7 +413,7 @@ void main() {
 
       // Under another one: neither the strip nor the corner can be grabbed.
       await shot(tester, 'due');
-      await menu(a, find.text('Porta davanti'));
+      await menu(a, find.text('Bring to front'));
       expect(notes().last.pageId, a);
       final both = rectOf(a).intersect(rectOf(b));
       expect(view.layout.nearest(both.center)!.pageId, a);
@@ -505,7 +505,7 @@ void main() {
       // A search lowers a lifted one.
       sheets.setLifted(a, lifted: true);
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Cerca (Ctrl+F)'));
+      await tester.tap(find.byTooltip('Search (Ctrl+F)'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).first, 'chiedere');
       await settle(tester, () => !sheets.isLifted(a));
@@ -513,16 +513,16 @@ void main() {
       expect(view.layout.slotOf(a), isNotNull);
 
       // Thumbnails show them.
-      await tester.tap(find.byTooltip('Barra laterale'));
+      await tester.tap(find.byTooltip('Sidebar'));
       await tester.pumpAndSettle();
       if (find.byType(PagesPanel).evaluate().isEmpty) {
-        await tester.tap(find.text('Pagine'));
+        await tester.tap(find.text('Pages'));
         await tester.pumpAndSettle();
       }
       expect(find.byKey(ValueKey(('postit', a))), findsOneWidget);
       await shot(tester, 'miniature');
 
-      await menu(a, find.text('Elimina il post-it'));
+      await menu(a, find.text('Delete the post-it'));
       expect(notes().map((n) => n.pageId), [b, side]);
       expect(notebook.outline.containsPage(c), isFalse);
       expect(tester.takeException(), isNull);

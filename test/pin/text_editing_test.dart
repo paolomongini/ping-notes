@@ -137,9 +137,9 @@ void main() {
     final view = tester.state<PinViewportState>(find.byType(PinViewport));
     await settle(tester, () => view.widget.notebook.loadedPage('pg_1') != null);
     await tester.pump();
-    await tester.ensureVisible(find.byTooltip('Scrivi: testo Markdown'));
+    await tester.ensureVisible(find.byTooltip('Write: Markdown text'));
     await tester.pump();
-    await tester.tap(find.byTooltip('Scrivi: testo Markdown'));
+    await tester.tap(find.byTooltip('Write: Markdown text'));
     await tester.pump();
     return view;
   }
@@ -321,7 +321,7 @@ void main() {
       kind: PointerDeviceKind.mouse,
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Taglia'));
+    await tester.tap(find.text('Cut'));
     await tester.pumpAndSettle();
     expect(clipboard, 'normale');
     expect(source(view), endsWith('con testo .'));
@@ -404,7 +404,7 @@ void main() {
     // A click on the toolbar does not take the keyboard away.
     await click(
       tester,
-      tester.getCenter(find.byTooltip('Scrivi: testo Markdown')),
+      tester.getCenter(find.byTooltip('Write: Markdown text')),
     );
     expect(editor(tester).focusNode.hasFocus, isTrue);
 

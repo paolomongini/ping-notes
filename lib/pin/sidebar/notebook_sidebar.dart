@@ -64,8 +64,8 @@ class _NotebookSidebarState extends State<NotebookSidebar> {
       children: [
         Row(
           children: [
-            _tab(context, 'Indice', selected: !_pages, pages: false),
-            _tab(context, 'Pagine', selected: _pages, pages: true),
+            _tab(context, 'Outline', selected: !_pages, pages: false),
+            _tab(context, 'Pages', selected: _pages, pages: true),
           ],
         ),
         const Divider(height: 1),

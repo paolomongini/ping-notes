@@ -19,8 +19,8 @@ from pathlib import Path
 HERE = Path(__file__).parent
 FONT = "/usr/share/inkscape/extensions/svg_fonts/EMSTech.svg"
 WORDS = [
-    "Nucleo", "Nucleolo", "Mitocondrio", "Membrana", "Citoplasma", "Ribosomi",
-    "DNA", "RNA", "Proteina", "smorzato", "ideale", "da ripassare!",
+    "Nucleus", "Nucleolus", "Mitochondrion", "Membrane", "Cytoplasm", "Ribosomes",
+    "DNA", "RNA", "Protein", "damped", "ideal",
 ]
 random.seed(4)
 

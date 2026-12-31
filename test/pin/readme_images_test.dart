@@ -119,27 +119,27 @@ final _pages = [
     size: PageSize.a4Portrait,
     elements: [
       _text(r'''
-# Moto armonico
+# Harmonic motion
 
-Un corpo attaccato a una molla **oscilla** attorno alla posizione di riposo.
+A mass on a spring **oscillates** around its resting position.
 
-> [!definizione] Legge di Hooke
-> La forza della molla è opposta allo spostamento: $F = -k\,x$
+> [!definition] Hooke's law
+> The force of the spring is opposite to the displacement: $F = -k\,x$
 
-## Equazione del moto
+## Equation of motion
 
 $$m\,\frac{d^2x}{dt^2} = -k\,x \quad\Rightarrow\quad x(t) = A\cos(\omega t + \varphi)$$
 
-> [!teorema] Periodo
-> Non dipende dall'ampiezza: $T = 2\pi\sqrt{m/k}$
+> [!theorem] Period
+> It does not depend on the amplitude: $T = 2\pi\sqrt{m/k}$
 
-- [x] Ricavare l'equazione
-- [ ] Esercizi 12 e 15
+- [x] Derive the equation
+- [ ] Exercises 12 and 15
 
-## Grafico'''),
+## Graph'''),
       // The highlighter, over the first line.
       _ink(
-        _side(const Offset(214, 107), const Offset(242, 107)),
+        _side(const Offset(158, 107), const Offset(194, 107)),
         color: 0x64ffd600,
         size: 13,
         tool: 'Highlighter',
@@ -163,8 +163,8 @@ $$m\,\frac{d^2x}{dt^2} = -k\,x \quad\Rightarrow\quad x(t) = A\cos(\omega t + \va
       ),
       _text(r'$x$', const PinRect(88, 540, 30, null)),
       _text(r'$t$', const PinRect(394, 646, 30, null)),
-      ..._written('ideale', const Offset(228, 566)),
-      ..._written('smorzato', const Offset(172, 742), color: 0xffdc2626),
+      ..._written('ideal', const Offset(228, 566)),
+      ..._written('damped', const Offset(172, 742), color: 0xffdc2626),
     ],
   ),
 ];
@@ -175,19 +175,19 @@ PageData _cell(String image) => PageData(
   size: PageSize.a4Portrait,
   elements: [
     _text('''
-# La cellula animale
+# The animal cell
 
-Le parti principali, viste al microscopio e **ridisegnate**.'''),
+The main parts, seen under the microscope and **drawn again**.'''),
     ImageElement(
       id: PinId.element(),
       asset: image,
       rect: const PinRect(80, 142, 435, 320),
     ),
     _text('''
-> [!nota] Ripasso
-> I nomi stanno sul post-it trasparente: sollevalo e prova a ricordarli.
+> [!note] Review
+> The names are on the see-through post-it: lift it and try to recall them.
 
-## Dal DNA alla proteina''', const PinRect(80, 482, 435, null)),
+## From DNA to protein''', const PinRect(80, 482, 435, null)),
     _shape(
       ShapeKind.rectangle,
       const Offset(85, 615),
@@ -213,7 +213,7 @@ Le parti principali, viste al microscopio e **ridisegnate**.'''),
       color: 0xffc2410c,
       size: 2.2,
     ),
-    ..._written('Proteina', const Offset(424, 646)),
+    ..._written('Protein', const Offset(430, 646)),
   ],
 );
 
@@ -223,17 +223,17 @@ PageData _labels() => PageData(
   size: const PageSize(435, 328),
   background: const PatternBackground(color: 0xfffff176),
   elements: [
-    ..._written('Membrana', const Offset(14, 62)),
+    ..._written('Membrane', const Offset(14, 62)),
     _arrow(const Offset(62, 70), const Offset(106, 92)),
-    ..._written('Mitocondrio', const Offset(322, 58)),
+    ..._written('Mitochondrion', const Offset(306, 58)),
     _arrow(const Offset(368, 68), const Offset(312, 108)),
-    ..._written('Nucleo', const Offset(12, 150)),
-    _arrow(const Offset(76, 146), const Offset(178, 154)),
-    ..._written('Nucleolo', const Offset(360, 176)),
-    _arrow(const Offset(356, 168), const Offset(258, 150)),
-    ..._written('Ribosomi', const Offset(14, 292)),
+    ..._written('Nucleus', const Offset(12, 150)),
+    _arrow(const Offset(84, 146), const Offset(178, 154)),
+    ..._written('Nucleolus', const Offset(350, 176)),
+    _arrow(const Offset(346, 168), const Offset(258, 150)),
+    ..._written('Ribosomes', const Offset(14, 292)),
     _arrow(const Offset(66, 274), const Offset(152, 242)),
-    ..._written('Citoplasma', const Offset(330, 304)),
+    ..._written('Cytoplasm', const Offset(330, 304)),
     _arrow(const Offset(326, 296), const Offset(234, 258)),
   ],
 );
@@ -242,7 +242,7 @@ PageData _sheet() => PageData(
   id: 'pg_sheet',
   size: const PageSize(230, 300),
   elements: [
-    _text('**Molla e massa**', const PinRect(14, 12, 180, null)),
+    _text('**Spring and mass**', const PinRect(14, 12, 180, null)),
     _ink(
       _side(const Offset(30, 60), const Offset(200, 60)),
       color: 0xff222222,
@@ -288,10 +288,10 @@ void main() {
       final relative = '/pin_readme_${DateTime.now().microsecondsSinceEpoch}';
       folder = Directory('${FileManager.documentsDirectory}$relative')
         ..createSync(recursive: true);
-      path = '$relative/Appunti di scienze.pin';
+      path = '$relative/Science notes.pin';
       await createNotebook(
         parent: folder,
-        title: 'Appunti di scienze',
+        title: 'Science notes',
         build: (staging) async => (
           pages: [
             ..._pages,
@@ -392,14 +392,14 @@ void main() {
             id: 'pg_note',
             size: const PageSize(150, 110),
             background: const PatternBackground(color: 0xfffff176),
-            elements: [_text('**Esame:** ricordarsi le *unità di misura*!')],
+            elements: [_text('**Exam:** remember the *units*!')],
           ),
           x: 420,
           y: 560,
         );
       await tester.loadAssets();
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Molla e massa').first);
+      await tester.tap(find.text('Spring and mass').first);
       await tester.pumpAndSettle();
       final slot = view.layout.slotOf('pg_1')!.rect;
       Future<void> look(double zoom, Offset corner) async {
@@ -414,7 +414,7 @@ void main() {
       await shot('notebook');
 
       // The same page with its post-it down and lifted.
-      await tester.tap(find.byTooltip('Barra laterale'));
+      await tester.tap(find.byTooltip('Sidebar'));
       tester.view.physicalSize = const Size(1500, 1960);
       view.widget.notebook.addPostIt(
         'pg_2',

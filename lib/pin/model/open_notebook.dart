@@ -142,7 +142,7 @@ class OpenNotebook extends ChangeNotifier {
       }
     }
     _changePage(
-      'Aggiungi',
+      'Add',
       page.copyWith(elements: [...page.elements, ...elements]),
       mergeKey: mergeKey,
     );
@@ -156,7 +156,7 @@ class OpenNotebook extends ChangeNotifier {
     final page = _requireLoaded(pageId);
     _requireElements(page, elementIds);
     _changePage(
-      'Elimina',
+      'Delete',
       page.copyWith(
         elements: [
           for (final e in page.elements)
@@ -177,7 +177,7 @@ class OpenNotebook extends ChangeNotifier {
     final byId = {for (final e in updated) e.id: e};
     _requireElements(page, byId.keys.toSet());
     _changePage(
-      'Modifica',
+      'Edit',
       page.copyWith(elements: [for (final e in page.elements) byId[e.id] ?? e]),
       mergeKey: mergeKey,
     );
@@ -195,7 +195,7 @@ class OpenNotebook extends ChangeNotifier {
     }
     _apply(
       NotebookEdit(
-        label: 'Sposta',
+        label: 'Move',
         pagesBefore: {from: source, to: target},
         pagesAfter: {
           from: source.copyWith(
@@ -214,7 +214,7 @@ class OpenNotebook extends ChangeNotifier {
   void updatePage(
     String pageId,
     PageData Function(PageData page) update, {
-    String label = 'Modifica pagina',
+    String label = 'Edit page',
   }) {
     final page = _requireLoaded(pageId);
     final next = update(page);
@@ -235,7 +235,7 @@ class OpenNotebook extends ChangeNotifier {
     }
     _apply(
       NotebookEdit(
-        label: 'Inserisci pagine',
+        label: 'Insert pages',
         outlineBefore: _outline,
         outlineAfter: _outline.insertItems(at, [
           for (final page in pages) PageRef(page.id),
@@ -252,7 +252,7 @@ class OpenNotebook extends ChangeNotifier {
   void addSheet(String mother, SheetSide side, PageData page) {
     final own = _outline.attachmentOf(mother)?.attachment;
     _attach(
-      'Attacca foglio',
+      'Attach sheet',
       mother,
       Attachment(pageId: page.id, side: own?.side ?? side),
       page,
@@ -269,7 +269,7 @@ class OpenNotebook extends ChangeNotifier {
     double opacity = 1,
     Object? mergeKey,
   }) => _attach(
-    'Nuovo post-it',
+    'New post-it',
     mother,
     Attachment(
       pageId: page.id,
@@ -320,7 +320,7 @@ class OpenNotebook extends ChangeNotifier {
   void updateAttachment(
     String pageId,
     Attachment Function(Attachment attachment) update, {
-    String label = 'Modifica post-it',
+    String label = 'Edit post-it',
     bool toFront = false,
     String? to,
   }) {
@@ -376,7 +376,7 @@ class OpenNotebook extends ChangeNotifier {
     final ids = pages.keys.toSet();
     _apply(
       NotebookEdit(
-        label: 'Elimina pagine',
+        label: 'Delete pages',
         outlineBefore: _outline,
         outlineAfter: _withoutPages(
           _outline.removeItems(
@@ -401,7 +401,7 @@ class OpenNotebook extends ChangeNotifier {
     }
     final ids = pageIds.toSet();
     _setOutline(
-      'Sposta pagine',
+      'Move pages',
       _outline
           .removeItems((item) => item is PageRef && ids.contains(item.pageId))
           .insertItems(at, [for (final id in pageIds) PageRef(id)]),
@@ -429,7 +429,7 @@ class OpenNotebook extends ChangeNotifier {
     final newIds = [for (final id in ordered) copies[id]!.id];
     _apply(
       NotebookEdit(
-        label: 'Duplica pagine',
+        label: 'Duplicate pages',
         outlineBefore: _outline,
         outlineAfter: _outline
             .copyWith(
@@ -459,7 +459,7 @@ class OpenNotebook extends ChangeNotifier {
     final conflicts = {..._outline.conflicts};
     conflict ? conflicts.add(pageId) : conflicts.remove(pageId);
     _setOutline(
-      conflict ? 'Segna conflitto' : 'Conflitto risolto',
+      conflict ? 'Mark conflict' : 'Conflict resolved',
       _outline.copyWith(conflicts: conflicts),
     );
   }
@@ -472,7 +472,7 @@ class OpenNotebook extends ChangeNotifier {
     _requireWritable();
     final chapter = Chapter(id: PinId.chapter(), title: title);
     _setOutline(
-      'Nuovo capitolo',
+      'New chapter',
       at == null
           ? _outline.copyWith(chapters: [..._outline.chapters, chapter])
           : _outline.insertItems(at, [chapter]),
@@ -484,7 +484,7 @@ class OpenNotebook extends ChangeNotifier {
     _requireWritable();
     _requireChapter(chapterId);
     _setOutline(
-      'Rinomina capitolo',
+      'Rename chapter',
       _outline.updateChapter(chapterId, (c) => c.withTitle(title)),
     );
   }
@@ -498,7 +498,7 @@ class OpenNotebook extends ChangeNotifier {
     final pageIds = pages.keys.toSet();
     _apply(
       NotebookEdit(
-        label: 'Elimina capitolo',
+        label: 'Delete chapter',
         outlineBefore: _outline,
         outlineAfter: _withoutPages(
           _outline.removeItems(
@@ -516,7 +516,7 @@ class OpenNotebook extends ChangeNotifier {
 
   void rename(String title) {
     _requireWritable();
-    _setOutline('Rinomina quaderno', _outline.copyWith(title: title));
+    _setOutline('Rename notebook', _outline.copyWith(title: title));
   }
 
   /// Adds a bookmark; [levels] are new levels for others, in the same undo
@@ -527,7 +527,7 @@ class OpenNotebook extends ChangeNotifier {
       throw ArgumentError.value(bookmark.pageId, 'pageId', 'no such page');
     }
     _setOutline(
-      'Aggiungi segnalibro',
+      'Add bookmark',
       _outline.copyWith(
         bookmarks: [
           for (final b in _outline.bookmarks) b.copyWith(level: levels[b.id]),
@@ -540,7 +540,7 @@ class OpenNotebook extends ChangeNotifier {
   void renameBookmark(String bookmarkId, String title) {
     _requireBookmarks({bookmarkId});
     _changeBookmarks(
-      'Rinomina segnalibro',
+      'Rename bookmark',
       (b) => b.id == bookmarkId ? b.copyWith(title: title) : b,
     );
   }
@@ -548,17 +548,14 @@ class OpenNotebook extends ChangeNotifier {
   /// Sets how deep bookmarks are nested, as one undo step.
   void setBookmarkLevels(Map<String, int> levels) {
     _requireBookmarks(levels.keys);
-    _changeBookmarks(
-      'Sposta segnalibro',
-      (b) => b.copyWith(level: levels[b.id]),
-    );
+    _changeBookmarks('Move bookmark', (b) => b.copyWith(level: levels[b.id]));
   }
 
   /// Removes a bookmark; [levels] are the new levels of the ones that were
   /// inside it.
   void removeBookmark(String bookmarkId, {Map<String, int> levels = const {}}) {
     _changeBookmarks(
-      'Rimuovi segnalibro',
+      'Remove bookmark',
       (b) => b.id == bookmarkId ? null : b.copyWith(level: levels[b.id]),
     );
   }

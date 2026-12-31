@@ -48,13 +48,13 @@ class _NameDialogState extends State<_NameDialog> {
     content: TextField(
       controller: _controller,
       autofocus: true,
-      decoration: const InputDecoration(labelText: 'Nome'),
+      decoration: const InputDecoration(labelText: 'Name'),
       onSubmitted: (_) => _submit(),
     ),
     actions: [
       TextButton(
         onPressed: () => Navigator.of(context).pop(),
-        child: const Text('Annulla'),
+        child: const Text('Cancel'),
       ),
       FilledButton(onPressed: _submit, child: Text(widget.action)),
     ],

@@ -125,7 +125,7 @@ class LibrarySearch extends ChangeNotifier {
         debugPrint('Pin: library search failed: $e\n$st');
         if (_disposed || generation != _generation) return;
         _running = false;
-        _error = 'Errore durante la ricerca: $e';
+        _error = 'Search error: $e';
         notifyListeners();
       }),
     );

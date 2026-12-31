@@ -378,7 +378,7 @@ void main() {
 
   test('flushAll saves every notebook even if one fails', () async {
     final otherRoot = Directory(p.join(temp.path, 'Altro.pin'));
-    await NotebookDirectory.create(otherRoot, title: 'Altro');
+    await NotebookDirectory.create(otherRoot, title: 'More');
     final slowStore = NotebookStore(saveDelay: const Duration(hours: 1));
     final broken = await slowStore.open(root);
     final fine = await slowStore.open(otherRoot);

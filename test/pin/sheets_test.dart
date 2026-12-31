@@ -255,11 +255,11 @@ void main() {
       // Two at the right, one below the other; the second takes what is left.
       final page = rectOf('pg_1');
       final pageOnScreen = at(page.topLeft);
-      await menu(at(page.center), 'Attacca un foglio a destra');
+      await menu(at(page.center), 'Attach a sheet on the right');
       final a = sheetsOf('pg_1', SheetSide.right).single;
       expect(rectOf(a).left, stripOf(a).right);
       expect(at(page.topLeft), pageOnScreen, reason: 'the page stays there');
-      await menu(at(page.center), 'Attacca un foglio a destra');
+      await menu(at(page.center), 'Attach a sheet on the right');
       final b = sheetsOf('pg_1', SheetSide.right).last;
       expect(rectOf(b).bottom, closeTo(page.bottom, 0.01));
       // No more room at the right, but there is at the left.
@@ -270,16 +270,16 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(
-        find.text('Attacca un foglio a destra (non c\'è spazio)'),
+        find.text('Attach a sheet on the right (no room)'),
         findsOneWidget,
       );
-      await tester.tap(find.text('Attacca un foglio a sinistra'));
+      await tester.tap(find.text('Attach a sheet on the left'));
       await tester.pumpAndSettle();
       final left = sheetsOf('pg_1', SheetSide.left).single;
       expect(rectOf(left).right, stripOf(left).left);
 
       // One more at the side of a sheet.
-      await menu(at(rectOf(a).center), 'Attacca un altro foglio di lato');
+      await menu(at(rectOf(a).center), 'Attach another sheet at the side');
       final nested = sheetsOf(a, SheetSide.right).single;
       expect(rectOf(nested).left, greaterThan(rectOf(a).right));
 
@@ -360,7 +360,7 @@ void main() {
       expect(rectOf(a).height, closeTo(rectOf(nested).height, 0.01));
 
       // Deleted with its own sheets, and back with undo.
-      await menu(at(stripOf(a).center), 'Elimina il foglio');
+      await menu(at(stripOf(a).center), 'Delete the sheet');
       await settle(tester, () => !notebook.outline.containsPage(a));
       await tester.pumpAndSettle();
       expect(notebook.outline.containsPage(nested), isFalse);
@@ -437,7 +437,7 @@ void main() {
       );
 
       // Closed, and one inside the other: found, opened and in view.
-      await tester.tap(find.byTooltip('Cerca (Ctrl+F)'));
+      await tester.tap(find.byTooltip('Search (Ctrl+F)'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).first, 'zorn');
       await settle(tester, () => view.layout.slotOf('pg_b') != null);
@@ -457,7 +457,7 @@ void main() {
             .evaluate()
             .isNotEmpty,
       );
-      await tester.tap(find.byTooltip('Successivo (Invio)'));
+      await tester.tap(find.byTooltip('Next (Enter)'));
       await settle(tester, () => view.layout.slotOf('pg_c') != null);
       expect(tester.takeException(), isNull);
       await close(tester);
@@ -516,7 +516,7 @@ void main() {
       Rect sheet() => view.layout.slotOf('pg_s')!.rect;
       await tester.tapAt(at(view.layout.stripOf('pg_s')!.rect.center));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Scrivi: testo Markdown'));
+      await tester.tap(find.byTooltip('Write: Markdown text'));
       await tester.pumpAndSettle();
       // At the top: lower, empty lines would be added above.
       await tester.tapAt(
@@ -544,7 +544,7 @@ void main() {
       expect(text(), fits);
       await type(lines(40));
       expect(text(), fits, reason: 'refused');
-      expect(find.textContaining('Il foglietto è pieno'), findsOneWidget);
+      expect(find.textContaining('This note is full'), findsOneWidget);
       // Also when it is a single block that grows.
       await type('```\n${lines(5)}\n```');
       final code = text();

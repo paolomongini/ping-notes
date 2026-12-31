@@ -13,20 +13,20 @@ import 'package:saber/pin/viewport/page_layout.dart';
 
 /// The paper colors offered for post-its.
 const postItColors = <(Color, String)>[
-  (Color(0xfffff176), 'Giallo'),
-  (Color(0xfff8bbd0), 'Rosa'),
-  (Color(0xffc5e1a5), 'Verde'),
-  (Color(0xffb3e5fc), 'Azzurro'),
-  (Color(0xffffcc80), 'Arancio'),
-  (Color(0xffd1c4e9), 'Viola'),
-  (Color(0xffffffff), 'Bianco'),
+  (Color(0xfffff176), 'Yellow'),
+  (Color(0xfff8bbd0), 'Pink'),
+  (Color(0xffc5e1a5), 'Green'),
+  (Color(0xffb3e5fc), 'Light blue'),
+  (Color(0xffffcc80), 'Orange'),
+  (Color(0xffd1c4e9), 'Purple'),
+  (Color(0xffffffff), 'White'),
 ];
 
 /// The sizes offered, in points; the corner gives any other.
 const postItSizes = <(PageSize, String)>[
-  (PageSize(120, 100), 'Piccolo'),
-  (PageSize(170, 150), 'Medio'),
-  (PageSize(250, 220), 'Grande'),
+  (PageSize(120, 100), 'Small'),
+  (PageSize(170, 150), 'Medium'),
+  (PageSize(250, 220), 'Large'),
 ];
 
 /// How much shows through the paper: the opacity, and what it is called.
@@ -112,7 +112,7 @@ Future<void> showPostItMenu(
     notebook.updatePage(
       pageId,
       (page) => page.copyWith(background: PatternBackground(color: argb)),
-      label: 'Colore del post-it',
+      label: 'Post-it color',
     );
     stows.pinPostItColor.value = argb;
   }
@@ -121,7 +121,7 @@ Future<void> showPostItMenu(
     notebook.updatePage(
       pageId,
       (page) => page.copyWith(size: size),
-      label: 'Grandezza del post-it',
+      label: 'Post-it size',
     );
     rememberPostItSize(size);
   }
@@ -130,7 +130,7 @@ Future<void> showPostItMenu(
     notebook.updateAttachment(
       pageId,
       (a) => a.copyWith(opacity: opacity),
-      label: 'Trasparenza del post-it',
+      label: 'Post-it transparency',
     );
     stows.pinPostItOpacity.value = opacity;
   }
@@ -196,16 +196,16 @@ Future<void> showPostItMenu(
         value: () => notebook.updateAttachment(
           pageId,
           (a) => a.copyWith(stick: a.stick.next),
-          label: 'Ruota post-it',
+          label: 'Turn post-it',
         ),
-        child: const Text('Ruota la striscia'),
+        child: const Text('Turn the strip'),
       ),
       if (page != null) ...[
-        row('Grandezza', [
+        row('Size', [
           for (final (size, label) in postItSizes)
             choice(label, () => setSize(size), selected: page.size == size),
         ]),
-        row('Colore', [
+        row('Color', [
           for (final (color, label) in postItColors)
             Builder(
               builder: (context) => PostItSwatch(
@@ -217,14 +217,14 @@ Future<void> showPostItMenu(
             ),
           Builder(
             builder: (context) => IconButton(
-              tooltip: 'Altro colore',
+              tooltip: 'Other color',
               icon: const Icon(Icons.palette_outlined, size: 20),
               onPressed: () => Navigator.pop(context, pickColor),
             ),
           ),
         ]),
       ],
-      row('Trasparenza della carta', [
+      row('Paper transparency', [
         for (final (opacity, label) in postItOpacities)
           choice(
             label,
@@ -237,12 +237,12 @@ Future<void> showPostItMenu(
           value: () => notebook.updateAttachment(
             pageId,
             (a) => a,
-            label: 'Porta davanti',
+            label: 'Bring to front',
             toFront: true,
           ),
-          child: const Text('Porta davanti'),
+          child: const Text('Bring to front'),
         ),
-      PopupMenuItem(value: onDelete, child: const Text('Elimina il post-it')),
+      PopupMenuItem(value: onDelete, child: const Text('Delete the post-it')),
     ],
   );
   // It may have gone away while the menu was open.
@@ -255,7 +255,7 @@ Future<Color?> _pickColor(BuildContext context, Color initial) {
   return showDialog<Color>(
     context: context,
     builder: (context) => AlertDialog(
-      title: const Text('Colore del post-it'),
+      title: const Text('Post-it color'),
       content: SingleChildScrollView(
         child: ColorPicker(
           color: initial,
@@ -266,11 +266,11 @@ Future<Color?> _pickColor(BuildContext context, Color initial) {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Annulla'),
+          child: const Text('Cancel'),
         ),
         TextButton(
           onPressed: () => Navigator.pop(context, picked),
-          child: const Text('Usa'),
+          child: const Text('Use'),
         ),
       ],
     ),
@@ -407,7 +407,7 @@ class _PostItStripViewState extends State<PostItStripView> {
             y: at.dy - target.rect.top,
           );
         },
-        label: 'Sposta post-it',
+        label: 'Move post-it',
         to: target.pageId,
         toFront: true,
       );
@@ -419,7 +419,7 @@ class _PostItStripViewState extends State<PostItStripView> {
   Widget build(BuildContext context) {
     final lifted = widget.strip.lifted;
     return Tooltip(
-      message: lifted ? 'Abbassa il post-it' : 'Solleva il post-it',
+      message: lifted ? 'Put the post-it down' : 'Lift the post-it',
       waitDuration: const Duration(milliseconds: 700),
       child: MouseRegion(
         cursor: SystemMouseCursors.click,

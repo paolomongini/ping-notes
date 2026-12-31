@@ -429,9 +429,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     if (_sidebarOver) setState(() => _sidebarOver = false);
     final id = addBlankSheet(notebook, mother, side);
     if (id == null) {
-      _showMessage(
-        'Non c\'è più spazio da quel lato: rimpicciolisci un foglio.',
-      );
+      _showMessage('No room left on that side: make a sheet smaller.');
       return;
     }
     // A sheet can be asked from the menu of a closed one.
@@ -506,11 +504,11 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     try {
       await _keepingPlace(() => notebook.deletePages({pageId}));
     } on Object {
-      _showMessage('Non eliminato: un foglio non si legge.');
+      _showMessage('Not deleted: a sheet cannot be read.');
       return;
     }
     _showMessage(
-      '${isPostIt ? 'Post-it' : 'Foglio'} eliminato. Ctrl+Z lo riporta.',
+      '${isPostIt ? 'Post-it' : 'Sheet'} deleted. Ctrl+Z brings it back.',
     );
   }
 
@@ -530,20 +528,20 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
         PopupMenuItem(
           enabled: selected,
           value: markdown.cut,
-          child: const Text('Taglia'),
+          child: const Text('Cut'),
         ),
         PopupMenuItem(
           enabled: selected,
           value: markdown.copy,
-          child: const Text('Copia'),
+          child: const Text('Copy'),
         ),
         PopupMenuItem(
           value: () => unawaited(markdown.paste()),
-          child: const Text('Incolla'),
+          child: const Text('Paste'),
         ),
         PopupMenuItem(
           value: markdown.selectAll,
-          child: const Text('Seleziona tutto'),
+          child: const Text('Select all'),
         ),
       ],
     );
@@ -599,7 +597,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
       return PopupMenuItem(
         enabled: room,
         value: () => _attachSheet(pageId, side),
-        child: Text(room ? label : '$label (non c\'è spazio)'),
+        child: Text(room ? label : '$label (no room)'),
       );
     }
 
@@ -611,19 +609,19 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
       ),
       items: [
         if (sheet == null) ...[
-          attach(SheetSide.right, 'Attacca un foglio a destra'),
-          attach(SheetSide.left, 'Attacca un foglio a sinistra'),
+          attach(SheetSide.right, 'Attach a sheet on the right'),
+          attach(SheetSide.left, 'Attach a sheet on the left'),
         ] else ...[
           PopupMenuItem(
             value: () => _toggleSheet(pageId),
             child: Text(
-              _sheets.isOpen(pageId) ? 'Chiudi il foglio' : 'Apri il foglio',
+              _sheets.isOpen(pageId) ? 'Close the sheet' : 'Open the sheet',
             ),
           ),
-          attach(sheet.side, 'Attacca un altro foglio di lato'),
+          attach(sheet.side, 'Attach another sheet at the side'),
           PopupMenuItem(
             value: () => unawaited(_deleteSheet(pageId)),
-            child: const Text('Elimina il foglio'),
+            child: const Text('Delete the sheet'),
           ),
         ],
       ],
@@ -876,7 +874,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
         _selection?.selectedMark.value?.mark.text;
     if (text == null || text.isEmpty) return;
     Clipboard.setData(ClipboardData(text: text));
-    _showMessage('Testo copiato');
+    _showMessage('Text copied');
   }
 
   void _escape() {
@@ -1094,15 +1092,15 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
       // Only web and mail links: a PDF must not be able to open local files
       // or other apps.
       if (!_openableSchemes.contains(url.scheme.toLowerCase())) {
-        _showMessage('Link non supportato: $url');
+        _showMessage('Unsupported link: $url');
         return;
       }
       try {
         if (!await launchUrl(url, mode: LaunchMode.externalApplication)) {
-          _showMessage('Impossibile aprire $url');
+          _showMessage('Cannot open $url');
         }
       } on Object {
-        _showMessage('Impossibile aprire $url');
+        _showMessage('Cannot open $url');
       }
       return;
     }
@@ -1112,7 +1110,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     final pageId = await _pageShowing(slot.pageId, source, pdfPage);
     if (!mounted) return;
     if (pageId == null) {
-      _showMessage('La pagina ${pdfPage + 1} del PDF non è nel quaderno');
+      _showMessage('Page ${pdfPage + 1} of the PDF is not in the notebook');
     } else {
       _viewportKey.currentState?.showPage(pageId);
     }
@@ -1237,7 +1235,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
           children: [
             if (!widget.preview)
               IconButton(
-                tooltip: 'Barra laterale',
+                tooltip: 'Sidebar',
                 icon: const Icon(Icons.view_sidebar_outlined),
                 onPressed: handle == null ? null : _toggleSidebar,
               ),
@@ -1265,12 +1263,12 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
         actions: [
           if (widget.preview)
             IconButton(
-              tooltip: 'Apri a schermo intero',
+              tooltip: 'Open full screen',
               icon: const Icon(Icons.open_in_full),
               onPressed: handle == null ? null : _openFull,
             ),
           IconButton(
-            tooltip: 'Cerca (Ctrl+F)',
+            tooltip: 'Search (Ctrl+F)',
             icon: const Icon(Icons.search),
             onPressed: handle == null ? null : _openSearch,
           ),
@@ -1280,7 +1278,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
                 Center(child: Text('${(_camera.scale * 100).round()}%')),
           ),
           IconButton(
-            tooltip: 'Adatta alla larghezza',
+            tooltip: 'Fit to width',
             icon: const Icon(Icons.fit_screen),
             onPressed: handle == null ? null : _camera.fitWidth,
           ),
@@ -1302,7 +1300,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
               (_, _, final Object error) => Center(
                 child: Padding(
                   padding: const EdgeInsets.all(24),
-                  child: Text('Impossibile aprire il quaderno:\n$error'),
+                  child: Text('Cannot open the notebook:\n$error'),
                 ),
               ),
               (final NotebookHandle handle, final TileCache tiles, _) => Stack(

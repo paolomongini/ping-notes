@@ -127,7 +127,7 @@ void main() {
       await tester.pump();
     }
     // A colored block with its name and title.
-    expect(find.textContaining('Teorema'), findsOneWidget);
+    expect(find.textContaining('Theorem'), findsOneWidget);
     expect(find.textContaining('Pitagora'), findsOneWidget);
 
     // The copy button of a code block copies it, even with the pen.
@@ -161,11 +161,11 @@ void main() {
     await copy.up();
     await tester.pump();
     expect(copied, 'codice');
-    expect(find.text('Codice copiato'), findsOneWidget);
+    expect(find.text('Code copied'), findsOneWidget);
 
     // The Text tool on a page without a PDF: a drag explains why nothing
     // is selected, and nothing breaks.
-    await tester.tap(find.byTooltip('Testo: seleziona e copia dal PDF'));
+    await tester.tap(find.byTooltip('Text: select and copy from the PDF'));
     await tester.pump();
     final gesture = await tester.startGesture(
       const Offset(500, 300),
@@ -176,7 +176,7 @@ void main() {
     // The message comes once the page has loaded (real file reads).
     for (
       var i = 0;
-      i < 40 && find.textContaining('non c\'è testo').evaluate().isEmpty;
+      i < 40 && find.textContaining('no text to select').evaluate().isEmpty;
       i++
     ) {
       await tester.runAsync(
@@ -185,7 +185,7 @@ void main() {
       await tester.pump();
     }
     expect(tester.takeException(), isNull);
-    expect(find.textContaining('non c\'è testo'), findsOneWidget);
+    expect(find.textContaining('no text to select'), findsOneWidget);
 
     // Close: saves in the background.
     await tester.pumpWidget(const SizedBox());
@@ -230,7 +230,7 @@ void main() {
         MaterialApp(home: PinNotebookScreen(path: '$relativeFolder/Testo.pin')),
       );
       await settle(() => find.byType(PinPageView).evaluate().isNotEmpty);
-      await tester.tap(find.byTooltip('Testo: seleziona e copia dal PDF'));
+      await tester.tap(find.byTooltip('Text: select and copy from the PDF'));
       await tester.pump();
 
       // "Hello" sits at x 72..100 pt, ~66 pt from the top of page 1.
@@ -242,15 +242,15 @@ void main() {
         kind: PointerDeviceKind.mouse,
       );
       await gesture.moveTo(at(85, 66));
-      await settle(() => find.text('Copia').evaluate().isNotEmpty);
+      await settle(() => find.text('Copy').evaluate().isNotEmpty);
       await gesture.moveTo(at(101, 66));
       await gesture.up();
       await tester.pump();
-      expect(find.text('Copia'), findsOneWidget);
+      expect(find.text('Copy'), findsOneWidget);
 
-      await tester.tap(find.byTooltip('Evidenzia'));
+      await tester.tap(find.byTooltip('Highlight'));
       await tester.pump();
-      expect(find.text('Copia'), findsNothing);
+      expect(find.text('Copy'), findsNothing);
       expect(tester.takeException(), isNull);
 
       // Close, then let the save (a timer, then real file writes) finish.
@@ -314,12 +314,12 @@ void main() {
     expect(find.byType(NotebookSearchBar), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), 'ESEMPIO');
-    await settle(() => find.text('1 di 1').evaluate().isNotEmpty);
-    expect(find.text('1 di 1'), findsOneWidget); // across "esem-" / "pio"
+    await settle(() => find.text('1 of 1').evaluate().isNotEmpty);
+    expect(find.text('1 of 1'), findsOneWidget); // across "esem-" / "pio"
 
     await tester.tap(find.text('Aa'));
-    await settle(() => find.text('Nessun risultato').evaluate().isNotEmpty);
-    expect(find.text('Nessun risultato'), findsOneWidget);
+    await settle(() => find.text('No results').evaluate().isNotEmpty);
+    expect(find.text('No results'), findsOneWidget);
     expect(stows.pinSearchCaseSensitive.value, isTrue); // remembered
 
     // Keys typed in the search field edit the text (they are not the
@@ -334,7 +334,7 @@ void main() {
     await tester.pump();
     expect(find.text('ESEMPI'), findsNothing);
 
-    await tester.tap(find.byTooltip('Chiudi (Esc)'));
+    await tester.tap(find.byTooltip('Close (Esc)'));
     await tester.pump();
     expect(find.byType(NotebookSearchBar), findsNothing);
     expect(tester.takeException(), isNull);
@@ -369,9 +369,9 @@ void main() {
       );
       await tester.pump();
     }
-    await tester.ensureVisible(find.byTooltip('Scrivi: testo Markdown'));
+    await tester.ensureVisible(find.byTooltip('Write: Markdown text'));
     await tester.pump();
-    await tester.tap(find.byTooltip('Scrivi: testo Markdown'));
+    await tester.tap(find.byTooltip('Write: Markdown text'));
     await tester.pump();
 
     // Page 2 is blank: a click starts its text.
@@ -558,9 +558,9 @@ void main() {
     final page2Id = viewport.layout.slots[1].pageId;
     viewport.showPage(page2Id);
     await settle();
-    await tester.ensureVisible(find.byTooltip('Scrivi: testo Markdown'));
+    await tester.ensureVisible(find.byTooltip('Write: Markdown text'));
     await tester.pump();
-    await tester.tap(find.byTooltip('Scrivi: testo Markdown'));
+    await tester.tap(find.byTooltip('Write: Markdown text'));
     await tester.pump();
     final page2 = tester.getRect(
       find.byWidgetPredicate(
@@ -671,7 +671,7 @@ void main() {
       [for (var i = 1; i <= 120; i++) 'troppo $i'].join('\n'),
     );
     await settle();
-    expect(find.textContaining('La pagina dopo è occupata'), findsOneWidget);
+    expect(find.textContaining('The next page is taken'), findsOneWidget);
     expect(
       tester.state<PinViewportState>(find.byType(PinViewport)).layout.slots,
       hasLength(2),
@@ -737,14 +737,14 @@ void main() {
       ),
     );
     expect(tester.takeException(), isNull);
-    await tester.tap(find.text('Copia'));
+    await tester.tap(find.text('Copy'));
     expect(copies, 1);
     await tester.tapAt(const Offset(700, 500));
     expect(behindTaps, 1);
 
-    await tester.tap(find.byTooltip('Sottolinea'));
+    await tester.tap(find.byTooltip('Underline'));
     expect(marks, [TextMarkStyle.underline]);
-    expect(find.byTooltip('Elimina'), findsNothing);
+    expect(find.byTooltip('Delete'), findsNothing);
 
     // A picked mark: its style is shown and it can be deleted.
     selection.value = null;
@@ -762,12 +762,12 @@ void main() {
       ),
     );
     await tester.pump();
-    await tester.tap(find.byTooltip('Elimina'));
+    await tester.tap(find.byTooltip('Delete'));
     expect(deletes, 1);
 
     picked.value = null;
     await tester.pump();
-    expect(find.text('Copia'), findsNothing);
+    expect(find.text('Copy'), findsNothing);
 
     // Read-only notebooks: only Copy.
     await tester.pumpWidget(
@@ -799,7 +799,7 @@ void main() {
       end: 4,
     );
     await tester.pump();
-    expect(find.text('Copia'), findsOneWidget);
-    expect(find.byTooltip('Evidenzia'), findsNothing);
+    expect(find.text('Copy'), findsOneWidget);
+    expect(find.byTooltip('Highlight'), findsNothing);
   });
 }

@@ -2,7 +2,11 @@
 
 *Ping Is Not Goodnotes.* A notebook app for handwriting, PDFs and Markdown.
 
-> Work in progress: there are no releases yet, and the interface is in Italian.
+**Ping Notes is a fork of [Saber](https://github.com/saber-notes/saber)**, the open-source handwriting
+app by [Adil Hanney](https://github.com/adil192) and its contributors. Its pens, and much of what is
+under them, are their work: thank you!
+
+> Work in progress: there are no releases yet.
 
 ![A notebook with text, formulas, drawings, a post-it and a sheet at the side](docs/images/notebook.png)
 
@@ -47,7 +51,7 @@ In order; it may change.
 - [ ] Android
 - [ ] Two notebooks side by side, and copying pages between them
 - [ ] Inserting pictures, tags and links between notes
-- [ ] English and other languages
+- [ ] Translations
 
 ## Build
 
@@ -66,11 +70,15 @@ cd ping-notes
 
 Ideas, bug reports and code are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Based on Saber
+## Thanks to Saber
 
-Ping Notes is a modified version of [Saber](https://github.com/saber-notes/saber) by Adil Hanney and
-its contributors, changed since November 2026. It is an independent project, not made or endorsed by
-them: please do not report its problems to Saber.
+Ping Notes started in November 2026 from the code of [Saber](https://github.com/saber-notes/saber) and
+would not exist without it. Thank you to Adil Hanney and to everyone who contributed to Saber. If you
+want a finished app for handwritten notes today, try it, and consider
+[supporting its author](https://github.com/sponsors/adil192).
+
+Ping Notes is a separate project, changed in many ways and not endorsed by Saber: please report its
+problems [here](https://github.com/paolomongini/ping-notes/issues), not to them.
 
 ## License
 

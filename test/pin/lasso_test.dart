@@ -288,12 +288,12 @@ void main() {
         at('pg_1', 90, 190),
       ]);
 
-      await tester.tap(find.byTooltip('Lazo: cerchia per selezionare'));
+      await tester.tap(find.byTooltip('Lasso: circle to select'));
       await tester.pumpAndSettle();
 
       // A loop picks what is inside: not the page's text, nor what is far.
       await loopAll();
-      expect(find.byTooltip('Duplica'), findsOneWidget);
+      expect(find.byTooltip('Duplicate'), findsOneWidget);
       await shot(tester, 'lazo');
 
       // Dragging from inside moves it all: one undo step.
@@ -345,7 +345,7 @@ void main() {
       // A cancelled drag changes nothing, and nothing stays hidden.
       await path([at('pg_1', 130, 115), at('pg_1', 300, 300)], cancel: true);
       expect(notebook.loadedPage('pg_1'), same(before));
-      expect(find.byTooltip('Duplica'), findsOneWidget);
+      expect(find.byTooltip('Duplicate'), findsOneWidget);
 
       // The color: what is transparent stays so. A drag that is let go
       // where it began is not a change.
@@ -359,12 +359,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(notebook.loadedPage('pg_1'), same(before));
 
-      await tester.tap(find.byTooltip('Duplica'));
+      await tester.tap(find.byTooltip('Duplicate'));
       await tester.pumpAndSettle();
       expect(ids('pg_1'), hasLength(8));
       notebook.undo();
       await tester.pumpAndSettle();
-      expect(find.byTooltip('Duplica'), findsNothing, reason: 'gone');
+      expect(find.byTooltip('Duplicate'), findsNothing, reason: 'gone');
 
       // A tap picks one; the corner makes it bigger.
       await tester.tapAt(at('pg_1', 130, 100), kind: PointerDeviceKind.mouse);
@@ -425,10 +425,10 @@ void main() {
       // Another tool lets go of it.
       await tester.tapAt(at('pg_2', 150, 60), kind: PointerDeviceKind.mouse);
       await tester.pumpAndSettle();
-      expect(find.byTooltip('Duplica'), findsOneWidget);
-      await tester.tap(find.byTooltip('Penna stilografica'));
+      expect(find.byTooltip('Duplicate'), findsOneWidget);
+      await tester.tap(find.byTooltip('Fountain pen'));
       await tester.pumpAndSettle();
-      expect(find.byTooltip('Duplica'), findsNothing);
+      expect(find.byTooltip('Duplicate'), findsNothing);
       expect(tester.takeException(), isNull);
       expect(LassoController.canPaste, isTrue);
 

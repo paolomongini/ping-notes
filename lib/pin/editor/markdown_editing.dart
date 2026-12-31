@@ -564,9 +564,7 @@ class MarkdownEditing extends ChangeNotifier {
     ], mergeKey: _mergeKey);
     _activate(caret, caret);
     notifyListeners();
-    onMessage?.call(
-      'Il foglietto è pieno: per continuare ingrandiscilo dall\'angolo.',
-    );
+    onMessage?.call('This note is full: drag its corner to make it bigger.');
   }
 
   /// When the text passes the bottom margin, what is past it (an Enter on
@@ -668,9 +666,7 @@ class MarkdownEditing extends ChangeNotifier {
         _activate(caret.clamp(0, fit.length), caret.clamp(0, fit.length));
         notifyListeners();
       }
-      onMessage?.call(
-        'La pagina dopo è occupata: per continuare aggiungi una pagina.',
-      );
+      onMessage?.call('The next page is taken: add a page to go on.');
       return;
     }
 
@@ -1051,7 +1047,7 @@ class MarkdownEditing extends ChangeNotifier {
       final text = _hitMaps[element.id]?.copyTextAt(global);
       if (text != null) {
         Clipboard.setData(ClipboardData(text: text));
-        onMessage?.call('Codice copiato');
+        onMessage?.call('Code copied');
         return true;
       }
     }

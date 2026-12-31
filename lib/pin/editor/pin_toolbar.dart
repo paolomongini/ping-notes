@@ -50,9 +50,9 @@ class PinToolbar extends StatelessWidget {
     for (final (type, name, icon, _) in MdCallouts.kinds)
       (name, icon, '> [!$type] ‸\n> '),
     ('Formula', Icons.functions, '\$\$\n‸\n\$\$'),
-    ('Codice', Icons.code, '```\n‸\n```'),
-    ('Tabella', Icons.table_chart_outlined, '| ‸ |  |\n|---|---|\n|  |  |'),
-    ('Lista di cose da fare', Icons.checklist, '- [ ] ‸'),
+    ('Code', Icons.code, '```\n‸\n```'),
+    ('Table', Icons.table_chart_outlined, '| ‸ |  |\n|---|---|\n|  |  |'),
+    ('To-do list', Icons.checklist, '- [ ] ‸'),
   ];
 
   /// Called after the user picks a text size with the Write tool.
@@ -77,29 +77,29 @@ class PinToolbar extends StatelessWidget {
   static const height = 56.0;
 
   static const _toolIcons = <PinTool, (IconData, String)>{
-    PinTool.fountainPen: (Icons.edit, 'Penna stilografica'),
-    PinTool.ballpointPen: (Icons.create_outlined, 'Biro'),
-    PinTool.highlighter: (Icons.highlight, 'Evidenziatore'),
-    PinTool.pencil: (Icons.draw_outlined, 'Matita'),
-    PinTool.shapes: (Icons.category_outlined, 'Forme'),
-    PinTool.eraser: (Icons.auto_fix_normal, 'Gomma'),
-    PinTool.lasso: (Icons.highlight_alt, 'Lazo: cerchia per selezionare'),
-    PinTool.text: (Icons.text_fields, 'Testo: seleziona e copia dal PDF'),
-    PinTool.write: (Icons.edit_note, 'Scrivi: testo Markdown'),
+    PinTool.fountainPen: (Icons.edit, 'Fountain pen'),
+    PinTool.ballpointPen: (Icons.create_outlined, 'Ballpoint pen'),
+    PinTool.highlighter: (Icons.highlight, 'Highlighter'),
+    PinTool.pencil: (Icons.draw_outlined, 'Pencil'),
+    PinTool.shapes: (Icons.category_outlined, 'Shapes'),
+    PinTool.eraser: (Icons.auto_fix_normal, 'Eraser'),
+    PinTool.lasso: (Icons.highlight_alt, 'Lasso: circle to select'),
+    PinTool.text: (Icons.text_fields, 'Text: select and copy from the PDF'),
+    PinTool.write: (Icons.edit_note, 'Write: Markdown text'),
     PinTool.postIt: (
       Icons.sticky_note_2_outlined,
-      'Post-it: clicca dove metterlo',
+      'Post-it: click where to put it',
     ),
-    PinTool.hand: (Icons.pan_tool_outlined, 'Mano: scorri con penna e mouse'),
+    PinTool.hand: (Icons.pan_tool_outlined, 'Hand: scroll with pen and mouse'),
   };
 
   static const _shapeIcons = <ShapeKind, (IconData, String)>{
-    ShapeKind.freehand: (Icons.gesture, 'A mano libera'),
-    ShapeKind.line: (Icons.horizontal_rule, 'Linea'),
-    ShapeKind.arrow: (Icons.arrow_right_alt, 'Freccia'),
-    ShapeKind.rectangle: (Icons.rectangle_outlined, 'Rettangolo'),
-    ShapeKind.circle: (Icons.circle_outlined, 'Cerchio'),
-    ShapeKind.triangle: (Icons.change_history, 'Triangolo'),
+    ShapeKind.freehand: (Icons.gesture, 'Freehand'),
+    ShapeKind.line: (Icons.horizontal_rule, 'Line'),
+    ShapeKind.arrow: (Icons.arrow_right_alt, 'Arrow'),
+    ShapeKind.rectangle: (Icons.rectangle_outlined, 'Rectangle'),
+    ShapeKind.circle: (Icons.circle_outlined, 'Circle'),
+    ShapeKind.triangle: (Icons.change_history, 'Triangle'),
   };
 
   @override
@@ -171,12 +171,12 @@ class PinToolbar extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         IconButton(
-                          tooltip: 'Annulla (Ctrl+Z)',
+                          tooltip: 'Undo (Ctrl+Z)',
                           icon: const Icon(Icons.undo),
                           onPressed: history.canUndo ? onUndo : null,
                         ),
                         IconButton(
-                          tooltip: 'Ripeti (Ctrl+Shift+Z)',
+                          tooltip: 'Redo (Ctrl+Shift+Z)',
                           icon: const Icon(Icons.redo),
                           onPressed: history.canRedo ? onRedo : null,
                         ),
@@ -225,7 +225,7 @@ class PinToolbar extends StatelessWidget {
       if (tools.tool == PinTool.shapes) ...[
         const _Divider(),
         PopupMenuButton<ShapeKind>(
-          tooltip: 'Quale forma',
+          tooltip: 'Which shape',
           initialValue: tools.shapeKind,
           onSelected: (kind) => tools.shapeKind = kind,
           itemBuilder: (context) => [
@@ -258,7 +258,7 @@ class PinToolbar extends StatelessWidget {
         ListenableBuilder(
           listenable: historyChanges,
           builder: (context, _) => IconButton(
-            tooltip: 'Incolla (Ctrl+V)',
+            tooltip: 'Paste (Ctrl+V)',
             icon: const Icon(Icons.paste),
             onPressed: onPaste?.call(),
           ),
@@ -278,8 +278,8 @@ class PinToolbar extends StatelessWidget {
         const _Divider(),
         IconButton(
           tooltip: tools.highlighterSnapsToText
-              ? 'Aggancia al testo del PDF: attivo'
-              : 'Aggancia al testo del PDF: spento',
+              ? 'Snap to PDF text: on'
+              : 'Snap to PDF text: off',
           isSelected: tools.highlighterSnapsToText,
           style: selectedStyle(tools.highlighterSnapsToText),
           icon: const Icon(Icons.format_color_text),
@@ -290,7 +290,7 @@ class PinToolbar extends StatelessWidget {
       if (tools.tool == PinTool.write) ...[
         const _Divider(),
         Tooltip(
-          message: 'Dimensione del testo (punti)',
+          message: 'Text size (points)',
           child: DropdownButton<double>(
             value: fontSizes.contains(tools.writeFontSize)
                 ? tools.writeFontSize
@@ -312,7 +312,7 @@ class PinToolbar extends StatelessWidget {
           ),
         ),
         PopupMenuButton<String>(
-          tooltip: 'Inserisci un blocco',
+          tooltip: 'Insert a block',
           icon: const Icon(Icons.add_box_outlined),
           onSelected: (snippet) => onInsert?.call(snippet),
           itemBuilder: (context) => [
@@ -334,7 +334,7 @@ class PinToolbar extends StatelessWidget {
         const _Divider(),
         // Which color the bar sets: highlights, or underlines and strikes.
         _MarkColorTarget(
-          tooltip: 'Colore delle evidenziazioni',
+          tooltip: 'Highlight color',
           icon: Icons.border_color_outlined,
           color: tools.markColor(TextMarkStyle.highlight),
           selected: tools.editsHighlightColor,
@@ -342,7 +342,7 @@ class PinToolbar extends StatelessWidget {
           onPressed: () => tools.editsHighlightColor = true,
         ),
         _MarkColorTarget(
-          tooltip: 'Colore di sottolineature e barrature',
+          tooltip: 'Underline and strikethrough color',
           icon: Icons.format_underlined,
           color: tools.markColor(TextMarkStyle.underline),
           selected: !tools.editsHighlightColor,

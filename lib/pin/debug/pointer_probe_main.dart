@@ -85,7 +85,7 @@ class _PointerProbeState extends State<PointerProbe> {
     final pressureVaries = _maxPressure > _minPressure;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Ping · prova penna/tavoletta'),
+        title: const Text('Ping · pen and tablet test'),
         actions: [
           TextButton(
             onPressed: () => setState(() {
@@ -94,7 +94,7 @@ class _PointerProbeState extends State<PointerProbe> {
               _minPressure = double.infinity;
               _maxPressure = double.negativeInfinity;
             }),
-            child: const Text('Pulisci'),
+            child: const Text('Clear'),
           ),
         ],
       ),
@@ -126,20 +126,20 @@ class _PointerProbeState extends State<PointerProbe> {
                     ),
                     child: Text(
                       e == null
-                          ? 'Disegna o passa sopra con la penna.'
-                          : 'tipo:        ${e.kind.name}\n'
-                                'dispositivo: ${e.device}\n'
-                                'pressione:   ${e.pressure.toStringAsFixed(3)} '
+                          ? 'Draw or hover with the pen.'
+                          : 'kind:        ${e.kind.name}\n'
+                                'device:      ${e.device}\n'
+                                'pressure:    ${e.pressure.toStringAsFixed(3)} '
                                 '(min ${e.pressureMin}, max ${e.pressureMax})\n'
-                                'inclinazione:${e.tilt.toStringAsFixed(2)}  '
-                                'orientamento: ${e.orientation.toStringAsFixed(2)}\n'
-                                'tasti:       ${e.buttons}  '
-                                '(stilo primario=${e.buttons & kPrimaryStylusButton != 0})\n'
-                                'evento:      ${e.runtimeType}\n'
+                                'tilt:        ${e.tilt.toStringAsFixed(2)}  '
+                                'orientation: ${e.orientation.toStringAsFixed(2)}\n'
+                                'buttons:     ${e.buttons}  '
+                                '(primary stylus=${e.buttons & kPrimaryStylusButton != 0})\n'
+                                'event:       ${e.runtimeType}\n'
                                 '\n'
-                                'tipi visti:  ${_kindsSeen.map((k) => k.name).join(', ')}\n'
-                                'pressione varia: '
-                                '${_minPressure.isFinite ? (pressureVaries ? 'SÌ' : 'NO') : '-'}',
+                                'kinds seen:  ${_kindsSeen.map((k) => k.name).join(', ')}\n'
+                                'pressure varies: '
+                                '${_minPressure.isFinite ? (pressureVaries ? 'YES' : 'NO') : '-'}',
                     ),
                   ),
                 ),
