@@ -132,13 +132,13 @@ def run(*args):
     subprocess.run([str(a) for a in args], check=True, stderr=subprocess.DEVNULL)
 
 
-def resize(name, size, to):
-    run('magick', ICONS / f'{name}.png', '-filter', 'Lanczos', '-resize', f'{size}x{size}', '-strip', to)
+def resize(name, size, to, *, opaque=False):
+    run('magick', ICONS / f'{name}.png', '-filter', 'Lanczos', '-resize', f'{size}x{size}',
+        *(('-alpha', 'off') if opaque else ()), '-strip', to)
 
 
-def apple_icon():
+def apple_icon(folder):
     """The layered icon of iOS and macOS 26: the bars change color with the theme."""
-    folder = ROOT / 'ios/Runner/AppIcon.icon'
     assets = folder / 'Assets'
     for old in assets.glob('*.svg'):
         old.unlink()
@@ -191,10 +191,12 @@ def main():
             size, scale = re.search(r'([\d.]+)x[\d.]+@(\d)x', file.name).groups()
             name = ('icon_macos' if system == 'macos' else 'icon_ios_dark' if 'Dark' in file.name
                     else 'icon_ios_tintable' if 'Tinted' in file.name else 'icon_opaque')
-            resize(name, round(float(size) * int(scale)), file)
+            # The App Store refuses an iOS icon with an alpha channel.
+            resize(name, round(float(size) * int(scale)), file, opaque=system == 'ios')
     run('magick', ICONS / 'icon.png', '-define', 'icon:auto-resize=256,128,96,64,48,32,24,16',
         ROOT / 'windows/runner/resources/app_icon.ico')
-    apple_icon()
+    apple_icon(ROOT / 'ios/Runner/AppIcon.icon')
+    apple_icon(ROOT / 'macos/AppIcon.icon')
     shown = ['icon_opaque', 'icon_ios_dark', 'icon_linux', 'icon_ios_tintable', 'icon_maskable', 'icon_monochrome']
     run('magick', 'montage', *(ICONS / f'{n}.png' for n in shown), '-tile', '3x2',
         '-geometry', '320x320+24+24', '-background', '#8fa3b8', HERE / 'preview.png')
