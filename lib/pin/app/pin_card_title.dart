@@ -32,7 +32,7 @@ class PinCardTitle extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
             child: Text(
-              isPin ? 'Pin · quaderno' : 'Saber · nota',
+              isPin ? 'Ping · quaderno' : 'Saber · nota',
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
                 color: isPin
                     ? colors.onPrimaryContainer

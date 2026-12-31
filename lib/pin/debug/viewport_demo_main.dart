@@ -63,7 +63,7 @@ class _DemoAppState extends State<_DemoApp> {
         title: ListenableBuilder(
           listenable: camera,
           builder: (context, _) => Text(
-            'Pin · viewport ($_pageCount pagine) · '
+            'Ping · viewport ($_pageCount pagine) · '
             'zoom ${(camera.scale * 100).round()}%',
           ),
         ),

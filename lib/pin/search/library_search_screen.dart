@@ -220,7 +220,7 @@ class _LibrarySearchScreenState extends State<LibrarySearchScreen> {
     final status = search.error != null
         ? 'Espressione non valida'
         : search.query.trim().isEmpty
-        ? 'Cerca nel testo dei PDF, nel Markdown e nei titoli dei quaderni Pin.'
+        ? 'Cerca nel testo dei PDF, nel Markdown e nei titoli dei quaderni Ping.'
         : search.running && search.results.isEmpty
         ? 'Cerco… (${search.done} di ${search.total} quaderni)'
         : search.results.isEmpty
