@@ -84,7 +84,7 @@ class NotebookSaver {
       };
       // Record the real size of every page read so far, so manifests from
       // before sizes were stored fill in over time.
-      for (final id in outline.pageIds) {
+      for (final id in outline.allPageIds) {
         if (notebook.loadedPage(id) case final loaded?) sizes[id] = loaded.size;
       }
       for (final MapEntry(key: id, value: page) in pages.entries) {

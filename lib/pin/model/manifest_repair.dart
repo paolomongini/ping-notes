@@ -10,7 +10,10 @@ const recoveredChapterTitle = 'Pagine recuperate';
 /// - chapter items pointing to pages without an entry are dropped (there is
 ///   no content to lose);
 /// - a page listed twice keeps its first position;
-/// - page entries no chapter references are appended to a
+/// - a page is fastened to one mother only, the first one found, and a sheet
+///   of a sheet is on the same side as that sheet;
+/// - page entries nothing references (their mother is gone, or they are
+///   fastened in circles) are appended to a
 ///   "Pagine recuperate" chapter, so saving never drops them and cleanup
 ///   never deletes their files;
 /// - bookmarks to pages that do not exist are dropped.
@@ -36,12 +39,47 @@ const recoveredChapterTitle = 'Pagine recuperate';
 
   final chapters = [for (final chapter in manifest.chapters) clean(chapter)];
 
-  final orphans = [
-    for (final pageId in manifest.pages.keys)
-      if (!seen.contains(pageId)) pageId,
-  ];
+  final attachments = <String, List<Attachment>>{};
+  void cleanAttached(String mother, SheetSide? side) {
+    final kept = <Attachment>[];
+    for (final child in manifest.attachments[mother] ?? const <Attachment>[]) {
+      if (!_keep(child.pageId, manifest, seen, repairs)) continue;
+      if (child.isSheet && side != null && child.side != side) {
+        repairs.add('Sheet ${child.pageId} moved to the side of $mother');
+        kept.add(child.copyWith(side: side));
+      } else {
+        kept.add(child);
+      }
+    }
+    if (kept.isNotEmpty) attachments[mother] = kept;
+    for (final child in kept) {
+      cleanAttached(child.pageId, child.isSheet ? child.side : null);
+    }
+  }
+
+  seen.toList().forEach((id) => cleanAttached(id, null));
+
+  // First the ones fastened to nothing that exists, so that what is fastened
+  // to them stays so; then the ones in circles.
+  final orphans = <String>[];
+  void recover(String pageId) {
+    if (!seen.add(pageId)) return;
+    orphans.add(pageId);
+    cleanAttached(pageId, null);
+  }
+
+  final attached = {
+    for (final MapEntry(key: mother, value: children)
+        in manifest.attachments.entries)
+      if (manifest.pages.containsKey(mother))
+        for (final child in children) child.pageId,
+  };
+  manifest.pages.keys.where((id) => !attached.contains(id)).forEach(recover);
+  manifest.pages.keys.forEach(recover);
   if (orphans.isNotEmpty) {
-    repairs.add('Recovered ${orphans.length} pages in no chapter: $orphans');
+    repairs.add(
+      'Recovered ${orphans.length} pages that were nowhere: $orphans',
+    );
     chapters.add(
       Chapter(
         id: PinId.chapter(),
@@ -62,7 +100,17 @@ const recoveredChapterTitle = 'Pagine recuperate';
     );
   }
 
-  return (manifest.copyWith(chapters: chapters, bookmarks: bookmarks), repairs);
+  // Nothing else to say about it: what was fastened to it is recovered.
+  if (repairs.isEmpty) repairs.add('Dropped attachments to unknown pages');
+
+  return (
+    manifest.copyWith(
+      chapters: chapters,
+      bookmarks: bookmarks,
+      attachments: attachments,
+    ),
+    repairs,
+  );
 }
 
 bool _keep(

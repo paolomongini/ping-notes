@@ -190,6 +190,93 @@ final class Bookmark {
   );
 }
 
+/// Which side of a page a sheet hangs from.
+enum SheetSide { left, right }
+
+/// A page fastened to another page (its mother) instead of being listed in a
+/// chapter. The mother's list order is the order from top to bottom.
+final class Attachment {
+  const new({
+    required this.pageId,
+    this.kind = sheet,
+    this.side = SheetSide.right,
+    this.extra = const {},
+  });
+
+  /// A sheet beside its mother.
+  static const sheet = 'sheet';
+
+  final String pageId;
+
+  /// [sheet], or a kind from a newer Pin: kept as is, and not shown.
+  final String kind;
+
+  /// Only for a [sheet].
+  final SheetSide side;
+
+  /// Unknown fields, written back unchanged.
+  final Json extra;
+
+  bool get isSheet => kind == sheet;
+
+  Attachment copyWith({String? pageId, SheetSide? side}) => Attachment(
+    pageId: pageId ?? this.pageId,
+    kind: kind,
+    side: side ?? this.side,
+    extra: extra,
+  );
+
+  Json toJson() => {
+    ...extra,
+    'page': pageId,
+    'kind': kind,
+    if (isSheet) 'side': side.name,
+  };
+
+  /// Null if it does not say which page: that page, if any, is recovered as
+  /// one in no chapter.
+  static Attachment? tryParse(Object? json) {
+    if (json is! Json) return null;
+    final pageId = json['page'], kind = json['kind'];
+    if (pageId is! String || kind is! String) return null;
+    return Attachment(
+      pageId: pageId,
+      kind: kind,
+      side: json['side'] == 'left' ? SheetSide.left : SheetSide.right,
+      extra: extraFields(json, {'page', 'kind', if (kind == sheet) 'side'}),
+    );
+  }
+
+  /// By mother. What cannot be read is left out rather than making the
+  /// notebook unreadable.
+  static Map<String, List<Attachment>> parseAll(Object? json) => {
+    if (json is Json)
+      for (final MapEntry(:key, :value) in json.entries)
+        if (value is List && value.isNotEmpty)
+          key: [for (final item in value) ?tryParse(item)],
+  };
+
+  static Json allToJson(Map<String, List<Attachment>> attachments) => {
+    for (final MapEntry(:key, :value) in attachments.entries)
+      key: [for (final attachment in value) attachment.toJson()],
+  };
+
+  /// [pageId] and every page fastened to it, however deep, mothers first.
+  /// Ends even if a damaged file makes them go in circles.
+  static Iterable<String> withAttached(
+    Map<String, List<Attachment>> attachments,
+    String pageId, [
+    Set<String>? seen,
+  ]) sync* {
+    final visited = seen ?? {};
+    if (!visited.add(pageId)) return;
+    yield pageId;
+    for (final child in attachments[pageId] ?? const <Attachment>[]) {
+      yield* withAttached(attachments, child.pageId, visited);
+    }
+  }
+}
+
 /// `manifest.json`: the committed state of a notebook.
 ///
 /// Writing a new manifest is the commit: it names exactly which page files
@@ -204,6 +291,7 @@ final class Manifest {
     List<Chapter> chapters = const [],
     Map<String, PageEntry> pages = const {},
     List<Bookmark> bookmarks = const [],
+    this.attachments = const {},
     this.settings = const {},
     this.extra = const {},
   }) : chapters = List.unmodifiable(chapters),
@@ -211,7 +299,10 @@ final class Manifest {
        bookmarks = List.unmodifiable(bookmarks);
 
   /// The newest notebook format this Pin can write.
-  static const currentFormat = 1;
+  ///
+  /// 2 added [attachments]. A notebook of format 1 has none and is read as
+  /// it is; the next save writes it as 2.
+  static const currentFormat = 2;
 
   final int format;
   final String id;
@@ -226,6 +317,9 @@ final class Manifest {
   final List<Chapter> chapters;
   final Map<String, PageEntry> pages;
   final List<Bookmark> bookmarks;
+
+  /// The pages fastened to other pages, by mother.
+  final Map<String, List<Attachment>> attachments;
 
   /// Notebook settings (default page size, background, …). Kept as raw JSON
   /// until each setting has a typed home.
@@ -252,10 +346,12 @@ final class Manifest {
     'chapters',
     'pages',
     'bookmarks',
+    'attachments',
     'settings',
   };
 
-  /// Page ids in reading order across all chapters.
+  /// Page ids in reading order across all chapters. The pages fastened to
+  /// them are only in [attachments].
   Iterable<String> get pageIds sync* {
     for (final chapter in chapters) {
       yield* chapter.pageIds;
@@ -267,11 +363,34 @@ final class Manifest {
   List<String> problems() {
     final problems = <String>[];
     final seen = <String>{};
+    void visitAttached(String mother, SheetSide? side) {
+      for (final child in attachments[mother] ?? const <Attachment>[]) {
+        if (!pages.containsKey(child.pageId)) {
+          problems.add('Missing page ${child.pageId} is attached to $mother');
+        }
+        if (child.isSheet && side != null && child.side != side) {
+          problems.add('Sheet ${child.pageId} is not on the side of $mother');
+        }
+        if (seen.add(child.pageId)) {
+          visitAttached(
+            child.pageId,
+            child.isSheet ? side ?? child.side : null,
+          );
+        } else {
+          problems.add('Page ${child.pageId} is listed twice');
+        }
+      }
+    }
+
     for (final pageId in pageIds) {
       if (!pages.containsKey(pageId)) {
         problems.add('Chapter references missing page $pageId');
       }
       if (!seen.add(pageId)) problems.add('Page $pageId is listed twice');
+    }
+    pageIds.toSet().forEach((id) => visitAttached(id, null));
+    for (final mother in attachments.keys) {
+      if (!seen.contains(mother)) problems.add('Attached to unknown $mother');
     }
     for (final pageId in pages.keys) {
       if (!seen.contains(pageId)) problems.add('Page $pageId is in no chapter');
@@ -291,6 +410,7 @@ final class Manifest {
       for (final MapEntry(:key, :value) in pages.entries) key: value.toJson(),
     },
     'bookmarks': [for (final bookmark in bookmarks) bookmark.toJson()],
+    'attachments': Attachment.allToJson(attachments),
     'settings': settings,
   };
 
@@ -313,6 +433,7 @@ final class Manifest {
       for (final bookmark in json['bookmarks'] as List? ?? const [])
         Bookmark.fromJson(bookmark as Json),
     ],
+    attachments: Attachment.parseAll(json['attachments']),
     settings: json['settings'] as Json? ?? const {},
     extra: extraFields(json, _keys),
   );
@@ -333,6 +454,7 @@ final class Manifest {
     List<Chapter>? chapters,
     Map<String, PageEntry>? pages,
     List<Bookmark>? bookmarks,
+    Map<String, List<Attachment>>? attachments,
   }) => Manifest(
     format: format,
     id: id,
@@ -342,6 +464,7 @@ final class Manifest {
     chapters: chapters ?? this.chapters,
     pages: pages ?? this.pages,
     bookmarks: bookmarks ?? this.bookmarks,
+    attachments: attachments ?? this.attachments,
     settings: settings,
     extra: extra,
   );
