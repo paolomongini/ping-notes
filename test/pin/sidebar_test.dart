@@ -18,12 +18,16 @@ import 'package:saber/pin/import/new_notebook.dart';
 import 'package:saber/pin/import/pdf_import.dart';
 import 'package:saber/pin/model/geometry.dart';
 import 'package:saber/pin/model/manifest.dart';
+import 'package:saber/pin/model/open_notebook.dart';
 import 'package:saber/pin/model/outline.dart';
 import 'package:saber/pin/model/page_data.dart';
 import 'package:saber/pin/sidebar/notebook_sidebar.dart';
 import 'package:saber/pin/sidebar/outline_index.dart';
 import 'package:saber/pin/sidebar/outline_rows.dart';
+import 'package:saber/pin/sidebar/page_commands.dart';
+import 'package:saber/pin/sidebar/pages_panel.dart';
 import 'package:saber/pin/sidebar/view_position.dart';
+import 'package:saber/pin/viewport/pin_page_view.dart';
 import 'package:saber/pin/viewport/pin_viewport.dart';
 import 'package:saber/pin/viewport/viewport_camera.dart';
 
@@ -197,6 +201,88 @@ void main() {
     });
   });
 
+  group('dragging pages', () {
+    /// Pages 1–6 in nested chapters: a(1 2 b(3 4)) c(5 6).
+    OpenNotebook nested() => OpenNotebook(
+      outline: NotebookOutline(
+        id: 'nb',
+        title: 'x',
+        chapters: [
+          Chapter(
+            id: 'a',
+            title: 'a',
+            items: [
+              const PageRef('1'),
+              const PageRef('2'),
+              Chapter(
+                id: 'b',
+                title: 'b',
+                items: [const PageRef('3'), const PageRef('4')],
+              ),
+            ],
+          ),
+          Chapter(
+            id: 'c',
+            title: 'c',
+            items: [const PageRef('5'), const PageRef('6')],
+          ),
+        ],
+      ),
+      loadPage: (id) async => PageData(id: id, size: PageSize.a4Portrait),
+    );
+
+    /// The order after page number [from] is dropped at [to], both counted
+    /// from 0 and [to] without it; null if nothing moves.
+    String? after(Set<String> moved, int from, int to) {
+      final notebook = nested();
+      final move = pagesDraggedTo(notebook.outline, moved, from: from, to: to);
+      if (move == null) return null;
+      notebook.movePages(move.pageIds, move.at);
+      return notebook.outline.pageIds.join();
+    }
+
+    test('one page goes where it is dropped', () {
+      expect(after({'1'}, 0, 5), '234561');
+      expect(after({'6'}, 5, 0), '612345');
+      expect(after({'2'}, 1, 3), '134256');
+      expect(after({'5'}, 4, 2), '125346');
+    });
+
+    test('a selection goes together, in reading order', () {
+      expect(after({'5', '1', '3'}, 4, 1), '135246');
+      expect(after({'1', '2'}, 0, 5), '345612');
+      expect(after({'5', '6'}, 5, 0), '561234');
+    });
+
+    test('dropping in the same place changes nothing', () {
+      expect(after({'3'}, 2, 2), isNull);
+      expect(after({'2', '3'}, 1, 1), isNull);
+      expect(after({'1', '2', '3', '4', '5', '6'}, 0, 4), isNull);
+    });
+
+    test('no drop ever loses or repeats a page', () {
+      final ids = ['1', '2', '3', '4', '5', '6'];
+      for (var mask = 1; mask < 64; mask++) {
+        final moved = {
+          for (var i = 0; i < 6; i++)
+            if (mask & (1 << i) != 0) ids[i],
+        };
+        for (final page in moved) {
+          for (var to = 0; to < 6; to++) {
+            final order = after(moved, ids.indexOf(page), to);
+            if (order != null) {
+              expect(order.split(''), unorderedEquals(ids));
+              expect(
+                order.split('').where(moved.contains),
+                ids.where(moved.contains),
+              );
+            }
+          }
+        }
+      }
+    });
+  });
+
   group('remembered position', () {
     const position = ViewPosition(pageId: 'p', x: -3, y: 120.5, zoom: 1.5);
 
@@ -265,6 +351,7 @@ void main() {
     setUp(() async {
       stows.pinSidebarOpen.value = false;
       stows.pinSidebarWidth.value = 280;
+      stows.pinSidebarPages.value = false;
       stows.pinViewPositions.value = '{}';
       stows.pinOutlineOrder.value = 'bookmarks,pdf,headings';
       stows.pinOutlineHidden.value = '';
@@ -532,6 +619,128 @@ void main() {
       },
       skip: !pdfium.existsSync(), // needs pdfium from a Linux build
     );
+
+    testWidgets('page thumbnails: select, drag, duplicate, delete', (
+      tester,
+    ) async {
+      // Tall enough that dragging does not reach the edge and scroll.
+      useSize(tester, const Size(1100, 1800));
+      await open(tester);
+      final view = viewport(tester);
+      final notebook = view.widget.notebook;
+      List<String> ids() => notebook.outline.pageIds.toList();
+      await tester.tap(find.byTooltip('Barra laterale'));
+      await tester.pumpAndSettle();
+      await tester.tap(inSidebar(find.text('Pagine')));
+      await settle(
+        tester,
+        () => inSidebar(find.byType(PinPageView)).evaluate().length > 2,
+      );
+      expect(tester.takeException(), isNull);
+      expect(inSidebar(find.text('Pagina 1 di 6')), findsOneWidget);
+
+      // A thumbnail, by its page.
+      Finder thumb(String id) => find.descendant(
+        of: find.byKey(ValueKey(id)),
+        matching: find.byType(PinPageView),
+      );
+      Finder inList(String id) => inSidebar(thumb(id));
+
+      await tester.tap(inList('pg_2'), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(inSidebar(find.text('Pagina 2 di 6')), findsOneWidget);
+      expect(
+        view.camera.origin.dy,
+        closeTo(view.layout.slotOf('pg_2')!.rect.top - 12, 1),
+      );
+
+      // Two pages with Ctrl, dragged together below the third.
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.tap(inList('pg_1'), warnIfMissed: false);
+      await tester.tap(inList('pg_2'), warnIfMissed: false);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pumpAndSettle();
+      expect(inSidebar(find.text('2 selezionate')), findsOneWidget);
+      double shownAt(String id) =>
+          view.camera.toScreen(view.layout.slotOf(id)!.rect.topLeft).dy;
+      final lookedAt = shownAt('pg_2');
+      final step =
+          tester.getCenter(inList('pg_2')).dy -
+          tester.getCenter(inList('pg_1')).dy;
+      final gesture = await tester.startGesture(
+        tester.getCenter(inList('pg_1')),
+        kind: PointerDeviceKind.mouse,
+      );
+      for (var i = 0; i < 22; i++) {
+        await gesture.moveBy(Offset(0, step / 10));
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(ids(), ['pg_3', 'pg_1', 'pg_2', 'pg_4', 'pg_5', 'pg_6']);
+      expect(
+        shownAt('pg_2'),
+        closeTo(lookedAt, 0.5),
+        reason: 'the page being looked at stays where it is',
+      );
+
+      await tester.tap(find.byTooltip('Duplica'));
+      await settle(tester, () => ids().length == 8);
+      await tester.pumpAndSettle();
+      expect(ids().sublist(0, 3), ['pg_3', 'pg_1', 'pg_2']);
+      expect(ids().sublist(5), ['pg_4', 'pg_5', 'pg_6']);
+
+      // The copies are selected now: delete them, then undo.
+      await tester.tap(find.byTooltip('Elimina'));
+      await settle(tester, () => ids().length == 6);
+      await tester.pumpAndSettle();
+      expect(ids(), ['pg_3', 'pg_1', 'pg_2', 'pg_4', 'pg_5', 'pg_6']);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pumpAndSettle();
+      expect(ids(), hasLength(8));
+
+      // The last page is the current one once picked, even if this tall
+      // window cannot scroll it to the top.
+      Future<void> scrollList(double dy) async {
+        await tester.sendEventToBinding(
+          PointerScrollEvent(
+            position: tester.getCenter(find.byType(PagesPanel)),
+            scrollDelta: Offset(0, dy),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await scrollList(10000);
+      await tester.tap(inList(ids().last), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(inSidebar(find.text('Pagina 8 di 8')), findsOneWidget);
+
+      // Shift selects up to the first; all of them cannot be deleted.
+      await scrollList(-10000);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.tap(inList(ids().first), warnIfMissed: false);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pumpAndSettle();
+      expect(inSidebar(find.text('8 selezionate')), findsOneWidget);
+      await tester.tap(find.byTooltip('Elimina'));
+      await tester.pumpAndSettle();
+      expect(ids(), hasLength(8));
+      expect(find.textContaining('almeno una pagina'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      // What is saved is what is shown.
+      final expected = ids();
+      await close(tester);
+      await open(tester);
+      expect(
+        viewport(tester).widget.notebook.outline.pageIds.toList(),
+        expected,
+      );
+      await close(tester);
+    });
 
     testWidgets('on a narrow screen it opens over the pages', (tester) async {
       useSize(tester, const Size(400, 800));

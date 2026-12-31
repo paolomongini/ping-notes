@@ -24,6 +24,7 @@ import 'package:saber/pin/search/notebook_search.dart';
 import 'package:saber/pin/search/search_ui.dart';
 import 'package:saber/pin/sidebar/notebook_sidebar.dart';
 import 'package:saber/pin/sidebar/outline_index.dart';
+import 'package:saber/pin/sidebar/page_commands.dart';
 import 'package:saber/pin/sidebar/pdf_outline.dart';
 import 'package:saber/pin/sidebar/view_position.dart';
 import 'package:saber/pin/storage/notebook_store.dart';
@@ -241,7 +242,22 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
   /// The page being looked at and the height at the top of the view.
   final _place = ValueNotifier<NotebookPlace?>(null);
 
-  void _onCameraMoved() => _place.value = _placeOnScreen();
+  /// Where the camera was after going to a place picked in the sidebar: that
+  /// place stays the current one until the view moves. The last pages may
+  /// not reach the top of a tall window, and the commands must act on the
+  /// page that was picked, not on the one above it.
+  ({Offset origin, double scale})? _openedAt;
+
+  void _onCameraMoved() {
+    final picked = _place.value;
+    if (picked != null &&
+        _openedAt == (origin: _camera.origin, scale: _camera.scale) &&
+        _viewportKey.currentState?.layout.slotOf(picked.pageId) != null) {
+      return;
+    }
+    _openedAt = null;
+    _place.value = _placeOnScreen();
+  }
 
   /// Made when the sidebar first opens: it reads every page once.
   OutlineIndex? _outlineIndex;
@@ -263,9 +279,36 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     _pagesFocus.requestFocus();
     // A page just added is laid out in the next frame.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        _viewportKey.currentState?.showPage(place.pageId, y: place.y);
+      final viewport = mounted ? _viewportKey.currentState : null;
+      if (viewport?.layout.slotOf(place.pageId) == null) return;
+      viewport!.showPage(place.pageId, y: place.y);
+      _openedAt = (origin: _camera.origin, scale: _camera.scale);
+      _place.value = place;
+    });
+    WidgetsBinding.instance.scheduleFrame();
+  }
+
+  /// Runs a [change] that moves or removes pages, then puts the page being
+  /// looked at back where it was on the screen.
+  Future<void> _keepingPlace(Future<void> Function() change) async {
+    // Nobody may be left editing something that goes away.
+    _markdown?.stop();
+    _selection?.clear();
+    _pagesFocus.requestFocus();
+    double? topOf(String? pageId) =>
+        _viewportKey.currentState?.layout.slotOf(pageId ?? '')?.rect.top;
+    final pageId = _pageOnScreen();
+    final before = topOf(pageId);
+    await change();
+    if (!mounted || before == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final after = topOf(pageId);
+      if (after != null && after != before) {
+        _camera.jumpTo(_camera.origin.dy + after - before);
       }
+      _openedAt = null;
+      _onCameraMoved();
     });
     WidgetsBinding.instance.scheduleFrame();
   }
@@ -336,6 +379,11 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
             ),
             place: _place,
             onOpen: _openPlace,
+            onMessage: _showMessage,
+            keepingPlace: _keepingPlace,
+            tiles: _tiles!,
+            assetPath: (asset) =>
+                handle.session.directory.assetFile(asset).path,
           )
         : null;
     // The pages keep their place in the tree whether the sidebar is open or
