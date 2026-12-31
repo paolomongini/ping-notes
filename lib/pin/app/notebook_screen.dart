@@ -226,10 +226,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
   /// beside them.
   static const _wideScreen = 720.0;
   static const _minSidebar = 240.0;
-  static const _maxSidebar = 900.0;
-
-  /// What the sidebar always leaves to the pages.
-  static const _minPages = 360.0;
+  static const _maxSidebar = 480.0;
 
   /// Whether the sidebar is open beside the pages (remembered).
   var _sidebarOpen = stows.pinSidebarOpen.value;
@@ -395,13 +392,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (sidebar != null && wide) ...[
-          SizedBox(
-            width: min(
-              _sidebarWidth,
-              MediaQuery.sizeOf(context).width - _minPages,
-            ),
-            child: sidebar,
-          ),
+          SizedBox(width: _sidebarWidth, child: sidebar),
           MouseRegion(
             cursor: SystemMouseCursors.resizeColumn,
             child: GestureDetector(

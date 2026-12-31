@@ -703,18 +703,20 @@ void main() {
       await tester.pumpAndSettle();
       expect(ids(), hasLength(8));
 
-      // Smaller thumbnails stand side by side; dragging works there too.
-      await tester.tap(find.byTooltip('Miniature più piccole'));
-      await tester.tap(find.byTooltip('Miniature più piccole'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Miniature più piccole'));
-      await tester.pumpAndSettle();
+      // Smaller thumbnails stay in one column, so more of them are in view;
+      // dragging works there too.
+      final large = tester.getRect(inList(ids()[0]));
+      for (var i = 0; i < 3; i++) {
+        await tester.tap(find.byTooltip('Miniature più piccole'));
+        await tester.pumpAndSettle();
+      }
       expect(tester.takeException(), isNull);
       final first = tester.getRect(inList(ids()[0]));
       final second = tester.getRect(inList(ids()[1]));
-      expect(second.top, first.top);
-      expect(second.left, greaterThan(first.right));
-      await dragTo('pg_1', first.centerLeft + const Offset(4, 0));
+      expect(first.width, lessThan(large.width));
+      expect(second.center.dx, first.center.dx);
+      expect(second.top, greaterThan(first.bottom));
+      await dragTo('pg_1', first.topCenter + const Offset(0, 4));
       expect(ids().sublist(0, 3), ['pg_1', 'pg_3', 'pg_2']);
       await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
       await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);

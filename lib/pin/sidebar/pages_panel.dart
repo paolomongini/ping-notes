@@ -45,13 +45,13 @@ class PagesPanel extends StatefulWidget {
 }
 
 class _PagesPanelState extends State<PagesPanel> {
-  /// Thumbnail widths to choose from. Small ones stand side by side.
+  /// Thumbnail widths to choose from.
   static const _sizes = [64.0, 90.0, 120.0, 170.0, 230.0, 320.0, 440.0];
 
   /// Around each thumbnail.
   static const _gap = 8.0;
 
-  /// Below a thumbnail: its number, and the space to the next row.
+  /// Below a thumbnail: its number, and the space to the next one.
   static const _caption = 34.0;
 
   final _scroll = ScrollController();
@@ -67,15 +67,14 @@ class _PagesPanelState extends State<PagesPanel> {
   String? _anchor;
   String? _current;
 
-  // ---- Layout: rows of [_columns] thumbnails, each [_width] wide at most ----
+  // ---- Layout: one column of thumbnails, each [_width] wide at most ----
 
   /// The chosen size; what fits may be less.
   var _size = _nearestSize(stows.pinPageThumbnailSize.value);
   double _panelWidth = 0;
   double _width = 0;
-  var _columns = 1;
 
-  /// The top of each row, and the end of the last.
+  /// The top of each thumbnail, and the end of the last.
   List<double> _tops = const [];
 
   static double _nearestSize(double wanted) =>
@@ -152,10 +151,9 @@ class _PagesPanelState extends State<PagesPanel> {
   void _showCurrent() {
     if (!mounted || !_scroll.hasClients) return;
     final index = _ids.indexOf(_current ?? '');
-    final row = index ~/ _columns;
-    if (index < 0 || row + 1 >= _tops.length) return;
+    if (index < 0 || index + 1 >= _tops.length) return;
     final position = _scroll.position;
-    final top = _tops[row], bottom = _tops[row + 1];
+    final top = _tops[index], bottom = _tops[index + 1];
     final view = position.viewportDimension;
     if (top >= position.pixels && bottom <= position.pixels + view) return;
     final target = top < position.pixels || bottom - top > view
@@ -174,25 +172,10 @@ class _PagesPanelState extends State<PagesPanel> {
   void _layOut(double panelWidth) {
     if (panelWidth == _panelWidth && _tops.isNotEmpty) return;
     _panelWidth = panelWidth;
-    _columns = max(1, panelWidth ~/ (_size + 2 * _gap));
-    _width = max(40, min(_size, panelWidth / _columns - 2 * _gap));
+    _width = max(40, min(_size, panelWidth - 2 * _gap));
     var y = 0.0;
-    _tops = [
-      0,
-      for (var row = 0; row * _columns < _ids.length; row++)
-        y += _rowHeight(row) + _caption,
-    ];
+    _tops = [0, for (final id in _ids) y += _heightOf(id) + _caption];
   }
-
-  Iterable<int> _row(int row) sync* {
-    final end = min((row + 1) * _columns, _ids.length);
-    for (var i = row * _columns; i < end; i++) {
-      yield i;
-    }
-  }
-
-  double _rowHeight(int row) =>
-      _row(row).map((index) => _heightOf(_ids[index])).reduce(max);
 
   bool get _canGrow => _size < _sizes.last && _size + 2 * _gap < _panelWidth;
 
@@ -332,20 +315,10 @@ class _PagesPanelState extends State<PagesPanel> {
     final at = _dragAt;
     if (at == null || _ids.isEmpty || _tops.length < 2) return;
     final y = at.dy + _scroll.offset;
-    var row = _tops.lastIndexWhere((top) => top <= y);
-    row = row.clamp(0, _tops.length - 2);
-    final int index;
-    final bool after;
-    if (_columns == 1) {
-      index = row;
-      after = y > (_tops[row] + _tops[row + 1]) / 2;
-    } else {
-      final cell = _panelWidth / _columns;
-      final column = (at.dx / cell).floor().clamp(0, _columns - 1);
-      index = min(row * _columns + column, _ids.length - 1);
-      // Beside a last row that is not full: after its last page.
-      after = at.dx > (index % _columns + 0.5) * cell;
-    }
+    final index = _tops
+        .lastIndexWhere((top) => top <= y)
+        .clamp(0, _tops.length - 2);
+    final after = y > (_tops[index] + _tops[index + 1]) / 2;
     final drop = (gap: index + (after ? 1 : 0), index: index);
     if (drop != _drop) setState(() => _drop = drop);
   }
@@ -419,13 +392,13 @@ class _PagesPanelState extends State<PagesPanel> {
           _header(context),
           _zoomButtons(),
           const Divider(height: 1),
-          Expanded(child: _grid()),
+          Expanded(child: _list()),
         ],
       );
     },
   );
 
-  Widget _grid() => DragTarget<_DraggedPages>(
+  Widget _list() => DragTarget<_DraggedPages>(
     key: _listKey,
     onMove: (details) => _onDragMove(details.offset),
     onLeave: (_) => _endDrag(),
@@ -433,18 +406,11 @@ class _PagesPanelState extends State<PagesPanel> {
     builder: (context, _, _) => ListView.builder(
       controller: _scroll,
       itemCount: _tops.length - 1,
-      itemExtentBuilder: (row, _) =>
-          row < _tops.length - 1 ? _tops[row + 1] - _tops[row] : null,
-      itemBuilder: (context, row) => Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (final index in _row(row))
-            SizedBox(
-              key: ValueKey(_ids[index]),
-              width: _panelWidth / _columns,
-              child: _item(context, index, _rowHeight(row)),
-            ),
-        ],
+      itemExtentBuilder: (index, _) =>
+          index < _tops.length - 1 ? _tops[index + 1] - _tops[index] : null,
+      itemBuilder: (context, index) => KeyedSubtree(
+        key: ValueKey(_ids[index]),
+        child: _item(context, index),
       ),
     ),
   );
@@ -550,7 +516,7 @@ class _PagesPanelState extends State<PagesPanel> {
     );
   }
 
-  Widget _item(BuildContext context, int index, double rowHeight) {
+  Widget _item(BuildContext context, int index) {
     final id = _ids[index];
     final colors = Theme.of(context).colorScheme;
     final selected = _selected.contains(id);
@@ -565,7 +531,7 @@ class _PagesPanelState extends State<PagesPanel> {
       child: Column(
         children: [
           SizedBox(
-            height: rowHeight,
+            height: _heightOf(id),
             width: double.infinity,
             child: Stack(
               alignment: Alignment.center,
@@ -628,23 +594,14 @@ class _PagesPanelState extends State<PagesPanel> {
   /// A line where the dragged pages would go.
   Widget _dropMarker(Color color, {required bool after}) {
     final line = IgnorePointer(child: ColoredBox(color: color));
-    return _columns == 1
-        ? Positioned(
-            left: _gap,
-            right: _gap,
-            top: after ? null : 0,
-            bottom: after ? 0 : null,
-            height: 3,
-            child: line,
-          )
-        : Positioned(
-            left: after ? null : 0,
-            right: after ? 0 : null,
-            top: 0,
-            bottom: _caption,
-            width: 3,
-            child: line,
-          );
+    return Positioned(
+      left: _gap,
+      right: _gap,
+      top: after ? null : 0,
+      bottom: after ? 0 : null,
+      height: 3,
+      child: line,
+    );
   }
 
   Widget _moreButton(String id) => Builder(
