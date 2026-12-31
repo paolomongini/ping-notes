@@ -165,6 +165,9 @@ final class MdMetrics {
       ? 0
       : style.fontSize! * style.height! - body * 0.08 - baselineOf(style);
 
+  /// The most that a text goes down: a title does. Less than a line.
+  double get mostDrop => dropOf(heading(1));
+
   /// [child], a text of [style], on its rule (see [dropOf]).
   Widget dropped(TextStyle style, Widget child) => isFree
       ? child

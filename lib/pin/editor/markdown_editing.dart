@@ -611,7 +611,10 @@ class MarkdownEditing extends ChangeNotifier {
     // of the first line drawn past the limit.
     // A little inside the left edge: exactly on it, rounding can fall
     // outside the editor.
-    final position = hitAt(page, root.localToGlobal(Offset(4, limit + 1)));
+    // The lines are drawn a bit lower than their squares: under the last
+    // one that fits, whatever it is.
+    final past = limit + _grid.metricsOf(element).mostDrop + 1;
+    final position = hitAt(page, root.localToGlobal(Offset(4, past)));
     var split = position == null || position.elementId != element.id
         ? source.length
         : position.offset;

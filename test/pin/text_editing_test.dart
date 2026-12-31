@@ -17,6 +17,7 @@ import 'package:saber/pin/elements/markdown/md_view.dart';
 import 'package:saber/pin/import/new_notebook.dart';
 import 'package:saber/pin/model/geometry.dart';
 import 'package:saber/pin/model/page_data.dart';
+import 'package:saber/pin/paper/text_grid.dart';
 import 'package:saber/pin/viewport/pin_viewport.dart';
 
 import '../utils/test_mock_channel_handlers.dart';
@@ -262,6 +263,32 @@ void main() {
       expect(before(tester, 'Ultimo paragrafo'), last, reason: block);
       expect(before(tester, block).dy, closeTo(at.dy, 1.5), reason: block);
     }
+    await close(tester);
+  });
+
+  testWidgets('only the line that does not fit goes to the next page', (
+    tester,
+  ) async {
+    final view = await open(tester);
+    const grid = TextGrid();
+    final fitting =
+        (PageGrid.of(PageSize.a4Portrait, null, grid).text.height / grid.line)
+            .round();
+    await tester.tapAt(before(tester, 'Ultimo'), kind: PointerDeviceKind.mouse);
+    await tester.pump(const Duration(milliseconds: 400));
+    await key(tester, LogicalKeyboardKey.keyA, control: true);
+    clipboard = [for (var i = 1; i <= fitting + 1; i++) 'line $i'].join('\n');
+    await key(tester, LogicalKeyboardKey.keyV, control: true);
+    final next = view.widget.notebook;
+    await settle(
+      tester,
+      () => next.loadedPage('pg_2')?.elements.isNotEmpty ?? false,
+    );
+    expect(source(view), endsWith('\nline $fitting'));
+    expect(
+      (next.loadedPage('pg_2')!.elements.single as MarkdownElement).source,
+      'line ${fitting + 1}',
+    );
     await close(tester);
   });
 

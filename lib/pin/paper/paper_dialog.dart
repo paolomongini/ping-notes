@@ -14,6 +14,9 @@ import 'package:sbn/canvas_background_pattern.dart';
 typedef _Chosen = ({
   PatternBackground paper,
 
+  /// Whether the paper was picked, not only shown as it was.
+  bool picked,
+
   /// The box under the papers.
   bool checked,
 
@@ -91,6 +94,8 @@ Future<void> _choose(
   );
   if (chosen == null) return;
   final everywhere = whole || chosen.checked;
+  // Changing only the text leaves every page the paper it has.
+  final papers = !whole || chosen.picked;
   final before = TextGrid.of(settings);
   List<String> ids() => [
     for (final id in everywhere ? _wholeNotebook(notebook) : targets)
@@ -111,7 +116,7 @@ Future<void> _choose(
   var overPdf = true;
   final loaded = [for (final id in ids()) ?notebook.loadedPage(id)];
   final pdfs = loaded.where((page) => page.background is PdfBackground).length;
-  if (!blank && pdfs > 0 && (everywhere || pdfs < loaded.length)) {
+  if (papers && !blank && pdfs > 0 && (everywhere || pdfs < loaded.length)) {
     if (!context.mounted) return;
     final answer = await _askOverPdf(context, pdfs);
     if (answer == null) return;
@@ -120,7 +125,7 @@ Future<void> _choose(
 
   // From here on nothing waits: these are the pages as they are now.
   final pages = <String, PageData>{};
-  for (final id in ids()) {
+  for (final id in papers ? ids() : const <String>[]) {
     final page = notebook.loadedPage(id);
     final next = switch (page?.background) {
       final PatternBackground paper => paper.withLinesOf(chosen.paper),
@@ -159,13 +164,15 @@ Future<void> _choose(
     [...pages.values],
     settings: everywhere
         ? chosen.text.writtenIn(
-            withNotebookPaper(notebook.outline.settings, chosen.paper),
+            papers
+                ? withNotebookPaper(notebook.outline.settings, chosen.paper)
+                : notebook.outline.settings,
           )
         : null,
     label: 'Paper',
   );
   if (unreadable && context.mounted) {
-    onMessage('Some pages cannot be read: their paper is not changed.');
+    onMessage('Some pages cannot be read: they are not changed.');
   }
 }
 
@@ -266,6 +273,7 @@ class _PaperDialogState extends State<_PaperDialog> {
   late PatternBackground _chosen = widget.current;
   late var _text = TextGrid.of(widget.settings);
   var _checked = false;
+  var _picked = false;
 
   bool get _choosesText => widget.text == _TextChoice.always || _checked;
   Json get _settings => (_choosesText ? _text : TextGrid.of(widget.settings))
@@ -276,21 +284,23 @@ class _PaperDialogState extends State<_PaperDialog> {
   CanvasBackgroundPattern get _pattern => patternOf(_chosen);
 
   void _choose(CanvasBackgroundPattern pattern) {
+    _picked = true; // also the one shown: to have it on every page
     if (pattern == _pattern) return;
     setState(() => _chosen = widget.current.withLinesOf(usualPaper(pattern)));
   }
 
   void _measure({double? spacing, double? thickness, double? margin}) =>
-      setState(
-        () => _chosen = _chosen.withLinesOf(
+      setState(() {
+        _picked = true;
+        _chosen = _chosen.withLinesOf(
           PatternBackground(
             pattern: _chosen.pattern,
             spacing: spacing ?? _chosen.spacing,
             thickness: thickness ?? _paper.thickness,
             margin: margin ?? _paper.margin,
           ),
-        ),
-      );
+        );
+      });
 
   @override
   Widget build(BuildContext context) {
@@ -447,6 +457,7 @@ class _PaperDialogState extends State<_PaperDialog> {
               thickness: paper.thickness,
               margin: paper.margin,
             ),
+            picked: _picked,
             checked: _checked,
             text: _text,
           )),

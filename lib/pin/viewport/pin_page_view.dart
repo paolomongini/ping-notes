@@ -355,11 +355,15 @@ class _PinPageViewState extends State<PinPageView> {
     if (editing) _editedHere = element.id;
     final scaleOfText = _grid.scaleOf(element);
     final Rect area;
+    // The letters stand low in their squares: the tail of a "g" on the last
+    // line of a block is past its height. Flow text ends with the page.
+    var below = 0.0;
     double? height;
     if (element.layout == MarkdownLayout.free && element.rect != null) {
       final rect = element.rect!;
       area = Rect.fromLTWH(rect.x, rect.y, rect.width, 0);
       height = rect.height;
+      below = _grid.metricsOf(element).mostDrop * scaleOfText * toScreen;
     } else {
       final text = _gridOf(page).text;
       area = Rect.fromLTWH(text.left, text.top, text.width, 0);
@@ -377,6 +381,7 @@ class _PinPageViewState extends State<PinPageView> {
         // the PDF of its page.
         child: RepaintBoundary(
           child: ClipRect(
+            clipper: _RoomBelow(below),
             child: FittedBox(
               fit: BoxFit.fitWidth,
               alignment: Alignment.topLeft,
@@ -429,6 +434,20 @@ class _PinPageViewState extends State<PinPageView> {
     PatternBackground(color: final int color) => Color(color),
     _ => Colors.white,
   };
+}
+
+/// Clips to the box and [room] more under it.
+class _RoomBelow extends CustomClipper<Rect> {
+  const new(this.room);
+
+  final double room;
+
+  @override
+  Rect getClip(Size size) =>
+      Rect.fromLTRB(0, 0, size.width, size.height + room);
+
+  @override
+  bool shouldReclip(_RoomBelow old) => old.room != room;
 }
 
 /// The text margins of a page (Write tool), as thin blue lines.

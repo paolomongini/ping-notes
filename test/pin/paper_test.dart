@@ -247,6 +247,33 @@ void main() {
       expect(TextGrid.of(settings), const TextGrid(squaresPerLine: 2));
       expect(notebookPaper(settings)!.pattern, 'grid');
 
+      // Only the size of the text: nothing is asked about the PDF, and the
+      // pages keep their paper.
+      Object? papersIn(Json manifest) =>
+          (manifest['settings']! as Json)['paper'];
+      // The name of a page's file says its content.
+      Object? pagesIn(Json manifest) => manifest['pages'];
+      await tester.pumpAndSettle();
+      await menu('Text and paper…');
+      await settle(tester, () => find.text('Use').evaluate().isNotEmpty);
+      await tester.pumpAndSettle();
+      tester
+          .widget<DropdownButton<double>>(
+            find.byKey(const ValueKey('Text size')),
+          )
+          .onChanged!(14);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Use'));
+      Json now() => jsonDecode(manifest.readAsStringSync()) as Json;
+      await settle(
+        tester,
+        () =>
+            !pinNotebookStore.isOpen(root) &&
+            TextGrid.of(now()['settings']! as Json).size == 14,
+      );
+      expect(papersIn(now()), papersIn(json));
+      expect(pagesIn(now()), pagesIn(json));
+
       await tester.pumpAndSettle();
       await menu('Select');
       expect(selected, [path]);

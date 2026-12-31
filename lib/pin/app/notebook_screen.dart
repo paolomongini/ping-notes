@@ -115,8 +115,8 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     final size = TextGrid.of(notebook.outline.settings).size;
     if (size == _textSize) return;
     _textSize = size;
-    if (_markdown?.isActive ?? false) return; // it shows its own
-    _tools.writeFontSize = size;
+    // The toolbar shows the size of the text being written, if any.
+    _tools.writeFontSize = _markdown?.fontSize ?? size;
     _markdown?.newFontSize = size;
   }
 
