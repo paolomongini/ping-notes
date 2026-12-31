@@ -43,6 +43,49 @@ void main() {
     expect(find.text('Quaderno'), findsOneWidget);
   });
 
+  testWidgets('all tools are in sight on an iPad, and fit when upright', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1024, 768);
+    addTearDown(tester.view.reset);
+    final tools = PinToolState();
+    addTearDown(tools.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          bottomNavigationBar: PinToolbar(
+            tools: tools,
+            history: EditHistory(),
+            historyChanges: tools,
+            onUndo: () {},
+            onRedo: () {},
+          ),
+        ),
+      ),
+    );
+    for (final width in [1024.0, 768.0, 320.0]) {
+      tester.view.physicalSize = Size(width, 768);
+      for (final tool in PinTool.values) {
+        tools.select(tool);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: '$tool at $width');
+        if (width < 1024) continue;
+        for (final label in [
+          'Penna stilografica',
+          'Forme',
+          'Mano: scorri con penna e mouse',
+        ]) {
+          expect(
+            find.byTooltip(label).hitTestable(),
+            findsOneWidget,
+            reason: '$label with $tool',
+          );
+        }
+      }
+    }
+  });
+
   testWidgets('Text tool: two mark colors, separate from the pens', (
     tester,
   ) async {
