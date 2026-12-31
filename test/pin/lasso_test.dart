@@ -15,6 +15,7 @@ import 'package:saber/data/prefs.dart';
 import 'package:saber/pin/app/notebook_screen.dart';
 import 'package:saber/pin/app/pin_app.dart';
 import 'package:saber/pin/editor/lasso_controller.dart';
+import 'package:saber/pin/editor/lasso_overlay.dart';
 import 'package:saber/pin/elements/image/image_element.dart';
 import 'package:saber/pin/elements/markdown/markdown_element.dart';
 import 'package:saber/pin/elements/pin_element.dart';
@@ -24,6 +25,7 @@ import 'package:saber/pin/elements/stroke/stroke_element.dart';
 import 'package:saber/pin/import/new_notebook.dart';
 import 'package:saber/pin/model/geometry.dart';
 import 'package:saber/pin/model/page_data.dart';
+import 'package:saber/pin/sheets/post_it.dart';
 import 'package:saber/pin/viewport/pin_viewport.dart';
 
 import '../utils/test_mock_channel_handlers.dart';
@@ -126,6 +128,9 @@ void main() {
     expect(stroke.withColor(0xffabcdef).color, 0x64abcdef);
     final text = (elements.last as MarkdownElement).transformed(transform);
     expect(text.fontSize, 22);
+    final free = elements.last as MarkdownElement;
+    expect(free.allowedScale(1e6), closeTo(96 / 11, 1e-9));
+    expect(free.allowedScale(0.01), closeTo(4 / 11, 1e-9));
     expect(
       (elements.last as MarkdownElement)
           .transformed(const PlacedTransform(scale: 1e6))
@@ -303,6 +308,40 @@ void main() {
       await tester.pumpAndSettle();
       expect(notebook.loadedPage('pg_1'), same(before));
 
+      // The palm during a drag of the pen neither picks nor lets go.
+      final lasso = tester.widget<LassoMenu>(find.byType(LassoMenu)).lasso;
+      final drag = await tester.startGesture(
+        at('pg_1', 130, 115),
+        kind: PointerDeviceKind.mouse,
+      );
+      await drag.moveTo(at('pg_1', 200, 200));
+      await tester.pump();
+      final picked = lasso.selection;
+      lasso
+        ..tap('pg_1', const Offset(430, 130), 1)
+        ..tap('pg_1', const Offset(300, 600), 1);
+      expect(lasso.selection, picked);
+      expect(lasso.live, isNotNull);
+      await drag.cancel();
+      await tester.pumpAndSettle();
+
+      // A click in the box picks what is there, or nothing.
+      await tester.tapAt(at('pg_1', 130, 130), kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+      expect(lasso.selection!.ids, {'s2'});
+      await loopAll();
+      await tester.tapAt(at('pg_1', 130, 115), kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+      expect(lasso.selection, isNull);
+      await loopAll();
+
+      // A dot can be moved, not only made bigger.
+      final dot = LassoController.cornerOf(
+        const Rect.fromLTWH(50, 50, 2, 2),
+        1,
+      );
+      expect(dot.contains(const Offset(51, 51)), isFalse);
+
       // A cancelled drag changes nothing, and nothing stays hidden.
       await path([at('pg_1', 130, 115), at('pg_1', 300, 300)], cancel: true);
       expect(notebook.loadedPage('pg_1'), same(before));
@@ -330,7 +369,7 @@ void main() {
       // A tap picks one; the corner makes it bigger.
       await tester.tapAt(at('pg_1', 130, 100), kind: PointerDeviceKind.mouse);
       await tester.pumpAndSettle();
-      await path([at('pg_1', 161, 101), at('pg_1', 223, 101)]);
+      await path([at('pg_1', 166, 106), at('pg_1', 228, 106)]);
       final big = element<StrokeElement>('s1');
       expect(big.size, closeTo(4, 0.1));
       expect(big.points[big.points.length - 3], closeTo(222, 2));
@@ -367,6 +406,21 @@ void main() {
       expect(ids('pg_2'), ['s1']);
       await control(LogicalKeyboardKey.keyZ);
       expect(ids('pg_2'), hasLength(2));
+
+      // Closing the sheet it is on lets go of it: Canc must not delete what
+      // is not seen.
+      final sheets = view.widget.sheets!;
+      final note = addPostItAt(notebook, 'pg_2', const Offset(300, 60));
+      notebook.addElements(note, [_stroke('on_note', _line(50, 80))]);
+      await tester.pumpAndSettle();
+      await tester.tapAt(at(note, 70, 80), kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+      expect(lasso.selection!.pageId, note);
+      await tester.tapAt(at(note, 20, 7), kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+      expect(sheets.isLifted(note), isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.delete);
+      expect(ids(note), ['on_note']);
 
       // Another tool lets go of it.
       await tester.tapAt(at('pg_2', 150, 60), kind: PointerDeviceKind.mouse);

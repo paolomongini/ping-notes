@@ -51,6 +51,9 @@ abstract interface class PlacedElement implements PinElement {
   /// Whether a tap at [point] is on it, or within [slack] of it.
   bool hits(Offset point, double slack, double contentHeight);
 
+  /// The nearest to [scale] it can take and still look the same.
+  double allowedScale(double scale);
+
   /// The same element (same id) elsewhere or in another size.
   PinElement transformed(PlacedTransform transform);
 }

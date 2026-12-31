@@ -194,6 +194,9 @@ final class StrokeElement extends PinElement
       distanceToLine(point, _line) <= size / 2 + slack;
 
   @override
+  double allowedScale(double scale) => scale;
+
+  @override
   StrokeElement transformed(PlacedTransform transform) {
     final moved = Float32List.fromList(points);
     for (var i = 0; i < moved.length; i += 3) {

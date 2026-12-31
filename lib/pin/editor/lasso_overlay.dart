@@ -91,11 +91,14 @@ class _LassoPainter extends CustomPainter {
     final box = lasso.worldBounds;
     if (box == null) return;
     final frame = camera.rectToScreen(box).inflate(4);
+    final corner = camera
+        .rectToScreen(LassoController.cornerOf(box, camera.scale))
+        .center;
     canvas
       ..drawRect(frame, Paint()..color = color.withValues(alpha: 0.05))
       ..drawPath(_dashed(Path()..addRect(frame)), line)
-      ..drawCircle(frame.bottomRight, 6, Paint()..color = Colors.white)
-      ..drawCircle(frame.bottomRight, 6, line);
+      ..drawCircle(corner, 6, Paint()..color = Colors.white)
+      ..drawCircle(corner, 6, line);
   }
 
   static Path _dashed(Path path) {

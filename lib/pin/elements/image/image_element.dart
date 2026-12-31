@@ -48,6 +48,9 @@ final class ImageElement extends PinElement implements PlacedElement {
       boundsWith(contentHeight).inflate(slack).contains(point);
 
   @override
+  double allowedScale(double scale) => scale;
+
+  @override
   ImageElement transformed(PlacedTransform transform) => ImageElement(
     id: id,
     asset: asset,

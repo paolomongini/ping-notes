@@ -5,6 +5,7 @@ import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/data/tools/select.dart';
 import 'package:saber/pin/elements/image/image_element.dart';
+import 'package:saber/pin/elements/ink_element.dart';
 import 'package:saber/pin/elements/pin_element.dart';
 import 'package:saber/pin/elements/placed_element.dart';
 import 'package:saber/pin/elements/standard_elements.dart';
@@ -138,9 +139,12 @@ class LassoController extends ChangeNotifier implements ViewportInput {
     return slot == null ? null : bounds?.shift(slot.rect.topLeft);
   }
 
-  /// The corner that resizes, always as big on screen.
-  static Rect cornerOf(Rect box, double scale) =>
-      Rect.fromCircle(center: box.bottomRight, radius: 11 / scale);
+  /// The corner that resizes, always as big on screen, and outside of the
+  /// box: even a dot can be grabbed to move it.
+  static Rect cornerOf(Rect box, double scale) => Rect.fromCircle(
+    center: box.bottomRight + const Offset(10, 10) / scale,
+    radius: 10 / scale,
+  );
 
   static double _around(double scale) => 6 / scale;
 
@@ -207,6 +211,9 @@ class LassoController extends ChangeNotifier implements ViewportInput {
 
   @override
   void pointerDown(PointerDownEvent event, PageHit hit, double scale) {
+    _downSlot = null;
+    // The last drop is waiting for its page.
+    if (_live != null) return;
     _scale = scale;
     _downSlot = hit.slot;
     _start = _pointer = hit.slot.rect.topLeft + hit.point;
@@ -246,10 +253,11 @@ class LassoController extends ChangeNotifier implements ViewportInput {
             ? (box.width, box.width + moved.dx)
             : (box.height, box.height + moved.dy);
         if (side <= 0) return;
-        _live = PlacedTransform(
-          anchor: box.topLeft,
-          scale: (now / side).clamp(min(1, 8 / side), 20),
-        );
+        var by = (now / side).clamp(min(1.0, 8 / side), 20.0).toDouble();
+        for (final element in picked) {
+          by = element.allowedScale(by);
+        }
+        _live = PlacedTransform(anchor: box.topLeft, scale: by);
     }
     if (_live != null && hidden.value.isEmpty) {
       hidden.value = {..._selection!.ids};
@@ -265,6 +273,11 @@ class LassoController extends ChangeNotifier implements ViewportInput {
       if (mode == _Mode.loop && pageId != null) {
         _reset();
         _pick(pageId, loop);
+      } else if (live == null && mode == _Mode.move && _downSlot != null) {
+        // A click inside the box, not a drag.
+        final slot = _downSlot!;
+        _reset();
+        tap(slot.pageId, _start - slot.rect.topLeft, _scale);
       } else if (live != null) {
         unawaited(_commit(live, move: mode == _Mode.move));
         return;
@@ -297,10 +310,16 @@ class LassoController extends ChangeNotifier implements ViewportInput {
 
   /// Picks the element in front at [point], or nothing.
   void tap(String pageId, Offset point, double scale) {
+    // E.g. the palm while the pen drags.
+    if (_mode != null || _live != null) return;
     final page = notebook.loadedPage(pageId);
     _measure(page?.elements ?? const []);
-    for (final element
-        in page?.elements.reversed ?? const Iterable<PinElement>.empty()) {
+    final elements = page?.elements.reversed ?? const <PinElement>[];
+    for (final element in [
+      // Pages draw the ink above the rest, whatever the order.
+      ...elements.whereType<InkElement>(),
+      ...elements.where((e) => e is! InkElement),
+    ]) {
       if (element is PlacedElement &&
           element.isPlaced &&
           element.hits(point, 6 / scale, _height(element))) {
@@ -376,7 +395,10 @@ class LassoController extends ChangeNotifier implements ViewportInput {
   // ---- Commands ----
 
   bool get _canChange =>
-      _selection != null && _mode == null && !notebook.readOnly;
+      _selection != null &&
+      _mode == null &&
+      _live == null &&
+      !notebook.readOnly;
 
   void delete() {
     final selection = _selection;
@@ -435,6 +457,7 @@ class LassoController extends ChangeNotifier implements ViewportInput {
   void paste(String pageId, Offset center) {
     final copied = _copied;
     if (copied == null || notebook.readOnly) return;
+    if (_mode != null || _live != null) return;
     if (notebook.loadedPage(pageId) == null) return;
     var elements = [
       for (final json in copied.elements)

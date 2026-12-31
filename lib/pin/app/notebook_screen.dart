@@ -376,6 +376,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     // Nobody may be left writing on a sheet that is not there any more.
     _markdown?.stop();
     _selection?.clear();
+    _lasso?.clear();
     final open = !_sheets.isOpen(pageId);
     _sheets.setOpen(pageId, open: open);
     if (open) _revealSheet(pageId);
@@ -455,6 +456,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     final lasso = _lasso, center = _camera.visibleWorld.center;
     final slot = _viewportKey.currentState?.layout.nearest(center);
     if (lasso == null || slot == null || !LassoController.canPaste) return;
+    if (lasso.notebook.readOnly) return;
     _tools.select(PinTool.lasso);
     lasso.paste(slot.pageId, center - slot.rect.topLeft);
   }
@@ -471,6 +473,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     // Nobody may be left writing on a post-it that is not there any more.
     _markdown?.stop();
     _selection?.clear();
+    _lasso?.clear();
     _sheets.setLifted(pageId, lifted: !_sheets.isLifted(pageId));
   }
 

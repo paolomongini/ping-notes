@@ -108,6 +108,13 @@ final class MarkdownElement extends PinElement implements PlacedElement {
   bool hits(Offset point, double slack, double contentHeight) =>
       boundsWith(contentHeight).inflate(slack).contains(point);
 
+  /// Past the limits of the font the lines would break elsewhere.
+  @override
+  double allowedScale(double scale) => scale.clamp(
+    minFontSize / effectiveFontSize,
+    maxFontSize / effectiveFontSize,
+  );
+
   @override
   MarkdownElement transformed(PlacedTransform transform) => copyWith(
     rect: rect?.transformed(transform),
