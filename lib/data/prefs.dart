@@ -442,6 +442,11 @@ class Stows {
     false,
     volatile: !_isOnMainIsolate,
   );
+  final pinPageThumbnailSize = PlainStow(
+    'pinPageThumbnailSize',
+    230.0,
+    volatile: !_isOnMainIsolate,
+  );
   final pinSidebarWidth = PlainStow(
     'pinSidebarWidth',
     280.0,

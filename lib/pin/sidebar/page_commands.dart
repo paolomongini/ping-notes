@@ -63,23 +63,20 @@ Future<void> addBookmarkAt(
   );
 }
 
-/// What `OpenNotebook.movePages` needs after the page at index [from] was
-/// dragged to index [to] (counted without it), taking all of [moved] along
-/// in reading order. Null if nothing would change.
-({List<String> pageIds, Position at})? pagesDraggedTo(
+/// What `OpenNotebook.movePages` needs to drop the [moved] pages, in reading
+/// order, before the page at index [gap] (the number of pages = at the end).
+/// Null if nothing would change.
+({List<String> pageIds, Position at})? pagesDroppedAt(
   NotebookOutline outline,
-  Set<String> moved, {
-  required int from,
-  required int to,
-}) {
+  Set<String> moved,
+  int gap,
+) {
   final ids = outline.pageIds.toList();
   final pageIds = ids.where(moved.contains).toList();
   final rest = ids.where((id) => !moved.contains(id)).toList();
   if (rest.isEmpty || pageIds.isEmpty) return null;
   // The first page after the drop that is not moving itself.
-  final next = ([
-    ...ids,
-  ]..removeAt(from)).skip(to).where((id) => !moved.contains(id)).firstOrNull;
+  final next = ids.skip(gap).where((id) => !moved.contains(id)).firstOrNull;
   final index = next == null ? rest.length : rest.indexOf(next);
   final after = [...rest]..insertAll(index, pageIds);
   if (ids.indexed.every((page) => after[page.$1] == page.$2)) return null;

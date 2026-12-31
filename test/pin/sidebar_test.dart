@@ -231,33 +231,34 @@ void main() {
       loadPage: (id) async => PageData(id: id, size: PageSize.a4Portrait),
     );
 
-    /// The order after page number [from] is dropped at [to], both counted
-    /// from 0 and [to] without it; null if nothing moves.
-    String? after(Set<String> moved, int from, int to) {
+    /// The order after [moved] is dropped before the page at index [gap];
+    /// null if nothing moves.
+    String? after(Set<String> moved, int gap) {
       final notebook = nested();
-      final move = pagesDraggedTo(notebook.outline, moved, from: from, to: to);
+      final move = pagesDroppedAt(notebook.outline, moved, gap);
       if (move == null) return null;
       notebook.movePages(move.pageIds, move.at);
       return notebook.outline.pageIds.join();
     }
 
     test('one page goes where it is dropped', () {
-      expect(after({'1'}, 0, 5), '234561');
-      expect(after({'6'}, 5, 0), '612345');
-      expect(after({'2'}, 1, 3), '134256');
-      expect(after({'5'}, 4, 2), '125346');
+      expect(after({'1'}, 6), '234561');
+      expect(after({'6'}, 0), '612345');
+      expect(after({'2'}, 4), '134256');
+      expect(after({'5'}, 2), '125346');
     });
 
     test('a selection goes together, in reading order', () {
-      expect(after({'5', '1', '3'}, 4, 1), '135246');
-      expect(after({'1', '2'}, 0, 5), '345612');
-      expect(after({'5', '6'}, 5, 0), '561234');
+      expect(after({'5', '1', '3'}, 1), '135246');
+      expect(after({'1', '2'}, 6), '345612');
+      expect(after({'5', '6'}, 0), '561234');
     });
 
     test('dropping in the same place changes nothing', () {
-      expect(after({'3'}, 2, 2), isNull);
-      expect(after({'2', '3'}, 1, 1), isNull);
-      expect(after({'1', '2', '3', '4', '5', '6'}, 0, 4), isNull);
+      expect(after({'3'}, 2), isNull);
+      expect(after({'3'}, 3), isNull);
+      expect(after({'2', '3'}, 2), isNull);
+      expect(after({'1', '2', '3', '4', '5', '6'}, 4), isNull);
     });
 
     test('no drop ever loses or repeats a page', () {
@@ -267,17 +268,14 @@ void main() {
           for (var i = 0; i < 6; i++)
             if (mask & (1 << i) != 0) ids[i],
         };
-        for (final page in moved) {
-          for (var to = 0; to < 6; to++) {
-            final order = after(moved, ids.indexOf(page), to);
-            if (order != null) {
-              expect(order.split(''), unorderedEquals(ids));
-              expect(
-                order.split('').where(moved.contains),
-                ids.where(moved.contains),
-              );
-            }
-          }
+        for (var gap = 0; gap <= 6; gap++) {
+          final order = after(moved, gap);
+          if (order == null) continue;
+          expect(order.split(''), unorderedEquals(ids));
+          expect(
+            order.split('').where(moved.contains),
+            ids.where(moved.contains),
+          );
         }
       }
     });
@@ -352,6 +350,7 @@ void main() {
       stows.pinSidebarOpen.value = false;
       stows.pinSidebarWidth.value = 280;
       stows.pinSidebarPages.value = false;
+      stows.pinPageThumbnailSize.value = 230;
       stows.pinViewPositions.value = '{}';
       stows.pinOutlineOrder.value = 'bookmarks,pdf,headings';
       stows.pinOutlineHidden.value = '';
@@ -664,19 +663,22 @@ void main() {
       double shownAt(String id) =>
           view.camera.toScreen(view.layout.slotOf(id)!.rect.topLeft).dy;
       final lookedAt = shownAt('pg_2');
-      final step =
-          tester.getCenter(inList('pg_2')).dy -
-          tester.getCenter(inList('pg_1')).dy;
-      final gesture = await tester.startGesture(
-        tester.getCenter(inList('pg_1')),
-        kind: PointerDeviceKind.mouse,
-      );
-      for (var i = 0; i < 22; i++) {
-        await gesture.moveBy(Offset(0, step / 10));
-        await tester.pump(const Duration(milliseconds: 20));
+      Future<void> dragTo(String from, Offset to) async {
+        final start = tester.getCenter(inList(from));
+        final gesture = await tester.startGesture(
+          start,
+          kind: PointerDeviceKind.mouse,
+        );
+        for (var i = 1; i <= 10; i++) {
+          await gesture.moveTo(Offset.lerp(start, to, i / 10)!);
+          await tester.pump(const Duration(milliseconds: 20));
+        }
+        await gesture.up();
+        await tester.pumpAndSettle();
       }
-      await gesture.up();
-      await tester.pumpAndSettle();
+
+      final third = tester.getRect(inList('pg_3'));
+      await dragTo('pg_1', third.bottomCenter - const Offset(0, 20));
       expect(ids(), ['pg_3', 'pg_1', 'pg_2', 'pg_4', 'pg_5', 'pg_6']);
       expect(
         shownAt('pg_2'),
@@ -700,6 +702,29 @@ void main() {
       await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
       await tester.pumpAndSettle();
       expect(ids(), hasLength(8));
+
+      // Smaller thumbnails stand side by side; dragging works there too.
+      await tester.tap(find.byTooltip('Miniature più piccole'));
+      await tester.tap(find.byTooltip('Miniature più piccole'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Miniature più piccole'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      final first = tester.getRect(inList(ids()[0]));
+      final second = tester.getRect(inList(ids()[1]));
+      expect(second.top, first.top);
+      expect(second.left, greaterThan(first.right));
+      await dragTo('pg_1', first.centerLeft + const Offset(4, 0));
+      expect(ids().sublist(0, 3), ['pg_1', 'pg_3', 'pg_2']);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pumpAndSettle();
+      expect(ids().sublist(0, 3), ['pg_3', 'pg_1', 'pg_2']);
+      for (var i = 0; i < 3; i++) {
+        await tester.tap(find.byTooltip('Miniature più grandi'));
+        await tester.pumpAndSettle();
+      }
 
       // The last page is the current one once picked, even if this tall
       // window cannot scroll it to the top.

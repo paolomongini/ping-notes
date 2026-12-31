@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:saber/data/prefs.dart';
 import 'package:saber/pin/elements/standard_elements.dart';
 import 'package:saber/pin/model/open_notebook.dart';
 import 'package:saber/pin/sidebar/page_commands.dart';
@@ -44,10 +45,13 @@ class PagesPanel extends StatefulWidget {
 }
 
 class _PagesPanelState extends State<PagesPanel> {
-  static const _maxWidth = 220.0;
-  static const _sideSpace = 28.0;
+  /// Thumbnail widths to choose from. Small ones stand side by side.
+  static const _sizes = [64.0, 90.0, 120.0, 170.0, 230.0, 320.0, 440.0];
 
-  /// Below a thumbnail: its number, and the space to the next.
+  /// Around each thumbnail.
+  static const _gap = 8.0;
+
+  /// Below a thumbnail: its number, and the space to the next row.
   static const _caption = 34.0;
 
   final _scroll = ScrollController();
@@ -62,10 +66,30 @@ class _PagesPanelState extends State<PagesPanel> {
   /// Where a Shift+click starts from.
   String? _anchor;
   String? _current;
-  double _width = 0;
 
-  /// The top of each thumbnail, and the end of the last.
+  // ---- Layout: rows of [_columns] thumbnails, each [_width] wide at most ----
+
+  /// The chosen size; what fits may be less.
+  var _size = _nearestSize(stows.pinPageThumbnailSize.value);
+  double _panelWidth = 0;
+  double _width = 0;
+  var _columns = 1;
+
+  /// The top of each row, and the end of the last.
   List<double> _tops = const [];
+
+  static double _nearestSize(double wanted) =>
+      _sizes.reduce((a, b) => (a - wanted).abs() <= (b - wanted).abs() ? a : b);
+
+  // ---- Dragging ----
+
+  /// Where the dragged pages would go: before page [gap], shown at the side
+  /// of the page at [index].
+  ({int gap, int index})? _drop;
+
+  /// The pointer while dragging, in the list's own coordinates.
+  Offset? _dragAt;
+  Timer? _autoScroll;
 
   OpenNotebook get _notebook => widget.notebook;
 
@@ -101,6 +125,7 @@ class _PagesPanelState extends State<PagesPanel> {
   void dispose() {
     _notebook.removeListener(_onNotebookChanged);
     widget.place.removeListener(_onMoved);
+    _autoScroll?.cancel();
     _scroll.dispose();
     super.dispose();
   }
@@ -127,9 +152,10 @@ class _PagesPanelState extends State<PagesPanel> {
   void _showCurrent() {
     if (!mounted || !_scroll.hasClients) return;
     final index = _ids.indexOf(_current ?? '');
-    if (index < 0 || index + 1 >= _tops.length) return;
+    final row = index ~/ _columns;
+    if (index < 0 || row + 1 >= _tops.length) return;
     final position = _scroll.position;
-    final top = _tops[index], bottom = _tops[index + 1];
+    final top = _tops[row], bottom = _tops[row + 1];
     final view = position.viewportDimension;
     if (top >= position.pixels && bottom <= position.pixels + view) return;
     final target = top < position.pixels || bottom - top > view
@@ -145,12 +171,41 @@ class _PagesPanelState extends State<PagesPanel> {
     return _width * ratio.clamp(0.2, 2.0);
   }
 
-  void _layOut(double width) {
-    final thumbnail = min(_maxWidth, width - 2 * _sideSpace);
-    if (thumbnail == _width && _tops.length == _ids.length + 1) return;
-    _width = max(40, thumbnail);
+  void _layOut(double panelWidth) {
+    if (panelWidth == _panelWidth && _tops.isNotEmpty) return;
+    _panelWidth = panelWidth;
+    _columns = max(1, panelWidth ~/ (_size + 2 * _gap));
+    _width = max(40, min(_size, panelWidth / _columns - 2 * _gap));
     var y = 0.0;
-    _tops = [0, for (final id in _ids) y += _heightOf(id) + _caption];
+    _tops = [
+      0,
+      for (var row = 0; row * _columns < _ids.length; row++)
+        y += _rowHeight(row) + _caption,
+    ];
+  }
+
+  Iterable<int> _row(int row) sync* {
+    final end = min((row + 1) * _columns, _ids.length);
+    for (var i = row * _columns; i < end; i++) {
+      yield i;
+    }
+  }
+
+  double _rowHeight(int row) =>
+      _row(row).map((index) => _heightOf(_ids[index])).reduce(max);
+
+  bool get _canGrow => _size < _sizes.last && _size + 2 * _gap < _panelWidth;
+
+  /// Makes the thumbnails bigger ([by] = 1) or smaller (-1).
+  void _resize(int by) {
+    final index = _sizes.indexOf(_size) + by;
+    if (index < 0 || index >= _sizes.length) return;
+    setState(() {
+      _size = _sizes[index];
+      _tops = const [];
+    });
+    stows.pinPageThumbnailSize.value = _size;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _showCurrent());
   }
 
   // ---- Commands ----
@@ -238,14 +293,75 @@ class _PagesPanelState extends State<PagesPanel> {
     );
   }
 
-  void _onReorder(int from, int to) {
-    final dragged = _ids[from];
-    final move = pagesDraggedTo(
-      _notebook.outline,
-      _selected.contains(dragged) ? _selected : {dragged},
-      from: from,
-      to: to,
+  /// How near the edges a drag scrolls the list.
+  static const _edge = 48.0;
+
+  void _onDragMove(Offset global) {
+    final box = _listKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null) return;
+    _dragAt = box.globalToLocal(global);
+    _updateDrop();
+    final y = _dragAt!.dy;
+    if (y < _edge || y > box.size.height - _edge) {
+      _autoScroll ??= Timer.periodic(
+        const Duration(milliseconds: 16),
+        (_) => _scrollAtEdge(box.size.height),
+      );
+    } else {
+      _autoScroll?.cancel();
+      _autoScroll = null;
+    }
+  }
+
+  void _scrollAtEdge(double height) {
+    final y = _dragAt?.dy;
+    if (y == null || !_scroll.hasClients) return;
+    // Faster the nearer to (or beyond) the edge.
+    final into = y < _edge ? y - _edge : max(0, y - (height - _edge));
+    final position = _scroll.position;
+    final target = (position.pixels + into.clamp(-_edge, _edge) / 4).clamp(
+      0.0,
+      position.maxScrollExtent,
     );
+    if (target == position.pixels) return;
+    _scroll.jumpTo(target);
+    _updateDrop();
+  }
+
+  void _updateDrop() {
+    final at = _dragAt;
+    if (at == null || _ids.isEmpty || _tops.length < 2) return;
+    final y = at.dy + _scroll.offset;
+    var row = _tops.lastIndexWhere((top) => top <= y);
+    row = row.clamp(0, _tops.length - 2);
+    final int index;
+    final bool after;
+    if (_columns == 1) {
+      index = row;
+      after = y > (_tops[row] + _tops[row + 1]) / 2;
+    } else {
+      final cell = _panelWidth / _columns;
+      final column = (at.dx / cell).floor().clamp(0, _columns - 1);
+      index = min(row * _columns + column, _ids.length - 1);
+      // Beside a last row that is not full: after its last page.
+      after = at.dx > (index % _columns + 0.5) * cell;
+    }
+    final drop = (gap: index + (after ? 1 : 0), index: index);
+    if (drop != _drop) setState(() => _drop = drop);
+  }
+
+  void _endDrag() {
+    _autoScroll?.cancel();
+    _autoScroll = null;
+    _dragAt = null;
+    if (_drop != null) setState(() => _drop = null);
+  }
+
+  void _onDrop(Set<String> dragged) {
+    final gap = _drop?.gap;
+    _endDrag();
+    if (gap == null) return;
+    final move = pagesDroppedAt(_notebook.outline, dragged, gap);
     if (move == null) return;
     unawaited(
       widget.keepingPlace(
@@ -292,27 +408,61 @@ class _PagesPanelState extends State<PagesPanel> {
 
   // ---- Build ----
 
+  final _listKey = GlobalKey();
+
   @override
-  Widget build(BuildContext context) => Column(
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      _layOut(constraints.maxWidth);
+      return Column(
+        children: [
+          _header(context),
+          _zoomButtons(),
+          const Divider(height: 1),
+          Expanded(child: _grid()),
+        ],
+      );
+    },
+  );
+
+  Widget _grid() => DragTarget<_DraggedPages>(
+    key: _listKey,
+    onMove: (details) => _onDragMove(details.offset),
+    onLeave: (_) => _endDrag(),
+    onAcceptWithDetails: (details) => _onDrop(details.data.ids),
+    builder: (context, _, _) => ListView.builder(
+      controller: _scroll,
+      itemCount: _tops.length - 1,
+      itemExtentBuilder: (row, _) =>
+          row < _tops.length - 1 ? _tops[row + 1] - _tops[row] : null,
+      itemBuilder: (context, row) => Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final index in _row(row))
+            SizedBox(
+              key: ValueKey(_ids[index]),
+              width: _panelWidth / _columns,
+              child: _item(context, index, _rowHeight(row)),
+            ),
+        ],
+      ),
+    ),
+  );
+
+  /// Above the list: at the bottom, messages would cover them.
+  Widget _zoomButtons() => Row(
+    mainAxisAlignment: MainAxisAlignment.center,
     children: [
-      _header(context),
-      const Divider(height: 1),
-      Expanded(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            _layOut(constraints.maxWidth);
-            return ReorderableListView.builder(
-              scrollController: _scroll,
-              buildDefaultDragHandles: false,
-              itemCount: _ids.length,
-              itemExtentBuilder: (index, _) =>
-                  index < _ids.length ? _tops[index + 1] - _tops[index] : null,
-              onReorderItem: _onReorder,
-              proxyDecorator: _proxy,
-              itemBuilder: (context, index) => _item(context, index),
-            );
-          },
-        ),
+      SidebarButton(
+        tooltip: 'Miniature più piccole',
+        icon: Icons.zoom_out,
+        onPressed: _size > _sizes.first ? () => _resize(-1) : null,
+      ),
+      const SizedBox(width: 8),
+      SidebarButton(
+        tooltip: 'Miniature più grandi',
+        icon: Icons.zoom_in,
+        onPressed: _canGrow ? () => _resize(1) : null,
       ),
     ],
   );
@@ -366,34 +516,47 @@ class _PagesPanelState extends State<PagesPanel> {
     );
   }
 
-  /// The thumbnail under the pointer, with how many pages go with it.
-  Widget _proxy(Widget child, int index, Animation<double> animation) {
-    final count = _selected.contains(_ids[index]) ? _selected.length : 1;
-    return Material(
-      color: Colors.transparent,
-      child: Opacity(
-        opacity: 0.85,
-        child: count == 1
-            ? child
-            : Badge.count(
-                count: count,
-                alignment: Alignment.topCenter,
-                child: child,
+  /// The page drawn small, [width] wide at most.
+  Widget _thumbnail(int index, double width) {
+    final id = _ids[index];
+    final size = _notebook.pageSize(id);
+    // A very long page is shown whole, narrower than the others.
+    final scale = min(
+      width / size.width,
+      _heightOf(id) * width / _width / size.height,
+    );
+    return SizedBox(
+      width: size.width * scale,
+      height: size.height * scale,
+      child: IgnorePointer(
+        child: RepaintBoundary(
+          child: PinPageView(
+            notebook: _notebook,
+            info: PageViewInfo(
+              slot: PageSlot(
+                index: index,
+                pageId: id,
+                rect: Offset.zero & Size(size.width, size.height),
               ),
+              scale: scale,
+              // No sharp tiles: the low-resolution page is enough.
+              visible: Rect.zero,
+            ),
+            tiles: widget.tiles,
+            assetPath: widget.assetPath,
+          ),
+        ),
       ),
     );
   }
 
-  Widget _item(BuildContext context, int index) {
+  Widget _item(BuildContext context, int index, double rowHeight) {
     final id = _ids[index];
     final colors = Theme.of(context).colorScheme;
     final selected = _selected.contains(id);
     final current = id == _current;
-    final size = _notebook.pageSize(id);
-    final height = _heightOf(id);
-    // A very long page is shown whole, narrower than the others.
-    final scale = min(_width / size.width, height / size.height);
-    final thumbnail = GestureDetector(
+    final marked = selected || current;
+    final page = GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => _onTap(id),
       onSecondaryTapUp: _notebook.readOnly
@@ -402,42 +565,36 @@ class _PagesPanelState extends State<PagesPanel> {
       child: Column(
         children: [
           SizedBox(
-            height: height,
-            child: Center(
-              child: Container(
-                width: size.width * scale,
-                height: size.height * scale,
-                foregroundDecoration: BoxDecoration(
-                  color: selected
-                      ? colors.primary.withValues(alpha: 0.18)
-                      : null,
-                  border: Border.all(
-                    color: selected || current
-                        ? colors.primary
-                        : colors.outlineVariant,
-                    width: selected || current ? 2.5 : 1,
-                  ),
-                ),
-                child: IgnorePointer(
-                  child: RepaintBoundary(
-                    child: PinPageView(
-                      notebook: _notebook,
-                      info: PageViewInfo(
-                        slot: PageSlot(
-                          index: index,
-                          pageId: id,
-                          rect: Offset.zero & Size(size.width, size.height),
-                        ),
-                        scale: scale,
-                        // No sharp tiles: the low-resolution page is enough.
-                        visible: Rect.zero,
-                      ),
-                      tiles: widget.tiles,
-                      assetPath: widget.assetPath,
+            height: rowHeight,
+            width: double.infinity,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Container(
+                  foregroundDecoration: BoxDecoration(
+                    color: selected
+                        ? colors.primary.withValues(alpha: 0.18)
+                        : null,
+                    border: Border.all(
+                      color: marked ? colors.primary : colors.outlineVariant,
+                      width: marked ? 2.5 : 1,
                     ),
                   ),
+                  child: _thumbnail(index, _width),
                 ),
-              ),
+                if (_selected.isNotEmpty)
+                  Positioned(
+                    left: _gap,
+                    top: 0,
+                    width: 28,
+                    height: 28,
+                    child: Checkbox(
+                      value: selected,
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      onChanged: (_) => _toggle(id),
+                    ),
+                  ),
+              ],
             ),
           ),
           SizedBox(
@@ -445,12 +602,6 @@ class _PagesPanelState extends State<PagesPanel> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                if (_selected.isNotEmpty)
-                  Checkbox(
-                    value: selected,
-                    visualDensity: VisualDensity.compact,
-                    onChanged: (_) => _toggle(id),
-                  ),
                 Text(
                   '${index + 1}',
                   style: TextStyle(
@@ -458,63 +609,113 @@ class _PagesPanelState extends State<PagesPanel> {
                     fontWeight: current ? FontWeight.w600 : null,
                   ),
                 ),
-                if (!_notebook.readOnly)
-                  Builder(
-                    builder: (context) => IconButton(
-                      tooltip: 'Altro',
-                      iconSize: 16,
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints.tightFor(
-                        width: 28,
-                        height: 28,
-                      ),
-                      style: const ButtonStyle(
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                      icon: const Icon(Icons.more_horiz),
-                      onPressed: () {
-                        final box = context.findRenderObject()! as RenderBox;
-                        unawaited(
-                          _openMenu(
-                            id,
-                            box.localToGlobal(box.size.center(Offset.zero)),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
+                if (!_notebook.readOnly) _moreButton(id),
               ],
             ),
           ),
         ],
       ),
     );
-    // The mouse drags at once; a finger scrolls, and drags after a long
-    // press.
-    return ReorderableDelayedDragStartListener(
-      key: ValueKey(id),
-      index: index,
-      enabled: !_notebook.readOnly,
-      child: _MouseDragStartListener(
-        index: index,
-        enabled: !_notebook.readOnly,
-        child: thumbnail,
+    return Stack(
+      children: [
+        if (_notebook.readOnly) page else _draggable(index, page),
+        if (_drop case final drop? when drop.index == index)
+          _dropMarker(colors.primary, after: drop.gap > index),
+      ],
+    );
+  }
+
+  /// A line where the dragged pages would go.
+  Widget _dropMarker(Color color, {required bool after}) {
+    final line = IgnorePointer(child: ColoredBox(color: color));
+    return _columns == 1
+        ? Positioned(
+            left: _gap,
+            right: _gap,
+            top: after ? null : 0,
+            bottom: after ? 0 : null,
+            height: 3,
+            child: line,
+          )
+        : Positioned(
+            left: after ? null : 0,
+            right: after ? 0 : null,
+            top: 0,
+            bottom: _caption,
+            width: 3,
+            child: line,
+          );
+  }
+
+  Widget _moreButton(String id) => Builder(
+    builder: (context) => IconButton(
+      tooltip: 'Altro',
+      iconSize: 16,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints.tightFor(width: 28, height: 28),
+      style: const ButtonStyle(tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+      icon: const Icon(Icons.more_horiz),
+      onPressed: () {
+        final box = context.findRenderObject()! as RenderBox;
+        unawaited(
+          _openMenu(id, box.localToGlobal(box.size.center(Offset.zero))),
+        );
+      },
+    ),
+  );
+
+  /// The mouse drags at once; a finger scrolls, and drags after a long
+  /// press.
+  Widget _draggable(int index, Widget child) {
+    final id = _ids[index];
+    final data = _DraggedPages(_selected.contains(id) ? {..._selected} : {id});
+    final feedback = Transform.translate(
+      offset: const Offset(12, 12),
+      child: Opacity(
+        opacity: 0.85,
+        child: Badge.count(
+          count: data.ids.length,
+          isLabelVisible: data.ids.length > 1,
+          child: _thumbnail(index, min(_width, 120)),
+        ),
+      ),
+    );
+    return LongPressDraggable<_DraggedPages>(
+      data: data,
+      dragAnchorStrategy: pointerDragAnchorStrategy,
+      feedback: feedback,
+      onDragEnd: (_) => _endDrag(),
+      child: _MouseDraggable(
+        data: data,
+        dragAnchorStrategy: pointerDragAnchorStrategy,
+        feedback: feedback,
+        onDragEnd: (_) => _endDrag(),
+        child: child,
       ),
     );
   }
 }
 
-class _MouseDragStartListener extends ReorderableDragStartListener {
+/// Pages being dragged in the list.
+final class _DraggedPages {
+  const new(this.ids);
+  final Set<String> ids;
+}
+
+class _MouseDraggable extends Draggable<_DraggedPages> {
   const new({
-    required super.index,
+    required super.data,
+    required super.feedback,
     required super.child,
-    required super.enabled,
+    super.dragAnchorStrategy,
+    super.onDragEnd,
   });
 
   @override
-  MultiDragGestureRecognizer createRecognizer() =>
-      ImmediateMultiDragGestureRecognizer(
-        debugOwner: this,
-        supportedDevices: const {PointerDeviceKind.mouse},
-      );
+  MultiDragGestureRecognizer createRecognizer(
+    GestureMultiDragStartCallback onStart,
+  ) => ImmediateMultiDragGestureRecognizer(
+    supportedDevices: const {PointerDeviceKind.mouse},
+    allowedButtonsFilter: (buttons) => buttons == kPrimaryButton,
+  )..onStart = onStart;
 }
