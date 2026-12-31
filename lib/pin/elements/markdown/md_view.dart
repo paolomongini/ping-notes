@@ -23,6 +23,11 @@ abstract final class MdTypography {
   /// Margins of `flow` text on the page.
   static const pageMargin = 56.0;
 
+  /// The margins of a page this wide: smaller on a small sheet, where the
+  /// full ones would leave no room to write.
+  static double marginOf(double pageWidth) =>
+      (20 + (pageWidth - 200) * 0.18).clamp(12, pageMargin).toDouble();
+
   /// Width of a new free block.
   static const freeWidth = 240.0;
 

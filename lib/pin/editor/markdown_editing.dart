@@ -349,7 +349,7 @@ class MarkdownEditing extends ChangeNotifier {
     final root = map?.rootKey.currentContext?.findRenderObject() as RenderBox?;
     if (page == null || map == null || height == null || root == null) return;
     final scale = element.effectiveFontSize / MarkdownElement.defaultFontSize;
-    const margin = MdTypography.pageMargin;
+    final margin = MdTypography.marginOf(page.size.width);
     final limit = (page.size.height - 2 * margin) / scale;
     final source = element.source;
     if (height <= limit + 0.5) {
@@ -392,7 +392,9 @@ class MarkdownEditing extends ChangeNotifier {
     // The next page: blank (or missing) takes the rest; taken refuses it.
     final ids = notebook.outline.pageIds.toList();
     final index = ids.indexOf(page.id);
-    final nextId = index + 1 < ids.length ? ids[index + 1] : null;
+    // A sheet at the side of a page has no page after it.
+    final onSheet = index < 0;
+    final nextId = !onSheet && index + 1 < ids.length ? ids[index + 1] : null;
     PageData? next;
     if (nextId != null) {
       next = notebook.loadedPage(nextId);
@@ -412,9 +414,9 @@ class MarkdownEditing extends ChangeNotifier {
     }
     // Where a new page would go, known before anything is changed.
     final at = notebook.outline.positionOfPage(page.id);
-    if (next == null && at == null) return;
+    if (next == null && at == null && !onSheet) return;
     final caret = _caret;
-    if (next != null && !_isBlank(next)) {
+    if (onSheet || next != null && !_isBlank(next)) {
       final fit = _lastFit;
       if (fit != null && fit != source && _element?.source == source) {
         _source = fit;
@@ -425,7 +427,9 @@ class MarkdownEditing extends ChangeNotifier {
         notifyListeners();
       }
       onMessage?.call(
-        'La pagina dopo è occupata: per continuare aggiungi una pagina.',
+        onSheet
+            ? 'Il foglio è pieno: per continuare allargalo dall\'angolo.'
+            : 'La pagina dopo è occupata: per continuare aggiungi una pagina.',
       );
       return;
     }
@@ -619,7 +623,7 @@ class MarkdownEditing extends ChangeNotifier {
   /// Writes the page's text at [point]'s height: empty lines are added
   /// down to there.
   void _writePageAt(PageData page, Offset point) {
-    const margin = MdTypography.pageMargin;
+    final margin = MdTypography.marginOf(page.size.width);
     MarkdownElement? flow;
     for (final element in page.elements) {
       if (element is MarkdownElement && element.layout == MarkdownLayout.flow) {

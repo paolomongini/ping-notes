@@ -18,10 +18,13 @@ import 'package:saber/pin/editor/text_selection_controller.dart';
 import 'package:saber/pin/editor/text_selection_overlay.dart';
 import 'package:saber/pin/editor/tool_input.dart';
 import 'package:saber/pin/elements/text_mark/text_mark_element.dart';
+import 'package:saber/pin/model/manifest.dart';
 import 'package:saber/pin/model/page_data.dart';
 import 'package:saber/pin/model/pin_id.dart';
 import 'package:saber/pin/search/notebook_search.dart';
 import 'package:saber/pin/search/search_ui.dart';
+import 'package:saber/pin/sheets/sheet_strip_view.dart';
+import 'package:saber/pin/sheets/sheets_controller.dart';
 import 'package:saber/pin/sidebar/notebook_sidebar.dart';
 import 'package:saber/pin/sidebar/outline_index.dart';
 import 'package:saber/pin/sidebar/page_commands.dart';
@@ -346,6 +349,109 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     WidgetsBinding.instance.scheduleFrame();
   }
 
+  // ---- Sheets at the sides of the pages ----
+
+  final _sheets = SheetsController();
+
+  /// Opens or closes a sheet, and only that one.
+  void _toggleSheet(String pageId) {
+    // Nobody may be left writing on a sheet that is not there any more.
+    _markdown?.stop();
+    _selection?.clear();
+    final open = !_sheets.isOpen(pageId);
+    _sheets.setOpen(pageId, open: open);
+    if (open) _revealSheet(pageId);
+  }
+
+  /// Brings an open sheet into view, moving as little as possible.
+  void _revealSheet(String pageId) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final viewport = mounted ? _viewportKey.currentState : null;
+      final strip = viewport?.layout.stripOf(pageId);
+      final sheet = strip?.sheet;
+      if (strip == null || sheet == null) return;
+      viewport!.stopInertia();
+      _camera.reveal(sheet.expandToInclude(strip.rect));
+    });
+    WidgetsBinding.instance.scheduleFrame();
+  }
+
+  void _attachSheet(String mother, SheetSide side) {
+    final notebook = _handle?.notebook;
+    if (notebook == null || notebook.readOnly) return;
+    if (_sidebarOver) setState(() => _sidebarOver = false);
+    final id = addBlankSheet(notebook, mother, side);
+    if (id == null) {
+      _showMessage(
+        'Non c\'è più spazio da quel lato: rimpicciolisci un foglio.',
+      );
+      return;
+    }
+    // A sheet can be asked from the menu of a closed one.
+    if (notebook.outline.positionOfPage(mother) == null) {
+      _sheets.setOpen(mother, open: true);
+    }
+    _sheets.setOpen(id, open: true);
+    _revealSheet(id);
+  }
+
+  Future<void> _deleteSheet(String pageId) async {
+    final notebook = _handle?.notebook;
+    if (notebook == null) return;
+    try {
+      await _keepingPlace(() => notebook.deletePages({pageId}));
+    } on Object {
+      _showMessage('Non eliminato: un foglio non si legge.');
+      return;
+    }
+    _showMessage('Foglio eliminato. Ctrl+Z lo riporta.');
+  }
+
+  /// The menu of a page, or of a sheet and its strip.
+  Future<void> _openPageMenu(String pageId, Offset global) async {
+    final notebook = _handle?.notebook;
+    if (notebook == null || notebook.readOnly || widget.preview) return;
+    final sheet = notebook.outline.attachmentOf(pageId)?.attachment;
+    final overlay =
+        Overlay.of(context).context.findRenderObject()! as RenderBox;
+
+    PopupMenuItem<VoidCallback> attach(SheetSide side, String label) {
+      final room = sheetRoom(notebook, pageId, side) >= minSheetSize.height;
+      return PopupMenuItem(
+        enabled: room,
+        value: () => _attachSheet(pageId, side),
+        child: Text(room ? label : '$label (non c\'è spazio)'),
+      );
+    }
+
+    final action = await showMenu<VoidCallback>(
+      context: context,
+      position: RelativeRect.fromRect(
+        overlay.globalToLocal(global) & Size.zero,
+        Offset.zero & overlay.size,
+      ),
+      items: [
+        if (sheet == null) ...[
+          attach(SheetSide.right, 'Attacca un foglio a destra'),
+          attach(SheetSide.left, 'Attacca un foglio a sinistra'),
+        ] else ...[
+          PopupMenuItem(
+            value: () => _toggleSheet(pageId),
+            child: Text(
+              _sheets.isOpen(pageId) ? 'Chiudi il foglio' : 'Apri il foglio',
+            ),
+          ),
+          attach(sheet.side, 'Attacca un altro foglio di lato'),
+          PopupMenuItem(
+            value: () => unawaited(_deleteSheet(pageId)),
+            child: const Text('Elimina il foglio'),
+          ),
+        ],
+      ],
+    );
+    if (mounted) action?.call();
+  }
+
   /// The top of the view, as [PinViewportState.showPage] takes it.
   NotebookPlace? _placeOnScreen() {
     final layout = _viewportKey.currentState?.layout;
@@ -361,7 +467,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     if (widget.preview || notebook == null || layout == null) return;
     if (_camera.viewSize.isEmpty) return;
     final origin = _camera.origin;
-    final slot = layout.nearest(origin);
+    final slot = layout.nearestPage(origin);
     if (slot == null) return;
     ViewPosition(
       pageId: slot.pageId,
@@ -414,6 +520,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
             onOpen: _openPlace,
             onMessage: _showMessage,
             keepingPlace: _keepingPlace,
+            onAttach: _attachSheet,
             tiles: _tiles!,
             assetPath: (asset) =>
                 handle.session.directory.assetFile(asset).path,
@@ -542,6 +649,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     }
     _camera.dispose();
     _place.dispose();
+    _sheets.dispose();
     super.dispose();
   }
 
@@ -594,7 +702,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     final layout = _viewportKey.currentState?.layout;
     final view = _camera.viewSize;
     return layout
-        ?.nearest(_camera.toWorld(Offset(view.width / 2, view.height / 3)))
+        ?.nearestPage(_camera.toWorld(Offset(view.width / 2, view.height / 3)))
         ?.pageId;
   }
 
@@ -951,6 +1059,17 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
                       notebook: handle.notebook,
                       camera: _camera,
                       input: widget.preview ? null : _input,
+                      sheets: _sheets,
+                      onMenu: (hit, global) =>
+                          unawaited(_openPageMenu(hit.slot.pageId, global)),
+                      buildStrip: (context, strip, scale) => SheetStripView(
+                        notebook: handle.notebook,
+                        strip: strip,
+                        scale: scale,
+                        onTap: () => _toggleSheet(strip.pageId),
+                        onMenu: (global) =>
+                            unawaited(_openPageMenu(strip.pageId, global)),
+                      ),
                       onTap: (hit, global) => unawaited(_onTap(hit, global)),
                       cursorAt: _cursorAt,
                       overlayBuilder: (context, camera) => Stack(

@@ -204,7 +204,7 @@ List<OutlineEntry> headingsOfPage(PageData page) {
     if (element is! MarkdownElement || !element.source.contains('#')) continue;
     final document = markdownDocumentOf(element);
     if (!document.blocks.any((b) => b.kind == MdBlockKind.heading)) continue;
-    const margin = MdTypography.pageMargin;
+    final margin = MdTypography.marginOf(page.size.width);
     final rect = element.layout == MarkdownLayout.free ? element.rect : null;
     final scale = element.effectiveFontSize / MarkdownElement.defaultFontSize;
     final width = (rect?.width ?? page.size.width - 2 * margin) / scale;

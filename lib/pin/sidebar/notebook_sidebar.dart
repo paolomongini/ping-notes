@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/data/prefs.dart';
+import 'package:saber/pin/model/manifest.dart';
 import 'package:saber/pin/model/open_notebook.dart';
 import 'package:saber/pin/sidebar/outline_index.dart';
 import 'package:saber/pin/sidebar/outline_panel.dart';
@@ -21,6 +22,7 @@ class NotebookSidebar extends StatefulWidget {
     required this.onOpen,
     required this.onMessage,
     required this.keepingPlace,
+    required this.onAttach,
   });
 
   final OpenNotebook notebook;
@@ -38,6 +40,9 @@ class NotebookSidebar extends StatefulWidget {
   /// Runs a change that moves or removes pages, without the page being
   /// looked at jumping away.
   final Future<void> Function(Future<void> Function() change) keepingPlace;
+
+  /// Fastens a new sheet beside a page and shows it.
+  final void Function(String pageId, SheetSide side) onAttach;
 
   @override
   State<NotebookSidebar> createState() => _NotebookSidebarState();
@@ -86,6 +91,7 @@ class _NotebookSidebarState extends State<NotebookSidebar> {
                   onOpen: widget.onOpen,
                   onMessage: widget.onMessage,
                   keepingPlace: widget.keepingPlace,
+                  onAttach: widget.onAttach,
                 )
               else
                 const SizedBox.shrink(),

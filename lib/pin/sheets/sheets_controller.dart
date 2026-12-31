@@ -1,0 +1,98 @@
+import 'dart:math';
+
+import 'package:flutter/foundation.dart';
+import 'package:saber/pin/model/geometry.dart';
+import 'package:saber/pin/model/manifest.dart';
+import 'package:saber/pin/model/open_notebook.dart';
+import 'package:saber/pin/model/page_data.dart';
+import 'package:saber/pin/model/pin_id.dart';
+import 'package:saber/pin/viewport/page_layout.dart';
+
+/// Which sheets at the sides of the pages are open. It belongs to the view,
+/// not to the notebook: it is not saved and not undone.
+class SheetsController extends ChangeNotifier {
+  final _open = <String>{};
+
+  /// The size of the sheet being resized, until the corner is let go.
+  Map<String, PageSize> get resizing => _resizing;
+  var _resizing = const <String, PageSize>{};
+
+  bool isOpen(String pageId) => _open.contains(pageId);
+
+  void setOpen(String pageId, {required bool open}) {
+    if (open ? _open.add(pageId) : _open.remove(pageId)) notifyListeners();
+  }
+
+  void resize(String pageId, PageSize size) {
+    if (_resizing[pageId] == size) return;
+    _resizing = {pageId: size};
+    notifyListeners();
+  }
+
+  void endResize() {
+    if (_resizing.isEmpty) return;
+    _resizing = const {};
+    notifyListeners();
+  }
+}
+
+/// The smallest sheet, in points.
+const minSheetSize = PageSize(90, 60);
+const _maxSheetWidth = 1200.0;
+
+/// The size of a new sheet (A6), if there is room.
+const newSheetSize = PageSize(297.6378, 419.5276);
+
+/// How tall one more sheet can be at the [side] of [mother]: together they
+/// are at most as tall as it is. [except] is not counted.
+double sheetRoom(
+  OpenNotebook notebook,
+  String mother,
+  SheetSide side, {
+  String? except,
+}) {
+  var room = notebook.pageSize(mother).height;
+  for (final sheet in notebook.outline.sheetsOf(mother, side)) {
+    if (sheet.pageId == except) continue;
+    room -= notebook.pageSize(sheet.pageId).height + ContinuousLayout.sheetGap;
+  }
+  return room;
+}
+
+/// The size nearest to [wanted] that sheet [pageId] can take: within the
+/// room at the side of its mother, and not less than its own sheets need.
+PageSize allowedSheetSize(
+  OpenNotebook notebook,
+  String pageId,
+  PageSize wanted,
+) {
+  final place = notebook.outline.attachmentOf(pageId);
+  if (place == null) return wanted;
+  final side = place.attachment.side;
+  final room = sheetRoom(notebook, place.mother, side, except: pageId);
+  final own = notebook.outline.sheetsOf(pageId, side);
+  final needed = own.isEmpty
+      ? 0.0
+      : notebook.pageSize(pageId).height -
+            sheetRoom(notebook, pageId, side) -
+            ContinuousLayout.sheetGap;
+  final lowest = max(minSheetSize.height, needed);
+  return PageSize(
+    wanted.width.clamp(minSheetSize.width, _maxSheetWidth),
+    // A file written elsewhere may already be over the limit.
+    wanted.height.clamp(lowest, max(lowest, room)),
+  );
+}
+
+/// Fastens a blank sheet at the [side] of [mother] and returns its id; null
+/// if there is no room left.
+String? addBlankSheet(OpenNotebook notebook, String mother, SheetSide side) {
+  final room = sheetRoom(notebook, mother, side);
+  if (room < minSheetSize.height) return null;
+  final page = PageData(
+    id: PinId.page(),
+    size: PageSize(newSheetSize.width, min(newSheetSize.height, room)),
+  );
+  notebook.addSheet(mother, side, page);
+  return page.id;
+}

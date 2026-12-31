@@ -152,39 +152,44 @@ class _PinPageViewState extends State<PinPageView> {
               ),
             ],
           ),
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              if (page?.background case final PdfBackground pdf)
-                PdfPageLayer(
-                  asset: pdf.asset,
-                  page: pdf.page,
-                  pageSize: page!.size,
-                  scale: widget.info.scale,
-                  visible: widget.info.visible,
-                  cache: widget.tiles,
-                ),
-              if (page != null)
-                if (widget.hidden case final hidden?)
-                  ValueListenableBuilder(
-                    valueListenable: hidden,
-                    builder: (context, hiddenIds, _) => Stack(
-                      fit: StackFit.expand,
-                      children: _elements(page, hiddenIds),
-                    ),
-                  )
-                else
-                  ..._elements(page, const {}),
-              if (_error != null)
-                Center(
-                  child: Icon(
-                    Icons.broken_image_outlined,
-                    color: Colors.black26,
-                    size: 48 * widget.info.scale.clamp(0.3, 3),
+          child: ClipRect(
+            // Ink that goes past the edge of a sheet must not cover the page
+            // beside it.
+            clipBehavior: widget.info.slot.isSheet ? Clip.hardEdge : Clip.none,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                if (page?.background case final PdfBackground pdf)
+                  PdfPageLayer(
+                    asset: pdf.asset,
+                    page: pdf.page,
+                    pageSize: page!.size,
+                    scale: widget.info.scale,
+                    visible: widget.info.visible,
+                    cache: widget.tiles,
                   ),
-                ),
-              if (conflict) const ColoredBox(color: PinPageView.conflictTint),
-            ],
+                if (page != null)
+                  if (widget.hidden case final hidden?)
+                    ValueListenableBuilder(
+                      valueListenable: hidden,
+                      builder: (context, hiddenIds, _) => Stack(
+                        fit: StackFit.expand,
+                        children: _elements(page, hiddenIds),
+                      ),
+                    )
+                  else
+                    ..._elements(page, const {}),
+                if (_error != null)
+                  Center(
+                    child: Icon(
+                      Icons.broken_image_outlined,
+                      color: Colors.black26,
+                      size: 48 * widget.info.scale.clamp(0.3, 3),
+                    ),
+                  ),
+                if (conflict) const ColoredBox(color: PinPageView.conflictTint),
+              ],
+            ),
           ),
         );
       },
@@ -311,7 +316,7 @@ class _PinPageViewState extends State<PinPageView> {
     if (editing) _editedHere = element.id;
     final scaleOfText =
         element.effectiveFontSize / MarkdownElement.defaultFontSize;
-    const margin = MdTypography.pageMargin;
+    final margin = MdTypography.marginOf(page.size.width);
     final Rect area;
     double? height;
     if (element.layout == MarkdownLayout.free && element.rect != null) {
@@ -380,7 +385,7 @@ class _MarginGuidesPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final scale = size.width / page.width;
-    const m = MdTypography.pageMargin;
+    final m = MdTypography.marginOf(page.width);
     final paint = Paint()
       ..color = MdTypography.accent.withValues(alpha: 0.45)
       ..strokeWidth = 1;
