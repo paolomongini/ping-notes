@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/toolbar/color_bar.dart';
 import 'package:saber/pin/editor/pin_tools.dart';
+import 'package:saber/pin/editor/shapes.dart';
 import 'package:saber/pin/elements/markdown/md_view.dart';
 import 'package:saber/pin/elements/text_mark/text_mark_element.dart';
 import 'package:saber/pin/model/edit_history.dart';
@@ -78,6 +79,7 @@ class PinToolbar extends StatelessWidget {
     PinTool.ballpointPen: (Icons.create_outlined, 'Biro'),
     PinTool.highlighter: (Icons.highlight, 'Evidenziatore'),
     PinTool.pencil: (Icons.draw_outlined, 'Matita'),
+    PinTool.shapes: (Icons.category_outlined, 'Forme'),
     PinTool.eraser: (Icons.auto_fix_normal, 'Gomma'),
     PinTool.lasso: (Icons.highlight_alt, 'Lazo: cerchia per selezionare'),
     PinTool.text: (Icons.text_fields, 'Testo: seleziona e copia dal PDF'),
@@ -87,6 +89,15 @@ class PinToolbar extends StatelessWidget {
       'Post-it: clicca dove metterlo',
     ),
     PinTool.hand: (Icons.pan_tool_outlined, 'Mano: scorri con penna e mouse'),
+  };
+
+  static const _shapeIcons = <ShapeKind, (IconData, String)>{
+    ShapeKind.freehand: (Icons.gesture, 'A mano libera'),
+    ShapeKind.line: (Icons.horizontal_rule, 'Linea'),
+    ShapeKind.arrow: (Icons.arrow_right_alt, 'Freccia'),
+    ShapeKind.rectangle: (Icons.rectangle_outlined, 'Rettangolo'),
+    ShapeKind.circle: (Icons.circle_outlined, 'Cerchio'),
+    ShapeKind.triangle: (Icons.change_history, 'Triangolo'),
   };
 
   @override
@@ -191,6 +202,37 @@ class PinToolbar extends StatelessWidget {
           style: selectedStyle(tools.tool == tool),
           onPressed: () => tools.select(tool),
         ),
+      if (tools.tool == PinTool.shapes) ...[
+        const _Divider(),
+        PopupMenuButton<ShapeKind>(
+          tooltip: 'Quale forma',
+          initialValue: tools.shapeKind,
+          onSelected: (kind) => tools.shapeKind = kind,
+          itemBuilder: (context) => [
+            for (final MapEntry(key: kind, value: (icon, label))
+                in _shapeIcons.entries)
+              PopupMenuItem(
+                value: kind,
+                child: Row(
+                  children: [
+                    Icon(icon, size: 18),
+                    const SizedBox(width: 12),
+                    Flexible(child: Text(label)),
+                  ],
+                ),
+              ),
+          ],
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: Row(
+              children: [
+                Icon(_shapeIcons[tools.shapeKind]!.$1),
+                const Icon(Icons.arrow_drop_down, size: 18),
+              ],
+            ),
+          ),
+        ),
+      ],
       if (tools.tool == PinTool.lasso) ...[
         const _Divider(),
         ListenableBuilder(

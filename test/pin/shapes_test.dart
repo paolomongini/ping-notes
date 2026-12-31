@@ -1,0 +1,346 @@
+import 'dart:async';
+import 'dart:io';
+import 'dart:math';
+import 'dart:ui' as ui;
+
+import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:saber/data/file_manager/file_manager.dart';
+import 'package:saber/data/flavor_config.dart';
+import 'package:saber/data/prefs.dart';
+import 'package:saber/pin/app/notebook_screen.dart';
+import 'package:saber/pin/app/pin_app.dart';
+import 'package:saber/pin/editor/ink_controller.dart';
+import 'package:saber/pin/editor/shapes.dart';
+import 'package:saber/pin/elements/stroke/stroke_element.dart';
+import 'package:saber/pin/import/new_notebook.dart';
+import 'package:saber/pin/model/geometry.dart';
+import 'package:saber/pin/model/page_data.dart';
+import 'package:saber/pin/viewport/pin_viewport.dart';
+
+import '../utils/test_mock_channel_handlers.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setupMockPathProvider();
+  FlavorConfig.setup();
+
+  test('freehand strokes become the shape they look like', () {
+    final random = Random(1);
+    Offset wobble(double size) =>
+        Offset(random.nextDouble() - 0.5, random.nextDouble() - 0.5) * size;
+    // Quick strokes: few points, corners off by some points.
+    List<Offset> closed(List<Offset> corners) {
+      final start = random.nextInt(corners.length);
+      final turned = [
+        for (var i = 0; i <= corners.length; i++)
+          corners[(i + start) % corners.length] + wobble(8),
+      ];
+      return [
+        for (var i = 0; i + 1 < turned.length; i++)
+          for (var k = 0; k < 6; k++)
+            Offset.lerp(turned[i], turned[i + 1], k / 6)! + wobble(1.5),
+        turned.last,
+      ];
+    }
+
+    List<Offset> round(double width, double height, [double turn = 1]) => [
+      for (var i = 0; i <= 20; i++)
+        Offset(
+              cos(2 * pi * turn * i / 20) * width / 2,
+              sin(2 * pi * turn * i / 20) * height / 2,
+            ) +
+            wobble(2),
+    ];
+
+    for (var i = 0; i < 50; i++) {
+      final width = 50 + random.nextDouble() * 150;
+      expect(
+        DrawnShape.recognize(
+          closed([
+            Offset.zero,
+            Offset(width, 0),
+            Offset(width, 70),
+            const Offset(0, 70),
+          ]),
+        )?.shape,
+        isA<RectShape>(),
+      );
+      expect(
+        DrawnShape.recognize(
+          closed([
+            Offset(width / 2, 0),
+            Offset(width, 90),
+            const Offset(0, 90),
+          ]),
+        )?.line,
+        hasLength(4),
+      );
+      expect(DrawnShape.recognize(round(80, 72))?.shape, isA<CircleShape>());
+      final oval = DrawnShape.recognize(round(160, 80))!;
+      expect(oval.shape, isNull);
+      expect(oval.line, hasLength(49));
+      // An open curve stays as drawn.
+      expect(DrawnShape.recognize(round(80, 80, 0.7)), isNull);
+    }
+    // Nor do strokes without length crash.
+    expect(DrawnShape.recognize(const []), isNull);
+    expect(DrawnShape.recognize(const [Offset(5, 5), Offset(5, 5)]), isNull);
+  });
+
+  group('the notebook screen', () {
+    late Directory folder;
+    late String path;
+
+    setUpAll(() async {
+      await FileManager.init(shouldWatchRootDirectory: false);
+      await stows.recentFiles.waitUntilRead();
+    });
+
+    setUp(() async {
+      stows.pinSidebarOpen.value = false;
+      stows.pinSidebarPages.value = false;
+      stows.pinViewPositions.value = '{}';
+      final relative =
+          '/pin_shapes_test_${DateTime.now().microsecondsSinceEpoch}';
+      folder = Directory('${FileManager.documentsDirectory}$relative')
+        ..createSync(recursive: true);
+      path = '$relative/Quaderno.pin';
+      await createNotebook(
+        parent: folder,
+        title: 'Quaderno',
+        build: (_) async => (
+          pages: [
+            for (var i = 1; i <= 3; i++)
+              PageData(
+                id: 'pg_$i',
+                size: PageSize.a4Portrait,
+                elements: const [],
+              ),
+          ],
+          settings: <String, Object?>{},
+        ),
+      );
+    });
+
+    tearDown(() => folder.deleteSync(recursive: true));
+
+    Future<void> settle(WidgetTester tester, bool Function() done) async {
+      for (var i = 0; i < 100 && !done(); i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(done(), isTrue);
+    }
+
+    final boundary = GlobalKey();
+
+    Future<void> open(WidgetTester tester) async {
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: boundary,
+          child: MaterialApp(home: PinNotebookScreen(path: path)),
+        ),
+      );
+      await settle(
+        tester,
+        () => find.byType(PinViewport).evaluate().isNotEmpty,
+      );
+      await settle(
+        tester,
+        () =>
+            tester
+                .state<PinViewportState>(find.byType(PinViewport))
+                .widget
+                .notebook
+                .loadedPage('pg_1') !=
+            null,
+      );
+      await tester.pump();
+    }
+
+    Future<void> close(WidgetTester tester) async {
+      await tester.pumpWidget(const SizedBox());
+      var saved = false;
+      unawaited(pinNotebookStore.flushAll().whenComplete(() => saved = true));
+      await settle(tester, () => saved);
+      await tester.pump(const Duration(seconds: 5));
+    }
+
+    /// With PIN_SHOTS=folder, saves what is on screen there to look at it.
+    Future<void> shot(WidgetTester tester, String name) async {
+      final target = Platform.environment['PIN_SHOTS'];
+      if (target == null) return;
+      final render =
+          boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      await tester.runAsync(() async {
+        final image = await render.toImage();
+        final png = await image.toByteData(format: ui.ImageByteFormat.png);
+        File('$target/$name.png').writeAsBytesSync(png!.buffer.asUint8List());
+      });
+    }
+
+    testWidgets('shapes: drag, recognize, erase, cancel, undo', (tester) async {
+      tester.view.physicalSize = const Size(1500, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await open(tester);
+      final view = tester.state<PinViewportState>(find.byType(PinViewport));
+      final notebook = view.widget.notebook;
+      List<StrokeElement> strokes() => notebook
+          .loadedPage('pg_1')!
+          .elements
+          .whereType<StrokeElement>()
+          .toList();
+      Offset at(Offset point) =>
+          tester.getTopLeft(find.byType(PinViewport)) +
+          view.camera.toScreen(
+            view.layout.slotOf('pg_1')!.rect.topLeft + point,
+          );
+      Future<TestGesture> draw(List<Offset> points) async {
+        final gesture = await tester.startGesture(
+          at(points.first),
+          kind: PointerDeviceKind.stylus,
+        );
+        for (var i = 1; i < points.length; i++) {
+          for (var k = 1; k <= 8; k++) {
+            await gesture.moveTo(
+              at(Offset.lerp(points[i - 1], points[i], k / 8)!),
+            );
+            await tester.pump(const Duration(milliseconds: 8));
+          }
+        }
+        return gesture;
+      }
+
+      Future<void> drawn(List<Offset> points) async {
+        await (await draw(points)).up();
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> pick(String tooltip) async {
+        await tester.ensureVisible(find.byTooltip(tooltip));
+        await tester.tap(find.byTooltip(tooltip));
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> shape(String label) async {
+        await pick('Quale forma');
+        await tester.tap(find.text(label));
+        await tester.pumpAndSettle();
+      }
+
+      await pick('Forme');
+
+      // Ready-made shapes, from corner to corner.
+      await shape('Rettangolo');
+      await drawn(const [Offset(200, 140), Offset(60, 60)]);
+      final rect = (strokes().single.shape! as RectShape).rect;
+      for (final (value, expected) in [
+        (rect.x, 60),
+        (rect.y, 60),
+        (rect.width, 140),
+        (rect.height!, 80),
+      ]) {
+        expect(value, closeTo(expected, 0.5));
+      }
+      await shape('Cerchio');
+      await drawn(const [Offset(240, 60), Offset(320, 100)]);
+      final circle = strokes().last.shape! as CircleShape;
+      expect(circle.cx, closeTo(280, 0.5));
+      expect(circle.cy, closeTo(100, 0.5));
+      expect(circle.radius, closeTo(40, 0.5));
+      await shape('Linea');
+      await drawn(const [Offset(360, 60), Offset(520, 65)]);
+      final line = strokes().last;
+      expect(line.shape, isNull);
+      expect(
+        line.points[1],
+        line.points[line.points.length - 2],
+        reason: 'an almost level line becomes level',
+      );
+      await shape('Freccia');
+      await drawn(const [Offset(360, 140), Offset(520, 90)]);
+      await shape('Triangolo');
+      await drawn(const [Offset(60, 170), Offset(180, 260)]);
+      expect(strokes(), hasLength(5));
+
+      // A click draws nothing, nor does a drag the system cancels.
+      await tester.tapAt(at(const Offset(300, 300)));
+      final gesture = await draw(const [Offset(250, 300), Offset(300, 400)]);
+      await gesture.cancel();
+      await tester.pumpAndSettle();
+      expect(strokes(), hasLength(5));
+
+      // By hand: it becomes what it looks like; a scribble stays.
+      await shape('A mano libera');
+      await drawn([
+        for (var i = 0; i <= 24; i++)
+          const Offset(280, 220) +
+              Offset.fromDirection(2 * pi * i / 24, 38 + (i % 3).toDouble()),
+      ]);
+      expect(strokes().last.shape, isA<CircleShape>());
+      await drawn(const [
+        Offset(360, 180),
+        Offset(362, 250),
+        Offset(500, 252),
+        Offset(498, 181),
+        Offset(361, 180),
+      ]);
+      expect(strokes().last.shape, isA<RectShape>());
+      await drawn(const [Offset(60, 300), Offset(62, 302)]);
+      expect(strokes().last.shape, isNull);
+      expect(strokes(), hasLength(8));
+
+      // While drawing by hand, the shape shows after a moment.
+      final preview = await draw([
+        for (var i = 0; i <= 24; i++)
+          const Offset(420, 285) +
+              Offset.fromDirection(2 * pi * i / 24, 22 + (i % 4).toDouble()),
+      ]);
+      await tester.pump(const Duration(seconds: 1));
+      final live = tester
+          .widgetList<CustomPaint>(find.byType(CustomPaint))
+          .map((paint) => paint.painter)
+          .whereType<LiveInkPainter>()
+          .single
+          .live;
+      expect(live.value!.shape!.shape, isA<CircleShape>());
+      await shot(tester, 'forme');
+      await preview.cancel();
+      await tester.pumpAndSettle();
+      expect(live.value, isNull);
+      expect(strokes(), hasLength(8));
+
+      // One undo each, and the pen keeps its own color.
+      expect(notebook.undo(), isTrue);
+      expect(strokes(), hasLength(7));
+      expect(strokes().every((s) => s.tool == 'ShapePen'), isTrue);
+
+      // The eraser takes a shape by its border, not from inside.
+      await pick('Gomma');
+      await drawn(const [Offset(120, 100), Offset(140, 105)]);
+      expect(strokes(), hasLength(7));
+      await drawn(const [Offset(113, 50), Offset(113, 70)]);
+      expect(strokes(), hasLength(6));
+      expect(strokes().first.shape, isA<CircleShape>());
+
+      // Saved and read back.
+      final saved = [for (final s in strokes()) s.toJson()];
+      await close(tester);
+      await open(tester);
+      final again = tester
+          .state<PinViewportState>(find.byType(PinViewport))
+          .widget
+          .notebook
+          .loadedPage('pg_1')!
+          .elements;
+      expect([for (final e in again) e.toJson()], saved);
+      await close(tester);
+    });
+  });
+}
