@@ -72,7 +72,7 @@ class DoneLoginStep extends StatelessWidget {
               if (stows.pfp.value == null)
                 if (stows.url.value.isEmpty)
                   SvgPicture.asset(
-                    'assets/icon/icon.svg',
+                    'assets/images/saber-logo.svg',
                     width: 32,
                     height: 32,
                   )

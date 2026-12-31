@@ -228,7 +228,11 @@ class const _LoginWithSaber({required final VoidCallback login})
         Row(
           mainAxisAlignment: .end,
           children: [
-            SvgPicture.asset('assets/icon/icon.svg', width: 32, height: 32),
+            SvgPicture.asset(
+              'assets/images/saber-logo.svg',
+              width: 32,
+              height: 32,
+            ),
             const SizedBox(width: 16),
             Expanded(
               child: Text(
