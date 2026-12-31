@@ -250,8 +250,8 @@ void main() {
     () async {
       final manifestFile = File(p.join(root.path, 'manifest.json'));
       final newer = manifestFile.readAsStringSync().replaceFirst(
-        '"format": 1',
-        '"format": 2',
+        '"format": ${Manifest.currentFormat}',
+        '"format": ${Manifest.currentFormat + 1}',
       );
       manifestFile.writeAsStringSync(newer);
       final stray = File(p.join(root.path, 'pages', 'stray.json'))

@@ -349,7 +349,8 @@ void main() {
     });
 
     test('a newer format is detected', () {
-      final json = sampleManifest().toJson()..['format'] = 2;
+      final json = sampleManifest().toJson()
+        ..['format'] = Manifest.currentFormat + 1;
       expect(Manifest.fromJson(roundTripJson(json)).isNewerFormat, isTrue);
       expect(sampleManifest().isNewerFormat, isFalse);
     });

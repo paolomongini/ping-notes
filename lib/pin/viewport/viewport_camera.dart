@@ -7,7 +7,8 @@ import 'package:flutter/foundation.dart';
 ///
 /// [origin] is the world point (PDF points) at the viewport's top-left
 /// corner; [scale] is screen pixels per point. All moves keep the content in
-/// reach: a column narrower than the view is centered, a wider one can be
+/// reach: a column narrower than the view is centered (sheets opened at its
+/// sides move it only if they need the room), a wider one can be
 /// panned edge to edge, and vertical scrolling stops at the ends.
 class ViewportCamera extends ChangeNotifier {
   new({this.minScale = 0.1, this.maxScale = 10});
@@ -19,6 +20,7 @@ class ViewportCamera extends ChangeNotifier {
   Offset _origin = Offset.zero;
   Size _view = Size.zero;
   Rect _content = Rect.zero;
+  Rect _column = Rect.zero;
   var _initialized = false;
 
   double get scale => _scale;
@@ -42,20 +44,41 @@ class ViewportCamera extends ChangeNotifier {
   ///
   /// Does not notify: called during layout. Returns whether anything
   /// changed, so the caller can call [notifyConfigured] after the frame.
-  bool configure(Size view, Rect content) {
-    if (view == _view && content == _content && _initialized) return false;
-    final refit =
-        _initialized &&
-        view.width != _view.width &&
-        (_scale - _fitWidthScale()).abs() < 1e-6;
+  ///
+  /// [column] is the part of [content] with the numbered pages (all of it if
+  /// null): only its left and right count.
+  bool configure(Size view, Rect content, {Rect? column}) {
+    if (view == _view &&
+        content == _content &&
+        (column ?? content) == _column &&
+        _initialized) {
+      return false;
+    }
+    final pages = column ?? content;
+    Rect? refit;
+    if (_initialized) {
+      if (view.width != _view.width) {
+        refit = _isFitted(_column)
+            ? pages
+            : _isFitted(_content)
+            ? content
+            : null;
+      } else if (content.width < _content.width &&
+          !_isFitted(_column) &&
+          _isFitted(_content)) {
+        // Fitted with sheets open, and one was closed.
+        refit = content;
+      }
+    }
     _view = view;
     _content = content;
+    _column = pages;
     if (!_initialized && !view.isEmpty) {
       _initialized = true;
-      _scale = _fitWidthScale();
-      _origin = content.topLeft;
-    } else if (refit) {
-      _scale = _fitWidthScale();
+      _scale = _fitWidthScale(_column);
+      _origin = Offset(_column.left, content.top);
+    } else if (refit != null) {
+      _scale = _fitWidthScale(refit);
     }
     _clamp();
     return true;
@@ -64,13 +87,19 @@ class ViewportCamera extends ChangeNotifier {
   /// See [configure].
   void notifyConfigured() => notifyListeners();
 
-  /// The zoom relative to "fit the width" (1 = fitted).
-  double get relativeZoom => _scale / _fitWidthScale();
+  /// The zoom relative to the numbered pages fitted in width (1 = fitted).
+  ///
+  /// Fitted with sheets open also counts as fitted: a notebook opens with
+  /// all of them closed.
+  double get relativeZoom =>
+      _isFitted(_content) ? 1 : _scale / _fitWidthScale(_column);
+
+  bool _isFitted(Rect part) => (_scale - _fitWidthScale(part)).abs() < 1e-6;
 
   /// Goes back to a remembered view: world point [origin] at the top left,
   /// [relativeZoom] as it was then.
   void restore(Offset origin, double relativeZoom) {
-    _scale = (_fitWidthScale() * relativeZoom).clamp(minScale, maxScale);
+    _scale = (_fitWidthScale(_column) * relativeZoom).clamp(minScale, maxScale);
     _origin = origin;
     _clamp();
     notifyListeners();
@@ -95,7 +124,7 @@ class ViewportCamera extends ChangeNotifier {
   /// [focal] (screen) at the same height.
   void fitWidth({Offset? focal}) {
     final anchorY = toWorld(focal ?? Offset.zero).dy;
-    _scale = _fitWidthScale();
+    _scale = _fitWidthScale(_content);
     _origin = Offset(_content.left, anchorY - (focal?.dy ?? 0) / _scale);
     _clamp();
     notifyListeners();
@@ -108,9 +137,30 @@ class ViewportCamera extends ChangeNotifier {
     notifyListeners();
   }
 
-  double _fitWidthScale() => _content.width <= 0 || _view.width <= 0
+  /// Pans just enough to show [world], its nearest edge first if it does not
+  /// fit. Up and down only if none of its height is in view.
+  void reveal(Rect world) {
+    final view = visibleWorld;
+    var x = _origin.dx, y = _origin.dy;
+    if (world.width > view.width) {
+      x = world.center.dx > view.center.dx
+          ? world.left
+          : world.right - view.width;
+    } else if (world.right > view.right) {
+      x = world.right - view.width;
+    } else if (world.left < view.left) {
+      x = world.left;
+    }
+    if (world.bottom <= view.top || world.top >= view.bottom) y = world.top;
+    if (Offset(x, y) == _origin) return;
+    _origin = Offset(x, y);
+    _clamp();
+    notifyListeners();
+  }
+
+  double _fitWidthScale(Rect part) => part.width <= 0 || _view.width <= 0
       ? 1
-      : (_view.width / _content.width).clamp(minScale, maxScale);
+      : (_view.width / part.width).clamp(minScale, maxScale);
 
   void _clamp() {
     if (_view.isEmpty) return;
@@ -119,7 +169,10 @@ class ViewportCamera extends ChangeNotifier {
 
     final double x;
     if (_content.width <= visibleWidth) {
-      x = _content.center.dx - visibleWidth / 2;
+      x = (_column.center.dx - visibleWidth / 2).clamp(
+        _content.right - visibleWidth,
+        _content.left,
+      );
     } else {
       x = _origin.dx.clamp(_content.left, _content.right - visibleWidth);
     }

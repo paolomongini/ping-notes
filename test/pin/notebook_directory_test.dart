@@ -242,7 +242,8 @@ void main() {
 
   test('a newer format can be read but not committed', () async {
     final notebook = await NotebookDirectory.create(root, title: 'x');
-    final json = (await notebook.readManifest()).toJson()..['format'] = 2;
+    final json = (await notebook.readManifest()).toJson()
+      ..['format'] = Manifest.currentFormat + 1;
     final newer = Manifest.fromJson(json);
     notebook.manifestFile.writeAsBytesSync(newer.encode());
 

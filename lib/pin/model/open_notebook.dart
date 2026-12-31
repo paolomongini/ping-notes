@@ -220,23 +220,54 @@ class OpenNotebook extends ChangeNotifier {
     );
   }
 
-  /// Deletes pages, with their bookmarks and conflict flags.
-  /// Undo puts them back where they were.
+  /// Fastens the new [page] beside [mother], below the sheets already there.
+  /// The sheets of a sheet are all on its own side.
+  void addSheet(String mother, SheetSide side, PageData page) {
+    _requireWritable();
+    if (!_outline.containsPage(mother)) {
+      throw ArgumentError.value(mother, 'mother', 'not in this notebook');
+    }
+    if (_outline.containsPage(page.id) || _pages.containsKey(page.id)) {
+      throw ArgumentError('Page ${page.id} already exists');
+    }
+    final own = _outline.attachmentOf(mother)?.attachment;
+    _apply(
+      NotebookEdit(
+        label: 'Attacca foglio',
+        outlineBefore: _outline,
+        outlineAfter: _outline.copyWith(
+          attachments: {
+            ..._outline.attachments,
+            mother: [
+              ...?_outline.attachments[mother],
+              Attachment(pageId: page.id, side: own?.side ?? side),
+            ],
+          },
+        ),
+        pagesBefore: {page.id: null},
+        pagesAfter: {page.id: page},
+      ),
+    );
+  }
+
+  /// Deletes pages, with their bookmarks, conflict flags and the pages
+  /// fastened to them. Undo puts them back where they were.
   Future<void> deletePages(Set<String> pageIds) async {
     _requireWritable();
-    final pages = await _loadAll(pageIds);
+    final pages = await _loadWithAttached(() => pageIds);
+    final ids = pages.keys.toSet();
     _apply(
       NotebookEdit(
         label: 'Elimina pagine',
         outlineBefore: _outline,
         outlineAfter: _withoutPages(
           _outline.removeItems(
-            (item) => item is PageRef && pageIds.contains(item.pageId),
+            (item) => item is PageRef && ids.contains(item.pageId),
           ),
-          pageIds,
+          ids,
         ),
         pagesBefore: pages,
-        pagesAfter: {for (final id in pageIds) id: null},
+        pagesAfter: {for (final id in ids) id: null},
       ),
     );
   }
@@ -246,8 +277,8 @@ class OpenNotebook extends ChangeNotifier {
   void movePages(List<String> pageIds, Position at) {
     _requireWritable();
     for (final id in pageIds) {
-      if (!_outline.containsPage(id)) {
-        throw ArgumentError.value(id, 'pageIds', 'not in this notebook');
+      if (_outline.positionOfPage(id) == null) {
+        throw ArgumentError.value(id, 'pageIds', 'not a page in a chapter');
       }
     }
     final ids = pageIds.toSet();
@@ -260,23 +291,48 @@ class OpenNotebook extends ChangeNotifier {
   }
 
   /// Copies pages, with new ids, right after the last of them in reading
-  /// order. Returns the ids of the copies, in reading order.
+  /// order, with copies of the pages fastened to them. Returns the ids of
+  /// the copies, in reading order.
   Future<List<String>> duplicatePages(
     Set<String> pageIds,
     ElementRegistry registry,
   ) async {
     _requireWritable();
     if (pageIds.isEmpty) return const [];
-    final pages = await _loadAll(pageIds);
     // Read after loading: the structure may have changed meanwhile.
+    final pages = await _loadWithAttached(() => pageIds);
     final ordered = _outline.pageIds.where(pageIds.contains).toList();
     if (ordered.isEmpty) return const [];
     final last = _outline.positionOfPage(ordered.last)!;
-    final copies = [
-      for (final id in ordered) (_pages[id] ?? pages[id]!).duplicate(registry),
-    ];
-    insertPages(copies, Position(last.chapterId, last.index! + 1));
-    return [for (final copy in copies) copy.id];
+    final copies = {
+      for (final id in _outline.withAttached(ordered))
+        id: pages[id]!.duplicate(registry),
+    };
+    final newIds = [for (final id in ordered) copies[id]!.id];
+    _apply(
+      NotebookEdit(
+        label: 'Duplica pagine',
+        outlineBefore: _outline,
+        outlineAfter: _outline
+            .copyWith(
+              attachments: {
+                ..._outline.attachments,
+                for (final MapEntry(key: id, value: copy) in copies.entries)
+                  if (_outline.attachments[id] case final children?)
+                    copy.id: [
+                      for (final child in children)
+                        child.copyWith(pageId: copies[child.pageId]!.id),
+                    ],
+              },
+            )
+            .insertItems(Position(last.chapterId, last.index! + 1), [
+              for (final id in newIds) PageRef(id),
+            ]),
+        pagesBefore: {for (final copy in copies.values) copy.id: null},
+        pagesAfter: {for (final copy in copies.values) copy.id: copy},
+      ),
+    );
+    return newIds;
   }
 
   /// Marks or clears the yellow "conflict" flag of a page.
@@ -318,9 +374,10 @@ class OpenNotebook extends ChangeNotifier {
   /// Deletes a chapter with all its pages and sub-chapters.
   Future<void> deleteChapter(String chapterId) async {
     _requireWritable();
-    final chapter = _requireChapter(chapterId);
-    final pageIds = chapter.pageIds.toSet();
-    final pages = await _loadAll(pageIds);
+    final pages = await _loadWithAttached(
+      () => _requireChapter(chapterId).pageIds,
+    );
+    final pageIds = pages.keys.toSet();
     _apply(
       NotebookEdit(
         label: 'Elimina capitolo',
@@ -470,7 +527,7 @@ class OpenNotebook extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Removes bookmarks and conflict flags of deleted pages.
+  /// Removes bookmarks, conflict flags and attachments of deleted pages.
   NotebookOutline _withoutPages(NotebookOutline outline, Set<String> ids) =>
       outline.copyWith(
         bookmarks: [
@@ -478,11 +535,32 @@ class OpenNotebook extends ChangeNotifier {
             if (!ids.contains(b.pageId)) b,
         ],
         conflicts: outline.conflicts.difference(ids),
+        attachments: {
+          for (final MapEntry(key: mother, value: children)
+              in outline.attachments.entries)
+            if (!ids.contains(mother) &&
+                !children.every((child) => ids.contains(child.pageId)))
+              mother: [
+                for (final child in children)
+                  if (!ids.contains(child.pageId)) child,
+              ],
+        },
       );
 
-  Future<Map<String, PageData>> _loadAll(Set<String> pageIds) async => {
-    for (final id in pageIds) id: await page(id),
-  };
+  /// The pages of [roots] and the ones fastened to them, all in memory. The
+  /// result is what they are now: nothing changed since the last load.
+  Future<Map<String, PageData>> _loadWithAttached(
+    Iterable<String> Function() roots,
+  ) async {
+    while (true) {
+      final ids = _outline.withAttached(roots());
+      final missing = ids.where((id) => !_pages.containsKey(id)).toList();
+      if (missing.isEmpty) return {for (final id in ids) id: _pages[id]!};
+      for (final id in missing) {
+        await page(id);
+      }
+    }
+  }
 
   PageData _requireLoaded(String pageId) {
     _requireWritable();

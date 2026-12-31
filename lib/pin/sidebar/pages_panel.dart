@@ -7,6 +7,8 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/pin/elements/standard_elements.dart';
+import 'package:saber/pin/model/geometry.dart';
+import 'package:saber/pin/model/manifest.dart';
 import 'package:saber/pin/model/open_notebook.dart';
 import 'package:saber/pin/sidebar/page_commands.dart';
 import 'package:saber/pin/sidebar/sidebar_button.dart';
@@ -15,7 +17,16 @@ import 'package:saber/pin/viewport/pdf/tile_cache.dart';
 import 'package:saber/pin/viewport/pin_page_view.dart';
 import 'package:saber/pin/viewport/pin_viewport.dart';
 
-enum _PageAction { addBefore, addAfter, duplicate, bookmark, select, delete }
+enum _PageAction {
+  addBefore,
+  addAfter,
+  attachRight,
+  attachLeft,
+  duplicate,
+  bookmark,
+  select,
+  delete,
+}
 
 /// The pages as thumbnails: go to one, reorder by dragging, add, duplicate,
 /// delete. A thumbnail is the page itself drawn small, so it is always up to
@@ -30,6 +41,7 @@ class PagesPanel extends StatefulWidget {
     required this.onOpen,
     required this.onMessage,
     required this.keepingPlace,
+    required this.onAttach,
   });
 
   final OpenNotebook notebook;
@@ -39,6 +51,7 @@ class PagesPanel extends StatefulWidget {
   final void Function(NotebookPlace place) onOpen;
   final void Function(String message) onMessage;
   final Future<void> Function(Future<void> Function() change) keepingPlace;
+  final void Function(String pageId, SheetSide side) onAttach;
 
   @override
   State<PagesPanel> createState() => _PagesPanelState();
@@ -228,6 +241,10 @@ class _PagesPanelState extends State<PagesPanel> {
           before: before,
         );
         if (id != null && mounted) widget.onOpen((pageId: id, y: 0));
+      case _PageAction.attachRight:
+        widget.onAttach(targets.first, SheetSide.right);
+      case _PageAction.attachLeft:
+        widget.onAttach(targets.first, SheetSide.left);
       case _PageAction.duplicate:
         await _duplicate(targets);
       case _PageAction.bookmark:
@@ -359,6 +376,10 @@ class _PagesPanelState extends State<PagesPanel> {
         for (final (action, label) in [
           (_PageAction.addBefore, 'Aggiungi pagina prima'),
           (_PageAction.addAfter, 'Aggiungi pagina dopo'),
+          if (!many) ...[
+            (_PageAction.attachRight, 'Attacca un foglio a destra'),
+            (_PageAction.attachLeft, 'Attacca un foglio a sinistra'),
+          ],
           (
             _PageAction.duplicate,
             many ? 'Duplica ${targets.length} pagine' : 'Duplica',
@@ -483,7 +504,8 @@ class _PagesPanelState extends State<PagesPanel> {
     );
   }
 
-  /// The page drawn small, [width] wide at most.
+  /// The page drawn small, [width] wide at most, with the strips of its
+  /// sheets as they look closed.
   Widget _thumbnail(int index, double width) {
     final id = _ids[index];
     final size = _notebook.pageSize(id);
@@ -492,29 +514,68 @@ class _PagesPanelState extends State<PagesPanel> {
       width / size.width,
       _heightOf(id) * width / _width / size.height,
     );
-    return SizedBox(
-      width: size.width * scale,
-      height: size.height * scale,
-      child: IgnorePointer(
-        child: RepaintBoundary(
-          child: PinPageView(
-            notebook: _notebook,
-            info: PageViewInfo(
-              slot: PageSlot(
-                index: index,
-                pageId: id,
-                rect: Offset.zero & Size(size.width, size.height),
-              ),
-              scale: scale,
-              // No sharp tiles: the low-resolution page is enough.
-              visible: Rect.zero,
+    final page = IgnorePointer(
+      child: RepaintBoundary(
+        child: PinPageView(
+          notebook: _notebook,
+          info: PageViewInfo(
+            slot: PageSlot(
+              index: index,
+              pageId: id,
+              rect: Offset.zero & Size(size.width, size.height),
             ),
-            tiles: widget.tiles,
-            assetPath: widget.assetPath,
+            scale: scale,
+            // No sharp tiles: the low-resolution page is enough.
+            visible: Rect.zero,
           ),
+          tiles: widget.tiles,
+          assetPath: widget.assetPath,
         ),
       ),
     );
+    return SizedBox(
+      width: size.width * scale,
+      height: size.height * scale,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned.fill(child: page),
+          ..._strips(id, size, scale),
+        ],
+      ),
+    );
+  }
+
+  /// The closed sheets of page [id], in the space around its thumbnail.
+  Iterable<Widget> _strips(String id, PageSize size, double scale) sync* {
+    final attachments = _notebook.outline.attachments;
+    if (!attachments.containsKey(id)) return;
+    final layout = ContinuousLayout(
+      [(id: id, size: size)],
+      attachments: attachments,
+      sizeOf: _notebook.pageSize,
+    );
+    final top = layout.slotOf(id)!.rect.top;
+    // Still seen on the smallest thumbnails, and within [_gap].
+    final width = (ContinuousLayout.stripWidth * scale).clamp(6.0, _gap - 1);
+    for (final strip in layout.visibleStrips(layout.bounds)) {
+      final onRight = strip.side == SheetSide.right;
+      yield Positioned(
+        key: ValueKey(('sheet', strip.pageId)),
+        left: onRight ? size.width * scale + 1 : null,
+        right: onRight ? null : size.width * scale + 1,
+        top: (strip.rect.top - top) * scale,
+        height: strip.rect.height * scale,
+        width: width,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            // Stronger than the strip itself: here it is only a few pixels.
+            color: const Color(0xffffd54f),
+            border: Border.all(color: const Color(0xffb8902a)),
+          ),
+        ),
+      );
+    }
   }
 
   Widget _item(BuildContext context, int index) {

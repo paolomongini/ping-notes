@@ -6,6 +6,7 @@ import 'package:path/path.dart' as p;
 import 'package:saber/pin/elements/markdown/markdown_element.dart';
 import 'package:saber/pin/elements/standard_elements.dart';
 import 'package:saber/pin/model/manifest.dart';
+import 'package:saber/pin/model/outline.dart';
 import 'package:saber/pin/model/page_data.dart';
 import 'package:saber/pin/search/pdf_text_store.dart';
 import 'package:saber/pin/search/text_matcher.dart';
@@ -20,6 +21,7 @@ final class LibraryHit {
   const new({
     required this.pageId,
     required this.pageNumber,
+    this.onSheet = false,
     this.snippet,
     this.indexOnPage = 0,
   });
@@ -33,6 +35,9 @@ final class LibraryHit {
 
   /// 1-based, in reading order; 0 for the title.
   final int pageNumber;
+
+  /// Whether it is on a sheet at the side of that page.
+  final bool onSheet;
   final Snippet? snippet;
 }
 
@@ -182,12 +187,10 @@ class LibrarySearch extends ChangeNotifier {
     final directory = NotebookDirectory(root);
     // An open notebook: its model, which may hold unsaved changes.
     final session = await openSession?.call(root);
-    final String title;
-    final List<String> pageIds;
+    final NotebookOutline outline;
     final Future<PageData> Function(String id) readPage;
     if (session != null) {
-      title = session.notebook.outline.title;
-      pageIds = session.notebook.outline.pageIds.toList();
+      outline = session.notebook.outline;
       readPage = session.peekPage;
     } else {
       final Manifest manifest;
@@ -196,14 +199,14 @@ class LibrarySearch extends ChangeNotifier {
       } on Object {
         return null; // Damaged: nothing to search.
       }
-      title = manifest.title;
-      pageIds = manifest.pageIds.toList();
+      outline = NotebookOutline.fromManifest(manifest);
       readPage = (id) {
         final entry = manifest.pages[id];
         if (entry == null) throw StateError('No file for $id');
         return directory.readPage(id, entry, standardElements);
       };
     }
+    final title = outline.title;
     final relative = p
         .relative(root.path, from: documents.path)
         .replaceAll(r'\', '/');
@@ -213,7 +216,7 @@ class LibrarySearch extends ChangeNotifier {
     }
     // Each PDF's text is read once per notebook, not once per page.
     final pdfTexts = <String, Future<List<String>?>>{};
-    for (final (index, pageId) in pageIds.indexed) {
+    for (final (:pageId, :number) in outline.readingOrder.toList()) {
       if (stale()) return null;
       final PageData page;
       try {
@@ -222,10 +225,12 @@ class LibrarySearch extends ChangeNotifier {
         continue;
       }
       var onPage = 0;
+      final onSheet = outline.attachmentOf(pageId) != null;
       void add(String text, (int, int) range) => results.hits.add(
         LibraryHit(
           pageId: pageId,
-          pageNumber: index + 1,
+          pageNumber: number,
+          onSheet: onSheet,
           snippet: snippetOf(text, range),
           indexOnPage: onPage++,
         ),

@@ -4,7 +4,10 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:saber/pin/model/manifest.dart';
 import 'package:saber/pin/model/open_notebook.dart';
+import 'package:saber/pin/sheets/sheet_strip_view.dart';
+import 'package:saber/pin/sheets/sheets_controller.dart';
 import 'package:saber/pin/viewport/page_layout.dart';
 import 'package:saber/pin/viewport/viewport_camera.dart';
 
@@ -60,7 +63,20 @@ class PinViewport extends StatefulWidget {
     this.overlayBuilder,
     this.onTap,
     this.cursorAt,
+    this.sheets,
+    this.onMenu,
+    this.buildStrip,
   });
+
+  /// Which sheets at the sides of the pages are open; null = none can be.
+  final SheetsController? sheets;
+
+  /// A right click on a page or a sheet.
+  final void Function(PageHit hit, Offset global)? onMenu;
+
+  /// The strip of a sheet, drawn at its place.
+  final Widget Function(BuildContext context, SheetStrip strip, double scale)?
+  buildStrip;
 
   final OpenNotebook notebook;
 
@@ -106,11 +122,17 @@ class PinViewportState extends State<PinViewport>
   ContinuousLayout get layout => _layout ??= _buildLayout();
 
   ContinuousLayout _buildLayout() {
-    _layoutVersion = widget.notebook.layoutVersion;
-    return ContinuousLayout([
-      for (final id in widget.notebook.outline.pageIds)
-        (id: id, size: widget.notebook.pageSize(id)),
-    ]);
+    final notebook = widget.notebook, sheets = widget.sheets;
+    _layoutVersion = notebook.layoutVersion;
+    return ContinuousLayout(
+      [
+        for (final id in notebook.outline.pageIds)
+          (id: id, size: notebook.pageSize(id)),
+      ],
+      attachments: sheets == null ? const {} : notebook.outline.attachments,
+      sizeOf: (id) => sheets?.resizing[id] ?? notebook.pageSize(id),
+      isOpen: sheets?.isOpen,
+    );
   }
 
   @override
@@ -118,6 +140,7 @@ class PinViewportState extends State<PinViewport>
     super.initState();
     widget.notebook.addListener(_onNotebookChanged);
     widget.input?.addListener(_onInputChanged);
+    widget.sheets?.addListener(_relayout);
     _inertia.addListener(_onInertiaTick);
   }
 
@@ -136,6 +159,11 @@ class PinViewportState extends State<PinViewport>
       oldWidget.input?.removeListener(_onInputChanged);
       widget.input?.addListener(_onInputChanged);
     }
+    if (oldWidget.sheets != widget.sheets) {
+      oldWidget.sheets?.removeListener(_relayout);
+      widget.sheets?.addListener(_relayout);
+      _layout = null;
+    }
     if (oldWidget.camera != widget.camera) {
       camera = widget.camera ?? ViewportCamera();
     }
@@ -145,6 +173,7 @@ class PinViewportState extends State<PinViewport>
   void dispose() {
     widget.notebook.removeListener(_onNotebookChanged);
     widget.input?.removeListener(_onInputChanged);
+    widget.sheets?.removeListener(_relayout);
     _inertia.dispose();
     if (widget.camera == null) camera.dispose();
     super.dispose();
@@ -155,7 +184,10 @@ class PinViewportState extends State<PinViewport>
   /// Relayout only when pages move (outline or sizes), not on every edit:
   /// pages redraw themselves through [OpenNotebook.watchPage].
   void _onNotebookChanged() {
-    if (widget.notebook.layoutVersion == _layoutVersion) return;
+    if (widget.notebook.layoutVersion != _layoutVersion) _relayout();
+  }
+
+  void _relayout() {
     setState(() => _layout = null);
     // Another page may be on screen even if the camera stays where it is.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -172,7 +204,9 @@ class PinViewportState extends State<PinViewport>
     stopInertia();
     final input = widget.input;
     if (input == null || _toolPointer != null || !input.accepts(event)) return;
-    final slot = layout.nearest(camera.toWorld(event.localPosition));
+    final world = camera.toWorld(event.localPosition);
+    if (_onSheetControl(world)) return;
+    final slot = layout.nearest(world);
     if (slot == null) return;
     _toolPointer = event.pointer;
     _toolSlot = slot;
@@ -180,6 +214,41 @@ class PinViewportState extends State<PinViewport>
       slot: slot,
       point: _toPage(slot, event.localPosition),
     ), camera.scale);
+  }
+
+  /// Whether [world] is on a strip or on the corner that resizes a sheet:
+  /// the tools do not act there.
+  bool _onSheetControl(Offset world) {
+    if (widget.buildStrip == null) return false;
+    for (final strip in layout.visibleStrips(world & const Size(1, 1))) {
+      if (strip.rect.contains(world)) return true;
+      final corner = cornerOf(strip);
+      if (corner != null && corner.contains(world)) return true;
+    }
+    return false;
+  }
+
+  /// The corner that resizes the sheet of [strip], the same size on screen
+  /// at any zoom; null if it is closed or cannot change.
+  Rect? cornerOf(SheetStrip strip) {
+    final sheet = strip.sheet;
+    if (sheet == null || widget.input == null || widget.notebook.readOnly) {
+      return null;
+    }
+    final side = min(22 / camera.scale, sheet.shortestSide / 2);
+    return strip.side == SheetSide.right
+        ? Rect.fromLTRB(
+            sheet.right - side,
+            sheet.bottom - side,
+            sheet.right,
+            sheet.bottom,
+          )
+        : Rect.fromLTRB(
+            sheet.left,
+            sheet.bottom - side,
+            sheet.left + side,
+            sheet.bottom,
+          );
   }
 
   void _onPointerMove(PointerMoveEvent event) {
@@ -232,6 +301,11 @@ class PinViewportState extends State<PinViewport>
   void _onTapUp(TapUpDetails details) {
     final hit = _hitAt(details.localPosition);
     if (hit != null) widget.onTap?.call(hit, details.globalPosition);
+  }
+
+  void _onMenu(TapUpDetails details) {
+    final hit = _hitAt(details.localPosition);
+    if (hit != null) widget.onMenu!(hit, details.globalPosition);
   }
 
   // ---- Gestures ----
@@ -292,7 +366,11 @@ class PinViewportState extends State<PinViewport>
     final colors = Theme.of(context).colorScheme;
     return LayoutBuilder(
       builder: (context, constraints) {
-        if (camera.configure(constraints.biggest, layout.bounds)) {
+        if (camera.configure(
+          constraints.biggest,
+          layout.bounds,
+          column: layout.column,
+        )) {
           // Whoever shows the zoom or the current page hears about it, but
           // not while building.
           WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -312,25 +390,55 @@ class PinViewportState extends State<PinViewport>
                 onPointerUp: _onPointerEnd,
                 onPointerCancel: _onPointerEnd,
                 child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  supportedDevices: widget.input?.scrollDevices,
-                  onScaleStart: _onScaleStart,
-                  onScaleUpdate: _onScaleUpdate,
-                  onScaleEnd: _onScaleEnd,
-                  onTapUp: widget.onTap == null ? null : _onTapUp,
-                  onDoubleTapDown: (details) =>
-                      camera.fitWidth(focal: details.localPosition),
-                  onDoubleTap: () {},
-                  child: ListenableBuilder(
-                    listenable: camera,
-                    builder: (context, _) => Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        _buildPages(context),
-                        if (widget.overlayBuilder case final overlay?)
-                          IgnorePointer(child: overlay(context, camera)),
-                      ],
-                    ),
+                  // On its own: the tools take the mouse from the one below.
+                  supportedDevices: const {PointerDeviceKind.mouse},
+                  onSecondaryTapUp: widget.onMenu == null ? null : _onMenu,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        supportedDevices: widget.input?.scrollDevices,
+                        onScaleStart: _onScaleStart,
+                        onScaleUpdate: _onScaleUpdate,
+                        onScaleEnd: _onScaleEnd,
+                        onTapUp: widget.onTap == null ? null : _onTapUp,
+                        onDoubleTapDown: (details) =>
+                            camera.fitWidth(focal: details.localPosition),
+                        onDoubleTap: () {},
+                        child: ListenableBuilder(
+                          listenable: camera,
+                          builder: (context, _) => Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              _buildPages(context),
+                              if (widget.overlayBuilder case final overlay?)
+                                IgnorePointer(child: overlay(context, camera)),
+                            ],
+                          ),
+                        ),
+                      ),
+                      // Above the pages' gestures: a tap on a strip is only
+                      // for it, at once. Drags from a strip scroll as well.
+                      if (widget.buildStrip case final build?)
+                        GestureDetector(
+                          supportedDevices: widget.input?.scrollDevices,
+                          onScaleStart: _onScaleStart,
+                          onScaleUpdate: _onScaleUpdate,
+                          onScaleEnd: _onScaleEnd,
+                          child: ListenableBuilder(
+                            listenable: camera,
+                            builder: (context, _) => Stack(
+                              children: [
+                                for (final strip in layout.visibleStrips(
+                                  camera.visibleWorld,
+                                ))
+                                  ..._stripAndCorner(context, strip, build),
+                              ],
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
               ),
@@ -374,6 +482,29 @@ class PinViewportState extends State<PinViewport>
       ],
     );
   }
+
+  List<Widget> _stripAndCorner(
+    BuildContext context,
+    SheetStrip strip,
+    Widget Function(BuildContext, SheetStrip, double) build,
+  ) => [
+    Positioned.fromRect(
+      key: ValueKey(('strip', strip.pageId)),
+      rect: camera.rectToScreen(strip.rect),
+      child: build(context, strip, camera.scale),
+    ),
+    if (cornerOf(strip) case final corner?)
+      Positioned.fromRect(
+        key: ValueKey(('corner', strip.pageId)),
+        rect: camera.rectToScreen(corner),
+        child: SheetCorner(
+          strip: strip,
+          notebook: widget.notebook,
+          sheets: widget.sheets!,
+          scaleOf: () => camera.scale,
+        ),
+      ),
+  ];
 
   static Rect _visibleInPage(Rect page, Rect visibleWorld) {
     final overlap = page.intersect(visibleWorld);

@@ -35,7 +35,7 @@ final class SearchHit {
 typedef PageReader = Future<PageData> Function(String pageId);
 
 /// Searches one open notebook (Ctrl+F): PDF text of every page, Markdown
-/// blocks, chapter and bookmark titles. Pages are read in order starting
+/// blocks (also on the sheets at the sides of the pages), chapter and bookmark titles. Pages are read in order starting
 /// from the one on screen; results appear as they are found and a new query
 /// cancels the running search.
 ///
@@ -63,7 +63,8 @@ class NotebookSearch extends ChangeNotifier {
     if (_hitsDirty) {
       _hits = [
         ..._titles,
-        for (final id in notebook.outline.pageIds) ...?_byPage[id],
+        for (final (:pageId, number: _) in notebook.outline.readingOrder)
+          ...?_byPage[pageId],
       ];
       _currentIndex = null;
       _hitsDirty = false;
@@ -147,7 +148,7 @@ class NotebookSearch extends ChangeNotifier {
     int startMatch,
   ) async {
     bool stale() => _disposed || generation != _generation;
-    final ids = notebook.outline.pageIds.toList();
+    final ids = [for (final page in notebook.outline.readingOrder) page.pageId];
 
     _titles = [..._titleHits(matcher)];
     _hitsDirty = true;

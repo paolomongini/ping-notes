@@ -22,6 +22,7 @@ final class NotebookOutline {
     required this.title,
     List<Chapter> chapters = const [],
     List<Bookmark> bookmarks = const [],
+    this.attachments = const {},
     Set<String> conflicts = const {},
     Map<String, Json> pageEntryExtras = const {},
     this.settings = const {},
@@ -35,6 +36,9 @@ final class NotebookOutline {
   final String title;
   final List<Chapter> chapters;
   final List<Bookmark> bookmarks;
+
+  /// The pages fastened to other pages, by mother.
+  final Map<String, List<Attachment>> attachments;
 
   /// Pages created by a sync conflict, shown with a yellow background.
   final Set<String> conflicts;
@@ -51,6 +55,7 @@ final class NotebookOutline {
     title: manifest.title,
     chapters: manifest.chapters,
     bookmarks: manifest.bookmarks,
+    attachments: manifest.attachments,
     conflicts: {
       for (final MapEntry(:key, :value) in manifest.pages.entries)
         if (value.conflict) key,
@@ -72,7 +77,7 @@ final class NotebookOutline {
     required int revision,
     String? parentRevisionHash,
   }) {
-    final missing = pageIds.where((id) => !files.containsKey(id)).toList();
+    final missing = allPageIds.where((id) => !files.containsKey(id)).toList();
     if (missing.isNotEmpty) {
       throw StateError('No file for pages $missing');
     }
@@ -83,7 +88,7 @@ final class NotebookOutline {
       parentRevisionHash: parentRevisionHash,
       chapters: chapters,
       pages: {
-        for (final pageId in pageIds)
+        for (final pageId in allPageIds)
           pageId: PageEntry(
             file: files[pageId]!,
             conflict: conflicts.contains(pageId),
@@ -92,19 +97,72 @@ final class NotebookOutline {
           ),
       },
       bookmarks: bookmarks,
+      attachments: attachments,
       settings: settings,
       extra: extra,
     );
   }
 
-  /// Page ids in reading order.
+  /// Page ids in reading order: the numbered pages, without what is
+  /// fastened to them. See [allPageIds].
   Iterable<String> get pageIds sync* {
     for (final chapter in chapters) {
       yield* chapter.pageIds;
     }
   }
 
-  bool containsPage(String pageId) => pageIds.contains(pageId);
+  /// Every page of the notebook, the ones fastened to others included: what
+  /// is loaded and saved.
+  late final Set<String> allPageIds = Set.unmodifiable(withAttached(pageIds));
+
+  /// [pageIds] and every page fastened to them, however deep.
+  Set<String> withAttached(Iterable<String> pageIds) {
+    final seen = <String>{};
+    for (final id in pageIds) {
+      Attachment.withAttached(attachments, id, seen).forEach((_) {});
+    }
+    return seen;
+  }
+
+  /// Every page that can be shown, in reading order: each numbered page, then
+  /// the sheets at its sides, however deep. [number] is the one of the
+  /// numbered page.
+  Iterable<({String pageId, int number})> get readingOrder sync* {
+    final seen = <String>{};
+    Iterable<String> sheets(String mother) sync* {
+      for (final child in attachments[mother] ?? const <Attachment>[]) {
+        if (!child.isSheet || !seen.add(child.pageId)) continue;
+        yield child.pageId;
+        yield* sheets(child.pageId);
+      }
+    }
+
+    for (final (index, pageId) in pageIds.indexed) {
+      yield (pageId: pageId, number: index + 1);
+      for (final sheet in sheets(pageId)) {
+        yield (pageId: sheet, number: index + 1);
+      }
+    }
+  }
+
+  /// Whether [pageId] is in the notebook, listed or fastened to another.
+  bool containsPage(String pageId) => allPageIds.contains(pageId);
+
+  /// The page [pageId] is fastened to, and how; null for a numbered page.
+  ({String mother, Attachment attachment})? attachmentOf(String pageId) {
+    for (final MapEntry(key: mother, value: children) in attachments.entries) {
+      for (final child in children) {
+        if (child.pageId == pageId) return (mother: mother, attachment: child);
+      }
+    }
+    return null;
+  }
+
+  /// The sheets at the [side] of [mother], from top to bottom.
+  List<Attachment> sheetsOf(String mother, SheetSide side) => [
+    for (final child in attachments[mother] ?? const <Attachment>[])
+      if (child.isSheet && child.side == side) child,
+  ];
 
   Chapter? findChapter(String chapterId) {
     Chapter? search(Iterable<Chapter> chapters) {
@@ -147,6 +205,7 @@ final class NotebookOutline {
     String? title,
     List<Chapter>? chapters,
     List<Bookmark>? bookmarks,
+    Map<String, List<Attachment>>? attachments,
     Set<String>? conflicts,
     Json? settings,
   }) => NotebookOutline(
@@ -154,6 +213,7 @@ final class NotebookOutline {
     title: title ?? this.title,
     chapters: chapters ?? this.chapters,
     bookmarks: bookmarks ?? this.bookmarks,
+    attachments: attachments ?? this.attachments,
     conflicts: conflicts ?? this.conflicts,
     pageEntryExtras: pageEntryExtras,
     settings: settings ?? this.settings,
@@ -224,6 +284,7 @@ final class NotebookOutline {
     'title': title,
     'chapters': [for (final chapter in chapters) chapter.toChapterJson()],
     'bookmarks': [for (final bookmark in bookmarks) bookmark.toJson()],
+    'attachments': Attachment.allToJson(attachments),
     'conflicts': conflicts.toList()..sort(),
     'pageEntryExtras': pageEntryExtras,
     'settings': settings,

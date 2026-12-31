@@ -18,10 +18,13 @@ import 'package:saber/pin/editor/text_selection_controller.dart';
 import 'package:saber/pin/editor/text_selection_overlay.dart';
 import 'package:saber/pin/editor/tool_input.dart';
 import 'package:saber/pin/elements/text_mark/text_mark_element.dart';
+import 'package:saber/pin/model/manifest.dart';
 import 'package:saber/pin/model/page_data.dart';
 import 'package:saber/pin/model/pin_id.dart';
 import 'package:saber/pin/search/notebook_search.dart';
 import 'package:saber/pin/search/search_ui.dart';
+import 'package:saber/pin/sheets/sheet_strip_view.dart';
+import 'package:saber/pin/sheets/sheets_controller.dart';
 import 'package:saber/pin/sidebar/notebook_sidebar.dart';
 import 'package:saber/pin/sidebar/outline_index.dart';
 import 'package:saber/pin/sidebar/page_commands.dart';
@@ -201,9 +204,9 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
       });
       final page = widget.initialPageId;
       if (page != null) {
-        WidgetsBinding.instance.addPostFrameCallback(
-          (_) => _viewportKey.currentState?.showPage(page),
-        );
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _showPageOrSheet(page);
+        });
       } else if (!widget.preview) {
         WidgetsBinding.instance.addPostFrameCallback((_) => _restorePosition());
       }
@@ -346,6 +349,131 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     WidgetsBinding.instance.scheduleFrame();
   }
 
+  // ---- Sheets at the sides of the pages ----
+
+  final _sheets = SheetsController();
+
+  /// Opens or closes a sheet, and only that one.
+  void _toggleSheet(String pageId) {
+    // Nobody may be left writing on a sheet that is not there any more.
+    _markdown?.stop();
+    _selection?.clear();
+    final open = !_sheets.isOpen(pageId);
+    _sheets.setOpen(pageId, open: open);
+    if (open) _revealSheet(pageId);
+  }
+
+  /// Opens sheet [pageId] and the ones it hangs from; nothing for a page.
+  void _openSheetsTo(String pageId) {
+    final outline = _handle?.notebook.outline;
+    String? id = pageId;
+    while (id != null) {
+      final place = outline?.attachmentOf(id);
+      if (place != null) _sheets.setOpen(id, open: true);
+      id = place?.mother;
+    }
+  }
+
+  /// Shows a page from its start, or a sheet, opening it.
+  void _showPageOrSheet(String pageId) {
+    final outline = _handle?.notebook.outline;
+    if (outline?.attachmentOf(pageId) == null) {
+      _viewportKey.currentState?.showPage(pageId);
+      return;
+    }
+    _openSheetsTo(pageId);
+    _revealSheet(pageId);
+  }
+
+  /// Brings an open sheet into view, moving as little as possible.
+  void _revealSheet(String pageId) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final viewport = mounted ? _viewportKey.currentState : null;
+      final strip = viewport?.layout.stripOf(pageId);
+      final sheet = strip?.sheet;
+      if (strip == null || sheet == null) return;
+      viewport!.stopInertia();
+      _camera.reveal(sheet.expandToInclude(strip.rect));
+    });
+    WidgetsBinding.instance.scheduleFrame();
+  }
+
+  void _attachSheet(String mother, SheetSide side) {
+    final notebook = _handle?.notebook;
+    if (notebook == null || notebook.readOnly) return;
+    if (_sidebarOver) setState(() => _sidebarOver = false);
+    final id = addBlankSheet(notebook, mother, side);
+    if (id == null) {
+      _showMessage(
+        'Non c\'è più spazio da quel lato: rimpicciolisci un foglio.',
+      );
+      return;
+    }
+    // A sheet can be asked from the menu of a closed one.
+    if (notebook.outline.positionOfPage(mother) == null) {
+      _sheets.setOpen(mother, open: true);
+    }
+    _sheets.setOpen(id, open: true);
+    _revealSheet(id);
+  }
+
+  Future<void> _deleteSheet(String pageId) async {
+    final notebook = _handle?.notebook;
+    if (notebook == null) return;
+    try {
+      await _keepingPlace(() => notebook.deletePages({pageId}));
+    } on Object {
+      _showMessage('Non eliminato: un foglio non si legge.');
+      return;
+    }
+    _showMessage('Foglio eliminato. Ctrl+Z lo riporta.');
+  }
+
+  /// The menu of a page, or of a sheet and its strip.
+  Future<void> _openPageMenu(String pageId, Offset global) async {
+    final notebook = _handle?.notebook;
+    if (notebook == null || notebook.readOnly || widget.preview) return;
+    final sheet = notebook.outline.attachmentOf(pageId)?.attachment;
+    final overlay =
+        Overlay.of(context).context.findRenderObject()! as RenderBox;
+
+    PopupMenuItem<VoidCallback> attach(SheetSide side, String label) {
+      final room = sheetRoom(notebook, pageId, side) >= minSheetSize.height;
+      return PopupMenuItem(
+        enabled: room,
+        value: () => _attachSheet(pageId, side),
+        child: Text(room ? label : '$label (non c\'è spazio)'),
+      );
+    }
+
+    final action = await showMenu<VoidCallback>(
+      context: context,
+      position: RelativeRect.fromRect(
+        overlay.globalToLocal(global) & Size.zero,
+        Offset.zero & overlay.size,
+      ),
+      items: [
+        if (sheet == null) ...[
+          attach(SheetSide.right, 'Attacca un foglio a destra'),
+          attach(SheetSide.left, 'Attacca un foglio a sinistra'),
+        ] else ...[
+          PopupMenuItem(
+            value: () => _toggleSheet(pageId),
+            child: Text(
+              _sheets.isOpen(pageId) ? 'Chiudi il foglio' : 'Apri il foglio',
+            ),
+          ),
+          attach(sheet.side, 'Attacca un altro foglio di lato'),
+          PopupMenuItem(
+            value: () => unawaited(_deleteSheet(pageId)),
+            child: const Text('Elimina il foglio'),
+          ),
+        ],
+      ],
+    );
+    if (mounted) action?.call();
+  }
+
   /// The top of the view, as [PinViewportState.showPage] takes it.
   NotebookPlace? _placeOnScreen() {
     final layout = _viewportKey.currentState?.layout;
@@ -361,7 +489,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     if (widget.preview || notebook == null || layout == null) return;
     if (_camera.viewSize.isEmpty) return;
     final origin = _camera.origin;
-    final slot = layout.nearest(origin);
+    final slot = layout.nearestPage(origin);
     if (slot == null) return;
     ViewPosition(
       pageId: slot.pageId,
@@ -414,6 +542,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
             onOpen: _openPlace,
             onMessage: _showMessage,
             keepingPlace: _keepingPlace,
+            onAttach: _attachSheet,
             tiles: _tiles!,
             assetPath: (asset) =>
                 handle.session.directory.assetFile(asset).path,
@@ -494,19 +623,34 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
       );
     }
     final page = widget.initialPageId;
-    if (page != null) _viewportKey.currentState?.showPage(page);
+    if (page != null) _showPageOrSheet(page);
   }
 
   /// Opens this notebook full screen (from the preview), where it is shown.
-  void _openFull() => unawaited(
-    context.push(
-      PinRoutes.notebookPath(
-        widget.path,
-        page: _pageOnScreen(),
-        query: _searchOpen ? _search?.query : null,
+  void _openFull() {
+    var page = _pageOnScreen();
+    int? match;
+    // A result on a sheet that is in view: that sheet, opened there too.
+    final hit = _searchOpen ? _search?.currentHit : null;
+    final slot = _viewportKey.currentState?.layout.slotOf(hit?.pageId ?? '');
+    if (hit != null &&
+        slot != null &&
+        slot.isSheet &&
+        slot.rect.overlaps(_camera.visibleWorld)) {
+      page = hit.pageId;
+      match = _search!.hitsOn(hit.pageId).indexOf(hit);
+    }
+    unawaited(
+      context.push(
+        PinRoutes.notebookPath(
+          widget.path,
+          page: page,
+          query: _searchOpen ? _search?.query : null,
+          match: match,
+        ),
       ),
-    ),
-  );
+    );
+  }
 
   @override
   void dispose() {
@@ -542,6 +686,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     }
     _camera.dispose();
     _place.dispose();
+    _sheets.dispose();
     super.dispose();
   }
 
@@ -594,14 +739,27 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     final layout = _viewportKey.currentState?.layout;
     final view = _camera.viewSize;
     return layout
-        ?.nearest(_camera.toWorld(Offset(view.width / 2, view.height / 3)))
+        ?.nearestPage(_camera.toWorld(Offset(view.width / 2, view.height / 3)))
         ?.pageId;
+  }
+
+  /// Where what is inserted from the toolbar goes: the sheet in the middle of
+  /// the screen, or else the page.
+  String? _writingPage() {
+    final slot = _viewportKey.currentState?.layout.nearest(
+      _camera.toWorld(_camera.viewSize.center(Offset.zero)),
+    );
+    return slot != null && slot.isSheet ? slot.pageId : _pageOnScreen();
   }
 
   /// Brings the current search result into view when it changes.
   void _onSearchChanged() {
     final hit = _search?.currentHit;
     if (hit == null || identical(hit, _shownHit)) return;
+    // Deleted since it was found.
+    final outline = _handle?.notebook.outline;
+    if (outline == null || !outline.containsPage(hit.pageId)) return;
+    _openSheetsTo(hit.pageId);
     final slot = _viewportKey.currentState?.layout.slotOf(hit.pageId);
     if (slot == null || _camera.viewSize.isEmpty) {
       // Pages not laid out yet (just opened): try again after this frame.
@@ -627,6 +785,8 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
       return;
     }
     _camera.jumpTo(target.top - visible.height / 3);
+    // A sheet may also be out of view at the side.
+    if (slot.isSheet) _revealSheet(hit.pageId);
   }
 
   /// The color a new mark of [style] takes (the Text tool's two colors).
@@ -951,6 +1111,17 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
                       notebook: handle.notebook,
                       camera: _camera,
                       input: widget.preview ? null : _input,
+                      sheets: _sheets,
+                      onMenu: (hit, global) =>
+                          unawaited(_openPageMenu(hit.slot.pageId, global)),
+                      buildStrip: (context, strip, scale) => SheetStripView(
+                        notebook: handle.notebook,
+                        strip: strip,
+                        scale: scale,
+                        onTap: () => _toggleSheet(strip.pageId),
+                        onMenu: (global) =>
+                            unawaited(_openPageMenu(strip.pageId, global)),
+                      ),
                       onTap: (hit, global) => unawaited(_onTap(hit, global)),
                       cursorAt: _cursorAt,
                       overlayBuilder: (context, camera) => Stack(
@@ -1029,7 +1200,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
               onColorPicked: _onColorPicked,
               onFontSizePicked: _onFontSizePicked,
               onInsert: (snippet) =>
-                  _markdown?.insertSnippet(snippet, pageId: _pageOnScreen()),
+                  _markdown?.insertSnippet(snippet, pageId: _writingPage()),
             ),
     );
   }
