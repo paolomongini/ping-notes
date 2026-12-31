@@ -15,7 +15,7 @@ class NotebookInUseException implements Exception {
   const new(this.path);
   final String path;
   @override
-  String toString() => 'Il quaderno è aperto: chiudilo e riprova.';
+  String toString() => 'The notebook is open: close it and try again.';
 }
 
 /// Delete, rename and move for Pin notebooks, used by Saber's note actions
@@ -163,7 +163,7 @@ abstract final class PinNotebookFiles {
       messenger?.showSnackBar(
         SnackBar(
           content: Text(
-            e is NotebookInUseException ? '$e' : 'Operazione non riuscita: $e',
+            e is NotebookInUseException ? '$e' : 'Operation failed: $e',
           ),
         ),
       );

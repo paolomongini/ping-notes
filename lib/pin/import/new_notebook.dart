@@ -78,7 +78,7 @@ String safeFolderName(String title) {
       .replaceAll(RegExp(r'[/\\:*?"<>|\x00-\x1f]'), '_')
       .trim()
       .replaceAll(RegExp(r'[. ]+$'), '');
-  if (name.isEmpty) name = 'Quaderno';
+  if (name.isEmpty) name = 'Notebook';
   if (RegExp(
     r'^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\.|$)',
     caseSensitive: false,

@@ -104,9 +104,9 @@ class TextSelectionMenu extends StatelessWidget {
   static const _width = 380.0;
 
   static const _styles = {
-    TextMarkStyle.highlight: (Icons.border_color_outlined, 'Evidenzia'),
-    TextMarkStyle.underline: (Icons.format_underlined, 'Sottolinea'),
-    TextMarkStyle.strike: (Icons.format_strikethrough, 'Barra'),
+    TextMarkStyle.highlight: (Icons.border_color_outlined, 'Highlight'),
+    TextMarkStyle.underline: (Icons.format_underlined, 'Underline'),
+    TextMarkStyle.strike: (Icons.format_strikethrough, 'Strikethrough'),
   };
 
   @override
@@ -146,7 +146,7 @@ class TextSelectionMenu extends StatelessWidget {
             TextButton.icon(
               onPressed: onCopy,
               icon: const Icon(Icons.copy, size: 18),
-              label: const Text('Copia'),
+              label: const Text('Copy'),
             ),
             if (canEdit)
               for (final MapEntry(key: style, value: (icon, label))
@@ -164,7 +164,7 @@ class TextSelectionMenu extends StatelessWidget {
                 ),
             if (canEdit && markStyle != null)
               IconButton(
-                tooltip: 'Elimina',
+                tooltip: 'Delete',
                 icon: const Icon(Icons.delete_outline, size: 20),
                 onPressed: onDelete,
               ),

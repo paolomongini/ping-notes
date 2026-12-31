@@ -159,10 +159,10 @@ class LassoMenu extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             for (final (icon, label, action) in [
-              (Icons.control_point_duplicate, 'Duplica', lasso.duplicate),
-              (Icons.copy, 'Copia (Ctrl+C)', lasso.copy),
-              (Icons.cut, 'Taglia (Ctrl+X)', lasso.cut),
-              (Icons.delete_outline, 'Elimina (Canc)', lasso.delete),
+              (Icons.control_point_duplicate, 'Duplicate', lasso.duplicate),
+              (Icons.copy, 'Copy (Ctrl+C)', lasso.copy),
+              (Icons.cut, 'Cut (Ctrl+X)', lasso.cut),
+              (Icons.delete_outline, 'Delete (Del)', lasso.delete),
             ])
               IconButton(
                 tooltip: label,

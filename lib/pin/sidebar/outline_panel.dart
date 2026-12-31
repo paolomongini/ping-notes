@@ -187,7 +187,7 @@ class _OutlinePanelState extends State<OutlinePanel> {
   Future<void> _rename(Bookmark bookmark) async {
     final title = await askName(
       context,
-      title: 'Rinomina segnalibro',
+      title: 'Rename bookmark',
       initial: bookmark.title,
     );
     if (title == null || !mounted) return;
@@ -240,7 +240,7 @@ class _OutlinePanelState extends State<OutlinePanel> {
     child: Row(
       children: [
         _button(
-          'Mostra tutto',
+          'Show all',
           Icons.account_tree_outlined,
           () => _set(hidden: const {}),
           selected: _settings.hidden.isEmpty,
@@ -262,8 +262,8 @@ class _OutlinePanelState extends State<OutlinePanel> {
                 key: ValueKey(source),
                 index: index,
                 child: _button(
-                  '${source.label}\nClic: mostra o nascondi. '
-                  'Trascina: quello più a sinistra comanda.',
+                  '${source.label}\nClick: show or hide. '
+                  'Drag: the leftmost one leads.',
                   source.icon,
                   () => _toggle(source),
                   selected: !_settings.hidden.contains(source),
@@ -275,12 +275,12 @@ class _OutlinePanelState extends State<OutlinePanel> {
         const Spacer(),
         if (!_notebook.readOnly) ...[
           _button(
-            'Aggiungi segnalibro qui',
+            'Add a bookmark here',
             Icons.bookmark_add_outlined,
             () => unawaited(_addBookmark()),
           ),
           _button(
-            'Aggiungi pagina dopo questa',
+            'Add a page after this one',
             Icons.note_add_outlined,
             () => unawaited(_addPage()),
           ),
@@ -295,8 +295,8 @@ class _OutlinePanelState extends State<OutlinePanel> {
       padding: const EdgeInsets.all(24),
       child: Text(
         _settings.shown.isEmpty
-            ? 'Accendi un simbolo qui sopra per vedere le sue voci'
-            : 'Niente da mostrare',
+            ? 'Turn on a symbol above to see its entries'
+            : 'Nothing to show',
         textAlign: TextAlign.center,
         style: Theme.of(context).textTheme.bodySmall,
       ),
@@ -336,9 +336,9 @@ class _OutlinePanelState extends State<OutlinePanel> {
 
 extension on OutlineSource {
   String get label => switch (this) {
-    OutlineSource.bookmarks => 'Segnalibri',
-    OutlineSource.pdf => 'Indice del PDF',
-    OutlineSource.headings => 'Titoli #',
+    OutlineSource.bookmarks => 'Bookmarks',
+    OutlineSource.pdf => 'PDF outline',
+    OutlineSource.headings => '# titles',
   };
 
   IconData get icon => switch (this) {
@@ -395,9 +395,8 @@ class _RowTile extends StatefulWidget {
 class _RowTileState extends State<_RowTile> {
   var _hovered = false;
 
-  static String _intoLabel(String? parent) => parent == null
-      ? 'Nessun segnalibro in cui metterlo'
-      : 'Rendi figlio di "$parent"';
+  static String _intoLabel(String? parent) =>
+      parent == null ? 'No bookmark to put it in' : 'Move under "$parent"';
 
   List<PopupMenuEntry<VoidCallback>> _entries() {
     final actions = widget.actions!();
@@ -407,9 +406,9 @@ class _RowTileState extends State<_RowTile> {
           _intoLabel(actions.parent),
           actions.parent == null ? null : actions.into,
         ),
-        ('Porta fuori di un livello', actions.out),
-        ('Rinomina', actions.rename),
-        ('Elimina', actions.remove),
+        ('Move out one level', actions.out),
+        ('Rename', actions.rename),
+        ('Delete', actions.remove),
       ])
         PopupMenuItem(
           value: action,
@@ -472,7 +471,7 @@ class _RowTileState extends State<_RowTile> {
                 const SizedBox(width: 26)
               else
                 _small(
-                  collapsed ? 'Espandi' : 'Riduci',
+                  collapsed ? 'Expand' : 'Collapse',
                   collapsed ? Icons.chevron_right : Icons.expand_more,
                   widget.onToggle,
                 ),
@@ -495,11 +494,7 @@ class _RowTileState extends State<_RowTile> {
                 ),
               ),
               if (arrows != null) ...[
-                _small(
-                  'Porta fuori di un livello',
-                  Icons.arrow_back,
-                  arrows.out,
-                ),
+                _small('Move out one level', Icons.arrow_back, arrows.out),
                 _small(
                   _intoLabel(arrows.parent),
                   Icons.arrow_forward,
@@ -514,7 +509,7 @@ class _RowTileState extends State<_RowTile> {
                 SizedBox(
                   width: 28,
                   child: PopupMenuButton<VoidCallback>(
-                    tooltip: 'Altro',
+                    tooltip: 'More',
                     iconSize: 18,
                     padding: EdgeInsets.zero,
                     itemBuilder: (context) => _entries(),

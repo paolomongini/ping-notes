@@ -448,15 +448,15 @@ void main() {
       await open(tester);
       final before = viewport(tester);
       final notebook = before.widget.notebook;
-      await tester.tap(find.byTooltip('Barra laterale'));
+      await tester.tap(find.byTooltip('Sidebar'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(viewport(tester), same(before), reason: 'pages are not rebuilt');
       // A new notebook has nothing here.
-      expect(inSidebar(find.text('Niente da mostrare')), findsOneWidget);
+      expect(inSidebar(find.text('Nothing to show')), findsOneWidget);
 
       Future<void> addBookmark(String name) async {
-        await tester.tap(find.byTooltip('Aggiungi segnalibro qui'));
+        await tester.tap(find.byTooltip('Add a bookmark here'));
         await tester.pumpAndSettle();
         await tester.enterText(find.byType(TextField), name);
         await tester.testTextInput.receiveAction(TextInputAction.done);
@@ -475,7 +475,7 @@ void main() {
       await mouse.addPointer(location: Offset.zero);
       await mouse.moveTo(tester.getCenter(inSidebar(find.text('Cap 1.1'))));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Rendi figlio di "Cap 1"'));
+      await tester.tap(find.byTooltip('Move under "Cap 1"'));
       await tester.pumpAndSettle();
       expect(notebook.outline.bookmarks.map((b) => b.level), [0, 1]);
       await mouse.removePointer();
@@ -517,11 +517,11 @@ void main() {
 
       // A click on a symbol hides its lines, "Mostra tutto" brings all back.
       Finder symbol(String name) => find.byTooltip(RegExp('^$name'));
-      await tester.tap(symbol('Segnalibri'));
+      await tester.tap(symbol('Bookmarks'));
       await tester.pumpAndSettle();
       expect(inSidebar(find.text('Cap 1')), findsNothing);
       expect(inSidebar(find.text('Limiti')), findsOneWidget);
-      await tester.tap(find.byTooltip('Mostra tutto'));
+      await tester.tap(find.byTooltip('Show all'));
       await tester.pumpAndSettle();
       expect(inSidebar(find.text('Cap 1')), findsOneWidget);
 
@@ -539,11 +539,11 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      await drag('Titoli #', -90);
+      await drag('# titles', -90);
       expect(stows.pinOutlineOrder.value, 'headings,bookmarks,pdf');
       expect(stows.pinOutlineHidden.value, '', reason: 'a drag is no click');
       expect(left('Limiti'), left('Cap 1'));
-      await drag('Titoli #', 90);
+      await drag('# titles', 90);
       expect(stows.pinOutlineOrder.value, 'bookmarks,pdf,headings');
       expect(left('Limiti'), greaterThan(left('Cap 1.1')));
 
@@ -554,7 +554,7 @@ void main() {
         kind: PointerDeviceKind.mouse,
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Elimina'));
+      await tester.tap(find.text('Delete'));
       await tester.pumpAndSettle();
       expect(notebook.outline.bookmarks.single.level, 0);
       await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
@@ -564,7 +564,7 @@ void main() {
       expect(notebook.outline.bookmarks.map((b) => b.level), [0, 1]);
 
       // A new page goes after the one on screen, and is shown.
-      await tester.tap(find.byTooltip('Aggiungi pagina dopo questa'));
+      await tester.tap(find.byTooltip('Add a page after this one'));
       await settle(tester, () => notebook.outline.pageIds.length == 7);
       await tester.pumpAndSettle();
       final ids = notebook.outline.pageIds.toList();
@@ -581,7 +581,7 @@ void main() {
     testWidgets('reopens where it was left, sidebar included', (tester) async {
       useSize(tester, const Size(1100, 800));
       await open(tester);
-      await tester.tap(find.byTooltip('Barra laterale'));
+      await tester.tap(find.byTooltip('Sidebar'));
       await tester.pumpAndSettle();
       viewport(tester)
         ..camera.zoomAt(Offset.zero, 1.5)
@@ -616,7 +616,7 @@ void main() {
         });
         path = path.replaceFirst('Quaderno.pin', 'Libro.pin');
         await open(tester);
-        await tester.tap(find.byTooltip('Barra laterale'));
+        await tester.tap(find.byTooltip('Sidebar'));
         await settle(
           tester,
           () => inSidebar(find.text('Capitolo 1')).evaluate().isNotEmpty,
@@ -628,7 +628,7 @@ void main() {
         expect(left('Parte'), left('Capitolo 1'));
         expect(left('Capitolo 2'), greaterThan(left('Parte')));
         // It is not the user's: nothing to edit.
-        expect(inSidebar(find.byTooltip('Altro')), findsNothing);
+        expect(inSidebar(find.byTooltip('More')), findsNothing);
 
         final view = viewport(tester);
         final second = view.widget.notebook.outline.pageIds.elementAt(1);
@@ -661,15 +661,15 @@ void main() {
       final view = viewport(tester);
       final notebook = view.widget.notebook;
       List<String> ids() => notebook.outline.pageIds.toList();
-      await tester.tap(find.byTooltip('Barra laterale'));
+      await tester.tap(find.byTooltip('Sidebar'));
       await tester.pumpAndSettle();
-      await tester.tap(inSidebar(find.text('Pagine')));
+      await tester.tap(inSidebar(find.text('Pages')));
       await settle(
         tester,
         () => inSidebar(find.byType(PinPageView)).evaluate().length > 2,
       );
       expect(tester.takeException(), isNull);
-      expect(inSidebar(find.text('Pagina 1 di 6')), findsOneWidget);
+      expect(inSidebar(find.text('Page 1 of 6')), findsOneWidget);
 
       // A thumbnail, by its page.
       Finder thumb(String id) => find.descendant(
@@ -680,7 +680,7 @@ void main() {
 
       await tester.tap(inList('pg_2'), warnIfMissed: false);
       await tester.pumpAndSettle();
-      expect(inSidebar(find.text('Pagina 2 di 6')), findsOneWidget);
+      expect(inSidebar(find.text('Page 2 of 6')), findsOneWidget);
       expect(
         view.camera.origin.dy,
         closeTo(view.layout.slotOf('pg_2')!.rect.top - 12, 1),
@@ -692,7 +692,7 @@ void main() {
       await tester.tap(inList('pg_2'), warnIfMissed: false);
       await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
       await tester.pumpAndSettle();
-      expect(inSidebar(find.text('2 selezionate')), findsOneWidget);
+      expect(inSidebar(find.text('2 selected')), findsOneWidget);
       double shownAt(String id) =>
           view.camera.toScreen(view.layout.slotOf(id)!.rect.topLeft).dy;
       final lookedAt = shownAt('pg_2');
@@ -719,14 +719,14 @@ void main() {
         reason: 'the page being looked at stays where it is',
       );
 
-      await tester.tap(find.byTooltip('Duplica'));
+      await tester.tap(find.byTooltip('Duplicate'));
       await settle(tester, () => ids().length == 8);
       await tester.pumpAndSettle();
       expect(ids().sublist(0, 3), ['pg_3', 'pg_1', 'pg_2']);
       expect(ids().sublist(5), ['pg_4', 'pg_5', 'pg_6']);
 
       // The copies are selected now: delete them, then undo.
-      await tester.tap(find.byTooltip('Elimina'));
+      await tester.tap(find.byTooltip('Delete'));
       await settle(tester, () => ids().length == 6);
       await tester.pumpAndSettle();
       expect(ids(), ['pg_3', 'pg_1', 'pg_2', 'pg_4', 'pg_5', 'pg_6']);
@@ -740,7 +740,7 @@ void main() {
       // dragging works there too.
       final large = tester.getRect(inList(ids()[0]));
       for (var i = 0; i < 3; i++) {
-        await tester.tap(find.byTooltip('Miniature più piccole'));
+        await tester.tap(find.byTooltip('Smaller thumbnails'));
         await tester.pumpAndSettle();
       }
       expect(tester.takeException(), isNull);
@@ -757,7 +757,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(ids().sublist(0, 3), ['pg_3', 'pg_1', 'pg_2']);
       for (var i = 0; i < 3; i++) {
-        await tester.tap(find.byTooltip('Miniature più grandi'));
+        await tester.tap(find.byTooltip('Larger thumbnails'));
         await tester.pumpAndSettle();
       }
 
@@ -776,7 +776,7 @@ void main() {
       await scrollList(10000);
       await tester.tap(inList(ids().last), warnIfMissed: false);
       await tester.pumpAndSettle();
-      expect(inSidebar(find.text('Pagina 8 di 8')), findsOneWidget);
+      expect(inSidebar(find.text('Page 8 of 8')), findsOneWidget);
 
       // Shift selects up to the first; all of them cannot be deleted.
       await scrollList(-10000);
@@ -784,11 +784,11 @@ void main() {
       await tester.tap(inList(ids().first), warnIfMissed: false);
       await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
       await tester.pumpAndSettle();
-      expect(inSidebar(find.text('8 selezionate')), findsOneWidget);
-      await tester.tap(find.byTooltip('Elimina'));
+      expect(inSidebar(find.text('8 selected')), findsOneWidget);
+      await tester.tap(find.byTooltip('Delete'));
       await tester.pumpAndSettle();
       expect(ids(), hasLength(8));
-      expect(find.textContaining('almeno una pagina'), findsOneWidget);
+      expect(find.textContaining('at least one page'), findsOneWidget);
       expect(tester.takeException(), isNull);
 
       // What is saved is what is shown.
@@ -811,7 +811,7 @@ void main() {
       await open(tester);
       final view = viewport(tester);
       List<String> ids() => view.widget.notebook.outline.pageIds.toList();
-      await tester.tap(find.byTooltip('Barra laterale'));
+      await tester.tap(find.byTooltip('Sidebar'));
       await tester.pumpAndSettle();
       Finder thumb(String id) => inSidebar(
         find.descendant(
@@ -857,32 +857,32 @@ void main() {
       await gesture.up();
       await tester.pumpAndSettle();
       expect(ids().last, 'pg_1');
-      expect(inSidebar(find.text('Pagina 6 di 6')), findsOneWidget);
+      expect(inSidebar(find.text('Page 6 of 6')), findsOneWidget);
       await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
       await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);
       await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
       await tester.pumpAndSettle();
       expect(ids().first, 'pg_1');
-      expect(inSidebar(find.text('Pagina 1 di 6')), findsNothing);
+      expect(inSidebar(find.text('Page 1 of 6')), findsNothing);
 
       // Deleting a page above keeps the picked one, and the view on it.
       await tap('pg_6');
-      expect(inSidebar(find.text('Pagina 6 di 6')), findsOneWidget);
+      expect(inSidebar(find.text('Page 6 of 6')), findsOneWidget);
       final lookedAt = shownAt('pg_6');
       await tap('pg_2', LogicalKeyboardKey.controlLeft);
-      await tester.tap(find.byTooltip('Elimina'));
+      await tester.tap(find.byTooltip('Delete'));
       await settle(tester, () => ids().length == 5);
       await tester.pumpAndSettle();
       expect(shownAt('pg_6'), closeTo(lookedAt, 0.5));
-      expect(inSidebar(find.text('Pagina 5 di 5')), findsOneWidget);
+      expect(inSidebar(find.text('Page 5 of 5')), findsOneWidget);
 
       // Shift+click works after the last page clicked was deleted.
       await tap('pg_3');
-      await tester.tap(find.byTooltip('Elimina'));
+      await tester.tap(find.byTooltip('Delete'));
       await settle(tester, () => ids().length == 4);
       await tester.pumpAndSettle();
       await tap('pg_6', LogicalKeyboardKey.shiftLeft);
-      expect(inSidebar(find.textContaining('selezionat')), findsOneWidget);
+      expect(inSidebar(find.textContaining('selected')), findsOneWidget);
       expect(tester.takeException(), isNull);
       await close(tester);
     });
@@ -891,7 +891,7 @@ void main() {
       useSize(tester, const Size(400, 800));
       await open(tester);
       expect(find.byType(NotebookSidebar), findsNothing);
-      await tester.tap(find.byTooltip('Barra laterale'));
+      await tester.tap(find.byTooltip('Sidebar'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(tester.getSize(find.byType(PinViewport)).width, 400);

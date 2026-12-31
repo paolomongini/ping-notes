@@ -461,9 +461,9 @@ void main() {
     test('labels describe the next undo and redo', () {
       final f = Fixture();
       f.notebook.renameChapter('ch_a', 'X');
-      expect(f.notebook.history.undoLabel, 'Rinomina capitolo');
+      expect(f.notebook.history.undoLabel, 'Rename chapter');
       f.notebook.undo();
-      expect(f.notebook.history.redoLabel, 'Rinomina capitolo');
+      expect(f.notebook.history.redoLabel, 'Rename chapter');
     });
 
     test('keeps at most the configured number of edits', () {

@@ -35,20 +35,20 @@ class SearchOptionsRow extends StatelessWidget {
     children: [
       SearchOptionToggle(
         label: 'Aa',
-        tooltip: 'Maiuscole/minuscole e accenti',
+        tooltip: 'Match case and accents',
         value: options.caseSensitive,
         onChanged: (v) => onChanged(options.copyWith(caseSensitive: v)),
       ),
       SearchOptionToggle(
         label: 'ab',
-        tooltip: 'Parola intera',
+        tooltip: 'Whole word',
         value: options.wholeWord,
         underline: true,
         onChanged: (v) => onChanged(options.copyWith(wholeWord: v)),
       ),
       SearchOptionToggle(
         label: '.*',
-        tooltip: 'Espressione regolare',
+        tooltip: 'Regular expression',
         value: options.regex,
         onChanged: (v) => onChanged(options.copyWith(regex: v)),
       ),
@@ -132,12 +132,12 @@ class _NotebookSearchBarState extends State<NotebookSearchBar> {
             final search = widget.search;
             final count = search.hits.length;
             final status = search.error != null
-                ? 'Espressione non valida'
+                ? 'Invalid expression'
                 : search.query.isEmpty
                 ? ''
                 : count == 0
-                ? (search.running ? 'Cerco…' : 'Nessun risultato')
-                : '${search.current + 1} di $count${search.running ? '…' : ''}';
+                ? (search.running ? 'Searching…' : 'No results')
+                : '${search.current + 1} of $count${search.running ? '…' : ''}';
             return Row(
               children: [
                 Expanded(
@@ -159,7 +159,7 @@ class _NotebookSearchBarState extends State<NotebookSearchBar> {
                       autofocus: true,
                       decoration: InputDecoration(
                         isDense: true,
-                        hintText: 'Cerca nel quaderno',
+                        hintText: 'Search in the notebook',
                         prefixIcon: const Icon(Icons.search, size: 20),
                         border: const OutlineInputBorder(),
                         errorText: search.error == null ? null : '',
@@ -181,17 +181,17 @@ class _NotebookSearchBarState extends State<NotebookSearchBar> {
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Precedente (Maiusc+Invio)',
+                  tooltip: 'Previous (Shift+Enter)',
                   icon: const Icon(Icons.keyboard_arrow_up),
                   onPressed: count == 0 ? null : () => search.step(back: true),
                 ),
                 IconButton(
-                  tooltip: 'Successivo (Invio)',
+                  tooltip: 'Next (Enter)',
                   icon: const Icon(Icons.keyboard_arrow_down),
                   onPressed: count == 0 ? null : search.step,
                 ),
                 IconButton(
-                  tooltip: 'Chiudi (Esc)',
+                  tooltip: 'Close (Esc)',
                   icon: const Icon(Icons.close),
                   onPressed: widget.onClose,
                 ),

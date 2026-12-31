@@ -265,7 +265,7 @@ class _PagesPanelState extends State<PagesPanel> {
         standardElements,
       );
     } on Object {
-      if (mounted) widget.onMessage('Non duplicate: una pagina non si legge.');
+      if (mounted) widget.onMessage('Not duplicated: a page cannot be read.');
       return;
     }
     if (!mounted || copies.isEmpty) return;
@@ -278,20 +278,20 @@ class _PagesPanelState extends State<PagesPanel> {
 
   Future<void> _delete(List<String> targets) async {
     if (targets.length >= _ids.length) {
-      widget.onMessage('Un quaderno deve avere almeno una pagina.');
+      widget.onMessage('A notebook needs at least one page.');
       return;
     }
     try {
       await widget.keepingPlace(() => _notebook.deletePages(targets.toSet()));
     } on Object {
       // Undo needs the pages in memory: one that cannot be read blocks it.
-      if (mounted) widget.onMessage('Non eliminate: una pagina non si legge.');
+      if (mounted) widget.onMessage('Not deleted: a page cannot be read.');
       return;
     }
     widget.onMessage(
       targets.length == 1
-          ? 'Pagina eliminata. Ctrl+Z la riporta.'
-          : '${targets.length} pagine eliminate. Ctrl+Z le riporta.',
+          ? 'Page deleted. Ctrl+Z brings it back.'
+          : '${targets.length} pages deleted. Ctrl+Z brings them back.',
     );
   }
 
@@ -375,25 +375,25 @@ class _PagesPanelState extends State<PagesPanel> {
       ),
       items: [
         for (final (action, label) in [
-          (_PageAction.addBefore, 'Aggiungi pagina prima'),
-          (_PageAction.addAfter, 'Aggiungi pagina dopo'),
+          (_PageAction.addBefore, 'Add page before'),
+          (_PageAction.addAfter, 'Add page after'),
           if (!many) ...[
-            (_PageAction.attachRight, 'Attacca un foglio a destra'),
-            (_PageAction.attachLeft, 'Attacca un foglio a sinistra'),
+            (_PageAction.attachRight, 'Attach a sheet on the right'),
+            (_PageAction.attachLeft, 'Attach a sheet on the left'),
           ],
           (
             _PageAction.duplicate,
-            many ? 'Duplica ${targets.length} pagine' : 'Duplica',
+            many ? 'Duplicate ${targets.length} pages' : 'Duplicate',
           ),
-          if (!many) (_PageAction.bookmark, 'Aggiungi segnalibro'),
+          if (!many) (_PageAction.bookmark, 'Add bookmark'),
           if (!many)
             (
               _PageAction.select,
-              _selected.contains(pageId) ? 'Deseleziona' : 'Seleziona',
+              _selected.contains(pageId) ? 'Deselect' : 'Select',
             ),
           (
             _PageAction.delete,
-            many ? 'Elimina ${targets.length} pagine' : 'Elimina',
+            many ? 'Delete ${targets.length} pages' : 'Delete',
           ),
         ])
           PopupMenuItem(value: action, child: Text(label)),
@@ -443,13 +443,13 @@ class _PagesPanelState extends State<PagesPanel> {
     mainAxisAlignment: MainAxisAlignment.center,
     children: [
       SidebarButton(
-        tooltip: 'Miniature più piccole',
+        tooltip: 'Smaller thumbnails',
         icon: Icons.zoom_out,
         onPressed: _size > _sizes.first ? () => _resize(-1) : null,
       ),
       const SizedBox(width: 8),
       SidebarButton(
-        tooltip: 'Miniature più grandi',
+        tooltip: 'Larger thumbnails',
         icon: Icons.zoom_in,
         onPressed: _canGrow ? () => _resize(1) : null,
       ),
@@ -468,33 +468,33 @@ class _PagesPanelState extends State<PagesPanel> {
             Expanded(
               child: Text(
                 _selected.isEmpty
-                    ? 'Pagina $number di ${_ids.length}'
+                    ? 'Page $number of ${_ids.length}'
                     : _selected.length == 1
-                    ? '1 selezionata'
-                    : '${_selected.length} selezionate',
+                    ? '1 selected'
+                    : '${_selected.length} selected',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
             ),
             if (_selected.isNotEmpty)
               SidebarButton(
-                tooltip: 'Annulla selezione',
+                tooltip: 'Clear selection',
                 icon: Icons.close,
                 onPressed: () => setState(_selected.clear),
               ),
             if (!_notebook.readOnly) ...[
               SidebarButton(
-                tooltip: 'Aggiungi pagina dopo',
+                tooltip: 'Add page after',
                 icon: Icons.note_add_outlined,
                 onPressed: () => run(_PageAction.addAfter),
               ),
               SidebarButton(
-                tooltip: 'Duplica',
+                tooltip: 'Duplicate',
                 icon: Icons.copy_all_outlined,
                 onPressed: () => run(_PageAction.duplicate),
               ),
               SidebarButton(
-                tooltip: 'Elimina',
+                tooltip: 'Delete',
                 icon: Icons.delete_outline,
                 onPressed: () => run(_PageAction.delete),
               ),
@@ -697,7 +697,7 @@ class _PagesPanelState extends State<PagesPanel> {
 
   Widget _moreButton(String id) => Builder(
     builder: (context) => IconButton(
-      tooltip: 'Altro',
+      tooltip: 'More',
       iconSize: 16,
       padding: EdgeInsets.zero,
       constraints: const BoxConstraints.tightFor(width: 28, height: 28),

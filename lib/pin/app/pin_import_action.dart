@@ -57,21 +57,19 @@ Future<void> pinImportFromPicker(BuildContext context, String? path) async {
       notebook = imported;
       final losses = [
         if (report.lostTextFormatting.isNotEmpty)
-          'formattazione del testo (${report.lostTextFormatting.join(', ')})',
-        if (report.croppedImages > 0)
-          '${report.croppedImages} ritagli di immagini',
+          'text formatting (${report.lostTextFormatting.join(', ')})',
+        if (report.croppedImages > 0) '${report.croppedImages} image crops',
         if (report.backgroundImages > 0)
-          '${report.backgroundImages} sfondi immagine (diventati immagini)',
+          '${report.backgroundImages} background images (now plain images)',
         if (report.skippedStrokes > 0)
-          '${report.skippedStrokes} tratti di forma sconosciuta',
+          '${report.skippedStrokes} strokes of an unknown shape',
       ];
       if (losses.isNotEmpty) {
-        warning =
-            'Importato. Non si sono potuti conservare: ${losses.join('; ')}.';
+        warning = 'Imported. These could not be kept: ${losses.join('; ')}.';
       }
     } else {
       messenger.showSnackBar(
-        const SnackBar(content: Text('Scegli un PDF o una nota di Saber.')),
+        const SnackBar(content: Text('Choose a PDF or a Saber note.')),
       );
       return;
     }
@@ -85,7 +83,7 @@ Future<void> pinImportFromPicker(BuildContext context, String? path) async {
       PinRoutes.notebookPath(PinLibrary.relativePath(notebook.root)),
     );
   } catch (e) {
-    messenger.showSnackBar(SnackBar(content: Text('Import non riuscito: $e')));
+    messenger.showSnackBar(SnackBar(content: Text('Import failed: $e')));
   }
 }
 
@@ -100,7 +98,7 @@ Future<void> pinCreateNotebook(BuildContext context, String? path) async {
   try {
     final notebook = await createNotebook(
       parent: parent,
-      title: 'Nuovo quaderno',
+      title: 'New notebook',
       build: (_) async => (
         pages: [PageData(id: PinId.generate('pg'), size: PageSize.a4Portrait)],
         settings: <String, Object?>{},
@@ -112,7 +110,7 @@ Future<void> pinCreateNotebook(BuildContext context, String? path) async {
     );
   } catch (e) {
     messenger.showSnackBar(
-      SnackBar(content: Text('Non riesco a creare il quaderno: $e')),
+      SnackBar(content: Text('Cannot create the notebook: $e')),
     );
   }
 }

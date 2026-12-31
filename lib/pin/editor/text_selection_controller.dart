@@ -319,14 +319,14 @@ class TextSelectionController extends ChangeNotifier implements ViewportInput {
     if (!_moved || selection.value != null) return;
     final text = _text;
     if (_source == null) {
-      onMessage('Su questa pagina non c\'è testo da selezionare.');
+      onMessage('There is no text to select on this page.');
     } else if (identical(text, PageText.unreadable)) {
       onMessage(
-        'Non riesco a leggere il testo di questa pagina. '
-        'Riapri il quaderno per riprovare.',
+        'The text of this page cannot be read. '
+        'Reopen the notebook to try again.',
       );
     } else if (text != null && text.isEmpty) {
-      onMessage('Questa pagina non contiene testo (è un\'immagine).');
+      onMessage('This page has no text (it is an image).');
     }
   }
 

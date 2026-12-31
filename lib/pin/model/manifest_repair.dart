@@ -3,7 +3,7 @@ import 'package:saber/pin/model/outline.dart';
 import 'package:saber/pin/model/pin_id.dart';
 
 /// Title of the chapter that collects pages no chapter referenced.
-const recoveredChapterTitle = 'Pagine recuperate';
+const recoveredChapterTitle = 'Recovered pages';
 
 /// Makes a manifest consistent without losing any page:
 ///
@@ -14,7 +14,7 @@ const recoveredChapterTitle = 'Pagine recuperate';
 ///   of a sheet is on the same side as that sheet;
 /// - page entries nothing references (their mother is gone, or they are
 ///   fastened in circles) are appended to a
-///   "Pagine recuperate" chapter, so saving never drops them and cleanup
+///   "Recovered pages" chapter, so saving never drops them and cleanup
 ///   never deletes their files;
 /// - bookmarks to pages that do not exist are dropped.
 ///

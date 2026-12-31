@@ -64,13 +64,13 @@ class _NewNoteButtonState extends State<NewNoteButton> {
         // Pin: a new empty Pin notebook, ready to write in.
         SpeedDialChild(
           child: const Icon(Icons.menu_book),
-          label: 'Nuovo quaderno Ping',
+          label: 'New Ping notebook',
           onTap: () => pinCreateNotebook(context, widget.path),
         ),
         // Pin: import a PDF or a Saber note as a Pin notebook.
         SpeedDialChild(
           child: const Icon(Icons.auto_stories),
-          label: 'Importa in Ping (PDF o nota Saber)',
+          label: 'Import into Ping (PDF or Saber note)',
           onTap: () => pinImportFromPicker(context, widget.path),
         ),
         SpeedDialChild(

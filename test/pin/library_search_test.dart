@@ -265,17 +265,17 @@ void main() {
       }
       expect(find.text('Meccanica'), findsOneWidget);
       expect(find.textContaining('Scuola › Fisica'), findsOneWidget);
-      expect(find.text('pag. 2'), findsWidgets);
-      expect(find.textContaining('Clicca un risultato'), findsOneWidget);
+      expect(find.text('p. 2'), findsWidgets);
+      expect(find.textContaining('Click a result'), findsOneWidget);
 
-      await tester.tap(find.text('pag. 2').first);
+      await tester.tap(find.text('p. 2').first);
       await tester.pump();
       final preview = tester.widget<PinNotebookScreen>(
         find.byType(PinNotebookScreen),
       );
       expect(preview.preview, isTrue);
       expect(preview.initialQuery, 'derivata');
-      expect(find.byTooltip('Apri a schermo intero'), findsOneWidget);
+      expect(find.byTooltip('Open full screen'), findsOneWidget);
 
       // Leave: let the preview close its notebook.
       await tester.pumpWidget(const SizedBox());

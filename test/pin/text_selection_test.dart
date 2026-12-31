@@ -233,10 +233,10 @@ void main() {
 
   test('pages without text say so', () {
     drag(const Offset(51, 105), [const Offset(101, 105)], plainSlot);
-    expect(messages.single, contains('non c\'è testo'));
+    expect(messages.single, contains('no text to select'));
     texts.text = PageText.empty;
     drag(const Offset(51, 105), [const Offset(101, 105)]);
-    expect(messages.last, contains('immagine'));
+    expect(messages.last, contains('it is an image'));
   });
 
   test(
@@ -286,7 +286,7 @@ void main() {
   test('an unreadable page is not called an image', () {
     texts.text = PageText.unreadable;
     drag(const Offset(51, 105), [const Offset(101, 105)]);
-    expect(messages.single, contains('Riapri il quaderno'));
+    expect(messages.single, contains('Reopen the notebook'));
   });
 
   test('the selection goes away when pages move, not when ink is added', () {

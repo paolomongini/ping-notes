@@ -293,15 +293,15 @@ void main() {
       }
 
       Future<void> shape(String label) async {
-        await pick('Quale forma');
+        await pick('Which shape');
         await tester.tap(find.text(label));
         await tester.pumpAndSettle();
       }
 
-      await pick('Forme');
+      await pick('Shapes');
 
       // Ready-made shapes, from corner to corner.
-      await shape('Rettangolo');
+      await shape('Rectangle');
       await drawn(const [Offset(200, 140), Offset(60, 60)]);
       final rect = (strokes().single.shape! as RectShape).rect;
       for (final (value, expected) in [
@@ -312,13 +312,13 @@ void main() {
       ]) {
         expect(value, closeTo(expected, 0.5));
       }
-      await shape('Cerchio');
+      await shape('Circle');
       await drawn(const [Offset(240, 60), Offset(320, 100)]);
       final circle = strokes().last.shape! as CircleShape;
       expect(circle.cx, closeTo(280, 0.5));
       expect(circle.cy, closeTo(100, 0.5));
       expect(circle.radius, closeTo(40, 0.5));
-      await shape('Linea');
+      await shape('Line');
       await drawn(const [Offset(360, 60), Offset(520, 65)]);
       final line = strokes().last;
       expect(line.shape, isNull);
@@ -327,9 +327,9 @@ void main() {
         line.points[line.points.length - 2],
         reason: 'an almost level line becomes level',
       );
-      await shape('Freccia');
+      await shape('Arrow');
       await drawn(const [Offset(360, 140), Offset(520, 90)]);
-      await shape('Triangolo');
+      await shape('Triangle');
       await drawn(const [Offset(60, 170), Offset(180, 260)]);
       expect(strokes(), hasLength(5));
 
@@ -341,7 +341,7 @@ void main() {
       expect(strokes(), hasLength(5));
 
       // By hand: it becomes what it looks like; a scribble stays.
-      await shape('A mano libera');
+      await shape('Freehand');
       await drawn([
         for (var i = 0; i <= 24; i++)
           const Offset(280, 220) +
@@ -386,7 +386,7 @@ void main() {
       expect(strokes().every((s) => s.tool == 'ShapePen'), isTrue);
 
       // The eraser takes a shape by its border, not from inside.
-      await pick('Gomma');
+      await pick('Eraser');
       await drawn(const [Offset(120, 100), Offset(140, 105)]);
       expect(strokes(), hasLength(7));
       await drawn(const [Offset(113, 50), Offset(113, 70)]);

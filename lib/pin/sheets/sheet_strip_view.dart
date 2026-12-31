@@ -54,7 +54,7 @@ class _SheetStripViewState extends State<SheetStripView> {
     final onRight = widget.strip.side == SheetSide.right;
     final onMenu = widget.onMenu;
     return Tooltip(
-      message: open ? 'Chiudi il foglio' : 'Apri il foglio',
+      message: open ? 'Close the sheet' : 'Open the sheet',
       waitDuration: const Duration(milliseconds: 500),
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
@@ -203,7 +203,7 @@ class _SheetCornerState extends State<SheetCorner> {
       widget.notebook.updatePage(
         _id,
         (page) => page.copyWith(size: size),
-        label: 'Ridimensiona foglio',
+        label: 'Resize sheet',
       );
       if (widget.notebook.outline.attachmentOf(_id)?.attachment.isPostIt ??
           false) {

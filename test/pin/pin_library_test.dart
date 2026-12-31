@@ -173,7 +173,7 @@ void main() {
         throwsA(isA<NotebookInUseException>()),
       );
       await expectLater(
-        PinNotebookFiles.rename(nbPath(), 'Altro'),
+        PinNotebookFiles.rename(nbPath(), 'More'),
         throwsA(isA<NotebookInUseException>()),
       );
       expect(

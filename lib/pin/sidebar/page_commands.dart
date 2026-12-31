@@ -45,8 +45,8 @@ Future<void> addBookmarkAt(
   final number = notebook.outline.pageIds.toList().indexOf(place.pageId) + 1;
   final title = await askName(
     context,
-    title: 'Nuovo segnalibro',
-    initial: 'Pagina $number',
+    title: 'New bookmark',
+    initial: 'Page $number',
   );
   // The page may have been deleted while the dialog was open.
   final outline = notebook.outline;

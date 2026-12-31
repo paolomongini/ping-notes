@@ -72,9 +72,9 @@ void main() {
         expect(tester.takeException(), isNull, reason: '$tool at $width');
         if (width < 1024) continue;
         for (final label in [
-          'Penna stilografica',
-          'Forme',
-          'Mano: scorri con penna e mouse',
+          'Fountain pen',
+          'Shapes',
+          'Hand: scroll with pen and mouse',
         ]) {
           expect(
             find.byTooltip(label).hitTestable(),
@@ -124,15 +124,15 @@ void main() {
     );
     final penColor = tools.pens[PinTool.fountainPen]!.color;
     expect(find.byType(ColorBar), findsOneWidget);
-    expect(find.byTooltip('Colore delle evidenziazioni'), findsNothing);
+    expect(find.byTooltip('Highlight color'), findsNothing);
 
     await tester.ensureVisible(
-      find.byTooltip('Testo: seleziona e copia dal PDF'),
+      find.byTooltip('Text: select and copy from the PDF'),
     );
     await tester.pump();
-    await tester.tap(find.byTooltip('Testo: seleziona e copia dal PDF'));
+    await tester.tap(find.byTooltip('Text: select and copy from the PDF'));
     await tester.pump();
-    expect(find.byTooltip('Colore delle evidenziazioni'), findsOneWidget);
+    expect(find.byTooltip('Highlight color'), findsOneWidget);
     expect(find.byType(Slider), findsNothing); // no size for text
 
     // Highlights: picked with the highlighter's transparency.
@@ -143,10 +143,10 @@ void main() {
     );
     // Lines: their own color.
     await tester.ensureVisible(
-      find.byTooltip('Colore di sottolineature e barrature'),
+      find.byTooltip('Underline and strikethrough color'),
     );
     await tester.pump();
-    await tester.tap(find.byTooltip('Colore di sottolineature e barrature'));
+    await tester.tap(find.byTooltip('Underline and strikethrough color'));
     await tester.pump();
     tools.color = Colors.blue;
     expect(

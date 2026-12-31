@@ -22,7 +22,7 @@ class PinSearchButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => IconButton(
-    tooltip: 'Cerca nei quaderni',
+    tooltip: 'Search notebooks',
     icon: const Icon(Icons.search),
     onPressed: () => Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -181,7 +181,7 @@ class _LibrarySearchScreenState extends State<LibrarySearchScreen> {
       controller: _controller,
       autofocus: true,
       decoration: const InputDecoration(
-        hintText: 'Cerca nei quaderni',
+        hintText: 'Search notebooks',
         border: InputBorder.none,
       ),
       onChanged: (_) => _run(),
@@ -199,7 +199,7 @@ class _LibrarySearchScreenState extends State<LibrarySearchScreen> {
               Flexible(
                 child: FilterChip(
                   label: Text(
-                    'Solo in ${p.posix.basename(widget.folder)}',
+                    'Only in ${p.posix.basename(widget.folder)}',
                     overflow: TextOverflow.ellipsis,
                   ),
                   selected: _onlyFolder,
@@ -218,13 +218,13 @@ class _LibrarySearchScreenState extends State<LibrarySearchScreen> {
   Widget _results(LibrarySearch search, {required bool split}) {
     final colors = Theme.of(context).colorScheme;
     final status = search.error != null
-        ? 'Espressione non valida'
+        ? 'Invalid expression'
         : search.query.trim().isEmpty
-        ? 'Cerca nel testo dei PDF, nel Markdown e nei titoli dei quaderni Ping.'
+        ? 'Searches PDF text, Markdown and the titles of Ping notebooks.'
         : search.running && search.results.isEmpty
-        ? 'Cerco… (${search.done} di ${search.total} quaderni)'
+        ? 'Searching… (${search.done} of ${search.total} notebooks)'
         : search.results.isEmpty
-        ? 'Nessun risultato'
+        ? 'No results'
         : null;
     final count = search.results.fold(0, (n, r) => n + r.hits.length);
     return ListView(
@@ -233,8 +233,8 @@ class _LibrarySearchScreenState extends State<LibrarySearchScreen> {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
           child: Text(
             status ??
-                '$count risultati in ${search.results.length} quaderni'
-                    '${search.running ? ' (cerco ancora…)' : ''}',
+                '$count results in ${search.results.length} notebooks'
+                    '${search.running ? ' (still searching…)' : ''}',
             style: TextStyle(
               color: search.error != null
                   ? colors.error
@@ -254,7 +254,7 @@ class _LibrarySearchScreenState extends State<LibrarySearchScreen> {
     final folders = p.posix
         .split(p.posix.dirname(path))
         .where((part) => part != '/' && part.isNotEmpty);
-    return folders.isEmpty ? 'Libreria' : folders.join(' › ');
+    return folders.isEmpty ? 'Library' : folders.join(' › ');
   }
 
   List<Widget> _notebook(
@@ -297,7 +297,7 @@ class _LibrarySearchScreenState extends State<LibrarySearchScreen> {
           selectedTileColor: colors.secondaryContainer,
           contentPadding: const EdgeInsets.only(left: 56, right: 16),
           title: hit.snippet == null
-              ? const Text('Nel titolo')
+              ? const Text('In the title')
               : Text.rich(
                   TextSpan(
                     children: [
@@ -321,9 +321,9 @@ class _LibrarySearchScreenState extends State<LibrarySearchScreen> {
           trailing: hit.pageNumber == 0
               ? null
               : Text(
-                  'pag. ${hit.pageNumber}'
+                  'p. ${hit.pageNumber}'
                   '${hit.onSheet
-                      ? ', foglio'
+                      ? ', sheet'
                       : hit.onPostIt
                       ? ', post-it'
                       : ''}',
@@ -339,7 +339,7 @@ class _LibrarySearchScreenState extends State<LibrarySearchScreen> {
             child: TextButton(
               onPressed: () => setState(() => _expanded.add(notebook.path)),
               child: Text(
-                'Mostra altri ${notebook.hits.length - _shownPerNotebook}',
+                'Show ${notebook.hits.length - _shownPerNotebook} more',
               ),
             ),
           ),
@@ -357,8 +357,8 @@ class const _PreviewHint() extends StatelessWidget {
       color: colors.surfaceContainerLow,
       child: Center(
         child: Text(
-          'Clicca un risultato per vederlo qui.\n'
-          'Poi "Apri a schermo intero" per lavorarci.',
+          'Click a result to see it here.\n'
+          'Then "Open full screen" to work on it.',
           textAlign: TextAlign.center,
           style: TextStyle(color: colors.onSurfaceVariant),
         ),

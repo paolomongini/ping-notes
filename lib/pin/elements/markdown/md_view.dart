@@ -977,47 +977,51 @@ abstract final class MdCallouts {
   /// The kinds offered by the Insert menu, in order.
   static const kinds =
       <(String type, String name, IconData icon, String color)>[
-        ('teorema', 'Teorema', Icons.workspace_premium_outlined, 'blu'),
-        ('definizione', 'Definizione', Icons.menu_book_outlined, 'verde'),
-        ('esercizio', 'Esercizio', Icons.edit_outlined, 'arancio'),
-        ('esempio', 'Esempio', Icons.lightbulb_outline, 'viola'),
-        ('nota', 'Nota', Icons.info_outline, 'azzurro'),
-        ('attenzione', 'Attenzione', Icons.warning_amber_outlined, 'rosso'),
-        ('dimostrazione', 'Dimostrazione', Icons.done_all, 'grigio'),
+        ('theorem', 'Theorem', Icons.workspace_premium_outlined, 'blu'),
+        ('definition', 'Definition', Icons.menu_book_outlined, 'verde'),
+        ('exercise', 'Exercise', Icons.edit_outlined, 'arancio'),
+        ('example', 'Example', Icons.lightbulb_outline, 'viola'),
+        ('note', 'Note', Icons.info_outline, 'azzurro'),
+        ('warning', 'Warning', Icons.warning_amber_outlined, 'rosso'),
+        ('proof', 'Proof', Icons.done_all, 'grigio'),
       ];
 
+  /// Other words for the same kinds. The Italian ones are in notebooks made
+  /// before the interface was in English.
   static const _aliases = <String, String>{
-    'theorem': 'teorema',
-    'lemma': 'teorema',
-    'proposizione': 'teorema',
-    'corollario': 'teorema',
-    'definition': 'definizione',
-    'def': 'definizione',
-    'exercise': 'esercizio',
-    'example': 'esempio',
-    'note': 'nota',
-    'info': 'nota',
-    'tip': 'nota',
-    'warning': 'attenzione',
-    'danger': 'attenzione',
-    'caution': 'attenzione',
-    'proof': 'dimostrazione',
+    'lemma': 'theorem',
+    'proposition': 'theorem',
+    'corollary': 'theorem',
+    'def': 'definition',
+    'info': 'note',
+    'tip': 'note',
+    'danger': 'warning',
+    'caution': 'warning',
+    'teorema': 'theorem',
+    'proposizione': 'theorem',
+    'corollario': 'theorem',
+    'definizione': 'definition',
+    'esercizio': 'exercise',
+    'esempio': 'example',
+    'nota': 'note',
+    'attenzione': 'warning',
+    'dimostrazione': 'proof',
   };
 
   static ({String name, IconData icon, Color color}) of(
     String? type,
     String? color,
   ) {
-    final raw = type ?? 'nota';
+    final raw = type ?? 'note';
     final key = _aliases[raw] ?? raw;
     final kind = kinds.where((k) => k.$1 == key).firstOrNull;
     final name = switch (raw) {
       'lemma' => 'Lemma',
-      'proposizione' => 'Proposizione',
-      'corollario' => 'Corollario',
+      'proposition' || 'proposizione' => 'Proposition',
+      'corollary' || 'corollario' => 'Corollary',
       _ =>
         kind?.$2 ??
-            (raw.isEmpty ? 'Nota' : raw[0].toUpperCase() + raw.substring(1)),
+            (raw.isEmpty ? 'Note' : raw[0].toUpperCase() + raw.substring(1)),
     };
     return (
       name: name,
