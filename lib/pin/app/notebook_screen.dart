@@ -175,6 +175,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
           ..onStopped = (() {
             if (mounted && !_searchFocus.hasFocus) _pagesFocus.requestFocus();
           })
+          ..onCaretMoved = _keepInView
           ..onFollowPage = ((id) => _viewportKey.currentState?.showPage(id))
           ..newFontSize = _tools.writeFontSize
           ..addListener(_onWritingChanged);
@@ -514,9 +515,71 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
   }
 
   /// The menu of a page, or of a sheet and its strip.
+  /// A right click on the text being written.
+  Future<void> _openTextMenu(MarkdownEditing markdown, Offset global) async {
+    final overlay =
+        Overlay.of(context).context.findRenderObject()! as RenderBox;
+    final selected = markdown.hasSelection;
+    final action = await showMenu<VoidCallback>(
+      context: context,
+      position: RelativeRect.fromRect(
+        overlay.globalToLocal(global) & Size.zero,
+        Offset.zero & overlay.size,
+      ),
+      items: [
+        PopupMenuItem(
+          enabled: selected,
+          value: markdown.cut,
+          child: const Text('Taglia'),
+        ),
+        PopupMenuItem(
+          enabled: selected,
+          value: markdown.copy,
+          child: const Text('Copia'),
+        ),
+        PopupMenuItem(
+          value: () => unawaited(markdown.paste()),
+          child: const Text('Incolla'),
+        ),
+        PopupMenuItem(
+          value: markdown.selectAll,
+          child: const Text('Seleziona tutto'),
+        ),
+      ],
+    );
+    if (!mounted || !markdown.isActive) return;
+    markdown.focusNode.requestFocus();
+    action?.call();
+  }
+
+  /// Pans just enough to see [caret] (on screen) while writing.
+  void _keepInView(Rect caret) {
+    final box = _viewportKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return;
+    final view = (Offset.zero & box.size).deflate(
+      min(24, box.size.shortestSide / 4),
+    );
+    final local = caret.shift(-box.localToGlobal(Offset.zero));
+    double by(double start, double end, double from, double to) => start < from
+        ? from - start
+        : end > to
+        ? max(to - end, from - start)
+        : 0;
+    final pan = Offset(
+      by(local.left, local.right, view.left, view.right),
+      by(local.top, local.bottom, view.top, view.bottom),
+    );
+    if (pan != Offset.zero) _camera.panByScreen(pan);
+  }
+
   Future<void> _openPageMenu(String pageId, Offset global) async {
     final notebook = _handle?.notebook;
     if (notebook == null || notebook.readOnly || widget.preview) return;
+    if (_markdown case final markdown?
+        when markdown.isWritingAt(pageId, global)) {
+      await _openTextMenu(markdown, global);
+      return;
+    }
     final sheet = notebook.outline.attachmentOf(pageId)?.attachment;
     if (sheet != null && sheet.isPostIt) {
       await showPostItMenu(

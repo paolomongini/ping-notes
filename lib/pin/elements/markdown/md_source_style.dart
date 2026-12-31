@@ -20,6 +20,8 @@ class MarkdownSourceController extends TextEditingController {
     final source = text;
     const base = MdTypography.base;
     if (source.isEmpty) return const TextSpan(style: base, text: '');
+    // Moving the caret or selecting does not change the colors.
+    if (source == _coloredText) return _colored!;
     final styles = List<TextStyle?>.filled(source.length, null);
 
     void paint(MdRange r, TextStyle s) {
@@ -116,8 +118,12 @@ class MarkdownSourceController extends TextEditingController {
         start = i;
       }
     }
-    return TextSpan(style: base, children: spans);
+    _coloredText = source;
+    return _colored = TextSpan(style: base, children: spans);
   }
+
+  String? _coloredText;
+  TextSpan? _colored;
 
   static bool _onSeparator(String source, int i) {
     final lineStart = i == 0 ? 0 : source.lastIndexOf('\n', i - 1) + 1;

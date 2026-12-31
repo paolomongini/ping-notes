@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/pin/elements/markdown/markdown_element.dart';
@@ -30,6 +31,9 @@ class MarkdownEditing extends ChangeNotifier {
 
   /// Brings a page into view (the caret moved onto a new page).
   void Function(String pageId)? onFollowPage;
+
+  /// The caret moved to [caret] (on screen) by the keyboard: keep it in view.
+  void Function(Rect caret)? onCaretMoved;
 
   /// Tells the user something (e.g. "code copied").
   void Function(String message)? onMessage;
@@ -88,6 +92,21 @@ class MarkdownEditing extends ChangeNotifier {
   /// The source range of the block being written.
   MdRange get activeRange => _active;
 
+  /// Where the selection starts, if outside the block being written: the
+  /// caret's end of the selection is always in that block, which shows its
+  /// part; the other blocks show theirs with [MdHitMap.selection].
+  int? _outerBase;
+
+  /// What the editor held after the last change taken in.
+  TextEditingValue _seen = TextEditingValue.empty;
+
+  MdDocument get _document {
+    final element = _element;
+    return element != null && element.source == _source
+        ? markdownDocumentOf(element)
+        : MdDocument.parse(_source);
+  }
+
   MarkdownElement? get _element {
     final target = _target;
     if (target == null) return null;
@@ -108,6 +127,8 @@ class MarkdownEditing extends ChangeNotifier {
       _lastFit = null;
       notebook.addListener(_onNotebookChanged);
       controller.addListener(_onTextChanged);
+    } else {
+      _seal(); // typing somewhere else is a new undo step
     }
     _source = _element?.source ?? '';
     _activate(caret, extent ?? caret);
@@ -126,6 +147,7 @@ class MarkdownEditing extends ChangeNotifier {
       _pendingClick?.cancel();
       _pendingClick = null;
     }
+    _endDrag();
     final target = _target;
     if (target == null) return;
     _sealTimer?.cancel();
@@ -149,8 +171,17 @@ class MarkdownEditing extends ChangeNotifier {
     }
     // Following the text onto a new page continues the same undo step.
     if (!_following) notebook.history.seal();
+    _leave();
+  }
+
+  /// Nothing is being written anymore.
+  void _leave() {
+    final target = _target;
+    if (target == null) return;
     notebook.removeListener(_onNotebookChanged);
     controller.removeListener(_onTextChanged);
+    _hitMaps[target.elementId]?.selection.value = null;
+    _outerBase = null;
     _target = null;
     if (focusNode.hasFocus) focusNode.unfocus();
     if (!_disposed) {
@@ -213,52 +244,215 @@ class MarkdownEditing extends ChangeNotifier {
   }
 
   /// Puts the selection at source positions [base]–[extent] and makes the
-  /// block holding [extent] active (the selection stays in that block).
+  /// block holding [extent] active.
   void _activate(int base, int extent) {
+    _goalX = null;
     final length = _source.length;
     extent = extent.clamp(0, length);
     base = base.clamp(0, length);
-    _active = activeRangeFor(MdDocument.parse(_source), extent);
-    base = base.clamp(_active.start, _active.end);
-    _syncing = true;
-    controller.value = TextEditingValue(
-      text: _source.substring(_active.start, _active.end),
-      selection: TextSelection(
-        baseOffset: base - _active.start,
-        extentOffset: extent - _active.start,
+    _active = activeRangeFor(_document, extent);
+    final (:start, :end) = _active;
+    _outerBase = base < start || base > end ? base : null;
+    _setEditor(
+      TextEditingValue(
+        text: _source.substring(start, end),
+        selection: TextSelection(
+          baseOffset: base.clamp(start, end) - start,
+          extentOffset: extent - start,
+        ),
       ),
     );
+    _showOuterSelection();
+  }
+
+  void _setEditor(TextEditingValue value) {
+    _syncing = true;
+    controller.value = value;
     _syncing = false;
+    _seen = controller.value;
+  }
+
+  /// Shows the part of the selection outside the block being written.
+  void _showOuterSelection() {
+    final target = _target;
+    if (target == null) return;
+    hitMapFor(target.elementId).selection.value = _outerBase == null
+        ? null
+        : _selected;
   }
 
   /// The caret in source positions.
   int get _caret => _active.start + controller.selection.extentOffset;
-  int get _anchor => _active.start + controller.selection.baseOffset;
+  int get _anchor =>
+      _outerBase ?? _active.start + controller.selection.baseOffset;
+
+  /// The selected source range (empty: only a caret).
+  MdRange get _selected {
+    if (!controller.selection.isValid) {
+      return (start: _active.end, end: _active.end);
+    }
+    return (start: min(_anchor, _caret), end: max(_anchor, _caret));
+  }
+
+  bool get hasSelection => isActive && _selected.start != _selected.end;
 
   void _onTextChanged() {
     if (_syncing || _target == null) return;
-    final edited = controller.text;
-    if (edited == _source.substring(_active.start, _active.end)) return;
-    final selection = controller.selection;
-    final next =
-        _source.substring(0, _active.start) +
-        edited +
-        _source.substring(_active.end);
+    final before = _seen;
+    final value = _seen = controller.value;
+    if (value.text == before.text) {
+      if (value.selection == before.selection) return;
+      if (_outerBase != null) {
+        // The caret was moved away (e.g. PageDown): nothing is selected.
+        if (value.selection.isCollapsed &&
+            !HardwareKeyboard.instance.isShiftPressed) {
+          _outerBase = null;
+        }
+        _showOuterSelection();
+      }
+      _followCaret();
+      return;
+    }
+    if (_drag != null) _endDrag();
+    if (notebook.readOnly) {
+      _setEditor(before);
+      return;
+    }
+    if (_outerBase case final outer?) {
+      // The editor replaced its part of the selection: the rest goes too.
+      final old = before.selection;
+      final caret = _active.start + old.extentOffset;
+      final head = before.text.substring(0, old.start);
+      final tail = before.text.substring(old.end);
+      final inserted =
+          value.text.length >= head.length + tail.length &&
+              value.text.startsWith(head) &&
+              value.text.endsWith(tail)
+          ? value.text.substring(head.length, value.text.length - tail.length)
+          : ''; // a Backspace
+      final from = min(outer, caret);
+      _replace((start: from, end: max(outer, caret)), inserted);
+      if (inserted.isNotEmpty) _compose(value.composing, from - old.start);
+      return;
+    }
+    final selection = value.selection;
     final base = _active.start + (selection.isValid ? selection.baseOffset : 0);
     final extent =
         _active.start + (selection.isValid ? selection.extentOffset : 0);
-    _write(next);
-    final oldRange = _active;
-    final range = activeRangeFor(MdDocument.parse(_source), extent);
-    if (range.start != oldRange.start ||
-        range.end != oldRange.start + edited.length) {
+    _write(_source.replaceRange(_active.start, _active.end, value.text));
+    final range = activeRangeFor(_document, extent);
+    if (range.start != _active.start ||
+        range.end != _active.start + value.text.length) {
       // The block split, merged or changed kind: follow the caret.
+      final before = _active.start;
       _activate(base, extent);
+      _compose(value.composing, before);
     } else {
       _active = range;
     }
+    _edited();
+  }
+
+  /// Text still being composed (a dead key, an input method) stays so in
+  /// another block, or its final form would be added to it. [composing] is
+  /// relative to source position [from].
+  void _compose(TextRange composing, int from) {
+    if (!composing.isValid || composing.isCollapsed) return;
+    final start = composing.start + from - _active.start;
+    final end = composing.end + from - _active.start;
+    if (start < 0 || end > controller.text.length) return;
+    _setEditor(
+      controller.value.copyWith(
+        composing: TextRange(start: start, end: end),
+      ),
+    );
+  }
+
+  /// After every change of the text made here.
+  void _edited() {
+    _goalX = null;
     notifyListeners();
     _scheduleOverflowCheck();
+    _followCaret();
+  }
+
+  /// Replaces [range] of the source with [text], the caret after it.
+  void _replace(MdRange range, String text) {
+    if (_target == null || notebook.readOnly) return;
+    _seal();
+    _write(_source.replaceRange(range.start, range.end, text));
+    final caret = range.start + text.length;
+    _activate(caret, caret);
+    _edited();
+  }
+
+  var _followPending = false;
+
+  /// Once laid out, tells where the caret is.
+  void _followCaret() {
+    if (_followPending || onCaretMoved == null) return;
+    _followPending = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _followPending = false;
+      if (_disposed || _target == null || _drag != null) return;
+      final caret = _caretOnScreen();
+      if (caret != null) onCaretMoved?.call(caret);
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  /// The caret on screen, or null if the editor does not show it (yet).
+  Rect? _caretOnScreen() {
+    final editor = editorKey.currentState?.renderEditable;
+    final selection = controller.selection;
+    if (editor == null ||
+        !editor.attached ||
+        !editor.hasSize ||
+        !selection.isValid ||
+        editor.plainText != controller.text) {
+      return null;
+    }
+    final caret = editor.getLocalRectForCaret(selection.extent);
+    return Rect.fromPoints(
+      editor.localToGlobal(caret.topLeft),
+      editor.localToGlobal(caret.bottomRight),
+    );
+  }
+
+  // ---- Clipboard ----
+
+  void selectAll() {
+    if (!isActive) return;
+    focusNode.requestFocus();
+    _seal();
+    _activate(0, _source.length);
+    notifyListeners();
+  }
+
+  /// Copies the selected source; false if nothing is selected.
+  bool copy() {
+    if (!hasSelection) return false;
+    final (:start, :end) = _selected;
+    Clipboard.setData(ClipboardData(text: _source.substring(start, end)));
+    return true;
+  }
+
+  void cut() {
+    if (notebook.readOnly || !copy()) return;
+    focusNode.requestFocus();
+    _replace(_selected, '');
+  }
+
+  /// Puts the text of the clipboard in place of the selection.
+  Future<void> paste() async {
+    final target = _target;
+    if (target == null || notebook.readOnly) return;
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    final text = data?.text?.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
+    // Writing may have ended or gone elsewhere meanwhile.
+    if (text == null || text.isEmpty || _disposed || _target != target) return;
+    focusNode.requestFocus();
+    _replace(_selected, text);
   }
 
   void _write(String source) {
@@ -283,20 +477,33 @@ class MarkdownEditing extends ChangeNotifier {
     final element = _element;
     if (element == null) {
       // Removed (e.g. its creation undone): nothing to write in anymore.
-      notebook.removeListener(_onNotebookChanged);
-      controller.removeListener(_onTextChanged);
-      _target = null;
-      if (focusNode.hasFocus) focusNode.unfocus();
-      notifyListeners();
+      _endDrag();
+      _padFrom = null;
+      _leave();
       return;
     }
     if (element.source == _source) return;
     // Undo, redo or another view: what fitted before no longer applies.
     _lastFit = null;
-    final caret = _caret;
-    _source = element.source;
-    _activate(caret, caret);
+    _endDrag();
+    final old = _source, now = element.source;
+    // The caret goes where the text changed: after what came back.
+    final most = min(old.length, now.length);
+    var ahead = 0;
+    while (ahead < most && old.codeUnitAt(ahead) == now.codeUnitAt(ahead)) {
+      ahead++;
+    }
+    // Repeated text must not count twice ("foofoo" back to "foo").
+    var same = 0;
+    while (same < most - ahead &&
+        old.codeUnitAt(old.length - 1 - same) ==
+            now.codeUnitAt(now.length - 1 - same)) {
+      same++;
+    }
+    _source = now;
+    _activate(now.length - same, now.length - same);
     notifyListeners();
+    _followCaret();
   }
 
   /// Moves the caret to source position [offset] (keeping the anchor when
@@ -306,6 +513,7 @@ class MarkdownEditing extends ChangeNotifier {
     _seal();
     _activate(extend ? _anchor : offset, offset);
     notifyListeners();
+    _followCaret();
   }
 
   // ---- Past the bottom of the page ----
@@ -408,7 +616,7 @@ class MarkdownEditing extends ChangeNotifier {
       final space = source.lastIndexOf(' ', split - 1);
       if (space >= lineStart) split = space + 1;
     }
-    for (final block in MdDocument.parse(source).blocks) {
+    for (final block in markdownDocumentOf(element).blocks) {
       if (_keepTogether.contains(block.kind) &&
           split > block.range.start &&
           split <= block.range.end) {
@@ -548,57 +756,95 @@ class MarkdownEditing extends ChangeNotifier {
 
   // ---- Pointer (Text tool) ----
 
-  var _dragging = false;
-  Duration? _lastDown;
-  Offset? _lastDownPosition;
+  /// The selection being made with the pointer.
+  _TextDrag? _drag;
+
+  /// Forgets it; the text looks as before.
+  void _endDrag() {
+    final drag = _drag;
+    if (drag == null) return;
+    _drag = null;
+    _hitMaps[drag.elementId]?.selection.value = null;
+  }
+
+  /// The last press: its time and place, how many in a row, and the text
+  /// position it was on.
+  ({
+    Duration time,
+    Offset position,
+    int clicks,
+    ({String elementId, int offset})? on,
+  })?
+  _lastPress;
 
   /// The Markdown text under [global] on [page]: element and source offset.
   ({String elementId, int offset})? hitAt(PageData page, Offset global) {
     for (final element in page.elements.reversed) {
       if (element is! MarkdownElement) continue;
-      if (isEditing(page.id, element.id)) {
-        final editor = editorKey.currentState?.renderEditable;
-        if (editor != null && editor.attached && _contains(editor, global)) {
-          return (
-            elementId: element.id,
-            offset: _active.start + editor.getPositionForPoint(global).offset,
-          );
-        }
-      }
-      final map = _hitMaps[element.id];
-      if (map != null && map.contains(global, slack: 6)) {
-        final offset = map.sourceOffsetAt(global);
+      if (_hitMaps[element.id]?.contains(global, slack: 6) ?? false) {
+        final offset = _offsetAt(element.id, global);
         if (offset != null) return (elementId: element.id, offset: offset);
       }
     }
     return null;
   }
 
-  static bool _contains(RenderBox box, Offset global) {
-    if (!box.hasSize) return false;
-    return (Offset.zero & box.size).contains(box.globalToLocal(global));
+  /// Whether [global] is on the text being written.
+  bool isWritingAt(String pageId, Offset global) {
+    final target = _target;
+    return target != null &&
+        target.pageId == pageId &&
+        (_hitMaps[target.elementId]?.contains(global, slack: 6) ?? false);
+  }
+
+  /// The source position of text [elementId] nearest to [global], in the
+  /// block being written or in the others.
+  int? _offsetAt(String elementId, Offset global) {
+    final nearest = _hitMaps[elementId]?.nearest(global);
+    if (_target?.elementId == elementId) {
+      final editor = editorKey.currentState?.renderEditable;
+      if (editor != null && editor.attached && editor.hasSize) {
+        final distance = MdHitMap.distanceTo(
+          editor.size,
+          editor.globalToLocal(global),
+        );
+        if (nearest == null || distance <= nearest.distance) {
+          return _active.start +
+              editor
+                  .getPositionForPoint(global)
+                  .offset
+                  .clamp(0, controller.text.length);
+        }
+      }
+    }
+    return nearest?.offset;
   }
 
   /// A press of the Write tool: on text it places the caret (a double
-  /// click selects the word); elsewhere a click writes the page's text and a
+  /// click selects the word, a triple one the line) and dragging selects;
+  /// elsewhere a click writes the page's text and a
   /// double click adds a free block. Then [pointerMove] and [pointerUp]
   /// follow.
   void pointerDown(PointerDownEvent event, PageHit hit) {
     final page = notebook.loadedPage(hit.slot.pageId);
-    final last = _lastDown, lastPosition = _lastDownPosition;
-    final doubleClick =
+    final last = _lastPress;
+    final again =
         last != null &&
-        lastPosition != null &&
-        event.timeStamp - last < const Duration(milliseconds: 500) &&
-        (event.position - lastPosition).distance < 8;
-    _lastDown = event.timeStamp;
-    _lastDownPosition = event.position;
+        event.timeStamp - last.time < const Duration(milliseconds: 500) &&
+        (event.position - last.position).distance < 8;
+    final doubleClick = again && last.clicks == 1;
+    _lastPress = (
+      time: event.timeStamp,
+      position: event.position,
+      clicks: again ? last.clicks % 3 + 1 : 1,
+      on: null,
+    );
     if (notebook.readOnly) return;
     if (page == null) {
       // Still loading: write its text once it is there.
       final down = event.timeStamp;
       notebook.page(hit.slot.pageId).then((page) {
-        if (_lastDown == down && !isActive) _writePage(page);
+        if (_lastPress?.time == down && !isActive) _writePage(page);
       }).ignore();
       return;
     }
@@ -612,17 +858,7 @@ class MarkdownEditing extends ChangeNotifier {
 
     final onText = hitAt(page, event.position);
     if (onText != null) {
-      final editingIt = isEditing(page.id, onText.elementId);
-      if (HardwareKeyboard.instance.isShiftPressed && editingIt) {
-        moveTo(onText.offset, extend: true);
-      } else if (doubleClick && editingIt) {
-        final (start, end) = _wordAt(onText.offset);
-        moveTo(start);
-        moveTo(end, extend: true);
-      } else {
-        start(page.id, onText.elementId, onText.offset);
-      }
-      _dragging = true;
+      _pressText(page, onText, event, again ? last : null);
       return;
     }
 
@@ -643,6 +879,112 @@ class MarkdownEditing extends ChangeNotifier {
       final page = notebook.loadedPage(pageId);
       if (page != null && !isActive) _writePageAt(page, point);
     });
+  }
+
+  /// A press on a text: starts selecting. The block under it shows its
+  /// source only at the release: the text must not move under the pointer
+  /// while selecting, or between the clicks of a double click.
+  void _pressText(
+    PageData page,
+    ({String elementId, int offset}) on,
+    PointerDownEvent event,
+    ({
+      Duration time,
+      Offset position,
+      int clicks,
+      ({String elementId, int offset})? on,
+    })?
+    last,
+  ) {
+    _pendingClick?.cancel();
+    _pendingClick = null;
+    final id = on.elementId;
+    if (!isEditing(page.id, id)) stop();
+    final element = notebook
+        .loadedPage(page.id)
+        ?.elements
+        .whereType<MarkdownElement>()
+        .where((e) => e.id == id)
+        .firstOrNull;
+    if (element == null) return;
+    final source = element.source;
+
+    // A second click is where the first one was, even if showing the source
+    // moved the text.
+    final first = last?.on;
+    final repeated =
+        first != null && first.elementId == id && first.offset <= source.length;
+    final clicks = repeated ? last!.clicks % 3 + 1 : 1;
+    final offset = (repeated ? first.offset : on.offset).clamp(
+      0,
+      source.length,
+    );
+    _lastPress = (
+      time: event.timeStamp,
+      position: event.position,
+      clicks: clicks,
+      on: (elementId: id, offset: offset),
+    );
+
+    final editing = isEditing(page.id, id);
+    final extend = HardwareKeyboard.instance.isShiftPressed && editing;
+    final drag = _drag = _TextDrag(
+      pageId: page.id,
+      elementId: id,
+      source: source,
+      clicks: extend ? 1 : clicks,
+      from: event.position,
+      before: editing ? (base: _anchor, extent: _caret) : null,
+    );
+    drag.anchor = extend
+        ? (start: _anchor, end: _anchor)
+        : _unitAt(source, offset, clicks);
+    _dragTo(drag, offset);
+  }
+
+  /// What a click selects around [offset]: nothing, the word or the line.
+  static MdRange _unitAt(String source, int offset, int clicks) {
+    final (start, end) = switch (clicks) {
+      2 => _wordAt(source, offset),
+      3 => _lineAt(source, offset),
+      _ => (offset, offset),
+    };
+    return (start: start, end: end);
+  }
+
+  /// Selects from where [drag] started to [offset]. Only painted: nothing
+  /// is laid out again until the release.
+  void _dragTo(_TextDrag drag, int offset) {
+    final anchor = drag.anchor;
+    final unit = _unitAt(drag.source, offset, drag.clicks);
+    if (unit.start < anchor.start) {
+      drag
+        ..base = anchor.end
+        ..extent = unit.start;
+    } else {
+      drag
+        ..base = anchor.start
+        ..extent = max(unit.end, anchor.end);
+    }
+    final range = (
+      start: min(drag.base, drag.extent),
+      end: max(drag.base, drag.extent),
+    );
+    var outside = true;
+    if (isEditing(drag.pageId, drag.elementId)) {
+      final (:start, :end) = _active;
+      outside = range.start < start || range.end > end;
+      _setEditor(
+        controller.value.copyWith(
+          selection: TextSelection(
+            baseOffset: drag.base.clamp(start, end) - start,
+            extentOffset: drag.extent.clamp(start, end) - start,
+          ),
+          composing: TextRange.empty,
+        ),
+      );
+    }
+    hitMapFor(drag.elementId).selection.value = outside ? range : null;
   }
 
   /// How long a click waits for a second one before it acts.
@@ -749,12 +1091,12 @@ class MarkdownEditing extends ChangeNotifier {
   static final _wordChar = RegExp(r'[\p{L}\p{N}_]', unicode: true);
 
   /// The word around source position [offset].
-  (int, int) _wordAt(int offset) {
+  static (int, int) _wordAt(String source, int offset) {
     var start = offset, end = offset;
-    while (start > 0 && _wordChar.hasMatch(_source[start - 1])) {
+    while (start > 0 && _wordChar.hasMatch(source[start - 1])) {
       start--;
     }
-    while (end < _source.length && _wordChar.hasMatch(_source[end])) {
+    while (end < source.length && _wordChar.hasMatch(source[end])) {
       end++;
     }
     return (start, end);
@@ -776,18 +1118,25 @@ class MarkdownEditing extends ChangeNotifier {
       _dragFrame(drag, hit.point);
       return;
     }
-    if (!_dragging) return;
-    final target = _target;
-    final page = notebook.loadedPage(hit.slot.pageId);
-    if (target == null || page == null) return;
-    final onText = hitAt(page, event.position);
-    if (onText == null || onText.elementId != target.elementId) return;
-    _activate(_anchor, onText.offset);
-    notifyListeners();
+    final drag = _drag;
+    if (drag == null) return;
+    // A click with a small movement is still a click.
+    if (!drag.moved && (event.position - drag.from).distance < 4) return;
+    drag.moved = true;
+    // Also past the ends of the text, or beside it: the nearest position.
+    final offset = _offsetAt(drag.elementId, event.position);
+    if (offset != null) _dragTo(drag, offset);
   }
 
   void pointerUp(PointerEvent event) {
-    _dragging = false;
+    if (_drag case final drag?) {
+      _endDrag();
+      if (event is! PointerCancelEvent) {
+        start(drag.pageId, drag.elementId, drag.base, extent: drag.extent);
+      } else if (drag.before case final before?) {
+        _activate(before.base, before.extent);
+      }
+    }
     if (_frameDrag != null) {
       _frameDrag = null;
       notebook.history.seal(); // one drag, one undo step
@@ -897,66 +1246,132 @@ class MarkdownEditing extends ChangeNotifier {
       return KeyEventResult.ignored;
     }
     final keys = HardwareKeyboard.instance;
-    final control = keys.isControlPressed || keys.isMetaPressed;
+    // On Apple systems Cmd gives the commands and Alt moves by words; there
+    // Ctrl+A or Cmd+arrow have other meanings, known to the editor.
+    final apple =
+        defaultTargetPlatform == TargetPlatform.macOS ||
+        defaultTargetPlatform == TargetPlatform.iOS;
+    // Not with Alt: AltGr (Ctrl+Alt on Windows) types characters.
+    final control =
+        (apple ? keys.isMetaPressed : keys.isControlPressed) &&
+        !keys.isAltPressed;
+    final byWord = apple ? keys.isAltPressed : control;
+    final toLineEnd = apple && control;
     final shift = keys.isShiftPressed;
     final key = event.logicalKey;
-    final selection = controller.selection;
-    final text = controller.text;
+    final isVertical =
+        key == LogicalKeyboardKey.arrowUp ||
+        key == LogicalKeyboardKey.arrowDown;
+    if (!isVertical && !_modifiers.contains(key)) _goalX = null;
 
     if (key == LogicalKeyboardKey.escape) {
       stop();
       return KeyEventResult.handled;
     }
-    if (control && key == LogicalKeyboardKey.keyZ) {
-      _seal();
-      shift ? notebook.redo() : notebook.undo();
+    if (_drag != null) return KeyEventResult.handled; // the pointer has it
+    if (control) {
+      final action = switch (key) {
+        LogicalKeyboardKey.keyZ when shift => notebook.redo,
+        LogicalKeyboardKey.keyZ => notebook.undo,
+        LogicalKeyboardKey.keyY => notebook.redo,
+        _ => null,
+      };
+      if (action != null) {
+        _seal();
+        action();
+        return KeyEventResult.handled;
+      }
+      switch (key) {
+        case LogicalKeyboardKey.keyB:
+          _wrap('**');
+          return KeyEventResult.handled;
+        case LogicalKeyboardKey.keyI:
+          _wrap('*');
+          return KeyEventResult.handled;
+        case LogicalKeyboardKey.keyA:
+          selectAll();
+          return KeyEventResult.handled;
+        case LogicalKeyboardKey.keyC || LogicalKeyboardKey.insert:
+          copy();
+          return KeyEventResult.handled;
+        case LogicalKeyboardKey.keyX:
+          cut();
+          return KeyEventResult.handled;
+        case LogicalKeyboardKey.keyV when !shift:
+          unawaited(paste());
+          return KeyEventResult.handled;
+        case LogicalKeyboardKey.home:
+          moveTo(0, extend: shift);
+          return KeyEventResult.handled;
+        case LogicalKeyboardKey.end:
+          moveTo(_source.length, extend: shift);
+          return KeyEventResult.handled;
+      }
+    }
+    if (shift && key == LogicalKeyboardKey.insert) {
+      unawaited(paste());
       return KeyEventResult.handled;
     }
-    if (control && key == LogicalKeyboardKey.keyY) {
-      _seal();
-      notebook.redo();
+    if (shift && key == LogicalKeyboardKey.delete) {
+      cut();
       return KeyEventResult.handled;
     }
-    if (control && key == LogicalKeyboardKey.keyB) {
-      _wrap('**');
-      return KeyEventResult.handled;
-    }
-    if (control && key == LogicalKeyboardKey.keyI) {
-      _wrap('*');
-      return KeyEventResult.handled;
-    }
-    if (!selection.isValid) return KeyEventResult.ignored;
+    if (!controller.selection.isValid) return KeyEventResult.ignored;
 
-    final editor = editorKey.currentState?.renderEditable;
-    final caret = selection.extentOffset;
-    if (key == LogicalKeyboardKey.arrowUp && editor != null) {
-      final line = editor.getLineAtOffset(TextPosition(offset: caret));
-      if (line.start == 0 && _active.start > 0) {
-        moveTo(_active.start - 1, extend: shift);
-        return KeyEventResult.handled;
+    // A selection over more than one block: the editor knows only its part.
+    if (_outerBase != null) {
+      final selected = _selected;
+      switch (key) {
+        case LogicalKeyboardKey.backspace || LogicalKeyboardKey.delete:
+          _replace(selected, '');
+          return KeyEventResult.handled;
+        case LogicalKeyboardKey.enter || LogicalKeyboardKey.numpadEnter:
+          _replace(selected, '\n');
+          return KeyEventResult.handled;
+        case LogicalKeyboardKey.arrowLeft || LogicalKeyboardKey.arrowUp
+            when !shift:
+          moveTo(selected.start);
+          return KeyEventResult.handled;
+        case LogicalKeyboardKey.arrowRight || LogicalKeyboardKey.arrowDown
+            when !shift:
+          moveTo(selected.end);
+          return KeyEventResult.handled;
+        case LogicalKeyboardKey.home || LogicalKeyboardKey.end when !shift:
+          moveTo(_caret); // then the editor goes on from there
       }
     }
-    if (key == LogicalKeyboardKey.arrowDown && editor != null) {
-      final line = editor.getLineAtOffset(TextPosition(offset: caret));
-      if (line.end >= text.length && _active.end < _source.length) {
-        moveTo(_active.end + 1, extend: shift);
+
+    final selection = controller.selection;
+    final text = controller.text;
+    final caret = selection.extentOffset;
+    if (isVertical) {
+      final up = key == LogicalKeyboardKey.arrowUp;
+      if (_onEdgeLine(up: up) &&
+          (up ? _active.start > 0 : _active.end < _source.length)) {
+        final to = _beyond(up: up);
+        final column = _goalX;
+        moveTo(to, extend: shift);
+        _goalX = column;
         return KeyEventResult.handled;
       }
+      _goalX ??= _caretX();
     }
     if (key == LogicalKeyboardKey.arrowLeft &&
-        !control &&
+        !toLineEnd &&
         caret == 0 &&
         (selection.isCollapsed || shift) &&
         _active.start > 0) {
-      moveTo(_active.start - 1, extend: shift);
+      final to = _active.start - 1;
+      moveTo(byWord ? _wordBefore(to) : to, extend: shift);
       return KeyEventResult.handled;
     }
     if (key == LogicalKeyboardKey.arrowRight &&
-        !control &&
+        !toLineEnd &&
         caret == text.length &&
         (selection.isCollapsed || shift) &&
         _active.end < _source.length) {
-      moveTo(_active.end + 1, extend: shift);
+      final to = _active.end + 1;
+      moveTo(byWord ? _wordAfter(to) : to, extend: shift);
       return KeyEventResult.handled;
     }
     // Canc at the end of the block / Backspace at its start reach the line
@@ -978,23 +1393,104 @@ class MarkdownEditing extends ChangeNotifier {
     if (key == LogicalKeyboardKey.enter && !shift && selection.isCollapsed) {
       if (_continueList()) return KeyEventResult.handled;
     }
-    if (key == LogicalKeyboardKey.tab && selection.isCollapsed) {
-      if (_indentListItem(outdent: shift)) return KeyEventResult.handled;
+    if (key == LogicalKeyboardKey.tab) {
+      // Never to another button: what is typed next would be lost.
+      if (!control) _tab(outdent: shift);
+      return KeyEventResult.handled;
     }
     return KeyEventResult.ignored;
+  }
+
+  static final _modifiers = {
+    LogicalKeyboardKey.shiftLeft,
+    LogicalKeyboardKey.shiftRight,
+    LogicalKeyboardKey.controlLeft,
+    LogicalKeyboardKey.controlRight,
+    LogicalKeyboardKey.metaLeft,
+    LogicalKeyboardKey.metaRight,
+    LogicalKeyboardKey.altLeft,
+    LogicalKeyboardKey.altRight,
+  };
+
+  /// The column kept by the up and down arrows from block to block, in the
+  /// text's own units.
+  double? _goalX;
+
+  RenderBox? get _root {
+    final root =
+        _hitMaps[_target?.elementId]?.rootKey.currentContext?.findRenderObject()
+            as RenderBox?;
+    return root != null && root.attached && root.hasSize ? root : null;
+  }
+
+  double? _caretX() {
+    final caret = _caretOnScreen();
+    return caret == null ? null : _root?.globalToLocal(caret.center).dx;
+  }
+
+  /// Whether the caret is on the first ([up]) or last line of its block, as
+  /// shown (a long line takes more than one).
+  bool _onEdgeLine({required bool up}) {
+    final text = controller.text;
+    final caret = controller.selection.extentOffset;
+    final editor = editorKey.currentState?.renderEditable;
+    if (text.isEmpty) return true; // the editor would say line -1
+    // Keys may come faster than frames: then only the line breaks are known.
+    if (editor == null || !editor.attached || editor.plainText != text) {
+      return !(up ? text.substring(0, caret) : text.substring(caret)).contains(
+        '\n',
+      );
+    }
+    final line = editor.getLineAtOffset(TextPosition(offset: caret));
+    return up ? line.start == 0 : line.end >= text.length;
+  }
+
+  /// The position in the block above or below, in the caret's column.
+  int _beyond({required bool up}) {
+    final fallback = up ? _active.start - 1 : _active.end + 1;
+    final root = _root;
+    final x = _goalX ??= _caretX();
+    final editor = editorKey.currentState?.renderEditable;
+    if (root == null || x == null || _caretOnScreen() == null) return fallback;
+    final box = editor!;
+    final edge = root.globalToLocal(
+      box.localToGlobal(Offset(0, up ? -2 : box.size.height + 2)),
+    );
+    final offset = _hitMaps[_target!.elementId]
+        ?.nearest(root.localToGlobal(Offset(x, edge.dy)))
+        ?.offset;
+    if (offset == null || (up ? offset > fallback : offset < fallback)) {
+      return fallback;
+    }
+    return offset;
+  }
+
+  int _wordBefore(int offset) {
+    while (offset > 0 && !_wordChar.hasMatch(_source[offset - 1])) {
+      offset--;
+    }
+    return _wordAt(_source, offset).$1;
+  }
+
+  int _wordAfter(int offset) {
+    while (offset < _source.length && !_wordChar.hasMatch(_source[offset])) {
+      offset++;
+    }
+    return _wordAt(_source, offset).$2;
   }
 
   /// Removes the source character at [index] (outside the active block)
   /// and puts the caret at [caretAfter].
   void _removeAt(int index, {required int caretAfter}) {
     if (index < 0 || index >= _source.length) return;
+    if (notebook.readOnly) return;
     _write(_source.replaceRange(index, index + 1, ''));
     _activate(caretAfter, caretAfter);
-    notifyListeners();
+    _edited();
   }
 
-  /// The line of the editor text holding [offset]: `[start, end)`.
-  (int, int) _lineAt(String text, int offset) {
+  /// The line of [text] holding [offset]: `[start, end)`.
+  static (int, int) _lineAt(String text, int offset) {
     final start = offset == 0 ? 0 : text.lastIndexOf('\n', offset - 1) + 1;
     var end = text.indexOf('\n', offset);
     if (end == -1) end = text.length;
@@ -1019,9 +1515,15 @@ class MarkdownEditing extends ChangeNotifier {
     final caret = controller.selection.extentOffset;
     final (start, end) = _lineAt(text, caret);
     final line = text.substring(start, end);
+    final kind = _document.blocks
+        .where((block) => block.range == _active)
+        .firstOrNull
+        ?.kind;
+    if (kind == MdBlockKind.code || kind == MdBlockKind.math) return false;
     // Quote and callout lines continue with their "> ".
     final quote = RegExp(r'^([ \t]*>[ \t]?)').firstMatch(line);
     if (quote != null) {
+      if (caret < start + quote.end) return false;
       _seal();
       if (line.substring(quote.end).trim().isEmpty) {
         // An empty "> " line ends the block.
@@ -1036,7 +1538,8 @@ class MarkdownEditing extends ChangeNotifier {
       return true;
     }
     final match = _item.firstMatch(line);
-    if (match == null) return false;
+    // Before the item's text, Enter only moves it down.
+    if (match == null || caret < start + match.end) return false;
     _seal();
     if (line.substring(match.end).trim().isEmpty) {
       // Empty item: remove its marker, leaving an empty line.
@@ -1072,7 +1575,7 @@ class MarkdownEditing extends ChangeNotifier {
       if (spaces == 0) return true;
       _replaceText(
         text.replaceRange(start, start + spaces, ''),
-        caret - spaces,
+        max(start, caret - spaces),
       );
     } else {
       _replaceText(text.replaceRange(start, start, '  '), caret + 2);
@@ -1080,26 +1583,131 @@ class MarkdownEditing extends ChangeNotifier {
     return true;
   }
 
+  /// Tab: indents the list item, or all the selected lines; elsewhere it
+  /// is four spaces. With [outdent] (Shift+Tab) the reverse.
+  void _tab({required bool outdent}) {
+    if (notebook.readOnly) return;
+    if (!hasSelection) {
+      if (_indentListItem(outdent: outdent) || outdent) return;
+      _replace(_selected, '    ');
+      return;
+    }
+    final base = _anchor, extent = _caret;
+    final first = _lineAt(_source, _selected.start).$1;
+    final last = _lineAt(_source, _selected.end).$2;
+    var newBase = base, newExtent = extent;
+    var at = first;
+    final lines = <String>[];
+    for (final line in _source.substring(first, last).split('\n')) {
+      final by = line.trim().isEmpty
+          ? 0
+          : !outdent
+          ? 2
+          : -(line.startsWith('  ')
+                ? 2
+                : line.startsWith(' ') || line.startsWith('\t')
+                ? 1
+                : 0);
+      lines.add(by >= 0 ? ' ' * by + line : line.substring(-by));
+      // The selection stays on the same text.
+      int moved(int offset) =>
+          offset <= at ? 0 : (by < 0 ? -min(-by, offset - at) : by);
+      newBase += moved(base);
+      newExtent += moved(extent);
+      at += line.length + 1;
+    }
+    _seal();
+    _write(_source.replaceRange(first, last, lines.join('\n')));
+    _activate(newBase, newExtent);
+    _edited();
+  }
+
+  /// Where [marker] is syntax (not in code, a formula…) between [start] and
+  /// [end] of the editor's text.
+  List<int> _markersIn(String marker, int start, int end) {
+    final document = _document;
+    final result = <int>[];
+    var line = _active.start;
+    for (final text in controller.text.split('\n')) {
+      final range = (start: line, end: line + text.length);
+      for (final run in document.inline(range)) {
+        final at = run.range.start - _active.start;
+        if (run.marker &&
+            document.text(run.range) == marker &&
+            at >= start &&
+            at + marker.length <= end) {
+          result.add(at);
+        }
+      }
+      line = range.end + 1;
+    }
+    return result;
+  }
+
   /// Ctrl+B / Ctrl+I: wraps the selection in [marker] (or adds an empty
-  /// pair at the caret).
+  /// pair at the caret); if it is there already, removes it.
   void _wrap(String marker) {
-    final selection = controller.selection;
-    if (!selection.isValid) return;
+    var selection = controller.selection;
+    if (!selection.isValid || _outerBase != null || notebook.readOnly) return;
     _seal();
     final text = controller.text;
-    final selected = selection.textInside(text);
+    var start = selection.start, end = selection.end;
+    // `** a**` is not bold: spaces stay outside.
+    while (start < end && text[start].trim().isEmpty) {
+      start++;
+    }
+    while (end > start && text[end - 1].trim().isEmpty) {
+      end--;
+    }
+    final size = marker.length;
+    // Pieces inside the selection that have it already: if it is all one
+    // piece the markers go, otherwise they become one.
+    final markers = _markersIn(marker, start, end);
+    if (markers.length >= 2 && markers.length.isEven) {
+      var inside = text.substring(start, end);
+      for (final at in markers.reversed) {
+        inside = inside.replaceRange(at - start, at - start + size, '');
+      }
+      final whole =
+          markers.length == 2 &&
+          markers.first == start &&
+          markers.last == end - size;
+      final from = whole ? start : start + size;
+      controller.value = TextEditingValue(
+        text: text.replaceRange(
+          start,
+          end,
+          whole ? inside : '$marker$inside$marker',
+        ),
+        selection: TextSelection(
+          baseOffset: from,
+          extentOffset: from + inside.length,
+        ),
+      );
+      _seal();
+      return;
+    }
+    var before = 0, after = 0;
+    while (start - before > 0 && text[start - before - 1] == '*') {
+      before++;
+    }
+    while (end + after < text.length && text[end + after] == '*') {
+      after++;
+    }
+    final around = min(before, after);
+    // One asterisk is italic, two bold, three both.
+    final there = size == 2 ? around >= 2 : around.isOdd;
+    final inside = text.substring(start, end);
+    final from = there ? start - size : start + size;
+    selection = TextSelection(
+      baseOffset: from,
+      extentOffset: from + inside.length,
+    );
     controller.value = TextEditingValue(
-      text: text.replaceRange(
-        selection.start,
-        selection.end,
-        '$marker$selected$marker',
-      ),
-      selection: selected.isEmpty
-          ? TextSelection.collapsed(offset: selection.start + marker.length)
-          : TextSelection(
-              baseOffset: selection.start + marker.length,
-              extentOffset: selection.end + marker.length,
-            ),
+      text: there
+          ? text.replaceRange(start - size, end + size, inside)
+          : text.replaceRange(start, end, '$marker$inside$marker'),
+      selection: selection,
     );
     _seal();
   }
@@ -1118,19 +1726,22 @@ class MarkdownEditing extends ChangeNotifier {
         style: MdTypography.base,
         cursorColor: MdTypography.accent,
         backgroundCursorColor: const Color(0xffbdbdbd),
-        selectionColor: MdTypography.accent.withValues(alpha: 0.25),
+        selectionColor: MdTypography.selection,
         maxLines: null,
         keyboardType: TextInputType.multiline,
         textScaler: TextScaler.noScaling,
         cursorWidth: 1.2,
+        // By default a click outside takes the keyboard away: a button of
+        // the toolbar, or another block, would stop the writing.
+        onTapOutside: (_) {},
       ),
     );
-    final document = MdDocument.parse(controller.text);
-    final math =
-        document.blocks.length == 1 &&
-        document.blocks.single.kind == MdBlockKind.math;
-    if (!math) return editor;
-    final tex = document.blocks.single.lines
+    final document = _document;
+    final math = document.blocks
+        .where((b) => b.kind == MdBlockKind.math && b.range == _active)
+        .firstOrNull;
+    if (math == null) return editor;
+    final tex = math.lines
         .map((l) => document.text(l.content))
         .join('\n')
         .trim();
@@ -1155,4 +1766,36 @@ class MarkdownEditing extends ChangeNotifier {
     focusNode.dispose();
     super.dispose();
   }
+}
+
+/// A selection being made with the pointer (see
+/// [MarkdownEditing.pointerDown]).
+class _TextDrag {
+  new({
+    required this.pageId,
+    required this.elementId,
+    required this.source,
+    required this.clicks,
+    required this.from,
+    required this.before,
+  });
+
+  final String pageId;
+  final String elementId;
+  final String source;
+
+  /// 2: whole words, 3: whole lines.
+  final int clicks;
+  final Offset from;
+
+  /// The selection there was, if the text was being written.
+  final ({int base, int extent})? before;
+
+  /// What the first press selected: it stays selected.
+  late MdRange anchor;
+  var base = 0;
+  var extent = 0;
+
+  /// The pointer went far enough from [from] to be a drag.
+  var moved = false;
 }

@@ -358,35 +358,39 @@ class _PinPageViewState extends State<PinPageView> {
       width: area.width * toScreen,
       height: height == null ? null : height * toScreen,
       child: IgnorePointer(
-        child: ClipRect(
-          child: FittedBox(
-            fit: BoxFit.fitWidth,
-            alignment: Alignment.topLeft,
-            child: Container(
-              // Laid out at the default size and scaled: a bigger font makes
-              // the same text proportionally bigger (headings, formulas…).
-              width: area.width / scaleOfText,
-              // A free block being written shows its frame.
-              decoration: editing && element.layout == MarkdownLayout.free
-                  ? BoxDecoration(
-                      border: Border.all(
-                        color: MdTypography.accent.withValues(alpha: 0.5),
-                        width: 0.75,
-                      ),
-                    )
-                  : null,
-              constraints: editing && element.layout == MarkdownLayout.free
-                  ? const BoxConstraints(minHeight: 18)
-                  : null,
-              child: MarkdownView(
-                document: document,
-                hitMap: markdown?.hitMapFor(element.id),
-                active: editing
-                    ? (
-                        range: markdown.activeRange,
-                        editor: markdown.buildEditor(),
+        // Writing and selecting repaint the text alone, not the ink and
+        // the PDF of its page.
+        child: RepaintBoundary(
+          child: ClipRect(
+            child: FittedBox(
+              fit: BoxFit.fitWidth,
+              alignment: Alignment.topLeft,
+              child: Container(
+                // Laid out at the default size and scaled: a bigger font makes
+                // the same text proportionally bigger (headings, formulas…).
+                width: area.width / scaleOfText,
+                // A free block being written shows its frame.
+                decoration: editing && element.layout == MarkdownLayout.free
+                    ? BoxDecoration(
+                        border: Border.all(
+                          color: MdTypography.accent.withValues(alpha: 0.5),
+                          width: 0.75,
+                        ),
                       )
                     : null,
+                constraints: editing && element.layout == MarkdownLayout.free
+                    ? const BoxConstraints(minHeight: 18)
+                    : null,
+                child: MarkdownView(
+                  document: document,
+                  hitMap: markdown?.hitMapFor(element.id),
+                  active: editing
+                      ? (
+                          range: markdown.activeRange,
+                          editor: markdown.buildEditor(),
+                        )
+                      : null,
+                ),
               ),
             ),
           ),

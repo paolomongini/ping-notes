@@ -1,5 +1,7 @@
 import 'dart:math';
+import 'dart:ui' as ui;
 
+import 'package:collection/collection.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:material_ui/material_ui.dart';
@@ -43,6 +45,7 @@ abstract final class MdTypography {
   static const ink = Color(0xff1f1f1f);
   static const muted = Color(0xff6b6b6b);
   static const accent = Color(0xff1e5bb8);
+  static const selection = Color(0x401e5bb8);
   static const codeBackground = Color(0xfff2f2f2);
   static const highlight = Color(0x66ffeb3b);
   static const rule = Color(0xffd0d0d0);
@@ -61,90 +64,136 @@ abstract final class MdTypography {
   );
 }
 
-/// A piece of shown text and where it comes from in the source.
-typedef _Segment = ({int shown, int source, int length});
+/// A piece of shown text and where it comes from in the source: [length]
+/// characters shown as they are, standing for [span] source characters (a
+/// formula is one shown character for its whole TeX).
+typedef _Segment = ({int shown, int source, int length, int span});
+
+/// Something drawn that can be clicked and selected: a text with its [map],
+/// or (null) a block taken as a whole. Positions are relative to the start
+/// of the block, so a block that only moved in the source stays valid.
+typedef _Entry = ({GlobalKey key, MdRange range, List<_Segment>? map});
+
+/// A block as drawn. As long as its source stays the same, so does its
+/// widget: typing in a block costs nothing for the others.
+class _ShownBlock {
+  final entries = <_Entry>[];
+
+  /// Copy buttons of code blocks: where they are and what they copy.
+  final copies = <({GlobalKey key, String text})>[];
+  final _keys = <GlobalKey>[];
+  late final Widget widget;
+
+  /// Where the block starts in the source now.
+  var start = 0;
+
+  /// Starts recording again (its widget is being built).
+  void clear() {
+    entries.clear();
+    copies.clear();
+    _used = 0;
+  }
+
+  var _used = 0;
+
+  /// The same keys at every build, so the text is not mounted again.
+  GlobalKey nextKey() {
+    if (_used == _keys.length) _keys.add(GlobalKey(debugLabel: 'md $_used'));
+    return _keys[_used++];
+  }
+}
+
+/// Records where the pieces of a block are, while it is built.
+class _Recorder {
+  const new(this.block, this.toBlock);
+
+  final _ShownBlock block;
+
+  /// From a position in the document being drawn (the content of a callout
+  /// is a document of its own) to one in the block's source.
+  final int Function(int offset) toBlock;
+
+  GlobalKey key() => block.nextKey();
+
+  void add(GlobalKey key, MdRange range, [List<_Segment>? map]) =>
+      block.entries.add((
+        key: key,
+        range: (start: toBlock(range.start), end: toBlock(range.end)),
+        map: map,
+      ));
+}
 
 /// Where each shown piece of a [MarkdownView] comes from in the source, to
 /// turn a click on formatted text (where the syntax is hidden) into a
-/// position in the source.
+/// position in the source, and to show a selection on it.
 class MdHitMap {
   /// The whole view, for "is this point on the text?".
   final rootKey = GlobalKey(debugLabel: 'markdown');
 
-  final _keys = <(int, int), GlobalKey>{};
-  final _entries = <({GlobalKey key, MdRange block, List<_Segment>? map})>[];
+  /// The source range shown as selected; if empty, a caret is shown there.
+  /// The block being written shows its own part itself.
+  final selection = ValueNotifier<MdRange?>(null);
 
-  /// Stable keys, so rebuilding (e.g. zooming) does not remount the text.
-  GlobalKey _key(int block, int part) =>
-      _keys[(block, part)] ??= GlobalKey(debugLabel: 'md $block.$part');
+  /// The blocks shown, in source order.
+  var _blocks = <_ShownBlock>[];
 
-  void _clear() {
-    _entries.clear();
-    _copies.clear();
+  /// The blocks of the last build not used yet by this one, by source.
+  var _pool = <String, List<_ShownBlock>>{};
+  var _ids = <_ShownBlock, String>{};
+
+  void _begin() {
+    _pool = {};
+    for (final block in _blocks) {
+      (_pool[_ids[block]!] ??= []).add(block);
+    }
+    _blocks = [];
+    _ids = {};
   }
 
-  /// Copy buttons of code blocks: where they are and what they copy.
-  final _copies = <({GlobalKey key, String text})>[];
+  /// The block with source [id] as it was drawn before, or a new one.
+  _ShownBlock _take(
+    String id,
+    int start,
+    Widget Function(_ShownBlock block) build,
+  ) {
+    final old = _pool[id];
+    final block = old == null || old.isEmpty ? null : old.removeAt(0);
+    final shown = block ?? _ShownBlock();
+    if (block == null) shown.widget = build(shown);
+    shown.start = start;
+    _blocks.add(shown);
+    _ids[shown] = id;
+    return shown;
+  }
+
+  static RenderBox? _boxOf(GlobalKey key) {
+    final box = key.currentContext?.findRenderObject() as RenderBox?;
+    return box != null && box.attached && box.hasSize ? box : null;
+  }
 
   /// The code a copy button under [global] copies, or null.
   String? copyTextAt(Offset global) {
-    for (final copy in _copies) {
-      final box = copy.key.currentContext?.findRenderObject() as RenderBox?;
-      if (box == null || !box.attached || !box.hasSize) continue;
-      final local = box.globalToLocal(global);
-      if ((Offset.zero & box.size).inflate(2).contains(local)) return copy.text;
-    }
-    return null;
-  }
-
-  /// The top of the line holding source position [offset], in the view's
-  /// own units (points at the default text size), or null if it is not
-  /// laid out or not shown here (e.g. in the block being written).
-  double? topOf(int offset) {
-    final root = rootKey.currentContext?.findRenderObject() as RenderBox?;
-    if (root == null || !root.attached || !root.hasSize) return null;
-    for (final entry in _entries) {
-      if (offset > entry.block.end) continue;
-      final box = entry.key.currentContext?.findRenderObject() as RenderBox?;
-      if (box == null || !box.attached || !box.hasSize) continue;
-      var local = Offset.zero;
-      final map = entry.map;
-      if (map != null &&
-          box is RenderParagraph &&
-          offset >= entry.block.start) {
-        var shown = -1;
-        for (final segment in map) {
-          if (offset < segment.source) {
-            shown = segment.shown;
-            break;
-          }
-          if (offset <= segment.source + segment.length) {
-            shown = segment.shown + (offset - segment.source);
-            break;
-          }
+    for (final block in _blocks) {
+      for (final copy in block.copies) {
+        final box = _boxOf(copy.key);
+        if (box == null) continue;
+        final local = box.globalToLocal(global);
+        if ((Offset.zero & box.size).inflate(2).contains(local)) {
+          return copy.text;
         }
-        if (shown < 0) continue; // past this text: a later entry
-        local = box.getOffsetForCaret(TextPosition(offset: shown), Rect.zero);
       }
-      return root.globalToLocal(box.localToGlobal(local)).dy;
     }
     return null;
   }
 
   /// The view's height in its own units (points at the default text size),
   /// or null if not laid out.
-  double? get height {
-    final box = rootKey.currentContext?.findRenderObject() as RenderBox?;
-    return box != null && box.attached && box.hasSize ? box.size.height : null;
-  }
-
-  void _add(GlobalKey key, MdRange block, [List<_Segment>? map]) =>
-      _entries.add((key: key, block: block, map: map));
+  double? get height => _boxOf(rootKey)?.size.height;
 
   /// Whether [global] (screen position) is on the view, with [slack] pixels.
   bool contains(Offset global, {double slack = 0}) {
-    final box = rootKey.currentContext?.findRenderObject() as RenderBox?;
-    if (box == null || !box.attached || !box.hasSize) return false;
+    final box = _boxOf(rootKey);
+    if (box == null) return false;
     final local = box.globalToLocal(global);
     // The view is laid out in points and scaled: slack in points.
     final scale =
@@ -155,46 +204,168 @@ class MdHitMap {
         .contains(local);
   }
 
-  /// The source position under (or nearest to) [global].
-  int? sourceOffsetAt(Offset global) {
-    ({GlobalKey key, MdRange block, List<_Segment>? map})? best;
+  /// How far [local] is from a box of [size]: rows first, then columns.
+  static double distanceTo(Size size, Offset local) {
+    final dy = max(0.0, max(-local.dy, local.dy - size.height));
+    final dx = max(0.0, max(-local.dx, local.dx - size.width));
+    return dy * 1000 + dx;
+  }
+
+  /// The source position under (or nearest to) [global], and how far it is
+  /// ([distanceTo]).
+  ({int offset, double distance})? nearest(Offset global) {
+    _ShownBlock? bestBlock;
+    _Entry? best;
+    late RenderBox bestBox;
+    late Offset bestLocal;
     var bestDistance = double.infinity;
-    Offset? bestLocal;
-    for (final entry in _entries) {
-      final box = entry.key.currentContext?.findRenderObject() as RenderBox?;
-      if (box == null || !box.attached || !box.hasSize) continue;
-      final local = box.globalToLocal(global);
-      final rect = Offset.zero & box.size;
-      final dy = local.dy < rect.top
-          ? rect.top - local.dy
-          : (local.dy > rect.bottom ? local.dy - rect.bottom : 0.0);
-      final dx = local.dx < rect.left
-          ? rect.left - local.dx
-          : (local.dx > rect.right ? local.dx - rect.right : 0.0);
-      final distance = dy * 1000 + dx; // rows first, then columns
-      if (distance < bestDistance) {
-        best = entry;
-        bestDistance = distance;
-        bestLocal = local;
+    for (final block in _blocks) {
+      for (final entry in block.entries) {
+        final box = _boxOf(entry.key);
+        if (box == null) continue;
+        final local = box.globalToLocal(global);
+        final distance = distanceTo(box.size, local);
+        if (distance < bestDistance) {
+          (bestBlock, best, bestBox, bestLocal) = (block, entry, box, local);
+          bestDistance = distance;
+        }
       }
     }
-    if (best == null) return null;
-    final box = best.key.currentContext!.findRenderObject()!;
-    final map = best.map;
-    if (map == null || box is! RenderParagraph) return best.block.end;
-    final local = Offset(
-      bestLocal!.dx.clamp(0, box.size.width),
-      bestLocal.dy.clamp(0, box.size.height - 1),
+    if (best == null || bestBlock == null) return null;
+    return (
+      offset: bestBlock.start + _offsetIn(best, bestBox, bestLocal),
+      distance: bestDistance,
     );
-    final shown = box.getPositionForOffset(local).offset;
+  }
+
+  static int _offsetIn(_Entry entry, RenderBox box, Offset local) {
+    final map = entry.map;
+    if (map == null || box is! RenderParagraph) {
+      // Taken as a whole: the nearer end of it.
+      final before =
+          local.dy < 0 ||
+          (local.dy <= box.size.height && local.dx < box.size.width / 2);
+      return before ? entry.range.start : entry.range.end;
+    }
+    if (map.isEmpty) return entry.range.end;
+    final shown = box
+        .getPositionForOffset(
+          Offset(
+            local.dx.clamp(0, box.size.width),
+            local.dy.clamp(0, max(0, box.size.height - 1)),
+          ),
+        )
+        .offset;
     for (final segment in map.reversed) {
       if (shown >= segment.shown) {
         return segment.source +
             (shown - segment.shown).clamp(0, segment.length);
       }
     }
-    return map.isEmpty ? best.block.start : map.first.source;
+    return map.first.source;
   }
+
+  /// What to paint, in the view's units, to show [range] as selected.
+  Iterable<Rect> _selectedRects(MdRange range, RenderBox root) sync* {
+    for (final block in _blocks) {
+      for (final entry in block.entries) {
+        final from = range.start - block.start, to = range.end - block.start;
+        if (to < entry.range.start || from > entry.range.end) continue;
+        final box = _boxOf(entry.key);
+        if (box == null) continue;
+        final toRoot = box.getTransformTo(root);
+        final map = entry.map;
+        if (map == null || box is! RenderParagraph) {
+          final empty = entry.range.start == entry.range.end;
+          if (from > entry.range.start || (!empty && to < entry.range.end)) {
+            continue;
+          }
+          yield MatrixUtils.transformRect(
+            toRoot,
+            // An empty line: a mark, to show that it is selected.
+            Offset.zero & (empty ? Size(4, box.size.height) : box.size),
+          );
+          continue;
+        }
+        int? first;
+        var last = 0;
+        for (final segment in map) {
+          final a = max(from, segment.source);
+          final b = min(to, segment.source + segment.span);
+          if (a >= b) continue;
+          final whole = segment.length != segment.span;
+          first ??= segment.shown + (whole ? 0 : a - segment.source);
+          last = segment.shown + (whole ? 1 : b - segment.source);
+        }
+        if (first == null) continue;
+        for (final text in box.getBoxesForSelection(
+          TextSelection(baseOffset: first, extentOffset: last),
+          boxHeightStyle: ui.BoxHeightStyle.max,
+        )) {
+          yield MatrixUtils.transformRect(toRoot, text.toRect());
+        }
+      }
+    }
+  }
+
+  /// The caret at source position [offset], in the view's units.
+  Rect? _caretRect(int offset, RenderBox root) {
+    for (final block in _blocks) {
+      for (final entry in block.entries) {
+        final at = offset - block.start;
+        if (at < entry.range.start || at > entry.range.end) continue;
+        final box = _boxOf(entry.key);
+        if (box == null) continue;
+        var caret = Offset.zero & const Size(1.2, MdTypography.body);
+        if (entry.map case final map? when box is RenderParagraph) {
+          var shown = 0;
+          for (final segment in map) {
+            if (at < segment.source) break;
+            shown =
+                segment.shown + (at - segment.source).clamp(0, segment.length);
+          }
+          final position = TextPosition(offset: shown);
+          caret =
+              box.getOffsetForCaret(position, Rect.zero) &
+              Size(1.2, box.getFullHeightForCaret(position));
+        } else if (at > entry.range.start) {
+          caret = caret.shift(Offset(box.size.width, 0));
+        }
+        return MatrixUtils.transformRect(box.getTransformTo(root), caret);
+      }
+    }
+    return null;
+  }
+}
+
+/// Colors the selected part of the formatted blocks. Selecting only paints:
+/// nothing is built or laid out again.
+class _SelectionPainter extends CustomPainter {
+  new(this.map) : super(repaint: map.selection);
+
+  final MdHitMap map;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final range = map.selection.value;
+    final root = MdHitMap._boxOf(map.rootKey);
+    if (range == null || root == null) return;
+    if (range.start == range.end) {
+      final caret = map._caretRect(range.start, root);
+      if (caret != null) {
+        canvas.drawRect(caret, Paint()..color = MdTypography.accent);
+      }
+      return;
+    }
+    final paint = Paint()..color = MdTypography.selection;
+    for (final rect in map._selectedRects(range, root)) {
+      canvas.drawRect(rect, paint);
+    }
+  }
+
+  /// The blocks may be elsewhere after a build.
+  @override
+  bool shouldRepaint(_SelectionPainter old) => true;
 }
 
 /// Markdown shown formatted, laid out in page points (1 point = 1 logical
@@ -213,27 +384,28 @@ class MarkdownView extends StatelessWidget {
   /// The height of an empty line, in points at the default text size.
   static const lineHeight = MdTypography.body * MdTypography.lineHeight;
 
+  /// Blocks and the blank lines that show as space, in source order.
+  static List<(MdRange, MdBlock?)> _itemsOf(MdDocument document) => [
+    for (final block in document.blocks) (block.range, block),
+    for (final line in document.blankLines) (line, null),
+  ]..sort((a, b) => a.$1.start.compareTo(b.$1.start));
+
   @override
   Widget build(BuildContext context) {
-    hitMap?._clear();
+    final hitMap = this.hitMap;
+    hitMap?._begin();
     final active = this.active;
     final children = <Widget>[];
     var editorPlaced = false;
     void placeEditor() {
       if (active == null || editorPlaced) return;
-      children.add(active.editor);
+      children.add(
+        KeyedSubtree(key: const ValueKey('editor'), child: active.editor),
+      );
       editorPlaced = true;
     }
 
-    // Blocks and the blank lines that show as space, in source order.
-    final items = <(MdRange, MdBlock?)>[
-      for (final block in document.blocks) (block.range, block),
-      for (final line in document.blankLines) (line, null),
-    ]..sort((a, b) => a.$1.start.compareTo(b.$1.start));
-    var blockIndex = 0;
-    var blankIndex = 0;
-    for (final (range, block) in items) {
-      final index = block == null ? -1 : blockIndex++;
+    for (final (range, block) in _itemsOf(document)) {
       if (active != null) {
         final writing = active.range;
         final overlaps = block == null
@@ -245,39 +417,59 @@ class MarkdownView extends StatelessWidget {
         }
         if (range.start > writing.end) placeEditor();
       }
-      if (block == null) {
-        // An empty line the writer left: space, clickable to write there.
-        // Keyed by order, not offset: typing does not make new keys.
-        final key = hitMap?._key(-1, blankIndex++);
-        if (key != null)
-          hitMap!._add(key, (start: range.start, end: range.start));
-        children.add(SizedBox(key: key, height: lineHeight));
+      final top = children.isEmpty || block == null ? 0.0 : spaceBefore(block);
+      if (hitMap == null) {
+        children.add(
+          block == null
+              ? const SizedBox(height: lineHeight)
+              : Padding(
+                  padding: EdgeInsets.only(top: top),
+                  child: MarkdownBlockView(document: document, block: block),
+                ),
+        );
         continue;
       }
+      final shown = hitMap._take(
+        block == null ? '' : '${block.kind.name}:${document.text(range)}',
+        range.start,
+        (shown) {
+          if (block != null) {
+            return MarkdownBlockView._(
+              document: document,
+              block: block,
+              shown: shown,
+            );
+          }
+          // An empty line the writer left: space, clickable to write there.
+          final key = shown.nextKey();
+          shown.entries.add((key: key, range: (start: 0, end: 0), map: null));
+          return SizedBox(key: key, height: lineHeight);
+        },
+      );
       children.add(
         Padding(
-          padding: EdgeInsets.only(
-            top: children.isEmpty ? 0 : spaceBefore(block),
-          ),
-          child: MarkdownBlockView(
-            document: document,
-            block: block,
-            index: index,
-            hitMap: hitMap,
-          ),
+          key: ObjectKey(shown),
+          padding: EdgeInsets.only(top: top),
+          child: shown.widget,
         ),
       );
     }
     placeEditor();
+    final column = Column(
+      key: hitMap?.rootKey,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: children,
+    );
     return MediaQuery.withNoTextScaling(
       child: DefaultTextStyle(
         style: MdTypography.base,
-        child: Column(
-          key: hitMap?.rootKey,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: children,
-        ),
+        child: hitMap == null
+            ? column
+            : CustomPaint(
+                foregroundPainter: _SelectionPainter(hitMap),
+                child: column,
+              ),
       ),
     );
   }
@@ -297,206 +489,28 @@ class MarkdownView extends StatelessWidget {
 
 /// One block, formatted.
 class MarkdownBlockView extends StatelessWidget {
-  const new({
-    super.key,
+  const new({super.key, required this.document, required this.block})
+    : _shown = null;
+
+  const new _({
     required this.document,
     required this.block,
-    this.index = 0,
-    this.hitMap,
+    required _ShownBlock this._shown,
   });
 
   final MdDocument document;
   final MdBlock block;
-
-  /// The block's position in the document (for stable hit-map keys).
-  final int index;
-  final MdHitMap? hitMap;
+  final _ShownBlock? _shown;
 
   @override
   Widget build(BuildContext context) {
-    var part = 0;
-    GlobalKey? key() => hitMap?._key(index, part++);
-
-    Widget text(List<MdRange> lines, TextStyle style) {
-      final spans = <InlineSpan>[];
-      final map = <_Segment>[];
-      var shown = 0;
-      for (final (i, line) in lines.indexed) {
-        if (i > 0) {
-          // Every line break is kept (as in Obsidian with strict line
-          // breaks off): what you type is what you see.
-          spans.add(const TextSpan(text: '\n'));
-          map.add((shown: shown, source: lines[i - 1].end, length: 0));
-          shown++;
-        }
-        for (final run in document.inline(line)) {
-          if (run.marker) continue;
-          if (run.math) {
-            spans.add(
-              WidgetSpan(
-                alignment: PlaceholderAlignment.middle,
-                child: _math(
-                  document.text(run.range),
-                  fontSize: style.fontSize,
-                ),
-              ),
-            );
-            map.add((shown: shown, source: run.range.start, length: 0));
-            shown++;
-          } else {
-            final t = document.text(run.range);
-            spans.add(TextSpan(text: t, style: styleFor(run.styles, style)));
-            map.add((shown: shown, source: run.range.start, length: t.length));
-            shown += t.length;
-          }
-        }
-      }
-      final k = key();
-      if (k != null) hitMap!._add(k, block.range, map);
-      return Text.rich(
-        TextSpan(style: style, children: spans),
-        key: k,
-      );
-    }
-
-    Widget box(Widget child) {
-      final k = key();
-      if (k != null) hitMap!._add(k, block.range);
-      return KeyedSubtree(key: k, child: child);
-    }
-
-    return switch (block.kind) {
-      MdBlockKind.heading => text([
-        block.lines.single.content,
-      ], MdTypography.headingStyle(block.level)),
-      MdBlockKind.paragraph => text([
-        for (final l in block.lines) l.content,
-      ], MdTypography.base),
-      MdBlockKind.quote => Container(
-        padding: const EdgeInsets.only(left: 10),
-        decoration: const BoxDecoration(
-          border: Border(left: BorderSide(color: MdTypography.rule, width: 3)),
-        ),
-        child: text([
-          for (final l in block.lines) l.content,
-        ], MdTypography.base.copyWith(color: MdTypography.muted)),
-      ),
-      MdBlockKind.list => _list(text),
-      MdBlockKind.code => _code(box),
-      MdBlockKind.math => box(
-        Center(
-          child: _math(
-            block.lines.map((l) => document.text(l.content)).join('\n').trim(),
-            display: true,
-          ),
-        ),
-      ),
-      MdBlockKind.table => _table(text),
-      MdBlockKind.callout => _callout(box),
-      MdBlockKind.rule => box(
-        const Divider(height: 12, thickness: 1, color: MdTypography.rule),
-      ),
-    };
-  }
-
-  Widget _code(Widget Function(Widget) box) {
-    final code = block.lines.map((l) => document.text(l.content)).join('\n');
-    final copyKey = hitMap?._key(index, 1000);
-    if (copyKey != null) hitMap!._copies.add((key: copyKey, text: code));
-    return box(
-      Container(
-        padding: const EdgeInsets.fromLTRB(8, 8, 28, 8),
-        decoration: BoxDecoration(
-          color: MdTypography.codeBackground,
-          borderRadius: BorderRadius.circular(4),
-        ),
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Text(
-              code,
-              style: MdTypography.base.copyWith(
-                fontFamily: MdTypography.monoFamily,
-                fontSize: 9.5,
-                height: 1.35,
-              ),
-            ),
-            // Copy button (a click on it copies the code, with any tool).
-            Positioned(
-              top: -4,
-              right: -24,
-              child: Container(
-                key: copyKey,
-                padding: const EdgeInsets.all(3),
-                decoration: BoxDecoration(
-                  color: const Color(0xffe4e4e4),
-                  borderRadius: BorderRadius.circular(3),
-                ),
-                child: const Icon(
-                  Icons.content_copy,
-                  size: 10,
-                  color: MdTypography.muted,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _callout(Widget Function(Widget) box) {
-    final style = MdCallouts.of(block.calloutType, block.calloutColor);
-    final title = block.title == null ? '' : document.text(block.title!).trim();
-    final inner = MdDocument.parse(
-      block.lines.map((l) => document.text(l.content)).join('\n'),
-    );
-    return box(
-      Container(
-        decoration: BoxDecoration(
-          color: style.color.withValues(alpha: 0.10),
-          border: Border(left: BorderSide(color: style.color, width: 3)),
-          borderRadius: BorderRadius.circular(3),
-        ),
-        padding: const EdgeInsets.fromLTRB(10, 6, 10, 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              children: [
-                Icon(style.icon, size: 12, color: style.color),
-                const SizedBox(width: 5),
-                Expanded(
-                  child: Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(
-                          text: style.name,
-                          style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            color: style.color,
-                          ),
-                        ),
-                        if (title.isNotEmpty)
-                          TextSpan(
-                            text: '  $title',
-                            style: const TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            if (inner.blocks.isNotEmpty) ...[
-              const SizedBox(height: 4),
-              MarkdownView(document: inner),
-            ],
-          ],
-        ),
-      ),
-    );
+    final shown = _shown?..clear();
+    final start = block.range.start;
+    return _BlockBuilder(
+      document,
+      block,
+      shown == null ? null : _Recorder(shown, (offset) => offset - start),
+    ).build();
   }
 
   /// The text style of inline [styles] over [base] (also used by the source
@@ -558,6 +572,294 @@ class MarkdownBlockView extends StatelessWidget {
           ),
         ),
       );
+}
+
+/// Builds a block, telling [recorder] where its pieces are.
+class _BlockBuilder {
+  const new(this.document, this.block, this.recorder);
+
+  final MdDocument document;
+  final MdBlock block;
+  final _Recorder? recorder;
+
+  Widget build() {
+    Widget text(List<MdRange> lines, TextStyle style) {
+      final spans = <InlineSpan>[];
+      final map = <_Segment>[];
+      var shown = 0;
+      void add(int source, {required int length, required int span}) {
+        final at = recorder?.toBlock(source) ?? 0;
+        map.add((shown: shown, source: at, length: length, span: span));
+        shown += max(1, length);
+      }
+
+      for (final (i, line) in lines.indexed) {
+        if (i > 0) {
+          // Every line break is kept (as in Obsidian with strict line
+          // breaks off): what you type is what you see.
+          spans.add(const TextSpan(text: '\n'));
+          add(lines[i - 1].end, length: 0, span: 1);
+        }
+        for (final run in document.inline(line)) {
+          if (run.marker) continue;
+          if (run.math) {
+            final tex = document.text(run.range);
+            spans.add(
+              WidgetSpan(
+                alignment: PlaceholderAlignment.middle,
+                child: MarkdownBlockView.mathView(
+                  tex,
+                  fontSize: style.fontSize,
+                ),
+              ),
+            );
+            add(run.range.start, length: 0, span: tex.length);
+          } else {
+            final t = document.text(run.range);
+            spans.add(
+              TextSpan(
+                text: t,
+                style: MarkdownBlockView.styleFor(run.styles, style),
+              ),
+            );
+            add(run.range.start, length: t.length, span: t.length);
+          }
+        }
+      }
+      return Text.rich(
+        TextSpan(style: style, children: spans),
+        key: _record((start: lines.first.start, end: lines.last.end), map),
+      );
+    }
+
+    Widget box(Widget child) =>
+        KeyedSubtree(key: _record(block.range), child: child);
+
+    return switch (block.kind) {
+      MdBlockKind.heading => text([
+        block.lines.single.content,
+      ], MdTypography.headingStyle(block.level)),
+      MdBlockKind.paragraph => text([
+        for (final l in block.lines) l.content,
+      ], MdTypography.base),
+      MdBlockKind.quote => Container(
+        padding: const EdgeInsets.only(left: 10),
+        decoration: const BoxDecoration(
+          border: Border(left: BorderSide(color: MdTypography.rule, width: 3)),
+        ),
+        child: text([
+          for (final l in block.lines) l.content,
+        ], MdTypography.base.copyWith(color: MdTypography.muted)),
+      ),
+      MdBlockKind.list => _list(text),
+      MdBlockKind.code => _code(),
+      MdBlockKind.math => box(
+        Center(
+          child: MarkdownBlockView.mathView(
+            block.lines.map((l) => document.text(l.content)).join('\n').trim(),
+            display: true,
+          ),
+        ),
+      ),
+      MdBlockKind.table => _table(text),
+      MdBlockKind.callout => _callout(),
+      MdBlockKind.rule => box(
+        const Divider(height: 12, thickness: 1, color: MdTypography.rule),
+      ),
+    };
+  }
+
+  /// The key of something drawn from [range] (see [_Entry]).
+  GlobalKey? _record(MdRange range, [List<_Segment>? map]) {
+    final recorder = this.recorder;
+    if (recorder == null) return null;
+    final key = recorder.key();
+    recorder.add(key, range, map);
+    return key;
+  }
+
+  Widget _code() {
+    final code = block.lines.map((l) => document.text(l.content)).join('\n');
+    final copyKey = recorder?.key();
+    if (copyKey != null) {
+      recorder!.block.copies.add((key: copyKey, text: code));
+    }
+    final map = <_Segment>[];
+    var shown = 0;
+    for (final (i, line) in block.lines.indexed) {
+      final (:start, :end) = line.content;
+      final length = end - start;
+      final last = i == block.lines.length - 1;
+      map.add((
+        shown: shown,
+        source: recorder?.toBlock(start) ?? 0,
+        length: length,
+        span: length,
+      ));
+      if (!last) {
+        map.add((
+          shown: shown + length,
+          source: recorder?.toBlock(end) ?? 0,
+          length: 0,
+          span: 1,
+        ));
+      }
+      shown += length + 1;
+    }
+    return Container(
+      padding: const EdgeInsets.fromLTRB(8, 8, 28, 8),
+      decoration: BoxDecoration(
+        color: MdTypography.codeBackground,
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Text(
+            code,
+            key: _record(block.range, map),
+            style: MdTypography.base.copyWith(
+              fontFamily: MdTypography.monoFamily,
+              fontSize: 9.5,
+              height: 1.35,
+            ),
+          ),
+          // Copy button (a click on it copies the code, with any tool).
+          Positioned(
+            top: -4,
+            right: -24,
+            child: Container(
+              key: copyKey,
+              padding: const EdgeInsets.all(3),
+              decoration: BoxDecoration(
+                color: const Color(0xffe4e4e4),
+                borderRadius: BorderRadius.circular(3),
+              ),
+              child: const Icon(
+                Icons.content_copy,
+                size: 10,
+                color: MdTypography.muted,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _callout() {
+    final style = MdCallouts.of(block.calloutType, block.calloutColor);
+    final title = block.title == null ? '' : document.text(block.title!).trim();
+    final titleStart = block.title == null || recorder == null
+        ? 0
+        : recorder!.toBlock(
+            block.title!.start + document.text(block.title!).indexOf(title),
+          );
+    final marks = recorder?.toBlock(block.range.start) ?? 0;
+    final titleMap = <_Segment>[
+      // The name stands for the `> [!type]` before the title.
+      (shown: 0, source: marks, length: 0, span: max(1, titleStart - marks)),
+      if (title.isNotEmpty)
+        (
+          shown: style.name.length + 2,
+          source: titleStart,
+          length: title.length,
+          span: title.length,
+        ),
+    ];
+    final inner = MdDocument.parse(
+      block.lines.map((l) => document.text(l.content)).join('\n'),
+    );
+    return Container(
+      decoration: BoxDecoration(
+        color: style.color.withValues(alpha: 0.10),
+        border: Border(left: BorderSide(color: style.color, width: 3)),
+        borderRadius: BorderRadius.circular(3),
+      ),
+      padding: const EdgeInsets.fromLTRB(10, 6, 10, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Icon(style.icon, size: 12, color: style.color),
+              const SizedBox(width: 5),
+              Expanded(
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: style.name,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: style.color,
+                        ),
+                      ),
+                      if (title.isNotEmpty)
+                        TextSpan(
+                          text: '  $title',
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                    ],
+                  ),
+                  key: _record((
+                    start: block.range.start,
+                    end: block.title!.end,
+                  ), titleMap),
+                ),
+              ),
+            ],
+          ),
+          if (inner.blocks.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            ..._innerBlocks(inner),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// The blocks inside a callout: a document of its own, whose lines are
+  /// those of the callout without their `> `.
+  List<Widget> _innerBlocks(MdDocument inner) {
+    final recorder = this.recorder;
+    final starts = <int>[];
+    var at = 0;
+    for (final line in block.lines) {
+      starts.add(at);
+      at += line.content.end - line.content.start + 1;
+    }
+    int toOuter(int offset) {
+      final found = lowerBound<num>(starts, offset + 0.5) - 1;
+      final line = block.lines[found].content;
+      return recorder!.toBlock(
+        min(line.start + offset - starts[found], line.end),
+      );
+    }
+
+    final nested = recorder == null ? null : _Recorder(recorder.block, toOuter);
+    final children = <Widget>[];
+    for (final (range, block) in MarkdownView._itemsOf(inner)) {
+      if (block == null) {
+        final key = nested?.key();
+        if (key != null) {
+          nested!.add(key, (start: range.start, end: range.start));
+        }
+        children.add(SizedBox(key: key, height: MarkdownView.lineHeight));
+        continue;
+      }
+      children.add(
+        Padding(
+          padding: EdgeInsets.only(
+            top: children.isEmpty ? 0 : MarkdownView.spaceBefore(block),
+          ),
+          child: _BlockBuilder(inner, block, nested).build(),
+        ),
+      );
+    }
+    return children;
+  }
 
   Widget _list(Widget Function(List<MdRange>, TextStyle) text) {
     var number = 0;
