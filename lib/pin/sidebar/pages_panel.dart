@@ -10,6 +10,7 @@ import 'package:saber/pin/elements/standard_elements.dart';
 import 'package:saber/pin/model/geometry.dart';
 import 'package:saber/pin/model/manifest.dart';
 import 'package:saber/pin/model/open_notebook.dart';
+import 'package:saber/pin/paper/paper_dialog.dart';
 import 'package:saber/pin/sheets/post_it.dart';
 import 'package:saber/pin/sidebar/page_commands.dart';
 import 'package:saber/pin/sidebar/sidebar_button.dart';
@@ -23,6 +24,7 @@ enum _PageAction {
   addAfter,
   attachRight,
   attachLeft,
+  paper,
   duplicate,
   bookmark,
   select,
@@ -246,6 +248,13 @@ class _PagesPanelState extends State<PagesPanel> {
         widget.onAttach(targets.first, SheetSide.right);
       case _PageAction.attachLeft:
         widget.onAttach(targets.first, SheetSide.left);
+      case _PageAction.paper:
+        await choosePaper(
+          context,
+          _notebook,
+          targets,
+          onMessage: widget.onMessage,
+        );
       case _PageAction.duplicate:
         await _duplicate(targets);
       case _PageAction.bookmark:
@@ -381,6 +390,7 @@ class _PagesPanelState extends State<PagesPanel> {
             (_PageAction.attachRight, 'Attach a sheet on the right'),
             (_PageAction.attachLeft, 'Attach a sheet on the left'),
           ],
+          (_PageAction.paper, 'Paper…'),
           (
             _PageAction.duplicate,
             many ? 'Duplicate ${targets.length} pages' : 'Duplicate',

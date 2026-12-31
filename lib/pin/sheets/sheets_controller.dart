@@ -7,6 +7,7 @@ import 'package:saber/pin/model/manifest.dart';
 import 'package:saber/pin/model/open_notebook.dart';
 import 'package:saber/pin/model/page_data.dart';
 import 'package:saber/pin/model/pin_id.dart';
+import 'package:saber/pin/paper/paper.dart';
 import 'package:saber/pin/viewport/page_layout.dart';
 
 /// Which sheets at the sides of the pages are open and which post-its are
@@ -137,6 +138,7 @@ String? addBlankSheet(OpenNotebook notebook, String mother, SheetSide side) {
   final page = PageData(
     id: PinId.page(),
     size: PageSize(newSheetSize.width, min(newSheetSize.height, room)),
+    background: paperForNewPage(notebook.outline.settings),
   );
   notebook.addSheet(mother, side, page);
   return page.id;

@@ -7,6 +7,7 @@ import 'package:saber/pin/elements/markdown/md_parser.dart';
 import 'package:saber/pin/elements/markdown/md_view.dart';
 import 'package:saber/pin/model/open_notebook.dart';
 import 'package:saber/pin/model/page_data.dart';
+import 'package:saber/pin/paper/text_grid.dart';
 import 'package:saber/pin/sidebar/pdf_outline.dart';
 
 /// A line for the sidebar found in a page or a PDF: its level among the
@@ -58,6 +59,7 @@ class OutlineIndex extends ChangeNotifier {
   Timer? _timer;
   var _updating = false;
   var _again = false;
+  TextGrid? _grid;
   var _disposed = false;
 
   /// The Markdown headings of a page, from top to bottom.
@@ -91,6 +93,10 @@ class OutlineIndex extends ChangeNotifier {
   }
 
   Future<void> _updatePages() async {
+    final grid = TextGrid.of(notebook.outline.settings);
+    // Headings are elsewhere with another text size.
+    if (grid != _grid) _pages.clear();
+    _grid = grid;
     final ids = notebook.outline.pageIds.toList();
     final present = ids.toSet();
     _pages.removeWhere((id, _) => !present.contains(id));
@@ -114,7 +120,7 @@ class OutlineIndex extends ChangeNotifier {
       }
       final headings = page == null
           ? const <OutlineEntry>[]
-          : headingsOfPage(page);
+          : headingsOfPage(page, grid);
       _pages[id] = (
         page: loaded,
         headings: headings,
@@ -198,17 +204,21 @@ List<OutlineEntry> _byHeight(List<OutlineEntry> entries) {
 }
 
 /// The headings of [page], from top to bottom.
-List<OutlineEntry> headingsOfPage(PageData page) {
+List<OutlineEntry> headingsOfPage(
+  PageData page, [
+  TextGrid grid = const TextGrid(),
+]) {
   final result = <OutlineEntry>[];
   for (final element in page.elements) {
     if (element is! MarkdownElement || !element.source.contains('#')) continue;
     final document = markdownDocumentOf(element);
     if (!document.blocks.any((b) => b.kind == MdBlockKind.heading)) continue;
-    final margin = MdTypography.marginOf(page.size.width);
+    final area = PageGrid.of(page.size, page.background, grid).text;
+    final metrics = grid.metricsOf(element);
     final rect = element.layout == MarkdownLayout.free ? element.rect : null;
-    final scale = element.effectiveFontSize / MarkdownElement.defaultFontSize;
-    final width = (rect?.width ?? page.size.width - 2 * margin) / scale;
-    final tops = _headingTops(document, width);
+    final scale = grid.scaleOf(element);
+    final width = (rect?.width ?? area.width) / scale;
+    final tops = _headingTops(document, width, metrics);
     for (final (index, (block, top)) in tops.indexed) {
       final title = _plainText(document, block.lines.single.content);
       if (title.isEmpty) continue;
@@ -216,7 +226,7 @@ List<OutlineEntry> headingsOfPage(PageData page) {
         key: '${page.id}/${element.id}/$index',
         level: block.level,
         title: title,
-        y: (rect?.y ?? MdTypography.topMarginOf(page.size)) + top * scale,
+        y: (rect?.y ?? area.top) + top * scale,
       ));
     }
   }
@@ -233,7 +243,11 @@ String _plainText(MdDocument document, MdRange range) => [
 ///
 /// Measured without building the page, so it is close but not exact after
 /// formulas, tables and colored blocks.
-List<(MdBlock, double)> _headingTops(MdDocument document, double width) {
+List<(MdBlock, double)> _headingTops(
+  MdDocument document,
+  double width,
+  MdMetrics metrics,
+) {
   final items = <(MdRange, MdBlock?)>[
     for (final block in document.blocks) (block.range, block),
     for (final line in document.blankLines) (line, null),
@@ -243,23 +257,23 @@ List<(MdBlock, double)> _headingTops(MdDocument document, double width) {
     painter
       ..text = TextSpan(text: text, style: style)
       ..layout(maxWidth: width > 0 ? width : 1);
-    return painter.height;
+    return metrics.snap(painter.height);
   }
 
   final result = <(MdBlock, double)>[];
   var y = 0.0;
   for (final (range, block) in items) {
     if (block == null) {
-      y += MarkdownView.lineHeight;
+      y += metrics.line;
     } else if (block.kind == MdBlockKind.heading) {
-      if (y > 0) y += MarkdownView.spaceBefore(block);
+      if (y > 0) y += metrics.spaceBefore(block);
       result.add((block, y));
       y += measure(
         _plainText(document, block.lines.single.content),
-        MdTypography.headingStyle(block.level),
+        metrics.heading(block.level),
       );
     } else {
-      y += measure(document.text(range), MdTypography.base);
+      y += measure(document.text(range), metrics.base);
     }
   }
   painter.dispose();

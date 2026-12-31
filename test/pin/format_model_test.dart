@@ -209,6 +209,75 @@ void main() {
       expect(back.background, page.background);
     });
 
+    test('distance between the lines: kept, missing or unreadable', () {
+      PageData read(Json background) => PageData.fromJson(
+        roundTripJson(samplePage().toJson()..['background'] = background),
+        standardElements,
+      );
+      const paper = PatternBackground(
+        pattern: 'college',
+        spacing: 22.5,
+        thickness: 0.7,
+        margin: 60,
+      );
+      final page = samplePage().copyWith(background: paper);
+      final back = PageData.decode(page.encode(), standardElements);
+      expect(back.background, paper);
+      expect(back.contentHash, page.contentHash);
+
+      // Written before it existed: the file does not change.
+      final old = read({'pattern': 'grid', 'color': null});
+      expect((old.background as PatternBackground).spacing, isNull);
+      expect(old.toJson()['background'], {'pattern': 'grid', 'color': null});
+
+      for (final bad in ['wide', 0, -3, <Object?>[]]) {
+        final json = {
+          'pattern': 'grid',
+          'color': null,
+          'spacing': bad,
+          'thickness': bad,
+          'margin': 40,
+        };
+        final page = read(json);
+        final paper = page.background as PatternBackground;
+        expect(paper.spacing, isNull);
+        expect(page.toJson()['background'], json);
+        expect(paper.thickness, isNull);
+        expect(paper.margin, 40);
+        const dots = PatternBackground(pattern: 'dots', spacing: 12);
+        expect(paper.withLinesOf(dots).toJson(), dots.toJson());
+      }
+    });
+
+    test('paper over a PDF: kept, missing or unreadable', () {
+      PageData read(Json background) => PageData.fromJson(
+        roundTripJson(samplePage().toJson()..['background'] = background),
+        standardElements,
+      );
+      const pdf = PdfBackground(
+        asset: 'x.pdf',
+        page: 2,
+        over: PatternBackground(pattern: 'grid', spacing: 12),
+      );
+      final page = samplePage().copyWith(background: pdf);
+      final back = PageData.decode(page.encode(), standardElements);
+      expect(back.background, pdf);
+      expect(back.contentHash, page.contentHash);
+      for (final over in [
+        null,
+        'grid',
+        {'image': 'a.png'},
+      ]) {
+        final json = {'pdf': 'x.pdf', 'page': 2, 'over': ?over};
+        final page = read(json);
+        final background = page.background as PdfBackground;
+        expect(background.over, isNull);
+        expect(page.toJson()['background'], json);
+        expect(background.withOver(pdf.over), pdf);
+        expect(background.withOver(null).toJson(), {'pdf': 'x.pdf', 'page': 2});
+      }
+    });
+
     test('hash is stable and changes with content', () {
       final page = samplePage();
       expect(page.contentHash, page.contentHash);

@@ -117,6 +117,22 @@ void main() {
         await nb.page('pg_2');
         nb.moveElements('pg_2', 'pg_1', [text('el_2a', 'spostato')]);
       },
+      'updatePages': (nb) async {
+        nb.updatePages(
+          [
+            for (final id in ['pg_1', 'pg_5'])
+              (await nb.page(id)).copyWith(
+                background: const PatternBackground(
+                  pattern: 'grid',
+                  spacing: 9,
+                ),
+              ),
+          ],
+          settings: {
+            'paper': {'pattern': 'grid', 'color': null},
+          },
+        );
+      },
       'updatePage': (nb) async {
         await nb.page('pg_2');
         nb.updatePage('pg_2', (p) => p.copyWith(size: PageSize.a5Portrait));

@@ -13,6 +13,8 @@ import 'package:saber/pin/model/open_notebook.dart';
 import 'package:saber/pin/model/outline.dart';
 import 'package:saber/pin/model/page_data.dart';
 import 'package:saber/pin/model/pin_id.dart';
+import 'package:saber/pin/paper/paper.dart';
+import 'package:saber/pin/paper/text_grid.dart';
 import 'package:saber/pin/viewport/pin_viewport.dart';
 
 /// Writing Markdown on the pages with the Write tool: a click writes the page's text inside the margins, a double click
@@ -55,6 +57,12 @@ class MarkdownEditing extends ChangeNotifier {
     notifyListeners();
     _scheduleOverflowCheck();
   }
+
+  TextGrid get _grid => TextGrid.of(notebook.outline.settings);
+
+  /// Where the text and the squares of [page] are.
+  PageGrid _gridOf(PageData page) =>
+      PageGrid.of(page.size, page.background, _grid);
 
   final controller = MarkdownSourceController();
   final focusNode = FocusNode(debugLabel: 'markdown editor');
@@ -204,6 +212,7 @@ class MarkdownEditing extends ChangeNotifier {
     final page = notebook.loadedPage(pageId);
     if (page == null || notebook.readOnly) return;
     stop();
+    if (at != null) at = _gridOf(page).snap(at);
     final element = MarkdownElement(
       id: PinId.element(),
       layout: at == null ? MarkdownLayout.flow : MarkdownLayout.free,
@@ -585,9 +594,8 @@ class MarkdownEditing extends ChangeNotifier {
     final height = map?.height;
     final root = map?.rootKey.currentContext?.findRenderObject() as RenderBox?;
     if (page == null || map == null || height == null || root == null) return;
-    final scale = element.effectiveFontSize / MarkdownElement.defaultFontSize;
-    final margin = MdTypography.topMarginOf(page.size);
-    final limit = (page.size.height - 2 * margin) / scale;
+    final scale = _grid.scaleOf(element);
+    final limit = _gridOf(page).text.height / scale;
     final source = element.source;
     if (height <= limit + 0.5) {
       _lastFit = source;
@@ -603,7 +611,10 @@ class MarkdownEditing extends ChangeNotifier {
     // of the first line drawn past the limit.
     // A little inside the left edge: exactly on it, rounding can fall
     // outside the editor.
-    final position = hitAt(page, root.localToGlobal(Offset(4, limit + 1)));
+    // The lines are drawn a bit lower than their squares: under the last
+    // one that fits, whatever it is.
+    final past = limit + _grid.metricsOf(element).mostDrop + 1;
+    final position = hitAt(page, root.localToGlobal(Offset(4, past)));
     var split = position == null || position.elementId != element.id
         ? source.length
         : position.offset;
@@ -683,6 +694,11 @@ class MarkdownEditing extends ChangeNotifier {
       final created = PageData(
         id: PinId.generate('pg'),
         size: page.size,
+        // The text goes on, and so does the paper.
+        background: paperForNewPage(
+          notebook.outline.settings,
+          beside: page.background,
+        ),
         elements: [
           MarkdownElement(
             id: PinId.element(),
@@ -993,7 +1009,8 @@ class MarkdownEditing extends ChangeNotifier {
   /// Writes the page's text at [point]'s height: empty lines are added
   /// down to there.
   void _writePageAt(PageData page, Offset point) {
-    final margin = MdTypography.topMarginOf(page.size);
+    final area = _gridOf(page).text;
+    final margin = area.top;
     MarkdownElement? flow;
     for (final element in page.elements) {
       if (element is MarkdownElement && element.layout == MarkdownLayout.flow) {
@@ -1001,13 +1018,12 @@ class MarkdownEditing extends ChangeNotifier {
         break;
       }
     }
-    final scale =
-        (flow?.effectiveFontSize ?? newFontSize) /
-        MarkdownElement.defaultFontSize;
-    final line = MarkdownView.lineHeight * scale;
-    final room = page.size.height - 2 * margin;
+    final fontSize = flow?.effectiveFontSize ?? newFontSize;
+    final scale = _grid.scaleFor(fontSize);
+    final line = _grid.metricsFor(fontSize).line * scale;
+    final room = area.height;
     // N line breaks make N + 1 lines: stay inside the page.
-    final maxBreaks = max(0, (room / line).floor() - 1);
+    final maxBreaks = max(0, (room / line + 0.01).floor() - 1);
     if (flow == null) {
       final lines = ((point.dy - margin) / line).floor().clamp(0, maxBreaks);
       create(page.id, source: '\n' * lines);
@@ -1022,7 +1038,7 @@ class MarkdownEditing extends ChangeNotifier {
     }
     // One line per Enter: down to the line that was clicked.
     // One line per Enter, down to the clicked line, never past the bottom.
-    final roomLeft = ((room - height * scale) / line).floor();
+    final roomLeft = ((room - height * scale) / line + 0.01).floor();
     final add = min(
       ((point.dy - margin - height * scale) / line).floor() + 1,
       roomLeft,
@@ -1166,8 +1182,7 @@ class MarkdownEditing extends ChangeNotifier {
     // Drawn at fontSize/11 of its layout size.
     final height =
         (_hitMaps[element.id] == null ? 20.0 : _renderedHeight(element)) *
-        element.effectiveFontSize /
-        MarkdownElement.defaultFontSize;
+        _grid.scaleOf(element);
     final onEdge =
         (point.dx - right).abs() <= 4 &&
         point.dy >= rect.y &&
@@ -1181,9 +1196,7 @@ class MarkdownEditing extends ChangeNotifier {
   double? heightOf(MarkdownElement element) =>
       _hitMaps[element.id]?.rootKey.currentContext == null
       ? null
-      : _renderedHeight(element) *
-            element.effectiveFontSize /
-            MarkdownElement.defaultFontSize;
+      : _renderedHeight(element) * _grid.scaleOf(element);
 
   double _renderedHeight(MarkdownElement element) {
     final box =
@@ -1202,6 +1215,8 @@ class MarkdownEditing extends ChangeNotifier {
     if (element == null || target == null || page == null) return;
     final delta = point - drag.from;
     final start = drag.rect;
+    final to = _gridOf(page)
+        .snap(Offset(start.x + delta.dx, start.y + delta.dy));
     final rect = drag.resize
         ? PinRect(
             start.x,
@@ -1216,14 +1231,8 @@ class MarkdownEditing extends ChangeNotifier {
             start.height,
           )
         : PinRect(
-            (start.x + delta.dx).clamp(
-              0,
-              max(0, page.size.width - start.width),
-            ),
-            (start.y + delta.dy).clamp(
-              frameBar,
-              max(frameBar, page.size.height - 20),
-            ),
+            to.dx.clamp(0, max(0, page.size.width - start.width)),
+            to.dy.clamp(frameBar, max(frameBar, page.size.height - 20)),
             start.width,
             start.height,
           );
@@ -1712,23 +1721,31 @@ class MarkdownEditing extends ChangeNotifier {
   /// The editor of the active block, placed by [MarkdownView] in place of
   /// the formatted block. A formula block shows its formula under it.
   Widget buildEditor() {
+    final element = _element;
+    final metrics = controller.metrics = element == null
+        ? MdMetrics.free
+        : _grid.metricsOf(element);
     final editor = Focus(
       onKeyEvent: onKey,
-      child: EditableText(
-        key: editorKey,
-        controller: controller,
-        focusNode: focusNode,
-        style: MdTypography.base,
-        cursorColor: MdTypography.accent,
-        backgroundCursorColor: const Color(0xffbdbdbd),
-        selectionColor: MdTypography.selection,
-        maxLines: null,
-        keyboardType: TextInputType.multiline,
-        textScaler: TextScaler.noScaling,
-        cursorWidth: 1.2,
-        // By default a click outside takes the keyboard away: a button of
-        // the toolbar, or another block, would stop the writing.
-        onTapOutside: (_) {},
+      child: metrics.dropped(
+        controller.lineStyle,
+        EditableText(
+          key: editorKey,
+          controller: controller,
+          focusNode: focusNode,
+          style: metrics.base,
+          strutStyle: metrics.strut(controller.lineStyle),
+          cursorColor: MdTypography.accent,
+          backgroundCursorColor: const Color(0xffbdbdbd),
+          selectionColor: MdTypography.selection,
+          maxLines: null,
+          keyboardType: TextInputType.multiline,
+          textScaler: TextScaler.noScaling,
+          cursorWidth: 1.2,
+          // By default a click outside takes the keyboard away: a button of
+          // the toolbar, or another block, would stop the writing.
+          onTapOutside: (_) {},
+        ),
       ),
     );
     final document = _document;
@@ -1745,8 +1762,20 @@ class MarkdownEditing extends ChangeNotifier {
       mainAxisSize: MainAxisSize.min,
       children: [
         editor,
-        const SizedBox(height: 4),
-        Center(child: MarkdownBlockView.mathView(tex, display: true)),
+        if (metrics.isFree) const SizedBox(height: 4),
+        MdSnap(
+          metrics: metrics,
+          child: metrics.dropped(
+            metrics.base,
+            Center(
+              child: MarkdownBlockView.mathView(
+                tex,
+                display: true,
+                fontSize: metrics.body,
+              ),
+            ),
+          ),
+        ),
       ],
     );
   }

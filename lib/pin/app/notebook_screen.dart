@@ -25,6 +25,8 @@ import 'package:saber/pin/elements/text_mark/text_mark_element.dart';
 import 'package:saber/pin/model/manifest.dart';
 import 'package:saber/pin/model/page_data.dart';
 import 'package:saber/pin/model/pin_id.dart';
+import 'package:saber/pin/paper/paper_dialog.dart';
+import 'package:saber/pin/paper/text_grid.dart';
 import 'package:saber/pin/search/notebook_search.dart';
 import 'package:saber/pin/search/search_ui.dart';
 import 'package:saber/pin/sheets/post_it.dart';
@@ -106,6 +108,20 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     if (size != null) _tools.writeFontSize = size;
   }
 
+  /// New texts are as big as the notebook says, also after it changes.
+  void _onTextSizeOfNotebook() {
+    final notebook = _handle?.notebook;
+    if (notebook == null) return;
+    final size = TextGrid.of(notebook.outline.settings).size;
+    if (size == _textSize) return;
+    _textSize = size;
+    // The toolbar shows the size of the text being written, if any.
+    _tools.writeFontSize = _markdown?.fontSize ?? size;
+    _markdown?.newFontSize = size;
+  }
+
+  double? _textSize;
+
   void _onFontSizePicked(double size) {
     _markdown
       ?..newFontSize = size
@@ -179,6 +195,8 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
           ..onFollowPage = ((id) => _viewportKey.currentState?.showPage(id))
           ..newFontSize = _tools.writeFontSize
           ..addListener(_onWritingChanged);
+        _onTextSizeOfNotebook();
+        handle.notebook.addListener(_onTextSizeOfNotebook);
         _lasso = LassoController(
           notebook: handle.notebook,
           hidden: ink.hidden,
@@ -586,6 +604,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
         notebook: notebook,
         pageId: pageId,
         onDelete: () => unawaited(_deleteSheet(pageId)),
+        onMessage: _showMessage,
       );
       return;
     }
@@ -608,6 +627,12 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
         Offset.zero & overlay.size,
       ),
       items: [
+        PopupMenuItem(
+          value: () => unawaited(
+            choosePaper(context, notebook, [pageId], onMessage: _showMessage),
+          ),
+          child: const Text('Paper…'),
+        ),
         if (sheet == null) ...[
           attach(SheetSide.right, 'Attach a sheet on the right'),
           attach(SheetSide.left, 'Attach a sheet on the left'),
@@ -829,6 +854,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     _rasterizer?.dispose().ignore();
     final handle = _handle;
     if (handle != null) {
+      handle.notebook.removeListener(_onTextSizeOfNotebook);
       // Save, then refresh the preview Saber's home screens show.
       handle
           .close()

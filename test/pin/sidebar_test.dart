@@ -504,10 +504,16 @@ void main() {
       await tester.tap(inSidebar(find.text('Limiti')));
       await tester.pumpAndSettle();
       final drawn = tester.getTopLeft(
-        find.descendant(
-          of: find.byType(MarkdownView),
-          matching: find.textContaining('Limiti'),
-        ),
+        // Its squares: the letters stand at the bottom of them.
+        find
+            .ancestor(
+              of: find.descendant(
+                of: find.byType(MarkdownView),
+                matching: find.textContaining('Limiti'),
+              ),
+              matching: find.byType(MdSnap),
+            )
+            .first,
       );
       final viewTop = tester.getTopLeft(find.byType(PinViewport)).dy;
       expect((drawn.dy - viewTop) / before.camera.scale, closeTo(12, 3));

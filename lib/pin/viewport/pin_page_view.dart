@@ -15,6 +15,8 @@ import 'package:saber/pin/model/geometry.dart';
 import 'package:saber/pin/model/manifest.dart';
 import 'package:saber/pin/model/open_notebook.dart';
 import 'package:saber/pin/model/page_data.dart';
+import 'package:saber/pin/paper/paper.dart';
+import 'package:saber/pin/paper/text_grid.dart';
 import 'package:saber/pin/sheets/post_it.dart';
 import 'package:saber/pin/viewport/page_layout.dart';
 import 'package:saber/pin/viewport/pdf/pdf_page_layer.dart';
@@ -178,7 +180,6 @@ class _PinPageViewState extends State<PinPageView> {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                if (postIt != null) _stickySide(postIt, page),
                 if (page?.background case final PdfBackground pdf)
                   PdfPageLayer(
                     asset: pdf.asset,
@@ -188,6 +189,16 @@ class _PinPageViewState extends State<PinPageView> {
                     visible: widget.info.visible,
                     cache: widget.tiles,
                   ),
+                if (PaperPainter.of(
+                      page?.background,
+                      page: page?.size ?? const PageSize(1, 1),
+                      settings: widget.notebook.outline.settings,
+                      opacity: postIt?.opacity ?? 1,
+                    )
+                    case final paper?)
+                  // Apart from the ink: writing does not draw it again.
+                  RepaintBoundary(child: CustomPaint(painter: paper)),
+                if (postIt != null) _stickySide(postIt, page),
                 if (page != null)
                   if (widget.hidden case final hidden?)
                     ValueListenableBuilder(
@@ -310,7 +321,7 @@ class _PinPageViewState extends State<PinPageView> {
         IgnorePointer(
           child: CustomPaint(
             size: Size.infinite,
-            painter: _MarginGuidesPainter(page.size),
+            painter: _MarginGuidesPainter(page.size, _gridOf(page)),
           ),
         ),
       ...widgets,
@@ -326,6 +337,10 @@ class _PinPageViewState extends State<PinPageView> {
     ];
   }
 
+  TextGrid get _grid => TextGrid.of(widget.notebook.outline.settings);
+  PageGrid _gridOf(PageData page) =>
+      PageGrid.of(page.size, page.background, _grid);
+
   /// A Markdown element, formatted. `flow` text fills the page inside the
   /// margins (what does not fit is cut until pagination arrives); a `free`
   /// block sits at its rect, as tall as its content. Laid out in points and
@@ -338,19 +353,23 @@ class _PinPageViewState extends State<PinPageView> {
     // this view existed): when writing moves elsewhere it must rebuild, or
     // the editor would be in two places at once.
     if (editing) _editedHere = element.id;
-    final scaleOfText =
-        element.effectiveFontSize / MarkdownElement.defaultFontSize;
-    final margin = MdTypography.marginOf(page.size.width);
+    final scaleOfText = _grid.scaleOf(element);
     final Rect area;
+    // The letters stand low in their squares: the tail of a "g" on the last
+    // line of a block is past its height. Flow text ends with the page.
+    var below = 0.0;
     double? height;
     if (element.layout == MarkdownLayout.free && element.rect != null) {
       final rect = element.rect!;
       area = Rect.fromLTWH(rect.x, rect.y, rect.width, 0);
       height = rect.height;
+      below = _grid.metricsOf(element).mostDrop * scaleOfText * toScreen;
     } else {
-      final top = MdTypography.topMarginOf(page.size);
-      area = Rect.fromLTWH(margin, top, page.size.width - 2 * margin, 0);
-      height = page.size.height - 2 * top;
+      final text = _gridOf(page).text;
+      area = Rect.fromLTWH(text.left, text.top, text.width, 0);
+      // What is past the bottom margin (e.g. after the text of the notebook
+      // was made bigger) is still seen, down to the edge.
+      height = page.size.height - text.top;
     }
     return Positioned(
       left: area.left * toScreen,
@@ -362,6 +381,7 @@ class _PinPageViewState extends State<PinPageView> {
         // the PDF of its page.
         child: RepaintBoundary(
           child: ClipRect(
+            clipper: _RoomBelow(below),
             child: FittedBox(
               fit: BoxFit.fitWidth,
               alignment: Alignment.topLeft,
@@ -370,7 +390,8 @@ class _PinPageViewState extends State<PinPageView> {
                 // the same text proportionally bigger (headings, formulas…).
                 width: area.width / scaleOfText,
                 // A free block being written shows its frame.
-                decoration: editing && element.layout == MarkdownLayout.free
+                foregroundDecoration:
+                    editing && element.layout == MarkdownLayout.free
                     ? BoxDecoration(
                         border: Border.all(
                           color: MdTypography.accent.withValues(alpha: 0.5),
@@ -383,6 +404,7 @@ class _PinPageViewState extends State<PinPageView> {
                     : null,
                 child: MarkdownView(
                   document: document,
+                  metrics: _grid.metricsOf(element),
                   hitMap: markdown?.hitMapFor(element.id),
                   active: editing
                       ? (
@@ -414,22 +436,36 @@ class _PinPageViewState extends State<PinPageView> {
   };
 }
 
+/// Clips to the box and [room] more under it.
+class _RoomBelow extends CustomClipper<Rect> {
+  const new(this.room);
+
+  final double room;
+
+  @override
+  Rect getClip(Size size) =>
+      Rect.fromLTRB(0, 0, size.width, size.height + room);
+
+  @override
+  bool shouldReclip(_RoomBelow old) => old.room != room;
+}
+
 /// The text margins of a page (Write tool), as thin blue lines.
 class _MarginGuidesPainter extends CustomPainter {
-  new(this.page);
+  new(this.page, this.grid);
 
   final PageSize page;
+  final PageGrid grid;
 
   @override
   void paint(Canvas canvas, Size size) {
     final scale = size.width / page.width;
-    final m = MdTypography.marginOf(page.width);
-    final v = MdTypography.topMarginOf(page);
+    final area = grid.text;
     final paint = Paint()
       ..color = MdTypography.accent.withValues(alpha: 0.45)
       ..strokeWidth = 1;
-    final left = m * scale, right = (page.width - m) * scale;
-    final top = v * scale, bottom = (page.height - v) * scale;
+    final left = area.left * scale, right = area.right * scale;
+    final top = area.top * scale, bottom = area.bottom * scale;
     canvas
       ..drawLine(Offset(left, 0), Offset(left, size.height), paint)
       ..drawLine(Offset(right, 0), Offset(right, size.height), paint)
@@ -447,5 +483,6 @@ class _MarginGuidesPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_MarginGuidesPainter old) => old.page != page;
+  bool shouldRepaint(_MarginGuidesPainter old) =>
+      old.page != page || old.grid != grid;
 }

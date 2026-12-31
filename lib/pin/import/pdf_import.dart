@@ -6,6 +6,8 @@ import 'package:saber/pin/import/new_notebook.dart';
 import 'package:saber/pin/model/geometry.dart';
 import 'package:saber/pin/model/page_data.dart';
 import 'package:saber/pin/model/pin_id.dart';
+import 'package:saber/pin/paper/paper.dart';
+import 'package:saber/pin/paper/text_grid.dart';
 import 'package:saber/pin/storage/notebook_directory.dart';
 
 /// Reads the size in points of every page of a PDF.
@@ -26,10 +28,16 @@ Future<List<PageSize>> readPdfPageSizes(File pdf) async {
 /// Creates a notebook from [pdf]: one Pin page per PDF page, at the PDF
 /// page's own size, drawing that page as vectors. The PDF is stored once in
 /// the notebook's assets; the original file is not touched.
+///
+/// [paper] is that of the notebook's new pages; [overPdf]: also drawn over
+/// the pages of the PDF.
 Future<NotebookDirectory> importPdf({
   required File pdf,
   required Directory parent,
   String? title,
+  PatternBackground? paper,
+  bool overPdf = false,
+  TextGrid text = const TextGrid(),
   PdfPageSizeReader readSizes = readPdfPageSizes,
 }) async {
   final sizes = await readSizes(pdf);
@@ -45,10 +53,16 @@ Future<NotebookDirectory> importPdf({
             PageData(
               id: PinId.page(),
               size: size,
-              background: PdfBackground(asset: asset, page: index),
+              background: PdfBackground(
+                asset: asset,
+                page: index,
+                over: overPdf ? paper : null,
+              ),
             ),
         ],
-        settings: const <String, Object?>{},
+        settings: paper == null
+            ? const <String, Object?>{}
+            : text.writtenIn(withNotebookPaper(const {}, paper)),
       );
     },
   );
