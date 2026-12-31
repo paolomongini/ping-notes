@@ -9,6 +9,27 @@ import 'package:saber/pin/elements/markdown/md_view.dart';
 class MarkdownSourceController extends TextEditingController {
   new({super.text});
 
+  /// How tall the lines are.
+  MdMetrics get metrics => _metrics;
+  MdMetrics _metrics = MdMetrics.free;
+  set metrics(MdMetrics metrics) {
+    if (metrics == _metrics) return;
+    _metrics = metrics;
+    _coloredText = null;
+  }
+
+  /// The style that says how tall the lines of the block are: it is one
+  /// block, and all its lines are the same.
+  TextStyle get lineStyle {
+    if (metrics.isFree) return metrics.base;
+    final first = MdDocument.parse(text).blocks.firstOrNull;
+    return switch (first?.kind) {
+      MdBlockKind.heading => metrics.heading(first!.level),
+      MdBlockKind.code || MdBlockKind.math => metrics.code,
+      _ => metrics.base,
+    };
+  }
+
   static const markerColor = Color(0xffa8a8a8);
 
   @override
@@ -18,8 +39,8 @@ class MarkdownSourceController extends TextEditingController {
     required bool withComposing,
   }) {
     final source = text;
-    const base = MdTypography.base;
-    if (source.isEmpty) return const TextSpan(style: base, text: '');
+    final base = metrics.base;
+    if (source.isEmpty) return TextSpan(style: base, text: '');
     // Moving the caret or selecting does not change the colors.
     if (source == _coloredText) return _colored!;
     final styles = List<TextStyle?>.filled(source.length, null);
@@ -36,23 +57,23 @@ class MarkdownSourceController extends TextEditingController {
       var blockStyle = base;
       switch (block.kind) {
         case MdBlockKind.heading:
-          blockStyle = base.copyWith(
-            fontSize: MdTypography.headings[block.level - 1],
-            fontWeight: block.level <= 3 ? FontWeight.w600 : FontWeight.w500,
-            height: 1.25,
-          );
+          blockStyle = metrics.heading(block.level);
         case MdBlockKind.quote:
           blockStyle = base.copyWith(color: MdTypography.muted);
         case MdBlockKind.code || MdBlockKind.math:
           paint(
             block.range,
-            base.copyWith(
-              fontFamily: MdTypography.monoFamily,
-              fontSize: 9.5,
-              color: block.kind == MdBlockKind.math
-                  ? MdTypography.accent
-                  : MdTypography.ink,
-            ),
+            (metrics.isFree
+                    ? base.copyWith(
+                        fontFamily: MdTypography.monoFamily,
+                        fontSize: 9.5,
+                      )
+                    : metrics.code)
+                .copyWith(
+                  color: block.kind == MdBlockKind.math
+                      ? MdTypography.accent
+                      : MdTypography.ink,
+                ),
           );
           continue;
         case MdBlockKind.callout:
@@ -119,7 +140,8 @@ class MarkdownSourceController extends TextEditingController {
       }
     }
     _coloredText = source;
-    return _colored = TextSpan(style: base, children: spans);
+    // With its own style Flutter sees that the caret changes height.
+    return _colored = TextSpan(style: lineStyle, children: spans);
   }
 
   String? _coloredText;

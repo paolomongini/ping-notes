@@ -14,6 +14,7 @@ import 'package:saber/data/prefs.dart';
 import 'package:saber/data/routes.dart';
 import 'package:saber/i18n/strings.g.dart';
 import 'package:saber/pages/editor/editor.dart';
+import 'package:saber/pin/app/notebook_paper.dart';
 import 'package:saber/pin/app/notebook_screen.dart';
 import 'package:saber/pin/app/pin_app.dart';
 import 'package:saber/pin/app/pin_card_title.dart';
@@ -115,7 +116,17 @@ class _PreviewCardState extends State<PreviewCard> {
       cursor: SystemMouseCursors.click,
       child: GestureDetector(
         onTap: widget.isAnythingSelected ? _toggleCardSelection : null,
-        onSecondaryTap: _toggleCardSelection,
+        // Pin: its notebooks have a menu, with the selection in it.
+        onSecondaryTapUp: (details) =>
+            !widget.isAnythingSelected &&
+                PinLibrary.isNotebookPath(widget.filePath)
+            ? showNotebookCardMenu(
+                context,
+                global: details.globalPosition,
+                path: widget.filePath,
+                onSelect: _toggleCardSelection,
+              )
+            : _toggleCardSelection(),
         onLongPress: _toggleCardSelection,
         child: Column(
           mainAxisSize: stows.homeLayout.value.fillVertical ? .max : .min,

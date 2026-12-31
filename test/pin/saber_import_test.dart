@@ -246,6 +246,7 @@ void main() {
       expect(converter.settings(note), {
         'lineHeight': closeTo(40 * a4Scale, 1e-9),
         'paper': {'pattern': 'lined', 'color': null},
+        'text': {'size': 11, 'squaresPerLine': 0},
         'lineThickness': closeTo(3 * a4Scale, 1e-9),
       });
     });

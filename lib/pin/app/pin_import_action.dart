@@ -43,6 +43,7 @@ Future<void> pinImportFromPicker(BuildContext context, String? path) async {
         parent: parent,
         paper: chosen.paper,
         overPdf: chosen.overPdf,
+        text: chosen.text,
       );
     } else if (lower.endsWith('.sbn') ||
         lower.endsWith('.sbn2') ||

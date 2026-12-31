@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -6,17 +7,20 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:saber/components/home/preview_card.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/data/flavor_config.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/pin/app/notebook_screen.dart';
 import 'package:saber/pin/app/pin_app.dart';
+import 'package:saber/pin/elements/markdown/markdown_element.dart';
 import 'package:saber/pin/elements/pin_element.dart';
 import 'package:saber/pin/import/new_notebook.dart';
 import 'package:saber/pin/model/geometry.dart';
 import 'package:saber/pin/model/page_data.dart';
 import 'package:saber/pin/paper/paper.dart';
 import 'package:saber/pin/paper/paper_dialog.dart';
+import 'package:saber/pin/paper/text_grid.dart';
 import 'package:saber/pin/sheets/post_it.dart';
 import 'package:saber/pin/sidebar/page_commands.dart';
 import 'package:saber/pin/viewport/pin_viewport.dart';
@@ -31,25 +35,34 @@ void main() {
 
   test('the distance is its own, the imported one or the usual one', () {
     const grid = PatternBackground(pattern: 'grid', color: 0xffffff00);
-    double? spacing(PatternBackground paper, Json settings) =>
-        measured(paper, settings).spacing;
-    expect(measured(grid, {}).color, grid.color);
-    expect(measured(grid, {}).margin, isNull);
-    expect(spacing(grid, {}), closeTo(14.17, 0.01));
+    final free = const TextGrid(squaresPerLine: 0).writtenIn({});
+    double? spacing(PatternBackground paper, [Json more = const {}]) =>
+        measured(paper, {...free, ...more}).spacing;
+    expect(measured(grid, free).color, grid.color);
+    expect(measured(grid, free).margin, isNull);
+    expect(spacing(grid), closeTo(14.17, 0.01));
     expect(spacing(grid, {'lineHeight': 24}), 24);
     expect(spacing(grid, {'lineHeight': 'x'}), closeTo(14.17, 0.01));
     const wide = PatternBackground(pattern: 'college', spacing: 30);
     expect(spacing(wide, {'lineHeight': 24}), 30);
-    expect(measured(wide, {}).margin, 60);
+    expect(measured(wide, free).margin, 60);
     const tiny = PatternBackground(pattern: 'grid', spacing: 1e-9);
-    expect(spacing(tiny, {}), 4);
+    expect(spacing(tiny), 4);
+
+    // Otherwise the text decides, unless the paper has nothing to do with it.
+    final two = const TextGrid(size: 10, squaresPerLine: 2).writtenIn({});
+    expect(measured(tiny, {}).spacing, closeTo(15.4, 1e-9));
+    expect(measured(tiny, two).spacing, closeTo(7, 1e-9));
+    expect(measured(wide, two).spacing, closeTo(14, 1e-9));
+    const music = PatternBackground(pattern: 'staffs', spacing: 9);
+    expect(measured(music, {}).spacing, 9);
   });
 
   test('every pattern is drawn, on any size, and none leaves the page', () {
     for (final pattern in CanvasBackgroundPattern.values) {
       final painter = PaperPainter.of(
         PatternBackground(pattern: pattern.name, spacing: 1e-9),
-        pageWidth: 595,
+        page: PageSize.a4Portrait,
         settings: {},
       );
       expect(painter == null, pattern == .none);
@@ -66,7 +79,10 @@ void main() {
     }
     for (final name in ['none', '', 'from the future']) {
       final paper = PatternBackground(pattern: name);
-      expect(PaperPainter.of(paper, pageWidth: 595, settings: {}), isNull);
+      expect(
+        PaperPainter.of(paper, page: PageSize.a4Portrait, settings: {}),
+        isNull,
+      );
     }
   });
 
@@ -101,8 +117,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Import'));
     await tester.pumpAndSettle();
-    final grid = usualPaper(.grid);
-    expect(await first, (paper: grid, overPdf: false));
+    const grid = PatternBackground(
+      pattern: 'grid',
+      thickness: 0.2 * millimetre,
+    );
+    expect(await first, (paper: grid, overPdf: false, text: const TextGrid()));
 
     final second = askImportPaper(context);
     await tester.pumpAndSettle();
@@ -165,6 +184,75 @@ void main() {
       }
       expect(done(), isTrue);
     }
+
+    testWidgets('from Home: right click, text and paper', (tester) async {
+      tester.view.physicalSize = const Size(900, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final selected = <String>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 200,
+                height: 300,
+                child: PreviewCard(
+                  filePath: path,
+                  toggleSelection: (path, on) => selected.add(path),
+                  selected: false,
+                  isAnythingSelected: false,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      Future<void> menu(String choice) async {
+        await tester.tap(
+          find.byType(PreviewCard),
+          buttons: kSecondaryButton,
+          kind: PointerDeviceKind.mouse,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(choice));
+        await tester.pump();
+      }
+
+      await menu('Text and paper…');
+      expect(selected, isEmpty);
+      await settle(tester, () => find.text('Use').evaluate().isNotEmpty);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Grid'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Two'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Use'));
+      final not = find.text('Not on the PDF');
+      await settle(tester, () => not.evaluate().isNotEmpty);
+      await tester.pumpAndSettle();
+      await tester.tap(not);
+      // It is written in the notebook, which is closed again.
+      final root = Directory('${FileManager.documentsDirectory}$path');
+      final manifest = File('${root.path}/manifest.json');
+      await settle(
+        tester,
+        () =>
+            !pinNotebookStore.isOpen(root) &&
+            manifest.readAsStringSync().contains('squaresPerLine'),
+      );
+      final json = jsonDecode(manifest.readAsStringSync()) as Json;
+      final settings = json['settings']! as Json;
+      expect(TextGrid.of(settings), const TextGrid(squaresPerLine: 2));
+      expect(notebookPaper(settings)!.pattern, 'grid');
+
+      await tester.pumpAndSettle();
+      await menu('Select');
+      expect(selected, [path]);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 5));
+    });
 
     testWidgets('paper: one page, the notebook, a post-it, undo', (
       tester,
@@ -230,7 +318,10 @@ void main() {
       await shot('paper_dialog');
       await tester.tap(find.text('Use'));
       await tester.pumpAndSettle();
-      final squares = usualPaper(.grid);
+      const squares = PatternBackground(
+        pattern: 'grid',
+        thickness: 0.2 * millimetre,
+      );
       await settle(tester, () => paperOf('pg_1') == squares);
       await tester.pumpAndSettle();
       expect(papers, findsOneWidget);
@@ -248,8 +339,7 @@ void main() {
       void slide(String measure, double value) => tester
           .widget<Slider>(find.byKey(ValueKey(measure)))
           .onChanged!(value);
-      slide('Distance', 10);
-      await tester.pump();
+      expect(find.byKey(const ValueKey('Distance')), findsNothing);
       slide('Thickness', 0.5);
       await tester.pump();
       slide('Margin', 30);
@@ -267,7 +357,6 @@ void main() {
       await tester.tap(over);
       const lines = PatternBackground(
         pattern: 'college',
-        spacing: 10 * millimetre,
         thickness: 0.5 * millimetre,
         margin: 30 * millimetre,
       );
@@ -302,6 +391,57 @@ void main() {
       await settle(tester, () => paperOf('pg_2') == squares);
       expect((paperOf('pg_3')! as PdfBackground).over, isNull);
 
+      // The size of the text: the squares and the texts follow it.
+      notebook.addElements('pg_2', [
+        const MarkdownElement(
+          id: 'el_usual',
+          layout: MarkdownLayout.flow,
+          source: 'As the notebook',
+        ),
+        const MarkdownElement(
+          id: 'el_small',
+          layout: MarkdownLayout.free,
+          source: 'Chosen',
+          fontSize: 8,
+          rect: PinRect(300, 300, 100),
+        ),
+      ]);
+      await tester.pumpAndSettle();
+      await paperMenu(inPage);
+      expect(find.byKey(const ValueKey('Text size')), findsNothing);
+      await tester.tap(find.text('The whole notebook, new pages too'));
+      await tester.pumpAndSettle();
+      tester
+          .widget<DropdownButton<double>>(
+            find.byKey(const ValueKey('Text size')),
+          )
+          .onChanged!(14);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Two'));
+      await tester.pumpAndSettle();
+      await shot('paper_text');
+      await tester.tap(find.text('Use'));
+      await settle(tester, () => notOver.evaluate().isNotEmpty);
+      await tester.pumpAndSettle();
+      await tester.tap(notOver);
+      const chosen = TextGrid(size: 14, squaresPerLine: 2);
+      await settle(
+        tester,
+        () => TextGrid.of(notebook.outline.settings) == chosen,
+      );
+      await tester.pumpAndSettle();
+      List<double> sizes() => [
+        for (final element in notebook.loadedPage('pg_2')!.elements)
+          (element as MarkdownElement).effectiveFontSize,
+      ];
+      expect(sizes(), [14, 8]);
+      final painter = tester.widget<CustomPaint>(papers.first).painter;
+      expect((painter! as PaperPainter).paper.spacing, closeTo(9.8, 1e-9));
+      notebook.undo();
+      expect(sizes(), [11, 8]);
+      expect(TextGrid.of(notebook.outline.settings), const TextGrid());
+      await tester.pumpAndSettle();
+
       // A post-it keeps its lines in another color, and its color on
       // another paper.
       final note = addPostItAt(notebook, 'pg_1', const Offset(300, 200));
@@ -327,7 +467,14 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Light blue').last);
       await tester.pumpAndSettle();
-      expect(paperOf(note), usualPaper(.dots).withColor(0xffb3e5fc));
+      expect(
+        paperOf(note),
+        const PatternBackground(
+          pattern: 'dots',
+          color: 0xffb3e5fc,
+          thickness: 0.5 * millimetre,
+        ),
+      );
       await shot('paper_page');
 
       await tester.pumpWidget(const SizedBox());

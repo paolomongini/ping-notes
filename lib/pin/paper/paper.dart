@@ -4,7 +4,9 @@ import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/canvas/_canvas_background_painter.dart';
 import 'package:saber/pin/elements/pin_element.dart';
+import 'package:saber/pin/model/geometry.dart';
 import 'package:saber/pin/model/page_data.dart';
+import 'package:saber/pin/paper/text_grid.dart';
 import 'package:sbn/canvas_background_pattern.dart';
 
 /// Points in a millimetre.
@@ -89,9 +91,11 @@ PatternBackground usualPaper(CanvasBackgroundPattern pattern) =>
         margin: pattern == .collegeLtr ? marginRange.usual * millimetre : null,
       );
 
-/// [paper] with the measures it does not have written down. The distance is
-/// that of the Saber note the notebook with these [settings] comes from, or
-/// the usual one; the margin is two lines wide, as in Saber.
+/// [paper] with all its measures, as drawn in a notebook with these
+/// [settings]. The distance follows the text (see [TextGrid]). If they go
+/// each their own way it is the one written down, or that of the Saber note
+/// the notebook comes from, or the usual one; the margin is then two lines
+/// wide, as in Saber.
 ///
 /// A damaged file must not ask for millions of lines.
 PatternBackground measured(PatternBackground paper, Json settings) {
@@ -99,19 +103,22 @@ PatternBackground measured(PatternBackground paper, Json settings) {
   if (pattern == .none) return paper.withLinesOf(const PatternBackground());
   final usual = usualPaper(pattern);
   final imported = settings['lineHeight'];
-  final spacing =
-      (paper.spacing ??
-              (imported is num && imported.isFinite && imported > 0
-                  ? imported.toDouble()
-                  : usual.spacing!))
-          .clamp(4.0, 1000.0);
+  final grid = TextGrid.of(settings);
+  final byText = grid.rules(pattern);
+  final spacing = byText
+      ? (pattern == .grid || pattern == .dots ? grid.square : grid.line)
+      : (paper.spacing ??
+                (imported is num && imported.isFinite && imported > 0
+                    ? imported.toDouble()
+                    : usual.spacing!))
+            .clamp(4.0, 1000.0);
   return paper.withLinesOf(
     PatternBackground(
       pattern: paper.pattern,
       spacing: spacing,
       thickness: (paper.thickness ?? usual.thickness!).clamp(0.1, 20),
       margin: pattern == .collegeLtr || pattern == .collegeRtl
-          ? paper.margin ?? spacing * 2
+          ? paper.margin ?? (byText ? PageGrid.usualMargin : spacing * 2)
           : null,
     ),
   );
@@ -145,12 +152,17 @@ PatternBackground paperForNewPage(Json settings, {PageBackground? beside}) {
 /// Draws the lines, squares or dots of a sheet, in gray, over its color or
 /// its PDF page.
 class PaperPainter extends CustomPainter {
-  const new({required this.paper, required this.pageWidth, this.opacity = 1});
+  const new({
+    required this.paper,
+    required this.page,
+    this.grid,
+    this.opacity = 1,
+  });
 
   /// Null if [background] has nothing to draw.
   static PaperPainter? of(
     PageBackground? background, {
-    required double pageWidth,
+    required PageSize page,
     required Json settings,
     double opacity = 1,
   }) {
@@ -160,9 +172,13 @@ class PaperPainter extends CustomPainter {
       _ => null,
     };
     if (paper == null || patternOf(paper) == .none) return null;
+    final text = TextGrid.of(settings);
     return PaperPainter(
       paper: measured(paper, settings),
-      pageWidth: pageWidth,
+      page: page,
+      grid: text.rules(patternOf(paper))
+          ? PageGrid.of(page, background, text)
+          : null,
       opacity: opacity,
     );
   }
@@ -170,8 +186,11 @@ class PaperPainter extends CustomPainter {
   /// See [measured].
   final PatternBackground paper;
 
-  /// The width of the page in points: it fills the canvas.
-  final double pageWidth;
+  /// The page, in points: it fills the canvas.
+  final PageSize page;
+
+  /// The squares of the text, if the paper follows them.
+  final PageGrid? grid;
 
   /// See-through paper has see-through lines.
   final double opacity;
@@ -181,13 +200,44 @@ class PaperPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (size.isEmpty || pageWidth <= 0) return;
+    if (size.isEmpty || this.page.width <= 0) return;
     final pattern = patternOf(paper);
     final spacing = paper.spacing!, thickness = paper.thickness!;
-    final scale = size.width / pageWidth;
+    final scale = size.width / this.page.width;
     final page = size / scale;
+    final grid = this.grid;
     final lines = <double>[], margins = <double>[], dots = <double>[];
-    if (pattern == .grid || pattern == .dots) {
+    if (grid != null && pattern != .cornell) {
+      final squares = grid.squares;
+      final columns = (squares.width / spacing).round();
+      final rows = (squares.height / spacing).round();
+      double x(int column) => squares.left + column * spacing;
+      double y(int row) => squares.top + row * spacing;
+      switch (pattern) {
+        case .dots:
+          for (var row = 0; row <= rows; row++) {
+            for (var column = 0; column <= columns; column++) {
+              dots.addAll([x(column), y(row)]);
+            }
+          }
+        case .grid:
+          for (var row = 0; row <= rows; row++) {
+            lines.addAll([squares.left, y(row), squares.right, y(row)]);
+          }
+          for (var column = 0; column <= columns; column++) {
+            lines.addAll([x(column), squares.top, x(column), squares.bottom]);
+          }
+        default:
+          // A rule above and below each line of the text.
+          for (
+            var at = grid.text.top;
+            at < squares.bottom + 0.1;
+            at += spacing
+          ) {
+            lines.addAll([0, at, page.width, at]);
+          }
+      }
+    } else if (pattern == .grid || pattern == .dots) {
       // Up to the edges, like squared paper.
       final columns = (page.width / spacing).ceil();
       final rows = (page.height / spacing).ceil();
@@ -209,6 +259,8 @@ class PaperPainter extends CustomPainter {
       // Saber wants a whole number between the lines.
       const unit = 100;
       final k = spacing / unit;
+      // The lines of the text are among these.
+      final down = grid == null ? 0.0 : grid.text.top % spacing;
       for (final element in CanvasBackgroundPainter.getPatternElements(
         // The margin is drawn below.
         pattern: paper.margin == null ? pattern : .lined,
@@ -217,15 +269,18 @@ class PaperPainter extends CustomPainter {
       )) {
         lines.addAll([
           element.start.dx * k,
-          element.start.dy * k,
+          element.start.dy * k + down,
           element.end.dx * k,
-          element.end.dy * k,
+          element.end.dy * k + down,
         ]);
       }
-      if (paper.margin case final margin?) {
-        final x = pattern == .collegeRtl ? page.width - margin : margin;
-        margins.addAll([x, 0, x, page.height]);
-      }
+    }
+    if (paper.margin case final wanted?) {
+      final margin = grid == null
+          ? wanted
+          : PageGrid.marginLineOf(paper, page.width) ?? wanted;
+      final x = pattern == .collegeRtl ? page.width - margin : margin;
+      margins.addAll([x, 0, x, page.height]);
     }
 
     final paint = Paint()
@@ -251,6 +306,7 @@ class PaperPainter extends CustomPainter {
   @override
   bool shouldRepaint(PaperPainter old) =>
       old.paper != paper ||
-      old.pageWidth != pageWidth ||
+      old.page != page ||
+      old.grid != grid ||
       old.opacity != opacity;
 }

@@ -245,6 +245,26 @@ void main() {
     }
   }
 
+  testWidgets('writing in a line keeps every line on its square', (
+    tester,
+  ) async {
+    await open(tester);
+    final last = before(tester, 'Ultimo paragrafo');
+    // Blocks as tall in the source as formatted: nothing below them moves.
+    for (final block in ['Analisi', 'Seconda riga', 'secondo punto']) {
+      final at = before(tester, block);
+      await tester.tapAt(at, kind: PointerDeviceKind.mouse);
+      await tester.pump(const Duration(milliseconds: 400));
+      await settle(
+        tester,
+        () => editor(tester).controller.text.contains(block),
+      );
+      expect(before(tester, 'Ultimo paragrafo'), last, reason: block);
+      expect(before(tester, block).dy, closeTo(at.dy, 1.5), reason: block);
+    }
+    await close(tester);
+  });
+
   testWidgets('select, copy, cut, paste and type over more blocks', (
     tester,
   ) async {

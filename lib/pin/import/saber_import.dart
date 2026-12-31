@@ -14,6 +14,7 @@ import 'package:saber/pin/model/geometry.dart';
 import 'package:saber/pin/model/page_data.dart';
 import 'package:saber/pin/model/pin_id.dart';
 import 'package:saber/pin/paper/paper.dart';
+import 'package:saber/pin/paper/text_grid.dart';
 import 'package:saber/pin/storage/notebook_directory.dart';
 
 /// What an import kept and what it could not.
@@ -80,8 +81,11 @@ class SaberConverter {
     if (note['lt'] case final num lineThickness)
       'lineThickness': lineThickness * _a4Scale,
     // New pages go on with the same paper, also after a PDF.
+    // What was written by hand on those lines stays on them.
     if (note['p'] case final String pattern when pattern.isNotEmpty)
-      ...withNotebookPaper(const {}, PatternBackground(pattern: pattern)),
+      ...const TextGrid(squaresPerLine: 0).writtenIn(
+        withNotebookPaper(const {}, PatternBackground(pattern: pattern)),
+      ),
   };
 
   static const _a4Scale = 595.2756 / _saberPageWidth;

@@ -1,7 +1,14 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:saber/pin/editor/pin_toolbar.dart';
+import 'package:saber/pin/elements/markdown/markdown_element.dart';
+import 'package:saber/pin/elements/markdown/md_parser.dart';
+import 'package:saber/pin/elements/markdown/md_view.dart';
+import 'package:saber/pin/elements/pin_element.dart';
+import 'package:saber/pin/model/geometry.dart';
 import 'package:saber/pin/model/open_notebook.dart';
 import 'package:saber/pin/model/page_data.dart';
 import 'package:saber/pin/paper/paper.dart';
+import 'package:saber/pin/paper/text_grid.dart';
 import 'package:sbn/canvas_background_pattern.dart';
 
 typedef _Chosen = ({
@@ -9,6 +16,9 @@ typedef _Chosen = ({
 
   /// The box under the papers.
   bool checked,
+
+  /// For the whole notebook only.
+  TextGrid text,
 });
 
 /// Asks which paper the pages [targets] (or sheets, or a post-it) should
@@ -19,6 +29,27 @@ Future<void> choosePaper(
   OpenNotebook notebook,
   List<String> targets, {
   required void Function(String message) onMessage,
+}) => _choose(context, notebook, targets, onMessage: onMessage, whole: false);
+
+/// Asks for the text size and the paper of the whole [notebook].
+Future<void> chooseNotebookPaper(
+  BuildContext context,
+  OpenNotebook notebook, {
+  required void Function(String message) onMessage,
+}) => _choose(
+  context,
+  notebook,
+  [?notebook.outline.pageIds.firstOrNull],
+  onMessage: onMessage,
+  whole: true,
+);
+
+Future<void> _choose(
+  BuildContext context,
+  OpenNotebook notebook,
+  List<String> targets, {
+  required void Function(String message) onMessage,
+  required bool whole,
 }) async {
   if (targets.isEmpty || notebook.readOnly) return;
   PageBackground? background;
@@ -28,38 +59,46 @@ Future<void> choosePaper(
     background = null;
   }
   if (!context.mounted) return;
-  final current = switch (background) {
-    PatternBackground() => background,
-    PdfBackground(:final over) => over,
-    _ => null,
-  };
+  final settings = notebook.outline.settings;
+  final chosenBefore = whole ? notebookPaper(settings) : null;
+  final current =
+      chosenBefore ??
+      switch (background) {
+        PatternBackground() => background,
+        PdfBackground(:final over) => over,
+        _ => null,
+      };
   // For the pages in order, not for a sheet or a post-it.
   final canBeEverywhere =
-      notebook.outline.positionOfPage(targets.first) != null;
+      !whole && notebook.outline.positionOfPage(targets.first) != null;
   final chosen = await showDialog<_Chosen>(
     context: context,
     builder: (context) => _PaperDialog(
-      title: targets.length > 1 ? 'Paper of ${targets.length} pages' : 'Paper',
-      note: background is PdfBackground
+      title: whole
+          ? 'Text and paper'
+          : targets.length > 1
+          ? 'Paper of ${targets.length} pages'
+          : 'Paper',
+      note: background is PdfBackground && !whole
           ? 'It is drawn over the PDF page, under what you write.'
           : null,
-      current: measured(
-        current ?? const PatternBackground(),
-        notebook.outline.settings,
-      ),
+      current: current ?? const PatternBackground(),
+      settings: settings,
+      text: whole ? _TextChoice.always : _TextChoice.whenChecked,
       box: canBeEverywhere ? 'The whole notebook, new pages too' : null,
       action: 'Use',
     ),
   );
   if (chosen == null) return;
-  final everywhere = chosen.checked;
+  final everywhere = whole || chosen.checked;
+  final before = TextGrid.of(settings);
   List<String> ids() => [
     for (final id in everywhere ? _wholeNotebook(notebook) : targets)
       if (notebook.outline.containsPage(id)) id,
   ];
 
   var unreadable = false;
-  for (final id in ids()) {
+  for (final id in everywhere ? notebook.outline.allPageIds : ids()) {
     try {
       if (notebook.outline.containsPage(id)) await notebook.page(id);
     } on Object {
@@ -80,7 +119,7 @@ Future<void> choosePaper(
   }
 
   // From here on nothing waits: these are the pages as they are now.
-  final pages = <PageData>[];
+  final pages = <String, PageData>{};
   for (final id in ids()) {
     final page = notebook.loadedPage(id);
     final next = switch (page?.background) {
@@ -91,13 +130,37 @@ Future<void> choosePaper(
       _ => null,
     };
     if (next != null && next != page!.background) {
-      pages.add(page.copyWith(background: next));
+      pages[id] = page.copyWith(background: next);
+    }
+  }
+  // The texts as big as the notebook's stay so; the others were chosen one
+  // by one.
+  final size = chosen.text.size;
+  if (everywhere && size != before.size) {
+    for (final id in notebook.outline.allPageIds) {
+      final page = pages[id] ?? notebook.loadedPage(id);
+      if (page == null) continue;
+      bool follows(PinElement element) =>
+          element is MarkdownElement &&
+          element.effectiveFontSize == before.size;
+      if (!page.elements.any(follows)) continue;
+      pages[id] = page.copyWith(
+        elements: [
+          for (final element in page.elements)
+            if (element is MarkdownElement && follows(element))
+              element.copyWith(fontSize: size)
+            else
+              element,
+        ],
+      );
     }
   }
   notebook.updatePages(
-    pages,
+    [...pages.values],
     settings: everywhere
-        ? withNotebookPaper(notebook.outline.settings, chosen.paper)
+        ? chosen.text.writtenIn(
+            withNotebookPaper(notebook.outline.settings, chosen.paper),
+          )
         : null,
     label: 'Paper',
   );
@@ -143,15 +206,16 @@ Future<bool?> _askOverPdf(BuildContext context, int count) => showDialog<bool>(
 
 /// Asks, before a PDF is imported, for the paper of the new notebook and
 /// whether it is seen over the PDF. Null: do not import.
-Future<({PatternBackground paper, bool overPdf})?> askImportPaper(
-  BuildContext context,
-) async {
+Future<({PatternBackground paper, bool overPdf, TextGrid text})?>
+askImportPaper(BuildContext context) async {
   final chosen = await showDialog<_Chosen>(
     context: context,
     builder: (context) => _PaperDialog(
       title: 'Paper of the notebook',
       note: 'The pages you add to the PDF will have it.',
       current: usualPaper(.grid),
+      settings: const {},
+      text: _TextChoice.always,
       box: 'Show it over the PDF pages too',
       action: 'Import',
     ),
@@ -160,14 +224,20 @@ Future<({PatternBackground paper, bool overPdf})?> askImportPaper(
   return (
     paper: chosen.paper,
     overPdf: chosen.checked && patternOf(chosen.paper) != .none,
+    text: chosen.text,
   );
 }
+
+/// When the size of the text can be chosen with the paper.
+enum _TextChoice { always, whenChecked }
 
 class _PaperDialog extends StatefulWidget {
   const new({
     required this.title,
     required this.note,
     required this.current,
+    required this.settings,
+    required this.text,
     required this.box,
     required this.action,
   });
@@ -175,8 +245,12 @@ class _PaperDialog extends StatefulWidget {
   final String title;
   final String? note;
 
-  /// The paper chosen at first; see [measured].
+  /// The paper chosen at first.
   final PatternBackground current;
+
+  /// Those of the notebook.
+  final Json settings;
+  final _TextChoice text;
 
   /// What the box under the papers says; null for no box.
   final String? box;
@@ -189,22 +263,29 @@ class _PaperDialog extends StatefulWidget {
 }
 
 class _PaperDialogState extends State<_PaperDialog> {
-  late PatternBackground _paper = widget.current;
+  late PatternBackground _chosen = widget.current;
+  late var _text = TextGrid.of(widget.settings);
   var _checked = false;
 
-  CanvasBackgroundPattern get _pattern => patternOf(_paper);
+  bool get _choosesText => widget.text == _TextChoice.always || _checked;
+  Json get _settings => (_choosesText ? _text : TextGrid.of(widget.settings))
+      .writtenIn(widget.settings);
+
+  /// With all its measures.
+  PatternBackground get _paper => measured(_chosen, _settings);
+  CanvasBackgroundPattern get _pattern => patternOf(_chosen);
 
   void _choose(CanvasBackgroundPattern pattern) {
     if (pattern == _pattern) return;
-    setState(() => _paper = widget.current.withLinesOf(usualPaper(pattern)));
+    setState(() => _chosen = widget.current.withLinesOf(usualPaper(pattern)));
   }
 
   void _measure({double? spacing, double? thickness, double? margin}) =>
       setState(
-        () => _paper = _paper.withLinesOf(
+        () => _chosen = _chosen.withLinesOf(
           PatternBackground(
-            pattern: _paper.pattern,
-            spacing: spacing ?? _paper.spacing,
+            pattern: _chosen.pattern,
+            spacing: spacing ?? _chosen.spacing,
             thickness: thickness ?? _paper.thickness,
             margin: margin ?? _paper.margin,
           ),
@@ -218,6 +299,7 @@ class _PaperDialogState extends State<_PaperDialog> {
       null => Colors.white,
     };
     final choice = choiceOf(_pattern);
+    final paper = _paper, grid = TextGrid.of(_settings);
     final thickness = thicknessRange(_pattern);
     return AlertDialog(
       title: Text(widget.title),
@@ -250,51 +332,80 @@ class _PaperDialogState extends State<_PaperDialog> {
                           ),
                       ],
                     ),
-                    if (choice?.spacing case final spacing?) ...[
-                      const SizedBox(height: 12),
-                      // As it will be, a bit larger than real.
-                      Container(
-                        height: 90,
-                        width: double.infinity,
-                        foregroundDecoration: BoxDecoration(
-                          border: Border.all(
-                            color: Theme.of(context).colorScheme.outlineVariant,
-                          ),
-                        ),
-                        color: color,
-                        child: ClipRect(
-                          child: OverflowBox(
-                            // The bottom of a taller sheet: ruled paper has no lines at the top.
-                            alignment: _pattern == .cornell
-                                ? Alignment.topCenter
-                                : Alignment.bottomCenter,
-                            minHeight: 400,
-                            maxHeight: 400,
-                            child: CustomPaint(
-                              size: Size.infinite,
-                              painter: PaperPainter(
-                                paper: _paper,
-                                pageWidth: _pattern == .cornell ? 595 : 280,
-                              ),
+                    if (_choosesText) ...[
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          const Expanded(child: Text('Text size')),
+                          DropdownButton<double>(
+                            key: const ValueKey('Text size'),
+                            value: _text.size,
+                            items: [
+                              for (final size in {
+                                ...PinToolbar.fontSizes,
+                                _text.size,
+                              }.toList()..sort())
+                                DropdownMenuItem(
+                                  value: size,
+                                  child: Text('${_short(size)} pt'),
+                                ),
+                            ],
+                            onChanged: (size) => setState(
+                              () => _text = _text.copyWith(size: size),
                             ),
                           ),
+                        ],
+                      ),
+                      const Text('Squares for each line of text'),
+                      const SizedBox(height: 4),
+                      SegmentedButton<int>(
+                        showSelectedIcon: false,
+                        segments: const [
+                          ButtonSegment(value: 1, label: Text('One')),
+                          ButtonSegment(value: 2, label: Text('Two')),
+                          ButtonSegment(value: 0, label: Text('Not tied')),
+                        ],
+                        selected: {_text.squaresPerLine},
+                        onSelectionChanged: (chosen) => setState(
+                          () => _text = _text.copyWith(
+                            squaresPerLine: chosen.single,
+                          ),
                         ),
                       ),
-                      _MeasureSlider(
-                        label: choice!.spacingLabel,
-                        range: spacing,
-                        step: 0.5,
-                        points: _paper.spacing!,
-                        onChanged: (points) => _measure(spacing: points),
+                    ],
+                    if (choice?.spacing != null || _choosesText) ...[
+                      const SizedBox(height: 12),
+                      _Preview(
+                        paper: widget.current.withLinesOf(_chosen),
+                        settings: _settings,
                       ),
+                    ],
+                    if (choice?.spacing case final spacing?) ...[
+                      if (grid.rules(_pattern))
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: Text(
+                            '${choice!.spacingLabel}: '
+                            '${_short(paper.spacing! / millimetre, 1)} mm, '
+                            'from the size of the text',
+                          ),
+                        )
+                      else
+                        _MeasureSlider(
+                          label: choice!.spacingLabel,
+                          range: spacing,
+                          step: 0.5,
+                          points: paper.spacing!,
+                          onChanged: (points) => _measure(spacing: points),
+                        ),
                       _MeasureSlider(
                         label: 'Thickness',
                         range: thickness,
                         step: _pattern == .dots ? 0.1 : 0.05,
-                        points: _paper.thickness!,
+                        points: paper.thickness!,
                         onChanged: (points) => _measure(thickness: points),
                       ),
-                      if (_paper.margin case final margin?)
+                      if (paper.margin case final margin?)
                         _MeasureSlider(
                           label: 'Margin',
                           range: marginRange,
@@ -326,13 +437,96 @@ class _PaperDialogState extends State<_PaperDialog> {
         ),
         FilledButton(
           onPressed: () => Navigator.of(context).pop((
-            // Only the lines: each page has its own color.
-            paper: const PatternBackground().withLinesOf(_paper),
+            // Only the lines: each page has its own color. A distance
+            // that follows the text is not written down.
+            paper: PatternBackground(
+              pattern: _pattern == .none
+                  ? PatternBackground.none
+                  : _chosen.pattern,
+              spacing: grid.rules(_pattern) ? null : paper.spacing,
+              thickness: paper.thickness,
+              margin: paper.margin,
+            ),
             checked: _checked,
+            text: _text,
           )),
           child: Text(widget.action),
         ),
       ],
+    );
+  }
+}
+
+/// [value] without zeros at the end.
+String _short(double value, [int digits = 2]) {
+  final rounded = double.parse(value.toStringAsFixed(digits));
+  return rounded == rounded.roundToDouble() ? '${rounded.toInt()}' : '$rounded';
+}
+
+/// The top of a small page with [paper], and text on it.
+class _Preview extends StatelessWidget {
+  const new({required this.paper, required this.settings});
+
+  final PatternBackground paper;
+  final Json settings;
+
+  static final _sample = MdDocument.parse('# Title\nText on the squares');
+
+  @override
+  Widget build(BuildContext context) {
+    final whole = patternOf(paper) == .cornell;
+    final page = whole ? PageSize.a4Portrait : const PageSize(300, 300);
+    final text = TextGrid.of(settings);
+    final area = PageGrid.of(page, paper, text).text;
+    final size = text.scaleFor(text.size);
+    return Container(
+      height: 120,
+      width: double.infinity,
+      foregroundDecoration: BoxDecoration(
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+      ),
+      color: switch (paper.color) {
+        final int color => Color(color),
+        null => Colors.white,
+      },
+      child: ClipRect(
+        child: FittedBox(
+          fit: BoxFit.fitWidth,
+          alignment: Alignment.topCenter,
+          child: SizedBox(
+            width: page.width,
+            height: page.height,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                CustomPaint(
+                  painter: PaperPainter.of(
+                    paper,
+                    page: page,
+                    settings: settings,
+                  ),
+                ),
+                if (!whole)
+                  Positioned(
+                    left: area.left,
+                    top: area.top,
+                    width: area.width,
+                    child: FittedBox(
+                      fit: BoxFit.fitWidth,
+                      child: SizedBox(
+                        width: area.width / size,
+                        child: MarkdownView(
+                          document: _sample,
+                          metrics: text.metricsFor(text.size),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -356,8 +550,6 @@ class _MeasureSlider extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final size = points / millimetre;
-    // Without the zeros at the end.
-    final shown = double.parse(size.toStringAsFixed(2));
     return Row(
       children: [
         SizedBox(width: 76, child: Text(label)),
@@ -375,10 +567,7 @@ class _MeasureSlider extends StatelessWidget {
         ),
         SizedBox(
           width: 64,
-          child: Text(
-            '${shown == shown.roundToDouble() ? shown.toInt() : shown} mm',
-            textAlign: TextAlign.end,
-          ),
+          child: Text('${_short(size)} mm', textAlign: TextAlign.end),
         ),
       ],
     );
@@ -430,7 +619,9 @@ class _PaperTile extends StatelessWidget {
                           paper: usualPaper(pattern),
                           // A whole small page for Cornell, a corner of the
                           // others.
-                          pageWidth: pattern == .cornell ? 260 : 110,
+                          page: pattern == .cornell
+                              ? const PageSize(260, 260)
+                              : const PageSize(110, 110),
                         ),
                 ),
               ),

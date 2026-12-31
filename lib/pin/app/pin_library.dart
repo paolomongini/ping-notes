@@ -130,7 +130,7 @@ abstract final class PinLibrary {
 
     PaperPainter.of(
       page.background,
-      pageWidth: page.size.width,
+      page: page.size,
       settings: settings,
     )?.paint(canvas, ui.Size(width.toDouble(), height.toDouble()));
 

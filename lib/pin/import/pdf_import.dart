@@ -7,6 +7,7 @@ import 'package:saber/pin/model/geometry.dart';
 import 'package:saber/pin/model/page_data.dart';
 import 'package:saber/pin/model/pin_id.dart';
 import 'package:saber/pin/paper/paper.dart';
+import 'package:saber/pin/paper/text_grid.dart';
 import 'package:saber/pin/storage/notebook_directory.dart';
 
 /// Reads the size in points of every page of a PDF.
@@ -36,6 +37,7 @@ Future<NotebookDirectory> importPdf({
   String? title,
   PatternBackground? paper,
   bool overPdf = false,
+  TextGrid text = const TextGrid(),
   PdfPageSizeReader readSizes = readPdfPageSizes,
 }) async {
   final sizes = await readSizes(pdf);
@@ -60,7 +62,7 @@ Future<NotebookDirectory> importPdf({
         ],
         settings: paper == null
             ? const <String, Object?>{}
-            : withNotebookPaper(const {}, paper),
+            : text.writtenIn(withNotebookPaper(const {}, paper)),
       );
     },
   );

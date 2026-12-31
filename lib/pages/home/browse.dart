@@ -22,6 +22,7 @@ import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/data/routes.dart';
 import 'package:saber/i18n/strings.g.dart';
+import 'package:saber/pin/app/notebook_paper.dart';
 import 'package:saber/pin/search/library_search_screen.dart'; // Pin
 
 class BrowsePage extends StatefulHookWidget {
@@ -235,6 +236,7 @@ class _BrowsePageState extends State<BrowsePage> {
                 filesToDelete: selectedFiles.value,
                 unselectNotes: () => selectedFiles.value = [],
               ),
+              NotebookPaperButton(selectedFiles: selectedFiles.value), // Pin
               ExportNoteButton(selectedFiles: selectedFiles.value),
             ],
     );
