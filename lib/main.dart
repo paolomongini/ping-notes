@@ -340,7 +340,7 @@ class _AppState extends State<App> {
 
   @override
   Widget build(BuildContext context) {
-    return DynamicMaterialApp(title: 'Ping', router: App._router);
+    return DynamicMaterialApp(title: 'Ping Notes', router: App._router);
   }
 
   @override
