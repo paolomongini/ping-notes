@@ -352,7 +352,7 @@ class MarkdownEditing extends ChangeNotifier {
     _activate(caret, caret);
     notifyListeners();
     onMessage?.call(
-      'Il foglio è pieno: per continuare ingrandiscilo dall\'angolo.',
+      'Il foglietto è pieno: per continuare ingrandiscilo dall\'angolo.',
     );
   }
 

@@ -21,6 +21,9 @@ enum PinTool {
   /// Writes Markdown: page text inside the margins, free blocks.
   write,
 
+  /// Puts a post-it where the page is clicked.
+  postIt,
+
   /// Pen and mouse scroll instead of drawing.
   hand;
 
@@ -100,10 +103,12 @@ class PinToolState extends ChangeNotifier {
 
   Pen get currentPen => penFor(_tool);
 
-  /// The color the color bar shows and sets: the pen's, or with the Text
-  /// tool the marks' (see [editsHighlightColor]). Picked colors join
+  /// The color the color bar shows and sets: the pen's, the paper of the
+  /// next post-it with the Post-it tool, or with the Text tool the marks' (see [editsHighlightColor]). Picked colors join
   /// Saber's recent colors.
-  Color get color => _tool == PinTool.text
+  Color get color => _tool == PinTool.postIt
+      ? Color(stows.pinPostItColor.value)
+      : _tool == PinTool.text
       ? markColor(
           _editsHighlightColor
               ? TextMarkStyle.highlight
@@ -113,6 +118,11 @@ class PinToolState extends ChangeNotifier {
   set color(Color color) {
     if (color.withAlpha(255) == this.color.withAlpha(255)) return;
     addRecentColor(color.withAlpha(255));
+    if (_tool == PinTool.postIt) {
+      stows.pinPostItColor.value = color.withAlpha(255).toARGB32();
+      notifyListeners();
+      return;
+    }
     if (_tool == PinTool.text) {
       if (_editsHighlightColor) {
         stows.pinMarkHighlightColor.value = color

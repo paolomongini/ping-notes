@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:saber/pin/model/geometry.dart';
 import 'package:saber/pin/model/manifest.dart';
 import 'package:saber/pin/model/open_notebook.dart';
@@ -8,8 +8,9 @@ import 'package:saber/pin/model/page_data.dart';
 import 'package:saber/pin/model/pin_id.dart';
 import 'package:saber/pin/viewport/page_layout.dart';
 
-/// Which sheets at the sides of the pages are open. It belongs to the view,
-/// not to the notebook: it is not saved and not undone.
+/// Which sheets at the sides of the pages are open and which post-its are
+/// lifted. It belongs to the view, not to the notebook: it is not saved and
+/// not undone.
 class SheetsController extends ChangeNotifier {
   final _open = <String>{};
 
@@ -31,6 +32,33 @@ class SheetsController extends ChangeNotifier {
     if (open ? _open.add(pageId) : _open.remove(pageId)) notifyListeners();
   }
 
+  final _lifted = <String>{};
+
+  bool isLifted(String pageId) => _lifted.contains(pageId);
+
+  void setLifted(String pageId, {required bool lifted}) {
+    if (lifted ? _lifted.add(pageId) : _lifted.remove(pageId)) {
+      notifyListeners();
+    }
+  }
+
+  /// The post-it being dragged and where it is, until it is let go.
+  ({String pageId, Offset at})? _moving;
+
+  Offset? movedTo(String pageId) =>
+      _moving?.pageId == pageId ? _moving!.at : null;
+
+  void move(String pageId, Offset at) {
+    _moving = (pageId: pageId, at: at);
+    notifyListeners();
+  }
+
+  void endMove() {
+    if (_moving == null || _disposed) return;
+    _moving = null;
+    notifyListeners();
+  }
+
   void resize(String pageId, PageSize size) {
     if (_resizing[pageId] == size) return;
     _resizing = {pageId: size};
@@ -46,6 +74,9 @@ class SheetsController extends ChangeNotifier {
 
 /// The smallest sheet, in points.
 const minSheetSize = PageSize(90, 60);
+
+/// The smallest post-it, in points.
+const minPostItSize = PageSize(70, 50);
 const _maxSheetWidth = 1200.0;
 
 /// The size of a new sheet (A6), if there is room.
@@ -76,6 +107,19 @@ PageSize allowedSheetSize(
 ) {
   final place = notebook.outline.attachmentOf(pageId);
   if (place == null) return wanted;
+  if (place.attachment case final note when note.isPostIt) {
+    final mother = notebook.pageSize(place.mother);
+    final now = notebook.pageSize(pageId);
+    // Where it is shown, whatever the file says.
+    final x = note.x.clamp(0, max(0, mother.width - now.width));
+    final y = note.y.clamp(0, max(0, mother.height - now.height));
+    double fit(double wanted, double smallest, double room) =>
+        wanted.clamp(smallest, max(smallest, room));
+    return PageSize(
+      fit(wanted.width, minPostItSize.width, mother.width - x),
+      fit(wanted.height, minPostItSize.height, mother.height - y),
+    );
+  }
   final side = place.attachment.side;
   final room = sheetRoom(notebook, place.mother, side, except: pageId);
   final own = notebook.outline.sheetsOf(pageId, side);

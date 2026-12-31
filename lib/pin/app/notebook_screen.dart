@@ -23,6 +23,7 @@ import 'package:saber/pin/model/page_data.dart';
 import 'package:saber/pin/model/pin_id.dart';
 import 'package:saber/pin/search/notebook_search.dart';
 import 'package:saber/pin/search/search_ui.dart';
+import 'package:saber/pin/sheets/post_it.dart';
 import 'package:saber/pin/sheets/sheet_strip_view.dart';
 import 'package:saber/pin/sheets/sheets_controller.dart';
 import 'package:saber/pin/sidebar/notebook_sidebar.dart';
@@ -177,6 +178,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
           ink: ink,
           text: selection,
           markdown: _markdown,
+          onPlacePostIt: _placePostIt,
         );
         _search = NotebookSearch(
           notebook: handle.notebook,
@@ -363,13 +365,18 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     if (open) _revealSheet(pageId);
   }
 
-  /// Opens sheet [pageId] and the ones it hangs from; nothing for a page.
+  /// Opens sheet [pageId] and the ones it hangs from, or lowers a post-it;
+  /// nothing for a page.
   void _openSheetsTo(String pageId) {
     final outline = _handle?.notebook.outline;
     String? id = pageId;
     while (id != null) {
       final place = outline?.attachmentOf(id);
-      if (place != null) _sheets.setOpen(id, open: true);
+      if (place?.attachment.isPostIt ?? false) {
+        _sheets.setLifted(id, lifted: false);
+      } else if (place != null) {
+        _sheets.setOpen(id, open: true);
+      }
       id = place?.mother;
     }
   }
@@ -385,15 +392,15 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     _revealSheet(pageId);
   }
 
-  /// Brings an open sheet into view, moving as little as possible.
+  /// Brings an open sheet or a post-it into view, moving as little as possible.
   void _revealSheet(String pageId) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final viewport = mounted ? _viewportKey.currentState : null;
-      final strip = viewport?.layout.stripOf(pageId);
-      final sheet = strip?.sheet;
-      if (strip == null || sheet == null) return;
-      viewport!.stopInertia();
-      _camera.reveal(sheet.expandToInclude(strip.rect));
+      final slot = viewport?.layout.slotOf(pageId);
+      if (viewport == null || slot == null || !slot.isAttached) return;
+      final strip = viewport.layout.stripOf(pageId)?.rect ?? slot.rect;
+      viewport.stopInertia();
+      _camera.reveal(slot.rect.expandToInclude(strip));
     });
     WidgetsBinding.instance.scheduleFrame();
   }
@@ -417,16 +424,44 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     _revealSheet(id);
   }
 
+  // ---- Post-its ----
+
+  void _toggleNote(String pageId) {
+    // Nobody may be left writing on a post-it that is not there any more.
+    _markdown?.stop();
+    _selection?.clear();
+    _sheets.setLifted(pageId, lifted: !_sheets.isLifted(pageId));
+  }
+
+  /// Puts a post-it where the page was clicked and starts writing on it.
+  void _placePostIt(PageHit hit) {
+    final notebook = _handle?.notebook;
+    if (notebook == null || notebook.readOnly) return;
+    if (hit.slot.isAttached) {
+      _showMessage('I post-it si attaccano solo alle pagine.');
+      return;
+    }
+    // Beside the page, or between two.
+    if (!(Offset.zero & hit.slot.rect.size).contains(hit.point)) return;
+    final id = addPostItAt(notebook, hit.slot.pageId, hit.point);
+    _tools.select(PinTool.write);
+    _markdown?.create(id);
+  }
+
   Future<void> _deleteSheet(String pageId) async {
     final notebook = _handle?.notebook;
     if (notebook == null) return;
+    final isPostIt =
+        notebook.outline.attachmentOf(pageId)?.attachment.isPostIt ?? false;
     try {
       await _keepingPlace(() => notebook.deletePages({pageId}));
     } on Object {
       _showMessage('Non eliminato: un foglio non si legge.');
       return;
     }
-    _showMessage('Foglio eliminato. Ctrl+Z lo riporta.');
+    _showMessage(
+      '${isPostIt ? 'Post-it' : 'Foglio'} eliminato. Ctrl+Z lo riporta.',
+    );
   }
 
   /// The menu of a page, or of a sheet and its strip.
@@ -434,6 +469,16 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     final notebook = _handle?.notebook;
     if (notebook == null || notebook.readOnly || widget.preview) return;
     final sheet = notebook.outline.attachmentOf(pageId)?.attachment;
+    if (sheet != null && sheet.isPostIt) {
+      await showPostItMenu(
+        context,
+        global: global,
+        notebook: notebook,
+        pageId: pageId,
+        onDelete: () => unawaited(_deleteSheet(pageId)),
+      );
+      return;
+    }
     final overlay =
         Overlay.of(context).context.findRenderObject()! as RenderBox;
 
@@ -635,7 +680,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     final slot = _viewportKey.currentState?.layout.slotOf(hit?.pageId ?? '');
     if (hit != null &&
         slot != null &&
-        slot.isSheet &&
+        slot.isAttached &&
         slot.rect.overlaps(_camera.visibleWorld)) {
       page = hit.pageId;
       match = _search!.hitsOn(hit.pageId).indexOf(hit);
@@ -749,7 +794,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     final slot = _viewportKey.currentState?.layout.nearest(
       _camera.toWorld(_camera.viewSize.center(Offset.zero)),
     );
-    return slot != null && slot.isSheet ? slot.pageId : _pageOnScreen();
+    return slot != null && slot.isAttached ? slot.pageId : _pageOnScreen();
   }
 
   /// Brings the current search result into view when it changes.
@@ -786,7 +831,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     }
     _camera.jumpTo(target.top - visible.height / 3);
     // A sheet may also be out of view at the side.
-    if (slot.isSheet) _revealSheet(hit.pageId);
+    if (slot.isAttached) _revealSheet(hit.pageId);
   }
 
   /// The color a new mark of [style] takes (the Text tool's two colors).
@@ -860,6 +905,11 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
   Future<void> _onTap(PageHit hit, Offset global) async {
     final notebook = _handle?.notebook, links = _links;
     if (notebook == null || links == null) return;
+    // A finger scrolls, but its tap uses the tool.
+    if (_tools.tool == PinTool.postIt && !widget.preview) {
+      _placePostIt(hit);
+      return;
+    }
     // A code block's copy button works with every tool.
     if (_markdown?.tryCopy(hit.slot.pageId, global) ?? false) {
       return;
@@ -881,6 +931,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     final selection = _selection;
     final tool = _tools.tool;
     if (tool == PinTool.write) return SystemMouseCursors.text;
+    if (tool == PinTool.postIt) return SystemMouseCursors.copy;
     if (selection == null || (tool != PinTool.text && tool != PinTool.hand)) {
       return MouseCursor.defer;
     }
@@ -1122,6 +1173,18 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
                         onMenu: (global) =>
                             unawaited(_openPageMenu(strip.pageId, global)),
                       ),
+                      buildNoteStrip: (context, strip, scale) =>
+                          PostItStripView(
+                            notebook: handle.notebook,
+                            sheets: _sheets,
+                            strip: strip,
+                            scale: scale,
+                            canMove:
+                                !widget.preview && !handle.notebook.readOnly,
+                            onTap: () => _toggleNote(strip.pageId),
+                            onMenu: (global) =>
+                                unawaited(_openPageMenu(strip.pageId, global)),
+                          ),
                       onTap: (hit, global) => unawaited(_onTap(hit, global)),
                       cursorAt: _cursorAt,
                       overlayBuilder: (context, camera) => Stack(

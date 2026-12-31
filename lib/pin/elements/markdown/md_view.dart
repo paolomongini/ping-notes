@@ -29,7 +29,7 @@ abstract final class MdTypography {
   /// The margins of a page this wide: smaller on a small sheet, where the
   /// full ones would leave no room to write.
   static double marginOf(double pageWidth) =>
-      (20 + (pageWidth - 200) * 0.18).clamp(12, pageMargin).toDouble();
+      (20 + (pageWidth - 200) * 0.18).clamp(15, pageMargin).toDouble();
 
   /// Above and below the text: as at the sides, but on a low sheet less, so
   /// that there is always room for a line.

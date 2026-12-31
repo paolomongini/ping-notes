@@ -4,6 +4,7 @@ import 'package:saber/pin/editor/pin_tools.dart';
 import 'package:saber/pin/elements/markdown/md_view.dart';
 import 'package:saber/pin/elements/text_mark/text_mark_element.dart';
 import 'package:saber/pin/model/edit_history.dart';
+import 'package:saber/pin/sheets/post_it.dart';
 
 /// Tools, color, size and undo/redo for a Pin notebook.
 ///
@@ -76,6 +77,10 @@ class PinToolbar extends StatelessWidget {
     PinTool.eraser: (Icons.auto_fix_normal, 'Gomma'),
     PinTool.text: (Icons.text_fields, 'Testo: seleziona e copia dal PDF'),
     PinTool.write: (Icons.edit_note, 'Scrivi: testo Markdown'),
+    PinTool.postIt: (
+      Icons.sticky_note_2_outlined,
+      'Post-it: clicca sulla pagina dove metterlo',
+    ),
     PinTool.hand: (Icons.pan_tool_outlined, 'Mano: scorri con penna e mouse'),
   };
 
@@ -181,6 +186,16 @@ class PinToolbar extends StatelessWidget {
           style: selectedStyle(tools.tool == tool),
           onPressed: () => tools.select(tool),
         ),
+      if (tools.tool == PinTool.postIt) ...[
+        const _Divider(),
+        for (final (color, label) in postItColors)
+          PostItSwatch(
+            color: color,
+            label: label,
+            selected: tools.color == color,
+            onTap: () => tools.color = color,
+          ),
+      ],
       if (tools.tool == PinTool.highlighter) ...[
         const _Divider(),
         IconButton(

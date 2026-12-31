@@ -544,7 +544,7 @@ void main() {
       expect(text(), fits);
       await type(lines(40));
       expect(text(), fits, reason: 'refused');
-      expect(find.textContaining('Il foglio è pieno'), findsOneWidget);
+      expect(find.textContaining('Il foglietto è pieno'), findsOneWidget);
       // Also when it is a single block that grows.
       await type('```\n${lines(5)}\n```');
       final code = text();

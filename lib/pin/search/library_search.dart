@@ -22,6 +22,7 @@ final class LibraryHit {
     required this.pageId,
     required this.pageNumber,
     this.onSheet = false,
+    this.onPostIt = false,
     this.snippet,
     this.indexOnPage = 0,
   });
@@ -38,6 +39,9 @@ final class LibraryHit {
 
   /// Whether it is on a sheet at the side of that page.
   final bool onSheet;
+
+  /// Whether it is on a post-it on that page.
+  final bool onPostIt;
   final Snippet? snippet;
 }
 
@@ -225,12 +229,13 @@ class LibrarySearch extends ChangeNotifier {
         continue;
       }
       var onPage = 0;
-      final onSheet = outline.attachmentOf(pageId) != null;
+      final attachment = outline.attachmentOf(pageId)?.attachment;
       void add(String text, (int, int) range) => results.hits.add(
         LibraryHit(
           pageId: pageId,
           pageNumber: number,
-          onSheet: onSheet,
+          onSheet: attachment?.isSheet ?? false,
+          onPostIt: attachment?.isPostIt ?? false,
           snippet: snippetOf(text, range),
           indexOnPage: onPage++,
         ),

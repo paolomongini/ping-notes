@@ -6,6 +6,7 @@ import 'package:saber/pin/model/geometry.dart';
 import 'package:saber/pin/model/manifest.dart';
 import 'package:saber/pin/model/open_notebook.dart';
 import 'package:saber/pin/model/page_data.dart';
+import 'package:saber/pin/sheets/post_it.dart';
 import 'package:saber/pin/sheets/sheets_controller.dart';
 import 'package:saber/pin/viewport/page_layout.dart';
 
@@ -140,18 +141,22 @@ String firstLineOf(PageData page) {
 final _blockMark = RegExp(r'^\s*(#{1,6}\s|>\s?|[-*+]\s(\[.\]\s)?)');
 final _inlineMarks = RegExp(r'\*\*|__|==|~~|`');
 
-/// The corner that resizes an open sheet by dragging. The sheet follows the
-/// pointer; letting go is one undo step.
+/// The corner that resizes an open sheet or a post-it by dragging. It follows
+/// the pointer; letting go is one undo step.
 class SheetCorner extends StatefulWidget {
   const new({
     super.key,
-    required this.strip,
+    required this.pageId,
+    required this.onRight,
     required this.notebook,
     required this.sheets,
     required this.scaleOf,
   });
 
-  final SheetStrip strip;
+  final String pageId;
+
+  /// Whether it is the bottom right corner, or the left one.
+  final bool onRight;
   final OpenNotebook notebook;
   final SheetsController sheets;
   final double Function() scaleOf;
@@ -164,7 +169,7 @@ class _SheetCornerState extends State<SheetCorner> {
   PageSize? _start;
   Offset _moved = Offset.zero;
 
-  String get _id => widget.strip.pageId;
+  String get _id => widget.pageId;
 
   @override
   void dispose() {
@@ -178,7 +183,7 @@ class _SheetCornerState extends State<SheetCorner> {
     final start = _start;
     if (start == null) return;
     _moved += details.delta / widget.scaleOf();
-    final wider = widget.strip.side == SheetSide.right ? _moved.dx : -_moved.dx;
+    final wider = widget.onRight ? _moved.dx : -_moved.dx;
     widget.sheets.resize(
       _id,
       allowedSheetSize(
@@ -200,13 +205,14 @@ class _SheetCornerState extends State<SheetCorner> {
         (page) => page.copyWith(size: size),
         label: 'Ridimensiona foglio',
       );
+      rememberPostItLook(widget.notebook, _id);
     }
     widget.sheets.endResize();
   }
 
   @override
   Widget build(BuildContext context) {
-    final onRight = widget.strip.side == SheetSide.right;
+    final onRight = widget.onRight;
     return MouseRegion(
       cursor: onRight
           ? SystemMouseCursors.resizeUpLeftDownRight
