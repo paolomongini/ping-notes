@@ -12,8 +12,11 @@ import 'package:saber/pin/elements/pin_element.dart';
 import 'package:saber/pin/elements/stroke/stroke_element.dart';
 import 'package:saber/pin/elements/stroke/stroke_render.dart';
 import 'package:saber/pin/model/geometry.dart';
+import 'package:saber/pin/model/manifest.dart';
 import 'package:saber/pin/model/open_notebook.dart';
 import 'package:saber/pin/model/page_data.dart';
+import 'package:saber/pin/sheets/post_it.dart';
+import 'package:saber/pin/viewport/page_layout.dart';
 import 'package:saber/pin/viewport/pdf/pdf_page_layer.dart';
 import 'package:saber/pin/viewport/pdf/tile_cache.dart';
 import 'package:saber/pin/viewport/pin_viewport.dart';
@@ -141,24 +144,30 @@ class _PinPageViewState extends State<PinPageView> {
         final conflict = widget.notebook.outline.conflicts.contains(
           widget.info.pageId,
         );
+        final postIt = widget.info.slot.postIt;
         return DecoratedBox(
           decoration: BoxDecoration(
-            color: _paperColor(page),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x33000000),
-                blurRadius: 6,
-                offset: Offset(0, 2),
-              ),
+            color: _paperColor(page).withValues(alpha: postIt?.opacity),
+            boxShadow: [
+              // It would show through transparent paper.
+              if (postIt == null || postIt.opacity == 1)
+                const BoxShadow(
+                  color: Color(0x33000000),
+                  blurRadius: 6,
+                  offset: Offset(0, 2),
+                ),
             ],
           ),
           child: ClipRect(
-            // Ink that goes past the edge of a sheet must not cover the page
-            // beside it.
-            clipBehavior: widget.info.slot.isSheet ? Clip.hardEdge : Clip.none,
+            // Ink that goes past the edge of a sheet or a post-it must not
+            // cover the page beside or below it.
+            clipBehavior: widget.info.slot.isAttached
+                ? Clip.hardEdge
+                : Clip.none,
             child: Stack(
               fit: StackFit.expand,
               children: [
+                if (postIt != null) _stickySide(postIt, page),
                 if (page?.background case final PdfBackground pdf)
                   PdfPageLayer(
                     asset: pdf.asset,
@@ -370,6 +379,15 @@ class _PinPageViewState extends State<PinPageView> {
       ),
     );
   }
+
+  Widget _stickySide(Attachment postIt, PageData? page) => Positioned.fromRect(
+    rect: PostItStrip.stickyPart(
+      widget.info.slot.rect.size * widget.info.scale,
+      postIt.stick,
+      width: PostItStrip.width * widget.info.scale,
+    ),
+    child: ColoredBox(color: stickyColorOf(postItColorOf(page))),
+  );
 
   static Color _paperColor(PageData? page) => switch (page?.background) {
     PatternBackground(color: final int color) => Color(color),

@@ -11,6 +11,7 @@ final class PageSlot {
     required this.pageId,
     required this.rect,
     this.isSheet = false,
+    this.postIt,
   });
 
   /// The place among the numbered pages; for a sheet, of the page it hangs
@@ -21,6 +22,84 @@ final class PageSlot {
 
   /// Whether it is an open sheet at the side of another page.
   final bool isSheet;
+
+  /// How it is fastened, if it is a post-it on another page (not lifted).
+  final Attachment? postIt;
+
+  /// Whether it is fastened to another page.
+  bool get isAttached => isSheet || postIt != null;
+}
+
+/// The sticky side of a post-it: all that is left when it is lifted.
+final class PostItStrip {
+  const new({
+    required this.attachment,
+    required this.note,
+    required this.mother,
+    required this.lifted,
+  });
+
+  final Attachment attachment;
+
+  /// The whole post-it, even if lifted.
+  final Rect note;
+
+  /// The page, sheet or post-it it is stuck on.
+  final Rect mother;
+
+  final bool lifted;
+
+  String get pageId => attachment.pageId;
+  Rect get rect => stickyPart(note.size, attachment.stick).shift(note.topLeft);
+
+  /// The place nearest to [at] (from the corner of [mother]) for a post-it
+  /// of [size]: its sticky side must touch [mother], the rest may stick out
+  /// of it on any side, even past the page.
+  static Rect place(
+    Offset at,
+    Size size,
+    StickSide stick, {
+    required Rect mother,
+  }) {
+    const touching = width / 2;
+    final sticky = stickyPart(size, stick);
+    double fit(double at, double low, double high) =>
+        at.clamp(low, max(low, high));
+    return mother.topLeft +
+            Offset(
+              fit(
+                at.dx,
+                touching - sticky.right,
+                mother.width - touching - sticky.left,
+              ),
+              fit(
+                at.dy,
+                touching - sticky.bottom,
+                mother.height - touching - sticky.top,
+              ),
+            ) &
+        size;
+  }
+
+  /// How wide the sticky side is, in points.
+  static const width = 14.0;
+
+  /// The sticky side of a post-it of [size], at any scale.
+  static Rect stickyPart(
+    Size size,
+    StickSide stick, {
+    double width = PostItStrip.width,
+  }) => switch (stick) {
+    StickSide.top => Rect.fromLTWH(0, 0, size.width, width),
+    StickSide.right => Rect.fromLTWH(size.width - width, 0, width, size.height),
+    StickSide.bottom => Rect.fromLTWH(
+      0,
+      size.height - width,
+      size.width,
+      width,
+    ),
+    StickSide.left => Rect.fromLTWH(0, 0, width, size.height),
+  };
 }
 
 /// The strip that holds a sheet at the side of its mother, as tall as the
@@ -44,8 +123,9 @@ final class SheetStrip {
 /// Pages in one vertical column, centered on the widest page, with a gap
 /// between them. World coordinates are PDF points.
 ///
-/// Sheets hang at the sides of the pages, one below the other, and never
-/// cover anything. A closed one keeps its height, so opening and closing
+/// Post-its lie above everything, and may stick out of their page. Sheets
+/// hang at the sides of the pages, one below the other, and never cover
+/// anything. A closed one keeps its height, so opening and closing
 /// moves nothing.
 ///
 /// Finding the visible pages is a binary search, so the cost does not grow
@@ -58,12 +138,68 @@ class ContinuousLayout {
     Map<String, List<Attachment>> attachments = const {},
     PageSize Function(String pageId)? sizeOf,
     bool Function(String pageId)? isOpen,
+    bool Function(String pageId)? isLifted,
+    ({String pageId, Offset at})? moving,
+    Rect? boundsWhileMoving,
   }) {
     final width = pages.fold<double>(0, (w, p) => max(w, p.size.width));
     column = Rect.fromLTWH(0, 0, width + 2 * padding, 0);
     var y = padding;
     var left = column.left, right = column.right;
     final slots = <PageSlot>[];
+
+    /// How far the post-its reach, to be able to scroll there.
+    Rect? stuck;
+
+    /// Puts the post-its of [mother] on it, each followed by its own.
+    void stick(int index, String mother, Rect rect, {bool moved = false}) {
+      for (final child in attachments[mother] ?? const <Attachment>[]) {
+        if (!child.isPostIt || sizeOf == null) continue;
+        final pageSize = sizeOf(child.pageId);
+        final size = Size(pageSize.width, pageSize.height);
+        final moves = moving?.pageId == child.pageId;
+        final note = moves
+            ? moving!.at & size
+            // Whatever the file says, it can be seen and grabbed.
+            : PostItStrip.place(
+                Offset(child.x, child.y),
+                size,
+                child.stick,
+                mother: rect,
+              );
+        final lifted = isLifted?.call(child.pageId) ?? false;
+        final onMoving = moved || moves;
+        if (!lifted) {
+          (onMoving ? _movingNotes : _notes[index] ??= []).add(
+            PageSlot(
+              index: index,
+              pageId: child.pageId,
+              rect: note,
+              postIt: child,
+            ),
+          );
+        }
+        (onMoving ? _movingStrips : _noteStrips[index] ??= []).add(
+          PostItStrip(
+            attachment: child,
+            note: note,
+            mother: rect,
+            lifted: lifted,
+          ),
+        );
+        if (!onMoving) {
+          final page = slots[index].rect;
+          _reach = [
+            _reach,
+            page.top - note.top,
+            note.bottom - page.bottom,
+          ].reduce(max);
+          stuck = stuck?.expandToInclude(note) ?? note;
+        }
+        // What is stuck on a lifted one is lifted with it.
+        if (!lifted) stick(index, child.pageId, note, moved: onMoving);
+      }
+    }
 
     /// Puts the sheets of [mother] beside it; returns where they end.
     double hang(int index, String mother, Rect rect, SheetSide side) {
@@ -98,6 +234,7 @@ class ContinuousLayout {
               isSheet: true,
             ),
           );
+          stick(index, child.pageId, sheet);
           bottom = max(bottom, hang(index, child.pageId, sheet, side));
         }
         (_strips[index] ??= []).add(
@@ -121,6 +258,7 @@ class ContinuousLayout {
         page.size.height,
       );
       slots.add(PageSlot(index: index, pageId: page.id, rect: rect));
+      stick(index, page.id, rect);
       // Sheets are never taller than their page together, unless the file
       // was written elsewhere: then what follows moves down.
       final end = [
@@ -131,16 +269,24 @@ class ContinuousLayout {
       y = end + gap;
     }
     _slots = List.unmodifiable(slots);
-    bounds = Rect.fromLTRB(
+    fitted = Rect.fromLTRB(
       left,
       0,
       right,
       slots.isEmpty ? 2 * padding : y - gap + padding,
     );
+    var everything = fitted;
+    if (stuck case final stuck?) {
+      everything = everything.expandToInclude(stuck.inflate(8));
+    }
+    // The view must not jump under a post-it being dragged.
+    bounds = boundsWhileMoving ?? everything;
     _byId = {
       for (final slot in slots) slot.pageId: slot,
       for (final sheets in _sheets.values)
         for (final sheet in sheets) sheet.pageId: sheet,
+      for (final notes in [..._notes.values, _movingNotes])
+        for (final note in notes) note.pageId: note,
     };
   }
 
@@ -169,15 +315,32 @@ class ContinuousLayout {
   final _sheets = <int, List<PageSlot>>{};
   final _strips = <int, List<SheetStrip>>{};
 
+  /// The post-its not lifted and the sticky sides of them all, by the index
+  /// of their page, from the lowest to the one in front.
+  final _notes = <int, List<PageSlot>>{};
+  final _noteStrips = <int, List<PostItStrip>>{};
+
+  /// The same for the post-it being dragged and what is stuck on it: above
+  /// everything else.
+  final _movingNotes = <PageSlot>[];
+  final _movingStrips = <PostItStrip>[];
+
+  /// How far, at most, a post-it goes above or below its page.
+  var _reach = 0.0;
+
   /// Everything there is to see, padding included.
   late final Rect bounds;
+
+  /// [bounds] without what sticks out of the pages and the sheets.
+  late final Rect fitted;
 
   /// Left and right of the numbered pages alone, padding included.
   late final Rect column;
 
   List<PageSlot> get slots => _slots;
 
-  /// Null for a page that is not there, or a sheet that is not open.
+  /// Null for a page that is not there, a sheet that is not open, or a
+  /// lifted post-it.
   PageSlot? slotOf(String pageId) => _byId[pageId];
 
   /// The strip of sheet [pageId]; null if it hangs from a closed one.
@@ -206,7 +369,33 @@ class ContinuousLayout {
     return result;
   }
 
-  /// Pages and open sheets that intersect [world], in order.
+  /// The post-its that intersect [world], lifted or not, from the lowest to
+  /// the one in front.
+  List<PostItStrip> visibleNotes(Rect world) {
+    return [
+      for (final i in _pagesReaching(world))
+        for (final strip in _noteStrips[i] ?? const <PostItStrip>[])
+          if (strip.note.overlaps(world)) strip,
+      for (final strip in _movingStrips)
+        if (strip.note.overlaps(world)) strip,
+    ];
+  }
+
+  /// The pages whose post-its may be seen in [world].
+  Iterable<int> _pagesReaching(Rect world) sync* {
+    if (_noteStrips.isEmpty) return;
+    for (
+      var i = _firstEndingBelow(world.top - _reach);
+      i < _slots.length;
+      i++
+    ) {
+      if (_slots[i].rect.top > world.bottom + _reach) break;
+      yield i;
+    }
+  }
+
+  /// Pages, open sheets and post-its that intersect [world], in the order to
+  /// draw them.
   List<PageSlot> visible(Rect world) {
     final result = <PageSlot>[];
     for (var i = _firstEndingBelow(world.top); i < _slots.length; i++) {
@@ -219,16 +408,60 @@ class ContinuousLayout {
         if (sheet.rect.overlaps(world)) result.add(sheet);
       }
     }
+    for (final i in _pagesReaching(world)) {
+      for (final note in _notes[i] ?? const <PageSlot>[]) {
+        if (note.rect.overlaps(world)) result.add(note);
+      }
+    }
+    for (final note in _movingNotes) {
+      if (note.rect.overlaps(world)) result.add(note);
+    }
     return result;
   }
 
-  /// The page or open sheet under [world], or else [nearestPage].
+  /// The post-it in front, or the page or open sheet, under [world]; or else
+  /// [nearestPage].
   PageSlot? nearest(Offset world) {
+    for (final note in _movingNotes.reversed) {
+      if (note.rect.contains(world)) return note;
+    }
+    return _under(world) ?? nearestPage(world);
+  }
+
+  /// The post-it or the sheet under [world], except those being dragged.
+  PageSlot? _under(Offset world) {
+    final near = _pagesReaching(world & Size.zero).toList();
+    for (final i in near.reversed) {
+      for (final note in (_notes[i] ?? const <PageSlot>[]).reversed) {
+        if (note.rect.contains(world)) return note;
+      }
+    }
     for (final sheet
         in _sheets[_firstEndingBelow(world.dy)] ?? const <PageSlot>[]) {
       if (sheet.rect.contains(world)) return sheet;
     }
-    return nearestPage(world);
+    return null;
+  }
+
+  /// What a post-it let go at [world] sticks to: the post-it, sheet or page
+  /// under it; outside of them, the nearest page or sheet.
+  PageSlot? dropTarget(Offset world) {
+    final under = _under(world);
+    if (under != null) return under;
+    final page = nearestPage(world);
+    if (page == null) return null;
+    double distance(Rect rect) =>
+        (Offset(
+                  world.dx.clamp(rect.left, rect.right),
+                  world.dy.clamp(rect.top, rect.bottom),
+                ) -
+                world)
+            .distanceSquared;
+    var best = page;
+    for (final sheet in _sheets[page.index] ?? const <PageSlot>[]) {
+      if (distance(sheet.rect) < distance(best.rect)) best = sheet;
+    }
+    return best;
   }
 
   /// The numbered page at the height of [world], or the nearest one

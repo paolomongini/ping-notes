@@ -180,22 +180,61 @@ void main() {
     expect(Attachment.tryParse(sheet)!.toJson(), sheet);
   });
 
+  test('a post-it is saved as it is, and bad values never lose it', () {
+    const json = {
+      'page': 'pg_a',
+      'kind': 'postit',
+      'x': 320.5,
+      'y': 140.0,
+      'stick': 'left',
+      'opacity': 0.85,
+      'new': 1,
+    };
+    final note = Attachment.tryParse(json)!;
+    expect(note.toJson(), json);
+    expect(note.isPostIt, isTrue);
+    expect(note.copyWith(stick: note.stick.next).toJson(), {
+      ...json,
+      'stick': 'top',
+    });
+    for (final bad in <Object?>[null, 'x', [], double.nan, double.infinity]) {
+      final read = Attachment.tryParse({
+        'page': 'pg_a',
+        'kind': 'postit',
+        for (final key in ['x', 'y', 'stick', 'opacity']) key: bad,
+      })!;
+      expect(read.pageId, 'pg_a');
+      expect((read.x, read.y, read.opacity), (0, 0, 1));
+      expect(read.stick, StickSide.top);
+    }
+    // Never so transparent that it cannot be found.
+    expect(Attachment.tryParse({...json, 'opacity': -3})!.opacity, 0.1);
+    expect(Attachment.tryParse({...json, 'opacity': 9})!.opacity, 1);
+  });
+
   group('commands', () {
     /// [command] can be undone and redone exactly, contents included.
     Future<void> undoable(
       Future<void> Function(OpenNotebook notebook) command,
-      void Function(OpenNotebook notebook) check,
-    ) async {
+      void Function(OpenNotebook notebook) check, {
+      void Function(OpenNotebook notebook)? prepare,
+      int steps = 1,
+    }) async {
       final handle = await NotebookStore().open(root);
       final notebook = handle.notebook;
       await build(notebook);
+      prepare?.call(notebook);
       final before = await snapshot(notebook);
       await command(notebook);
       check(notebook);
       final after = await snapshot(notebook);
-      notebook.undo();
+      for (var i = 0; i < steps; i++) {
+        notebook.undo();
+      }
       expect(await snapshot(notebook), before);
-      notebook.redo();
+      for (var i = 0; i < steps; i++) {
+        notebook.redo();
+      }
       expect(await snapshot(notebook), after);
       await handle.close();
       final again = await NotebookStore().open(root);
@@ -216,6 +255,167 @@ void main() {
         expect(n.outline.allPageIds, contains('pg_c'));
         expect(n.outline.pageIds, hasLength(2));
       });
+    });
+
+    /// Two post-its on the first page, n_1 below n_2.
+    void stick(OpenNotebook notebook) {
+      final first = notebook.outline.pageIds.first;
+      notebook
+        ..addPostIt(first, _page('n_1'), x: 10, y: 20, opacity: 0.5)
+        ..addPostIt(first, _page('n_2'), x: 30, y: 40);
+    }
+
+    /// One on n_1, and one on the sheet pg_a.
+    void stickMore(OpenNotebook notebook) {
+      stick(notebook);
+      notebook
+        ..addPostIt('n_1', _page('n_3'), x: -15, y: 25)
+        ..addPostIt('pg_a', _page('n_4'), x: 5, y: 6);
+    }
+
+    List<Attachment> notes(OpenNotebook notebook, [String? mother]) => [
+      for (final child
+          in notebook.outline.attachments[mother ??
+                  notebook.outline.pageIds.first] ??
+              const <Attachment>[])
+        if (child.isPostIt) child,
+    ];
+
+    test('post-its: in front of the others, and undone', () async {
+      final handle = await NotebookStore().open(root);
+      final notebook = handle.notebook;
+      await build(notebook);
+      stick(notebook);
+      expect(notes(notebook).map((n) => n.pageId), ['n_1', 'n_2']);
+      expect(notebook.outline.pageIds, hasLength(2), reason: 'no number');
+      final first = notebook.outline.pageIds.first;
+      expect(
+        [for (final p in notebook.outline.readingOrder) (p.pageId, p.number)],
+        [
+          (first, 1),
+          ('n_1', 1),
+          ('n_2', 1),
+          ('pg_a', 1),
+          ('pg_b', 1),
+          ('pg_c', 1),
+          ('pg_2', 2),
+        ],
+      );
+      notebook.undo();
+      expect(notes(notebook).single.pageId, 'n_1');
+      await handle.close();
+    });
+
+    test('a post-it is moved, turned and brought to the front', () async {
+      await undoable(
+        (n) async {
+          stick(n);
+          n.history.seal();
+        },
+        (n) => expect(notes(n), hasLength(2)),
+        steps: 2,
+      );
+      final handle = await NotebookStore().open(root);
+      final notebook = handle.notebook;
+      final before = notebook.outline.toJson();
+      notebook.updateAttachment(
+        'n_1',
+        (a) => a.copyWith(x: 99, stick: a.stick.next),
+        toFront: true,
+      );
+      expect(notes(notebook).map((n) => n.pageId), ['n_2', 'n_1']);
+      final moved = notes(notebook).last;
+      expect((moved.x, moved.y, moved.stick), (99, 20, StickSide.right));
+      expect(moved.opacity, 0.5);
+      expect(
+        notebook.outline.attachments.values.expand((a) => a),
+        hasLength(5),
+        reason: 'the sheets stay',
+      );
+      notebook.undo();
+      expect(notebook.outline.toJson(), before);
+      expect(
+        () => notebook.updateAttachment('pg_2', (a) => a),
+        throwsArgumentError,
+      );
+      await handle.close();
+    });
+
+    test('post-its are deleted and copied with their page', () async {
+      await undoable(
+        (n) async {
+          await n.duplicatePages({n.outline.pageIds.first}, standardElements);
+        },
+        (n) {
+          final copy = notes(n, n.outline.pageIds.elementAt(1));
+          expect(copy.map((a) => (a.x, a.y, a.opacity)), [
+            (10, 20, 0.5),
+            (30, 40, 1),
+          ]);
+          expect(copy.map((a) => a.pageId), isNot(contains('n_1')));
+        },
+        prepare: stick,
+      );
+    });
+
+    test(
+      'post-its on post-its and sheets are saved, copied, deleted',
+      () async {
+        await undoable(
+          (n) => n.duplicatePages({n.outline.pageIds.first}, standardElements),
+          (n) {
+            expect([for (final p in n.outline.readingOrder) p.pageId].take(7), [
+              n.outline.pageIds.first,
+              'n_1',
+              'n_3',
+              'n_2',
+              'pg_a',
+              'n_4',
+              'pg_b',
+            ]);
+            final copy = notes(n, n.outline.pageIds.elementAt(1));
+            final nested = notes(n, copy.first.pageId).single;
+            expect((nested.x, nested.y), (-15, 25));
+            expect(nested.pageId, isNot('n_3'));
+          },
+          prepare: stickMore,
+        );
+        final handle = await NotebookStore().open(root);
+        await handle.notebook.deletePages({'n_1', 'pg_a'});
+        final left = handle.notebook.outline.allPageIds;
+        expect(left, isNot(contains('n_3')));
+        expect(left, isNot(contains('n_4')));
+        expect(left, contains('n_2'));
+        await handle.close();
+      },
+    );
+
+    test('a post-it goes to another page, with what is on it', () async {
+      await undoable(
+        (n) async =>
+            n.updateAttachment('n_1', (a) => a.copyWith(x: -8), to: 'pg_a'),
+        (n) {
+          expect(notes(n).map((a) => a.pageId), ['n_2']);
+          expect(notes(n, 'pg_a').map((a) => a.pageId), ['n_4', 'n_1']);
+          expect(notes(n, 'pg_a').last.x, -8);
+          expect(notes(n, 'n_1').single.pageId, 'n_3');
+          for (final bad in ['n_1', 'n_3', 'ghost']) {
+            expect(
+              () => n.updateAttachment('n_1', (a) => a, to: bad),
+              throwsArgumentError,
+            );
+          }
+        },
+        prepare: stickMore,
+      );
+    });
+
+    test('deleting a page deletes its post-its', () async {
+      await undoable(
+        (n) => n.deletePages({n.outline.pageIds.first}),
+        (n) => expect(n.outline.allPageIds, {'pg_2'}),
+        prepare: stick,
+      );
     });
 
     test('duplicating a page copies its sheets with new ids', () async {
@@ -313,7 +513,12 @@ void main() {
                 for (var c = random.nextInt(4); c > 0; c--)
                   Attachment(
                     pageId: any(),
-                    kind: random.nextInt(4) == 0 ? 'other' : Attachment.sheet,
+                    kind: const [
+                      'other',
+                      Attachment.postIt,
+                      Attachment.sheet,
+                      Attachment.sheet,
+                    ][random.nextInt(4)],
                     side: SheetSide.values[random.nextInt(2)],
                   ),
               ],

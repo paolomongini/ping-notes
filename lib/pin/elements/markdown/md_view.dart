@@ -29,12 +29,13 @@ abstract final class MdTypography {
   /// The margins of a page this wide: smaller on a small sheet, where the
   /// full ones would leave no room to write.
   static double marginOf(double pageWidth) =>
-      (20 + (pageWidth - 200) * 0.18).clamp(12, pageMargin).toDouble();
+      (20 + (pageWidth - 200) * 0.18).clamp(15, pageMargin).toDouble();
 
   /// Above and below the text: as at the sides, but on a low sheet less, so
-  /// that there is always room for a line.
+  /// that there is always room for a line. Never under the sticky side of a
+  /// post-it.
   static double topMarginOf(PageSize page) =>
-      min(marginOf(page.width), page.height * 0.14);
+      min(marginOf(page.width), max(15, page.height * 0.14));
 
   /// Width of a new free block.
   static const freeWidth = 240.0;

@@ -21,6 +21,7 @@ class ViewportCamera extends ChangeNotifier {
   Size _view = Size.zero;
   Rect _content = Rect.zero;
   Rect _column = Rect.zero;
+  Rect _fit = Rect.zero;
   var _initialized = false;
 
   double get scale => _scale;
@@ -46,11 +47,14 @@ class ViewportCamera extends ChangeNotifier {
   /// changed, so the caller can call [notifyConfigured] after the frame.
   ///
   /// [column] is the part of [content] with the numbered pages (all of it if
-  /// null): only its left and right count.
-  bool configure(Size view, Rect content, {Rect? column}) {
+  /// null): only its left and right count. [fit] is what [fitWidth] fits:
+  /// [content] without the post-its that stick out of it.
+  bool configure(Size view, Rect content, {Rect? column, Rect? fit}) {
+    final fitted = fit ?? content;
     if (view == _view &&
         content == _content &&
         (column ?? content) == _column &&
+        fitted == _fit &&
         _initialized) {
       return false;
     }
@@ -60,18 +64,19 @@ class ViewportCamera extends ChangeNotifier {
       if (view.width != _view.width) {
         refit = _isFitted(_column)
             ? pages
-            : _isFitted(_content)
-            ? content
+            : _isFitted(_fit)
+            ? fitted
             : null;
-      } else if (content.width < _content.width &&
+      } else if (fitted.width < _fit.width &&
           !_isFitted(_column) &&
-          _isFitted(_content)) {
+          _isFitted(_fit)) {
         // Fitted with sheets open, and one was closed.
-        refit = content;
+        refit = fitted;
       }
     }
     _view = view;
     _content = content;
+    _fit = fitted;
     _column = pages;
     if (!_initialized && !view.isEmpty) {
       _initialized = true;
@@ -92,7 +97,7 @@ class ViewportCamera extends ChangeNotifier {
   /// Fitted with sheets open also counts as fitted: a notebook opens with
   /// all of them closed.
   double get relativeZoom =>
-      _isFitted(_content) ? 1 : _scale / _fitWidthScale(_column);
+      _isFitted(_fit) ? 1 : _scale / _fitWidthScale(_column);
 
   bool _isFitted(Rect part) => (_scale - _fitWidthScale(part)).abs() < 1e-6;
 
@@ -124,8 +129,8 @@ class ViewportCamera extends ChangeNotifier {
   /// [focal] (screen) at the same height.
   void fitWidth({Offset? focal}) {
     final anchorY = toWorld(focal ?? Offset.zero).dy;
-    _scale = _fitWidthScale(_content);
-    _origin = Offset(_content.left, anchorY - (focal?.dy ?? 0) / _scale);
+    _scale = _fitWidthScale(_fit);
+    _origin = Offset(_fit.left, anchorY - (focal?.dy ?? 0) / _scale);
     _clamp();
     notifyListeners();
   }

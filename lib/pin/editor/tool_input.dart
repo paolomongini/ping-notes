@@ -16,6 +16,7 @@ class PinToolInput extends ChangeNotifier implements ViewportInput {
     required this.ink,
     required this.text,
     this.markdown,
+    this.onPlacePostIt,
   }) {
     tools.addListener(_onToolChanged);
     // The ink controller already forwards tool changes.
@@ -30,6 +31,13 @@ class PinToolInput extends ChangeNotifier implements ViewportInput {
   /// pages, double clicks on PDF pages).
   final MarkdownEditing? markdown;
 
+  /// A click with the Post-it tool.
+  final void Function(PageHit hit)? onPlacePostIt;
+
+  /// Where the Post-it tool was pressed: a click puts one there, a drag or a
+  /// cancelled press does not.
+  ({PageHit hit, Offset position})? _placing;
+
   /// The current pointer belongs to [markdown].
   var _toMarkdown = false;
 
@@ -37,6 +45,7 @@ class PinToolInput extends ChangeNotifier implements ViewportInput {
   ViewportInput? _target;
 
   bool get _textTool => tools.tool == PinTool.text;
+  bool get _postItTool => tools.tool == PinTool.postIt;
   bool get _writeTool => tools.tool == PinTool.write && markdown != null;
 
   void _onToolChanged() {
@@ -46,10 +55,20 @@ class PinToolInput extends ChangeNotifier implements ViewportInput {
 
   @override
   Set<PointerDeviceKind>? get scrollDevices =>
-      _textTool || _writeTool ? text.scrollDevices : ink.scrollDevices;
+      _textTool || _writeTool || _postItTool
+      ? text.scrollDevices
+      : ink.scrollDevices;
 
   @override
   bool accepts(PointerDownEvent event) {
+    // The last press may have ended on a strip, without getting here.
+    _toMarkdown = false;
+    _consumed = false;
+    _placesPostIt = _postItTool && !InkController.wantsEraser(event);
+    if (_placesPostIt) {
+      _target = null;
+      return text.accepts(event);
+    }
     if (_writeTool && !InkController.wantsEraser(event)) {
       // Writing takes the pen and the mouse, like the Text tool.
       if (!text.accepts(event)) return false;
@@ -65,12 +84,19 @@ class PinToolInput extends ChangeNotifier implements ViewportInput {
     return true;
   }
 
+  /// The current pointer is the Post-it tool's.
+  var _placesPostIt = false;
+
   /// The press hit a code block's copy button: nothing else happens.
   var _consumed = false;
 
   @override
   void pointerDown(PointerDownEvent event, PageHit hit, double scale) {
     _slot = hit.slot;
+    if (_placesPostIt) {
+      _placing = (hit: hit, position: event.position);
+      return;
+    }
     if (markdown?.tryCopy(hit.slot.pageId, event.position) ?? false) {
       _consumed = true;
       return;
@@ -98,6 +124,18 @@ class PinToolInput extends ChangeNotifier implements ViewportInput {
 
   @override
   void pointerUp(PointerEvent event) {
+    if (_placesPostIt) {
+      final placing = _placing;
+      _placesPostIt = false;
+      _placing = null;
+      _slot = null;
+      if (placing != null &&
+          event is PointerUpEvent &&
+          (event.position - placing.position).distance < kTouchSlop) {
+        onPlacePostIt?.call(placing.hit);
+      }
+      return;
+    }
     if (_consumed) {
       _consumed = false;
       _toMarkdown = false;

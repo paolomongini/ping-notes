@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
@@ -66,6 +67,7 @@ class PinViewport extends StatefulWidget {
     this.sheets,
     this.onMenu,
     this.buildStrip,
+    this.buildNoteStrip,
   });
 
   /// Which sheets at the sides of the pages are open; null = none can be.
@@ -77,6 +79,10 @@ class PinViewport extends StatefulWidget {
   /// The strip of a sheet, drawn at its place.
   final Widget Function(BuildContext context, SheetStrip strip, double scale)?
   buildStrip;
+
+  /// The sticky side of a post-it, drawn at its place.
+  final Widget Function(BuildContext context, PostItStrip strip, double scale)?
+  buildNoteStrip;
 
   final OpenNotebook notebook;
 
@@ -121,10 +127,19 @@ class PinViewportState extends State<PinViewport>
 
   ContinuousLayout get layout => _layout ??= _buildLayout();
 
+  /// Of the last layout.
+  Rect? _bounds;
+
+  /// The place in the world of a point of the screen.
+  Offset worldAt(Offset global) => camera.toWorld(
+    (context.findRenderObject()! as RenderBox).globalToLocal(global),
+  );
+
   ContinuousLayout _buildLayout() {
     final notebook = widget.notebook, sheets = widget.sheets;
     _layoutVersion = notebook.layoutVersion;
-    return ContinuousLayout(
+    final moving = sheets?.moving;
+    final layout = ContinuousLayout(
       [
         for (final id in notebook.outline.pageIds)
           (id: id, size: notebook.pageSize(id)),
@@ -132,7 +147,12 @@ class PinViewportState extends State<PinViewport>
       attachments: sheets == null ? const {} : notebook.outline.attachments,
       sizeOf: (id) => sheets?.resizing[id] ?? notebook.pageSize(id),
       isOpen: sheets?.isOpen,
+      isLifted: sheets?.isLifted,
+      moving: moving,
+      boundsWhileMoving: moving == null ? null : _bounds,
     );
+    _bounds = layout.bounds;
+    return layout;
   }
 
   @override
@@ -216,9 +236,18 @@ class PinViewportState extends State<PinViewport>
     ), camera.scale);
   }
 
-  /// Whether [world] is on a strip or on the corner that resizes a sheet:
-  /// the tools do not act there.
+  /// Whether [world] is on a strip or on the corner that resizes a sheet or
+  /// a post-it: the tools do not act there.
   bool _onSheetControl(Offset world) {
+    if (widget.buildNoteStrip != null) {
+      final notes = layout.visibleNotes(world & const Size(1, 1));
+      for (final note in notes.reversed) {
+        if (note.rect.contains(world)) return true;
+        if (note.lifted || !note.note.contains(world)) continue;
+        // What is under this one cannot be reached here.
+        return _noteCorner(note)?.contains(world) ?? false;
+      }
+    }
     if (widget.buildStrip == null) return false;
     for (final strip in layout.visibleStrips(world & const Size(1, 1))) {
       if (strip.rect.contains(world)) return true;
@@ -235,21 +264,33 @@ class PinViewportState extends State<PinViewport>
     if (sheet == null || widget.input == null || widget.notebook.readOnly) {
       return null;
     }
-    final side = min(22 / camera.scale, sheet.shortestSide / 2);
-    return strip.side == SheetSide.right
-        ? Rect.fromLTRB(
-            sheet.right - side,
-            sheet.bottom - side,
-            sheet.right,
-            sheet.bottom,
-          )
-        : Rect.fromLTRB(
-            sheet.left,
-            sheet.bottom - side,
-            sheet.left + side,
-            sheet.bottom,
-          );
+    if (strip.side == SheetSide.right) return _rightCorner(sheet);
+    final side = _cornerSide(sheet);
+    return Rect.fromLTRB(
+      sheet.left,
+      sheet.bottom - side,
+      sheet.left + side,
+      sheet.bottom,
+    );
   }
+
+  double _cornerSide(Rect sheet) =>
+      min(22 / camera.scale, sheet.shortestSide / 3);
+
+  Rect _rightCorner(Rect sheet) {
+    final side = _cornerSide(sheet);
+    return Rect.fromLTRB(
+      sheet.right - side,
+      sheet.bottom - side,
+      sheet.right,
+      sheet.bottom,
+    );
+  }
+
+  Rect? _noteCorner(PostItStrip note) =>
+      note.lifted || widget.input == null || widget.notebook.readOnly
+      ? null
+      : _rightCorner(note.note);
 
   void _onPointerMove(PointerMoveEvent event) {
     final slot = _toolSlot;
@@ -370,6 +411,7 @@ class PinViewportState extends State<PinViewport>
           constraints.biggest,
           layout.bounds,
           column: layout.column,
+          fit: layout.fitted,
         )) {
           // Whoever shows the zoom or the current page hears about it, but
           // not while building.
@@ -433,7 +475,14 @@ class PinViewportState extends State<PinViewport>
                                 for (final strip in layout.visibleStrips(
                                   camera.visibleWorld,
                                 ))
-                                  ..._stripAndCorner(context, strip, build),
+                                  ..._stripAndCorner(
+                                    context,
+                                    strip,
+                                    layout.visibleNotes(camera.visibleWorld),
+                                    build,
+                                  ),
+                                if (widget.buildNoteStrip case final build?)
+                                  ..._noteControls(context, build),
                               ],
                             ),
                           ),
@@ -483,28 +532,86 @@ class PinViewportState extends State<PinViewport>
     );
   }
 
+  /// A strip or a corner at [world], without the parts under [above].
+  Widget _control(
+    Object key,
+    Rect world,
+    Iterable<PostItStrip> above,
+    Widget child,
+  ) {
+    final rect = camera.rectToScreen(world);
+    return Positioned.fromRect(
+      key: ValueKey(key),
+      rect: rect,
+      child: ClipPath(
+        clipper: _Uncovered([
+          for (final note in above)
+            if (!note.lifted && note.note.overlaps(world))
+              camera.rectToScreen(note.note).shift(-rect.topLeft),
+        ]),
+        child: child,
+      ),
+    );
+  }
+
   List<Widget> _stripAndCorner(
     BuildContext context,
     SheetStrip strip,
+    List<PostItStrip> notes,
     Widget Function(BuildContext, SheetStrip, double) build,
   ) => [
-    Positioned.fromRect(
-      key: ValueKey(('strip', strip.pageId)),
-      rect: camera.rectToScreen(strip.rect),
-      child: build(context, strip, camera.scale),
+    _control(
+      ('strip', strip.pageId),
+      strip.rect,
+      notes,
+      build(context, strip, camera.scale),
     ),
     if (cornerOf(strip) case final corner?)
-      Positioned.fromRect(
-        key: ValueKey(('corner', strip.pageId)),
-        rect: camera.rectToScreen(corner),
-        child: SheetCorner(
-          strip: strip,
+      _control(
+        ('corner', strip.pageId),
+        corner,
+        notes,
+        SheetCorner(
+          pageId: strip.pageId,
+          onRight: strip.side == SheetSide.right,
           notebook: widget.notebook,
           sheets: widget.sheets!,
           scaleOf: () => camera.scale,
         ),
       ),
   ];
+
+  /// The sticky sides and the corners of the post-its on screen, without the
+  /// parts under other post-its.
+  Iterable<Widget> _noteControls(
+    BuildContext context,
+    Widget Function(BuildContext, PostItStrip, double) build,
+  ) sync* {
+    final notes = layout.visibleNotes(camera.visibleWorld);
+    for (final (index, note) in notes.indexed) {
+      final above = notes.skip(index + 1);
+      yield _control(
+        ('sticky', note.pageId),
+        note.rect,
+        above,
+        build(context, note, camera.scale),
+      );
+      if (_noteCorner(note) case final corner?) {
+        yield _control(
+          ('corner', note.pageId),
+          corner,
+          above,
+          SheetCorner(
+            pageId: note.pageId,
+            onRight: true,
+            notebook: widget.notebook,
+            sheets: widget.sheets!,
+            scaleOf: () => camera.scale,
+          ),
+        );
+      }
+    }
+  }
 
   static Rect _visibleInPage(Rect page, Rect visibleWorld) {
     final overlap = page.intersect(visibleWorld);
@@ -514,6 +621,29 @@ class PinViewportState extends State<PinViewport>
 
   static Widget _placeholder(BuildContext context, PageViewInfo info) =>
       PagePlaceholder(number: info.slot.index + 1, scale: info.scale);
+}
+
+/// Leaves out what is under [covers]: not drawn, and not to be clicked.
+class _Uncovered extends CustomClipper<Path> {
+  const new(this.covers);
+
+  final List<Rect> covers;
+
+  @override
+  Path getClip(Size size) {
+    var path = Path()..addRect(Offset.zero & size);
+    for (final cover in covers) {
+      path = Path.combine(
+        PathOperation.difference,
+        path,
+        Path()..addRect(cover),
+      );
+    }
+    return path;
+  }
+
+  @override
+  bool shouldReclip(_Uncovered old) => !listEquals(old.covers, covers);
 }
 
 /// A blank sheet with its page number, used until a page's content is drawn.

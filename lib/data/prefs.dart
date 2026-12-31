@@ -470,6 +470,28 @@ class Stows {
     volatile: !_isOnMainIsolate,
   );
 
+  // Pin: how the next post-it looks (the last one changed).
+  final pinPostItWidth = PlainStow(
+    'pinPostItWidth',
+    170.0,
+    volatile: !_isOnMainIsolate,
+  );
+  final pinPostItHeight = PlainStow(
+    'pinPostItHeight',
+    150.0,
+    volatile: !_isOnMainIsolate,
+  );
+  final pinPostItColor = PlainStow(
+    'pinPostItColor',
+    0xfffff176,
+    volatile: !_isOnMainIsolate,
+  );
+  final pinPostItOpacity = PlainStow(
+    'pinPostItOpacity',
+    1.0,
+    volatile: !_isOnMainIsolate,
+  );
+
   // Pin: the highlighter turns strokes over PDF text into text marks.
   final pinHighlighterSnapsToText = PlainStow(
     'pinHighlighterSnapsToText',

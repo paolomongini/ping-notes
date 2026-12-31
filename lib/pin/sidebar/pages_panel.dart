@@ -10,6 +10,7 @@ import 'package:saber/pin/elements/standard_elements.dart';
 import 'package:saber/pin/model/geometry.dart';
 import 'package:saber/pin/model/manifest.dart';
 import 'package:saber/pin/model/open_notebook.dart';
+import 'package:saber/pin/sheets/post_it.dart';
 import 'package:saber/pin/sidebar/page_commands.dart';
 import 'package:saber/pin/sidebar/sidebar_button.dart';
 import 'package:saber/pin/viewport/page_layout.dart';
@@ -546,7 +547,8 @@ class _PagesPanelState extends State<PagesPanel> {
     );
   }
 
-  /// The closed sheets of page [id], in the space around its thumbnail.
+  /// The closed sheets of page [id], in the space around its thumbnail, and
+  /// its post-its.
   Iterable<Widget> _strips(String id, PageSize size, double scale) sync* {
     final attachments = _notebook.outline.attachments;
     if (!attachments.containsKey(id)) return;
@@ -558,6 +560,33 @@ class _PagesPanelState extends State<PagesPanel> {
     final top = layout.slotOf(id)!.rect.top;
     // Still seen on the smallest thumbnails, and within [_gap].
     final width = (ContinuousLayout.stripWidth * scale).clamp(6.0, _gap - 1);
+    for (final strip in layout.visibleNotes(layout.bounds)) {
+      // The part on the page: the rest would cover the next thumbnails.
+      final page = layout.slotOf(id)!.rect;
+      if (!strip.note.overlaps(page)) continue;
+      // For its color; one that cannot be read stays yellow.
+      if (_notebook.loadedPage(strip.pageId) == null) {
+        _notebook.page(strip.pageId).ignore();
+      }
+      final rect = strip.note.intersect(page).shift(-page.topLeft);
+      yield Positioned(
+        key: ValueKey(('postit', strip.pageId)),
+        left: rect.left * scale,
+        top: rect.top * scale,
+        width: rect.width * scale,
+        height: rect.height * scale,
+        child: ValueListenableBuilder(
+          valueListenable: _notebook.watchPage(strip.pageId),
+          builder: (context, page, _) => DecoratedBox(
+            decoration: BoxDecoration(
+              color: postItColorOf(page)
+                  .withValues(alpha: strip.attachment.opacity),
+              border: Border.all(color: Colors.black26),
+            ),
+          ),
+        ),
+      );
+    }
     for (final strip in layout.visibleStrips(layout.bounds)) {
       final onRight = strip.side == SheetSide.right;
       yield Positioned(

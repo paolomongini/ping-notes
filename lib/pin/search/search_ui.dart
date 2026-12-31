@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/data/prefs.dart';
@@ -278,7 +280,19 @@ class SearchHighlightPainter extends CustomPainter {
       ..color = _color
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2;
-    for (final slot in visibleSlots(camera.visibleWorld)) {
+    final slots = visibleSlots(camera.visibleWorld);
+    for (final slot in slots) {
+      canvas.save();
+      if (slot.postIt == null) {
+        // What is under a post-it is not seen.
+        for (final note in slots) {
+          if (note.postIt?.opacity != 1) continue;
+          canvas.clipRect(
+            camera.rectToScreen(note.rect),
+            clipOp: ClipOp.difference,
+          );
+        }
+      }
       for (final hit in search.hitsOn(slot.pageId)) {
         for (final rect in hit.rects) {
           final screen = camera.rectToScreen(rect.shift(slot.rect.topLeft));
@@ -291,6 +305,7 @@ class SearchHighlightPainter extends CustomPainter {
           }
         }
       }
+      canvas.restore();
     }
   }
 
