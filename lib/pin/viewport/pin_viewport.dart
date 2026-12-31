@@ -157,6 +157,10 @@ class PinViewportState extends State<PinViewport>
   void _onNotebookChanged() {
     if (widget.notebook.layoutVersion == _layoutVersion) return;
     setState(() => _layout = null);
+    // Another page may be on screen even if the camera stays where it is.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) camera.notifyConfigured();
+    });
   }
 
   // ---- Tool input ----
@@ -165,7 +169,7 @@ class PinViewportState extends State<PinViewport>
   PageSlot? _toolSlot;
 
   void _onPointerDown(PointerDownEvent event) {
-    _stopInertia();
+    stopInertia();
     final input = widget.input;
     if (input == null || _toolPointer != null || !input.accepts(event)) return;
     final slot = layout.nearest(camera.toWorld(event.localPosition));
@@ -206,10 +210,13 @@ class PinViewportState extends State<PinViewport>
     return (slot: slot, point: world - slot.rect.topLeft);
   }
 
-  /// Scrolls so that page [pageId] starts at the top of the view.
-  void showPage(String pageId) {
+  /// Scrolls so that height [y] of page [pageId] (its start by default) is
+  /// at the top of the view.
+  void showPage(String pageId, {double y = 0}) {
     final slot = layout.slotOf(pageId);
-    if (slot != null) camera.jumpTo(slot.rect.top - layout.gap / 2);
+    if (slot == null) return;
+    stopInertia();
+    camera.jumpTo(slot.rect.top + y - layout.gap / 2);
   }
 
   var _cursor = MouseCursor.defer;
@@ -231,7 +238,7 @@ class PinViewportState extends State<PinViewport>
 
   void _onPointerSignal(PointerSignalEvent event) {
     if (event is! PointerScrollEvent) return;
-    _stopInertia();
+    stopInertia();
     final keys = HardwareKeyboard.instance;
     if (keys.isControlPressed || keys.isMetaPressed) {
       camera.zoomAt(
@@ -246,7 +253,7 @@ class PinViewportState extends State<PinViewport>
   }
 
   void _onScaleStart(ScaleStartDetails details) {
-    _stopInertia();
+    stopInertia();
     _gestureLastScale = 1;
   }
 
@@ -273,7 +280,8 @@ class PinViewportState extends State<PinViewport>
     _inertiaLast = value;
   }
 
-  void _stopInertia() {
+  /// Stops the scrolling that goes on after a fling.
+  void stopInertia() {
     if (_inertia.isAnimating) _inertia.stop();
   }
 
@@ -284,7 +292,13 @@ class PinViewportState extends State<PinViewport>
     final colors = Theme.of(context).colorScheme;
     return LayoutBuilder(
       builder: (context, constraints) {
-        camera.configure(constraints.biggest, layout.bounds);
+        if (camera.configure(constraints.biggest, layout.bounds)) {
+          // Whoever shows the zoom or the current page hears about it, but
+          // not while building.
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) camera.notifyConfigured();
+          });
+        }
         return ClipRect(
           child: ColoredBox(
             color: colors.surfaceContainerHighest,

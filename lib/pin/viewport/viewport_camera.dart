@@ -36,17 +36,44 @@ class ViewportCamera extends ChangeNotifier {
 
   /// Updates the view size and content bounds (after a resize or when pages
   /// change). The first call fits the content width to the view.
-  /// Does not notify: called during layout.
-  void configure(Size view, Rect content) {
-    if (view == _view && content == _content && _initialized) return;
+  ///
+  /// If the width was fitted to the view, it stays fitted when the view gets
+  /// wider or narrower (a resized window, the sidebar).
+  ///
+  /// Does not notify: called during layout. Returns whether anything
+  /// changed, so the caller can call [notifyConfigured] after the frame.
+  bool configure(Size view, Rect content) {
+    if (view == _view && content == _content && _initialized) return false;
+    final refit =
+        _initialized &&
+        view.width != _view.width &&
+        (_scale - _fitWidthScale()).abs() < 1e-6;
     _view = view;
     _content = content;
     if (!_initialized && !view.isEmpty) {
       _initialized = true;
       _scale = _fitWidthScale();
       _origin = content.topLeft;
+    } else if (refit) {
+      _scale = _fitWidthScale();
     }
     _clamp();
+    return true;
+  }
+
+  /// See [configure].
+  void notifyConfigured() => notifyListeners();
+
+  /// The zoom relative to "fit the width" (1 = fitted).
+  double get relativeZoom => _scale / _fitWidthScale();
+
+  /// Goes back to a remembered view: world point [origin] at the top left,
+  /// [relativeZoom] as it was then.
+  void restore(Offset origin, double relativeZoom) {
+    _scale = (_fitWidthScale() * relativeZoom).clamp(minScale, maxScale);
+    _origin = origin;
+    _clamp();
+    notifyListeners();
   }
 
   void panByScreen(Offset delta) {

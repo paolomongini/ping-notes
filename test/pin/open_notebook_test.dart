@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:saber/pin/elements/markdown/markdown_element.dart';
 import 'package:saber/pin/elements/pin_element.dart';
+import 'package:saber/pin/elements/standard_elements.dart';
 import 'package:saber/pin/elements/stroke/stroke_element.dart';
 import 'package:saber/pin/model/geometry.dart';
 import 'package:saber/pin/model/manifest.dart';
@@ -267,6 +268,94 @@ void main() {
       await f.notebook.deleteChapter('ch_a');
       expect(f.notebook.outline.pageIds, ['pg_5']);
       expect(f.notebook.outline.findChapter('ch_b'), isNull);
+    });
+  });
+
+  group('bookmarks and copies', () {
+    /// Runs [command], then checks that undo and redo give back exactly the
+    /// states before and after it.
+    Future<void> undoable(Fixture f, FutureOr<void> Function() command) async {
+      final before = await f.snapshot();
+      await command();
+      final after = await f.snapshot();
+      expect(after, isNot(before));
+      f.notebook.undo();
+      expect(await f.snapshot(), before);
+      f.notebook.redo();
+      expect(await f.snapshot(), after);
+    }
+
+    test('renaming a bookmark keeps its place', () async {
+      final f = Fixture(), n = f.notebook;
+      await undoable(f, () => n.renameBookmark('bm_1', 'Lemma'));
+      expect(n.outline.bookmarks.first.title, 'Lemma');
+      expect(n.outline.bookmarks.first.pageId, 'pg_2');
+      expect(() => n.renameBookmark('bm_x', ''), throwsArgumentError);
+    });
+
+    test('bookmark levels change together, and are saved', () async {
+      final f = Fixture(), n = f.notebook;
+      await undoable(f, () => n.setBookmarkLevels({'bm_1': 1, 'bm_2': 2}));
+      expect(n.outline.bookmarks.map((b) => b.level), [1, 2]);
+      expect(
+        n.outline.bookmarks.map((b) => Bookmark.fromJson(b.toJson()).level),
+        [1, 2],
+      );
+      await undoable(f, () => n.removeBookmark('bm_1', levels: {'bm_2': 1}));
+      expect(n.outline.bookmarks.single.level, 1);
+      expect(() => n.setBookmarkLevels({'bm_x': 1}), throwsArgumentError);
+    });
+
+    test('bookmarks without a level, or with a bad one, are outermost', () {
+      final json = {'id': 'bm', 'page': 'pg_1', 'title': 'x', 'y': 1.0};
+      expect(Bookmark.fromJson(json).level, 0);
+      expect(Bookmark.fromJson(json).toJson(), json);
+      for (final bad in [-1, 'x', 1.5, null, <Object>[]]) {
+        expect(Bookmark.fromJson({...json, 'level': bad}).level, 0);
+      }
+    });
+
+    test('duplicated pages get new ids and the same content', () async {
+      final f = Fixture(), n = f.notebook;
+      // An element this Pin does not know must be copied too.
+      f.disk['pg_1'] = f.disk['pg_1']!.copyWith(
+        elements: [
+          ...f.disk['pg_1']!.elements,
+          standardElements.decode({
+            'id': 'el_future',
+            'type': 'future',
+            'v': 9,
+            'data': [1, 2],
+          }),
+        ],
+      );
+      late List<String> copies;
+      await undoable(
+        f,
+        () async =>
+            copies = await n.duplicatePages({'pg_3', 'pg_1'}, standardElements),
+      );
+      expect(n.outline.pageIds, [
+        'pg_1',
+        'pg_2',
+        'pg_3',
+        ...copies,
+        'pg_4',
+        'pg_5',
+      ]);
+      Json withoutIds(PageData page) => {
+        ...page.toJson()..remove('id'),
+        'elements': [
+          for (final e in page.elements) {...e.toJson()}..remove('id'),
+        ],
+      };
+      final original = await n.page('pg_1'), copy = await n.page(copies.first);
+      expect(withoutIds(copy), withoutIds(original));
+      expect(
+        {for (final e in copy.elements) e.id}
+            .intersection({for (final e in original.elements) e.id}),
+        isEmpty,
+      );
     });
   });
 

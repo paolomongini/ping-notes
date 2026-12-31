@@ -39,6 +39,12 @@ abstract final class MdTypography {
     height: lineHeight,
     color: ink,
   );
+
+  static TextStyle headingStyle(int level) => base.copyWith(
+    fontSize: headings[level - 1],
+    fontWeight: level <= 3 ? FontWeight.w600 : FontWeight.w500,
+    height: 1.25,
+  );
 }
 
 /// A piece of shown text and where it comes from in the source.
@@ -237,7 +243,7 @@ class MarkdownView extends StatelessWidget {
       children.add(
         Padding(
           padding: EdgeInsets.only(
-            top: children.isEmpty ? 0 : _spaceBefore(block),
+            top: children.isEmpty ? 0 : spaceBefore(block),
           ),
           child: MarkdownBlockView(
             document: document,
@@ -265,7 +271,7 @@ class MarkdownView extends StatelessWidget {
   /// Lines follow each other like on a notebook page: no hidden space
   /// between blocks (an empty line is a line), just a little air above a
   /// heading and around boxes.
-  static double _spaceBefore(MdBlock block) => switch (block.kind) {
+  static double spaceBefore(MdBlock block) => switch (block.kind) {
     MdBlockKind.heading => 3,
     MdBlockKind.code ||
     MdBlockKind.math ||
@@ -346,14 +352,9 @@ class MarkdownBlockView extends StatelessWidget {
     }
 
     return switch (block.kind) {
-      MdBlockKind.heading => text(
-        [block.lines.single.content],
-        MdTypography.base.copyWith(
-          fontSize: MdTypography.headings[block.level - 1],
-          fontWeight: block.level <= 3 ? FontWeight.w600 : FontWeight.w500,
-          height: 1.25,
-        ),
-      ),
+      MdBlockKind.heading => text([
+        block.lines.single.content,
+      ], MdTypography.headingStyle(block.level)),
       MdBlockKind.paragraph => text([
         for (final l in block.lines) l.content,
       ], MdTypography.base),

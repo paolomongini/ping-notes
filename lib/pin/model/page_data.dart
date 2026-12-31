@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:saber/pin/elements/pin_element.dart';
 import 'package:saber/pin/model/geometry.dart';
+import 'package:saber/pin/model/pin_id.dart';
 
 /// What is drawn under the elements of a page.
 sealed class PageBackground {
@@ -180,6 +181,20 @@ final class PageData {
       .substring(0, 16);
 
   String get fileName => '$id.$contentHash.json';
+
+  /// A copy with a new page id and new element ids: from here on the two
+  /// pages have separate lives (and merge separately when syncing).
+  /// Elements of unknown types are copied too.
+  PageData duplicate(ElementRegistry registry) => PageData(
+    id: PinId.page(),
+    size: size,
+    background: background,
+    elements: [
+      for (final element in elements)
+        registry.decode({...element.toJson(), 'id': PinId.element()}),
+    ],
+    extra: extra,
+  );
 
   PageData copyWith({
     PageSize? size,

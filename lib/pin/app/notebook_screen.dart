@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:saber/data/file_manager/file_manager.dart';
+import 'package:saber/data/prefs.dart';
 import 'package:saber/pin/app/pin_app.dart';
 import 'package:saber/pin/app/pin_library.dart';
 import 'package:saber/pin/editor/ink_controller.dart';
@@ -20,6 +22,11 @@ import 'package:saber/pin/model/page_data.dart';
 import 'package:saber/pin/model/pin_id.dart';
 import 'package:saber/pin/search/notebook_search.dart';
 import 'package:saber/pin/search/search_ui.dart';
+import 'package:saber/pin/sidebar/notebook_sidebar.dart';
+import 'package:saber/pin/sidebar/outline_index.dart';
+import 'package:saber/pin/sidebar/page_commands.dart';
+import 'package:saber/pin/sidebar/pdf_outline.dart';
+import 'package:saber/pin/sidebar/view_position.dart';
 import 'package:saber/pin/storage/notebook_store.dart';
 import 'package:saber/pin/text/pdf_links.dart';
 import 'package:saber/pin/text/pdf_text_cache.dart';
@@ -108,6 +115,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
   void initState() {
     super.initState();
     _tools.addListener(_onToolsChanged);
+    _camera.addListener(_onCameraMoved);
     // Save when the app goes to the background: the OS may kill it there.
     _lifecycle = AppLifecycleListener(onPause: _flush, onHide: _flush);
     _open();
@@ -196,6 +204,8 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
         WidgetsBinding.instance.addPostFrameCallback(
           (_) => _viewportKey.currentState?.showPage(page),
         );
+      } else if (!widget.preview) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _restorePosition());
       }
     } catch (e) {
       if (mounted) setState(() => _error = e);
@@ -205,9 +215,264 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
   static String _relative(String path) =>
       path.startsWith('/') ? path.substring(1) : path;
 
-  void _flush() => _handle?.flush().ignore();
+  void _flush() {
+    _rememberPosition();
+    _handle?.flush().ignore();
+  }
+
+  // ---- Sidebar and position ----
+
+  /// Narrower than this, the sidebar opens over the pages instead of
+  /// beside them.
+  static const _wideScreen = 720.0;
+  static const _minSidebar = 240.0;
+  static const _maxSidebar = 480.0;
+
+  /// Whether the sidebar is open beside the pages (remembered).
+  var _sidebarOpen = stows.pinSidebarOpen.value;
+
+  /// Whether it is open over the pages, on narrow screens (not remembered:
+  /// it would cover the pages of the next notebook).
+  var _sidebarOver = false;
+  double _sidebarWidth = stows.pinSidebarWidth.value.clamp(
+    _minSidebar,
+    _maxSidebar,
+  );
+
+  /// The page being looked at and the height at the top of the view.
+  final _place = ValueNotifier<NotebookPlace?>(null);
+
+  /// Where the camera and the page were after going to a place picked in the
+  /// sidebar: that place stays the current one until either moves. The last
+  /// pages may not reach the top of a tall window, and the commands must act
+  /// on the page that was picked, not on the one above it.
+  ({Offset origin, double scale, double top})? _openedAt;
+
+  /// While pages are being moved or removed: the current place is settled
+  /// once, at the end.
+  var _changingPages = false;
+
+  double? _topOf(String? pageId) =>
+      _viewportKey.currentState?.layout.slotOf(pageId ?? '')?.rect.top;
+
+  /// The place picked in the sidebar, if the view is still there.
+  NotebookPlace? get _pickedPlace {
+    final place = _place.value;
+    final top = _topOf(place?.pageId);
+    if (top == null) return null;
+    final now = (origin: _camera.origin, scale: _camera.scale, top: top);
+    return _openedAt == now ? place : null;
+  }
+
+  void _setPicked(NotebookPlace place) {
+    _openedAt = (
+      origin: _camera.origin,
+      scale: _camera.scale,
+      top: _topOf(place.pageId)!,
+    );
+    _place.value = place;
+  }
+
+  void _onCameraMoved() {
+    if (_changingPages || _pickedPlace != null) return;
+    _openedAt = null;
+    _place.value = _placeOnScreen();
+  }
+
+  /// Made when the sidebar first opens: it reads every page once.
+  OutlineIndex? _outlineIndex;
+
+  bool _isWide(BuildContext context) =>
+      MediaQuery.sizeOf(context).width >= _wideScreen;
+
+  void _toggleSidebar() => setState(() {
+    if (_isWide(context)) {
+      _sidebarOpen = !_sidebarOpen;
+      stows.pinSidebarOpen.value = _sidebarOpen;
+    } else {
+      _sidebarOver = !_sidebarOver;
+    }
+  });
+
+  void _openPlace(NotebookPlace place) {
+    if (_sidebarOver) setState(() => _sidebarOver = false);
+    _pagesFocus.requestFocus();
+    // A page just added is laid out in the next frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final viewport = mounted ? _viewportKey.currentState : null;
+      if (viewport?.layout.slotOf(place.pageId) == null) return;
+      viewport!.showPage(place.pageId, y: place.y);
+      _setPicked(place);
+    });
+    WidgetsBinding.instance.scheduleFrame();
+  }
+
+  /// Runs a [change] that moves or removes pages, then puts the page being
+  /// looked at back where it was on the screen.
+  Future<void> _keepingPlace(Future<void> Function() change) async {
+    // Nobody may be left editing something that goes away.
+    _markdown?.stop();
+    _selection?.clear();
+    _pagesFocus.requestFocus();
+    final picked = _pickedPlace;
+    final pageId = picked?.pageId ?? _pageOnScreen();
+    final before = _topOf(pageId);
+    _changingPages = true;
+    try {
+      await change();
+    } on Object {
+      _changingPages = false;
+      _onCameraMoved();
+      rethrow;
+    }
+    if (!mounted) return;
+    _viewportKey.currentState?.stopInertia();
+    // Read before the next frame, which may move it to fit fewer pages.
+    final origin = _camera.origin.dy;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _changingPages = false;
+      if (!mounted) return;
+      final after = _topOf(pageId);
+      if (before != null && after != null && after != before) {
+        _camera.jumpTo(origin + after - before);
+      }
+      if (picked != null && after != null) {
+        _setPicked(picked);
+      } else {
+        _openedAt = null;
+        _onCameraMoved();
+      }
+    });
+    WidgetsBinding.instance.scheduleFrame();
+  }
+
+  /// The top of the view, as [PinViewportState.showPage] takes it.
+  NotebookPlace? _placeOnScreen() {
+    final layout = _viewportKey.currentState?.layout;
+    final slot = layout?.slotOf(_pageOnScreen() ?? '');
+    if (layout == null || slot == null) return null;
+    final y = _camera.visibleWorld.top - slot.rect.top + layout.gap / 2;
+    return (pageId: slot.pageId, y: y.clamp(0, slot.rect.height).toDouble());
+  }
+
+  void _rememberPosition() {
+    final notebook = _handle?.notebook;
+    final layout = _viewportKey.currentState?.layout;
+    if (widget.preview || notebook == null || layout == null) return;
+    if (_camera.viewSize.isEmpty) return;
+    final origin = _camera.origin;
+    final slot = layout.nearest(origin);
+    if (slot == null) return;
+    ViewPosition(
+      pageId: slot.pageId,
+      x: origin.dx - slot.rect.left,
+      y: origin.dy - slot.rect.top,
+      zoom: _camera.relativeZoom,
+    ).save(notebook.outline.id);
+  }
+
+  void _restorePosition() {
+    final notebook = _handle?.notebook;
+    if (!mounted || notebook == null) return;
+    final position = ViewPosition.read(notebook.outline.id);
+    if (position == null) return;
+    // The page may have been deleted since, here or on another device.
+    final slot = _viewportKey.currentState?.layout.slotOf(position.pageId);
+    if (slot == null || _camera.viewSize.isEmpty) return;
+    _camera.restore(
+      slot.rect.topLeft + Offset(position.x, position.y),
+      position.zoom,
+    );
+  }
 
   @override
+  void deactivate() {
+    // Here and not in dispose: the pages are still laid out.
+    _rememberPosition();
+    super.deactivate();
+  }
+
+  /// The pages with the sidebar at their left, or over them.
+  Widget _withSidebar(BuildContext context, Widget pages) {
+    final handle = _handle;
+    final wide = _isWide(context);
+    final open =
+        !widget.preview &&
+        handle != null &&
+        (wide ? _sidebarOpen : _sidebarOver);
+    final sidebar = open
+        ? NotebookSidebar(
+            key: _sidebarKey,
+            notebook: handle.notebook,
+            index: _outlineIndex ??= OutlineIndex(
+              notebook: handle.notebook,
+              readPage: handle.session.peekPage,
+              readPdfOutline: (asset) async =>
+                  readPdfOutline(await _rasterizer!.open(asset)),
+            ),
+            place: _place,
+            onOpen: _openPlace,
+            onMessage: _showMessage,
+            keepingPlace: _keepingPlace,
+            tiles: _tiles!,
+            assetPath: (asset) =>
+                handle.session.directory.assetFile(asset).path,
+          )
+        : null;
+    // The pages keep their place in the tree whether the sidebar is open or
+    // not, so opening it does not rebuild them from scratch.
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (sidebar != null && wide) ...[
+          SizedBox(width: _sidebarWidth, child: sidebar),
+          MouseRegion(
+            cursor: SystemMouseCursors.resizeColumn,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onHorizontalDragUpdate: (details) => setState(() {
+                _sidebarWidth = (_sidebarWidth + details.delta.dx).clamp(
+                  _minSidebar,
+                  _maxSidebar,
+                );
+              }),
+              onHorizontalDragEnd: (_) =>
+                  stows.pinSidebarWidth.value = _sidebarWidth,
+              child: const SizedBox(width: 8, child: VerticalDivider(width: 8)),
+            ),
+          ),
+        ],
+        Expanded(
+          key: const ValueKey('pages'),
+          child: Stack(
+            children: [
+              Positioned.fill(child: pages),
+              if (sidebar != null && !wide) ...[
+                Positioned.fill(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: _toggleSidebar,
+                    child: const ColoredBox(color: Colors.black38),
+                  ),
+                ),
+                Positioned(
+                  left: 0,
+                  top: 0,
+                  bottom: 0,
+                  width: min(300, MediaQuery.sizeOf(context).width * 0.85),
+                  child: sidebar,
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Keeps what is collapsed when the window becomes narrow or wide.
+  final _sidebarKey = GlobalKey();
+
   /// The preview follows the result picked beside it.
   @override
   void didUpdateWidget(PinNotebookScreen old) {
@@ -249,6 +514,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     _writingGuides.dispose();
     _lifecycle.dispose();
     _search?.dispose();
+    _outlineIndex?.dispose();
     _markdown?.dispose();
     _searchFocus.dispose();
     _pagesFocus.dispose();
@@ -275,6 +541,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
           .ignore();
     }
     _camera.dispose();
+    _place.dispose();
     super.dispose();
   }
 
@@ -604,9 +871,22 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
       appBar: AppBar(
         // The preview sits beside the results, which have the back arrow.
         automaticallyImplyLeading: !widget.preview,
-        title: Text(
-          handle?.notebook.outline.title ??
-              p.basenameWithoutExtension(widget.path),
+        title: Row(
+          children: [
+            if (!widget.preview)
+              IconButton(
+                tooltip: 'Barra laterale',
+                icon: const Icon(Icons.view_sidebar_outlined),
+                onPressed: handle == null ? null : _toggleSidebar,
+              ),
+            Flexible(
+              child: Text(
+                handle?.notebook.outline.title ??
+                    p.basenameWithoutExtension(widget.path),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
         ),
         bottom: _searchOpen && _search != null
             ? PreferredSize(
@@ -644,8 +924,9 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
           ),
         ],
       ),
-      body: KeyedSubtree(
-        child: Focus(
+      body: _withSidebar(
+        context,
+        Focus(
           focusNode: _pagesFocus,
           autofocus: true,
           onKeyEvent: _onPageKey,

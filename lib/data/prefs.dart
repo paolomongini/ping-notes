@@ -430,6 +430,46 @@ class Stows {
     volatile: !_isOnMainIsolate,
   );
 
+  // Pin: the notebook sidebar, and where each notebook was left (JSON, see
+  // ViewPosition).
+  final pinSidebarOpen = PlainStow(
+    'pinSidebarOpen',
+    false,
+    volatile: !_isOnMainIsolate,
+  );
+  final pinSidebarPages = PlainStow(
+    'pinSidebarPages',
+    false,
+    volatile: !_isOnMainIsolate,
+  );
+  final pinPageThumbnailSize = PlainStow(
+    'pinPageThumbnailSize',
+    230.0,
+    volatile: !_isOnMainIsolate,
+  );
+  final pinSidebarWidth = PlainStow(
+    'pinSidebarWidth',
+    280.0,
+    volatile: !_isOnMainIsolate,
+  );
+  // Which kinds of lines the sidebar shows, and which decide the structure
+  // (see OutlineSettings).
+  final pinOutlineOrder = PlainStow(
+    'pinOutlineOrder',
+    'bookmarks,pdf,headings',
+    volatile: !_isOnMainIsolate,
+  );
+  final pinOutlineHidden = PlainStow(
+    'pinOutlineHidden',
+    '',
+    volatile: !_isOnMainIsolate,
+  );
+  final pinViewPositions = PlainStow(
+    'pinViewPositions',
+    '{}',
+    volatile: !_isOnMainIsolate,
+  );
+
   // Pin: the highlighter turns strokes over PDF text into text marks.
   final pinHighlighterSnapsToText = PlainStow(
     'pinHighlighterSnapsToText',

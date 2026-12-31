@@ -259,6 +259,26 @@ class OpenNotebook extends ChangeNotifier {
     );
   }
 
+  /// Copies pages, with new ids, right after the last of them in reading
+  /// order. Returns the ids of the copies, in reading order.
+  Future<List<String>> duplicatePages(
+    Set<String> pageIds,
+    ElementRegistry registry,
+  ) async {
+    _requireWritable();
+    if (pageIds.isEmpty) return const [];
+    final pages = await _loadAll(pageIds);
+    // Read after loading: the structure may have changed meanwhile.
+    final ordered = _outline.pageIds.where(pageIds.contains).toList();
+    if (ordered.isEmpty) return const [];
+    final last = _outline.positionOfPage(ordered.last)!;
+    final copies = [
+      for (final id in ordered) (_pages[id] ?? pages[id]!).duplicate(registry),
+    ];
+    insertPages(copies, Position(last.chapterId, last.index! + 1));
+    return [for (final copy in copies) copy.id];
+  }
+
   /// Marks or clears the yellow "conflict" flag of a page.
   void setConflict(String pageId, {required bool conflict}) {
     _requireWritable();
@@ -324,26 +344,63 @@ class OpenNotebook extends ChangeNotifier {
     _setOutline('Rinomina quaderno', _outline.copyWith(title: title));
   }
 
-  void addBookmark(Bookmark bookmark) {
+  /// Adds a bookmark; [levels] are new levels for others, in the same undo
+  /// step.
+  void addBookmark(Bookmark bookmark, {Map<String, int> levels = const {}}) {
     _requireWritable();
     if (!_outline.containsPage(bookmark.pageId)) {
       throw ArgumentError.value(bookmark.pageId, 'pageId', 'no such page');
     }
     _setOutline(
       'Aggiungi segnalibro',
-      _outline.copyWith(bookmarks: [..._outline.bookmarks, bookmark]),
+      _outline.copyWith(
+        bookmarks: [
+          for (final b in _outline.bookmarks) b.copyWith(level: levels[b.id]),
+          bookmark,
+        ],
+      ),
     );
   }
 
-  void removeBookmark(String bookmarkId) {
+  void renameBookmark(String bookmarkId, String title) {
+    _requireBookmarks({bookmarkId});
+    _changeBookmarks(
+      'Rinomina segnalibro',
+      (b) => b.id == bookmarkId ? b.copyWith(title: title) : b,
+    );
+  }
+
+  /// Sets how deep bookmarks are nested, as one undo step.
+  void setBookmarkLevels(Map<String, int> levels) {
+    _requireBookmarks(levels.keys);
+    _changeBookmarks(
+      'Sposta segnalibro',
+      (b) => b.copyWith(level: levels[b.id]),
+    );
+  }
+
+  /// Removes a bookmark; [levels] are the new levels of the ones that were
+  /// inside it.
+  void removeBookmark(String bookmarkId, {Map<String, int> levels = const {}}) {
+    _changeBookmarks(
+      'Rimuovi segnalibro',
+      (b) => b.id == bookmarkId ? null : b.copyWith(level: levels[b.id]),
+    );
+  }
+
+  void _requireBookmarks(Iterable<String> ids) {
+    final missing = ids.toSet().difference({
+      for (final b in _outline.bookmarks) b.id,
+    });
+    if (missing.isNotEmpty) throw ArgumentError('No bookmarks $missing');
+  }
+
+  void _changeBookmarks(String label, Bookmark? Function(Bookmark b) change) {
     _requireWritable();
     _setOutline(
-      'Rimuovi segnalibro',
+      label,
       _outline.copyWith(
-        bookmarks: [
-          for (final b in _outline.bookmarks)
-            if (b.id != bookmarkId) b,
-        ],
+        bookmarks: [for (final b in _outline.bookmarks) ?change(b)],
       ),
     );
   }
