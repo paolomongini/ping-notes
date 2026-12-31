@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:math';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart';
@@ -15,6 +16,7 @@ import 'package:saber/pin/app/pin_app.dart';
 import 'package:saber/pin/editor/ink_controller.dart';
 import 'package:saber/pin/editor/shapes.dart';
 import 'package:saber/pin/elements/stroke/stroke_element.dart';
+import 'package:saber/pin/elements/stroke/stroke_render.dart';
 import 'package:saber/pin/import/new_notebook.dart';
 import 'package:saber/pin/model/geometry.dart';
 import 'package:saber/pin/model/page_data.dart';
@@ -85,9 +87,71 @@ void main() {
       // An open curve stays as drawn.
       expect(DrawnShape.recognize(round(80, 80, 0.7)), isNull);
     }
+    // Ending exactly where it began, and flat ones around a line of text.
+    const corners = [
+      Offset.zero,
+      Offset(200, 0),
+      Offset(200, 25),
+      Offset(0, 25),
+    ];
+    expect(
+      DrawnShape.recognize([...corners, Offset.zero])?.shape,
+      isA<RectShape>(),
+    );
+    expect(
+      DrawnShape.recognize([...corners, const Offset(-6, 1)])?.shape,
+      isA<RectShape>(),
+    );
+    final star = [
+      for (var i = 0; i < 5; i++)
+        Offset.fromDirection(-pi / 2 + i * 4 * pi / 5, 50),
+    ];
+    expect(
+      DrawnShape.recognize([...star, star.first])?.line,
+      hasLength(greaterThan(5)),
+    );
     // Nor do strokes without length crash.
     expect(DrawnShape.recognize(const []), isNull);
     expect(DrawnShape.recognize(const [Offset(5, 5), Offset(5, 5)]), isNull);
+  });
+
+  test('shapes keep their corners when zoomed out', () async {
+    for (final kind in [ShapeKind.triangle, ShapeKind.arrow]) {
+      final shape = DrawnShape.between(
+        kind,
+        const Offset(20, 30),
+        const Offset(170, 175),
+        penSize: 3,
+      );
+      final recorder = ui.PictureRecorder();
+      InkPainter(
+        strokes: [
+          StrokeElement(
+            id: 's',
+            tool: 'ShapePen',
+            color: 0xff000000,
+            size: 3,
+            pressure: false,
+            pen: const {'smoothing': 0, 'streamline': 0},
+            points: Float32List.fromList([
+              for (final p in shape.points) ...[p.dx, p.dy, double.nan],
+            ]),
+          ),
+        ],
+        pageWidth: 200,
+        scale: 0.5,
+      ).paint(Canvas(recorder), const Size(200, 200));
+      final image = await recorder.endRecording().toImage(200, 200);
+      final pixels = (await image.toByteData())!;
+      for (final corner in shape.line) {
+        final at = (corner.dy.floor() * 200 + corner.dx.floor()) * 4;
+        expect(
+          pixels.getUint8(at + 3),
+          greaterThan(80),
+          reason: '$kind at $corner',
+        );
+      }
+    }
   });
 
   group('the notebook screen', () {

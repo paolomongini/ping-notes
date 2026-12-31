@@ -89,15 +89,14 @@ final class DrawnShape {
     // Dots and tiny marks look like anything.
     if (box.longestSide < _smallest) return null;
 
-    final found = recognizeUnistroke(points);
-    if (found?.name == DefaultUnistrokeNames.line) {
-      return found!.score < 0.8
-          ? null
-          : DrawnShape._straight(points.first, points.last);
-    }
-    // Open curves (a C, an L) are not shapes.
     final size = (box.width + box.height) / 2;
-    if ((points.first - points.last).distance > size * 0.35) return null;
+    if ((points.first - points.last).distance > size * 0.35) {
+      // Open: a line, or a curve (a C, an L) that is not a shape.
+      final found = recognizeUnistroke(points);
+      return found?.name == DefaultUnistrokeNames.line && found!.score >= 0.8
+          ? DrawnShape._straight(points.first, points.last)
+          : null;
+    }
 
     final triangle = _triangleIn(points), oval = _ovalIn(box);
     double error(double Function(Offset point) distance) =>
@@ -130,6 +129,15 @@ final class DrawnShape {
       ),
     ].reduce((a, b) => a.$1 <= b.$1 ? a : b);
     if (best < 0.06) return shape();
+    // Without lines: they stop the search, and make no sense when the ends
+    // are the same point.
+    final found = recognizeUnistroke(
+      points,
+      overrideReferenceUnistrokes: [
+        for (final known in default$1Unistrokes)
+          if (known.name != DefaultUnistrokeNames.line) known,
+      ],
+    );
     return found?.name == DefaultUnistrokeNames.star && found!.score >= 0.75
         ? DrawnShape.through(found.convertToCanonicalPolygon())
         : null;
