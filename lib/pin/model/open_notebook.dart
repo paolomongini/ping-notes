@@ -292,123 +292,18 @@ class OpenNotebook extends ChangeNotifier {
 
   // ---- Chapters ----
 
-  /// Adds a chapter holding [pages] (new to this notebook; none = an empty
-  /// chapter) and returns its id. [at] null = top level, at the end;
-  /// otherwise inside the given chapter.
-  String addChapter(
-    String title, {
-    Position? at,
-    List<PageData> pages = const [],
-  }) {
+  /// Adds an empty chapter and returns its id. [at] null = top level, at the
+  /// end; otherwise inside the given chapter.
+  String addChapter(String title, {Position? at}) {
     _requireWritable();
-    for (final page in pages) {
-      if (_outline.containsPage(page.id) || _pages.containsKey(page.id)) {
-        throw ArgumentError('Page ${page.id} already exists');
-      }
-    }
-    final chapter = Chapter(
-      id: PinId.chapter(),
-      title: title,
-      items: [for (final page in pages) PageRef(page.id)],
-    );
-    _apply(
-      NotebookEdit(
-        label: 'Nuovo capitolo',
-        outlineBefore: _outline,
-        outlineAfter: at == null
-            ? _outline.copyWith(chapters: [..._outline.chapters, chapter])
-            : _outline.insertItems(at, [chapter]),
-        pagesBefore: {for (final page in pages) page.id: null},
-        pagesAfter: {for (final page in pages) page.id: page},
-      ),
-    );
-    return chapter.id;
-  }
-
-  /// Starts a new chapter at [pageId]: that page and everything after it in
-  /// its chapter move to a new chapter right after it, so the reading order
-  /// does not change. Returns the new chapter's id.
-  ///
-  /// Throws [ArgumentError] if the page is already the start of its chapter.
-  String splitChapter(String pageId, String title) {
-    _requireWritable();
-    final at = _outline.positionOfPage(pageId);
-    if (at == null) {
-      throw ArgumentError.value(pageId, 'pageId', 'not in this notebook');
-    }
-    final index = at.index!;
-    if (index == 0) {
-      throw ArgumentError.value(pageId, 'pageId', 'already starts a chapter');
-    }
-    final items = _outline.findChapter(at.chapterId)!.items;
-    final place = _outline.placeOfChapter(at.chapterId)!;
-    final chapter = Chapter(
-      id: PinId.chapter(),
-      title: title,
-      items: items.sublist(index),
-    );
+    final chapter = Chapter(id: PinId.chapter(), title: title);
     _setOutline(
       'Nuovo capitolo',
-      _outline
-          .updateChapter(
-            at.chapterId,
-            (c) => c.withItems(items.sublist(0, index)),
-          )
-          .insertChapter((
-            parentId: place.parentId,
-            index: place.index + 1,
-          ), chapter),
+      at == null
+          ? _outline.copyWith(chapters: [..._outline.chapters, chapter])
+          : _outline.insertItems(at, [chapter]),
     );
     return chapter.id;
-  }
-
-  /// Moves a chapter, with everything in it, to [to]. The index refers to
-  /// the outline after the chapter has been taken out.
-  ///
-  /// Throws [ArgumentError] if [to] is the chapter itself or inside it.
-  void moveChapter(String chapterId, ChapterPlace to) {
-    _requireWritable();
-    final chapter = _requireChapter(chapterId);
-    final without = _outline.removeItems(
-      (item) => item is Chapter && item.id == chapterId,
-    );
-    final parentId = to.parentId;
-    if (parentId != null && without.findChapter(parentId) == null) {
-      throw ArgumentError.value(
-        parentId,
-        'to',
-        'no such chapter, or inside the moved one',
-      );
-    }
-    _setOutline('Sposta capitolo', without.insertChapter(to, chapter));
-  }
-
-  /// Removes a chapter but keeps its pages and sub-chapters: inside another
-  /// chapter they take its place; at the top level they join the end of the
-  /// previous chapter (or the start of the next, for the first one).
-  ///
-  /// Throws [StateError] for the only top-level chapter: its pages would
-  /// have nowhere to go.
-  void dissolveChapter(String chapterId) {
-    _requireWritable();
-    final chapter = _requireChapter(chapterId);
-    final place = _outline.placeOfChapter(chapterId)!;
-    final Position to;
-    if (place.parentId case final parentId?) {
-      to = Position(parentId, place.index);
-    } else if (place.index > 0) {
-      to = Position(_outline.chapters[place.index - 1].id);
-    } else if (_outline.chapters.length > 1) {
-      to = Position(_outline.chapters[1].id, 0);
-    } else {
-      throw StateError('Cannot remove the only chapter');
-    }
-    _setOutline(
-      'Elimina capitolo',
-      _outline
-          .removeItems((item) => item is Chapter && item.id == chapterId)
-          .insertItems(to, chapter.items),
-    );
   }
 
   void renameChapter(String chapterId, String title) {
@@ -461,30 +356,44 @@ class OpenNotebook extends ChangeNotifier {
   }
 
   void renameBookmark(String bookmarkId, String title) {
-    _requireWritable();
-    if (!_outline.bookmarks.any((b) => b.id == bookmarkId)) {
-      throw ArgumentError.value(bookmarkId, 'bookmarkId', 'no such bookmark');
-    }
-    _setOutline(
+    _requireBookmarks({bookmarkId});
+    _changeBookmarks(
       'Rinomina segnalibro',
-      _outline.copyWith(
-        bookmarks: [
-          for (final b in _outline.bookmarks)
-            if (b.id == bookmarkId) b.withTitle(title) else b,
-        ],
-      ),
+      (b) => b.id == bookmarkId ? b.copyWith(title: title) : b,
     );
   }
 
-  void removeBookmark(String bookmarkId) {
+  /// Sets how deep bookmarks are nested, as one undo step.
+  void setBookmarkLevels(Map<String, int> levels) {
+    _requireBookmarks(levels.keys);
+    _changeBookmarks(
+      'Sposta segnalibro',
+      (b) => b.copyWith(level: levels[b.id]),
+    );
+  }
+
+  /// Removes a bookmark; [levels] are the new levels of the ones that were
+  /// inside it.
+  void removeBookmark(String bookmarkId, {Map<String, int> levels = const {}}) {
+    _changeBookmarks(
+      'Rimuovi segnalibro',
+      (b) => b.id == bookmarkId ? null : b.copyWith(level: levels[b.id]),
+    );
+  }
+
+  void _requireBookmarks(Iterable<String> ids) {
+    final missing = ids.toSet().difference({
+      for (final b in _outline.bookmarks) b.id,
+    });
+    if (missing.isNotEmpty) throw ArgumentError('No bookmarks $missing');
+  }
+
+  void _changeBookmarks(String label, Bookmark? Function(Bookmark b) change) {
     _requireWritable();
     _setOutline(
-      'Rimuovi segnalibro',
+      label,
       _outline.copyWith(
-        bookmarks: [
-          for (final b in _outline.bookmarks)
-            if (b.id != bookmarkId) b,
-        ],
+        bookmarks: [for (final b in _outline.bookmarks) ?change(b)],
       ),
     );
   }

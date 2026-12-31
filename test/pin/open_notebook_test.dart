@@ -271,11 +271,7 @@ void main() {
     });
   });
 
-  group('chapters, bookmarks and copies', () {
-    List<String> chaptersOf(OpenNotebook n) => [
-      for (final c in n.outline.chapters) c.id,
-    ];
-
+  group('bookmarks and copies', () {
     /// Runs [command], then checks that undo and redo give back exactly the
     /// states before and after it.
     Future<void> undoable(Fixture f, FutureOr<void> Function() command) async {
@@ -289,78 +285,34 @@ void main() {
       expect(await f.snapshot(), after);
     }
 
-    test('a chapter moves with its pages, to any level', () async {
-      final f = Fixture(), n = f.notebook;
-      await undoable(
-        f,
-        () => n.moveChapter('ch_b', (parentId: null, index: 0)),
-      );
-      expect(chaptersOf(n), ['ch_b', 'ch_a', 'ch_c']);
-      expect(n.outline.pageIds, ['pg_2', 'pg_3', 'pg_1', 'pg_4', 'pg_5']);
-      n.moveChapter('ch_a', (parentId: 'ch_c', index: 1));
-      expect(n.outline.pageIds, ['pg_2', 'pg_3', 'pg_5', 'pg_1', 'pg_4']);
-      expect(n.outline.placeOfChapter('ch_a'), (parentId: 'ch_c', index: 1));
-    });
-
-    test('a chapter cannot move into itself or its sub-chapters', () async {
-      final f = Fixture();
-      final before = await f.snapshot();
-      for (final parent in ['ch_a', 'ch_b', 'ch_nope']) {
-        expect(
-          () => f.notebook.moveChapter('ch_a', (parentId: parent, index: 0)),
-          throwsArgumentError,
-        );
-      }
-      expect(await f.snapshot(), before);
-      expect(f.notebook.history.canUndo, isFalse);
-    });
-
-    test('splitting a chapter keeps the reading order', () async {
-      final f = Fixture(), n = f.notebook;
-      final order = n.outline.pageIds.toList();
-      late String id;
-      await undoable(f, () => id = n.splitChapter('pg_3', 'Nuovo'));
-      expect(n.outline.pageIds, order);
-      expect(n.outline.findChapter(id)!.pageIds, ['pg_3']);
-      expect(n.outline.placeOfChapter(id), (parentId: 'ch_a', index: 2));
-      final top = n.splitChapter('pg_4', 'Altro');
-      expect(n.outline.pageIds, order);
-      expect(chaptersOf(n), ['ch_a', top, 'ch_c']);
-      expect(() => n.splitChapter('pg_5', 'x'), throwsArgumentError);
-    });
-
-    test('dissolving a chapter keeps every page in order', () async {
-      for (final id in ['ch_a', 'ch_b', 'ch_c']) {
-        final f = Fixture(), n = f.notebook;
-        final order = n.outline.pageIds.toList();
-        await undoable(f, () => n.dissolveChapter(id));
-        expect(n.outline.pageIds, order);
-        expect(n.outline.findChapter(id), isNull);
-        expect(n.outline.bookmarks, hasLength(2));
-      }
-      final n = Fixture().notebook..dissolveChapter('ch_c');
-      expect(() => n.dissolveChapter('ch_a'), throwsStateError);
-    });
-
-    test('a new chapter can come with pages, in one undo step', () async {
-      final f = Fixture();
-      await undoable(
-        f,
-        () => f.notebook.addChapter(
-          'Nuovo',
-          pages: [PageData(id: 'pg_new', size: PageSize.a4Portrait)],
-        ),
-      );
-      expect(f.notebook.outline.pageIds.last, 'pg_new');
-      expect(f.notebook.dirtyPages, contains('pg_new'));
-    });
-
     test('renaming a bookmark keeps its place', () async {
       final f = Fixture(), n = f.notebook;
       await undoable(f, () => n.renameBookmark('bm_1', 'Lemma'));
       expect(n.outline.bookmarks.first.title, 'Lemma');
       expect(n.outline.bookmarks.first.pageId, 'pg_2');
       expect(() => n.renameBookmark('bm_x', ''), throwsArgumentError);
+    });
+
+    test('bookmark levels change together, and are saved', () async {
+      final f = Fixture(), n = f.notebook;
+      await undoable(f, () => n.setBookmarkLevels({'bm_1': 1, 'bm_2': 2}));
+      expect(n.outline.bookmarks.map((b) => b.level), [1, 2]);
+      expect(
+        n.outline.bookmarks.map((b) => Bookmark.fromJson(b.toJson()).level),
+        [1, 2],
+      );
+      await undoable(f, () => n.removeBookmark('bm_1', levels: {'bm_2': 1}));
+      expect(n.outline.bookmarks.single.level, 1);
+      expect(() => n.setBookmarkLevels({'bm_x': 1}), throwsArgumentError);
+    });
+
+    test('bookmarks without a level, or with a bad one, are outermost', () {
+      final json = {'id': 'bm', 'page': 'pg_1', 'title': 'x', 'y': 1.0};
+      expect(Bookmark.fromJson(json).level, 0);
+      expect(Bookmark.fromJson(json).toJson(), json);
+      for (final bad in [-1, 'x', 1.5, null, <Object>[]]) {
+        expect(Bookmark.fromJson({...json, 'level': bad}).level, 0);
+      }
     });
 
     test('duplicated pages get new ids and the same content', () async {

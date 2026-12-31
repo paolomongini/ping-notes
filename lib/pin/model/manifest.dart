@@ -137,6 +137,7 @@ final class Bookmark {
     required this.pageId,
     required this.title,
     this.y = 0,
+    this.level = 0,
     this.extra = const {},
   });
 
@@ -147,21 +148,44 @@ final class Bookmark {
   /// Vertical position on the page, in points.
   final double y;
 
+  /// How deep it is nested under the bookmarks before it (0 = outermost).
+  /// What is shown may be less deep: see `bookmarkTree`.
+  final int level;
+
   /// Unknown fields, written back unchanged.
   final Json extra;
 
-  static const _keys = {'id', 'page', 'title', 'y'};
+  static const _keys = {'id', 'page', 'title', 'y', 'level'};
 
-  Bookmark withTitle(String title) =>
-      Bookmark(id: id, pageId: pageId, title: title, y: y, extra: extra);
+  Bookmark copyWith({String? title, int? level}) => Bookmark(
+    id: id,
+    pageId: pageId,
+    title: title ?? this.title,
+    y: y,
+    level: level ?? this.level,
+    extra: extra,
+  );
 
-  Json toJson() => {...extra, 'id': id, 'page': pageId, 'title': title, 'y': y};
+  Json toJson() => {
+    ...extra,
+    'id': id,
+    'page': pageId,
+    'title': title,
+    'y': y,
+    if (level != 0) 'level': level,
+  };
 
   factory fromJson(Json json) => Bookmark(
     id: json['id']! as String,
     pageId: json['page']! as String,
     title: json['title']! as String,
     y: (json['y'] as num? ?? 0).toDouble(),
+    // Only how it is shown: a bad value must not make the notebook
+    // unreadable.
+    level: switch (json['level']) {
+      final int level when level > 0 => level,
+      _ => 0,
+    },
     extra: extraFields(json, _keys),
   );
 }

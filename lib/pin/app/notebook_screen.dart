@@ -22,6 +22,7 @@ import 'package:saber/pin/model/page_data.dart';
 import 'package:saber/pin/model/pin_id.dart';
 import 'package:saber/pin/search/notebook_search.dart';
 import 'package:saber/pin/search/search_ui.dart';
+import 'package:saber/pin/sidebar/heading_index.dart';
 import 'package:saber/pin/sidebar/notebook_sidebar.dart';
 import 'package:saber/pin/sidebar/view_position.dart';
 import 'package:saber/pin/storage/notebook_store.dart';
@@ -222,7 +223,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
   /// Narrower than this, the sidebar opens over the pages instead of
   /// beside them.
   static const _wideScreen = 720.0;
-  static const _minSidebar = 200.0;
+  static const _minSidebar = 240.0;
   static const _maxSidebar = 480.0;
 
   /// Whether the sidebar is open beside the pages (remembered).
@@ -236,9 +237,13 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     _maxSidebar,
   );
 
-  final _currentPage = ValueNotifier<String?>(null);
+  /// The page being looked at and the height at the top of the view.
+  final _place = ValueNotifier<NotebookPlace?>(null);
 
-  void _onCameraMoved() => _currentPage.value = _pageOnScreen();
+  void _onCameraMoved() => _place.value = _placeOnScreen();
+
+  /// Made when the sidebar first opens: it reads every page once.
+  HeadingIndex? _headings;
 
   bool _isWide(BuildContext context) =>
       MediaQuery.sizeOf(context).width >= _wideScreen;
@@ -322,14 +327,12 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
         ? NotebookSidebar(
             key: _sidebarKey,
             notebook: handle.notebook,
-            currentPage: _currentPage,
-            placeOnScreen: _placeOnScreen,
+            headings: _headings ??= HeadingIndex(
+              notebook: handle.notebook,
+              readPage: handle.session.peekPage,
+            ),
+            place: _place,
             onOpen: _openPlace,
-            onMessage: _showMessage,
-            beforeRemoving: () {
-              _markdown?.stop();
-              _selection?.clear();
-            },
           )
         : null;
     // The pages keep their place in the tree whether the sidebar is open or
@@ -427,6 +430,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     _writingGuides.dispose();
     _lifecycle.dispose();
     _search?.dispose();
+    _headings?.dispose();
     _markdown?.dispose();
     _searchFocus.dispose();
     _pagesFocus.dispose();
@@ -453,7 +457,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
           .ignore();
     }
     _camera.dispose();
-    _currentPage.dispose();
+    _place.dispose();
     super.dispose();
   }
 

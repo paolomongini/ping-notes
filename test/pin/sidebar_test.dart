@@ -10,12 +10,14 @@ import 'package:saber/data/flavor_config.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/pin/app/notebook_screen.dart';
 import 'package:saber/pin/app/pin_app.dart';
+import 'package:saber/pin/elements/markdown/markdown_element.dart';
+import 'package:saber/pin/elements/markdown/md_view.dart';
 import 'package:saber/pin/import/new_notebook.dart';
 import 'package:saber/pin/model/geometry.dart';
 import 'package:saber/pin/model/manifest.dart';
-import 'package:saber/pin/model/open_notebook.dart';
 import 'package:saber/pin/model/outline.dart';
 import 'package:saber/pin/model/page_data.dart';
+import 'package:saber/pin/sidebar/heading_index.dart';
 import 'package:saber/pin/sidebar/notebook_sidebar.dart';
 import 'package:saber/pin/sidebar/outline_rows.dart';
 import 'package:saber/pin/sidebar/view_position.dart';
@@ -24,28 +26,23 @@ import 'package:saber/pin/viewport/viewport_camera.dart';
 
 import '../utils/test_mock_channel_handlers.dart';
 
-NotebookOutline _outline() => NotebookOutline(
-  id: 'nb',
-  title: 'Analisi',
-  chapters: [
-    Chapter(
-      id: 'a',
-      title: 'A',
-      items: [
-        const PageRef('1'),
-        Chapter(id: 'b', title: 'B', items: [const PageRef('2')]),
-        const PageRef('3'),
-        Chapter(id: 'c', title: 'C'),
+/// Pages 1–4 in one chapter, with [bookmarks] as (id, page, y, level).
+NotebookOutline _outline(List<(String, int, double, int)> bookmarks) =>
+    NotebookOutline(
+      id: 'nb',
+      title: 'Analisi',
+      chapters: [
+        Chapter(
+          id: 'ch',
+          title: 'Analisi',
+          items: [for (var i = 1; i <= 4; i++) PageRef('$i')],
+        ),
       ],
-    ),
-    Chapter(id: 'd', title: 'D', items: [const PageRef('4')]),
-  ],
-  bookmarks: [
-    const Bookmark(id: 'late', pageId: '2', title: 'dopo', y: 500),
-    const Bookmark(id: 'early', pageId: '2', title: 'prima', y: 10),
-    const Bookmark(id: 'last', pageId: '4', title: 'ultimo'),
-  ],
-);
+      bookmarks: [
+        for (final (id, page, y, level) in bookmarks)
+          Bookmark(id: id, pageId: '$page', title: id, y: y, level: level),
+      ],
+    );
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -53,66 +50,98 @@ void main() {
   FlavorConfig.setup();
 
   group('outline rows', () {
-    List<String> show(List<OutlineRow> rows) => [
-      for (final row in rows)
-        switch (row) {
-          ChapterRow() => '${row.depth}${row.chapter.id}@${row.firstPage}',
-          BookmarkRow() => '${row.depth}*${row.bookmark.id}@${row.page}',
-        },
-    ];
+    /// Each row as its depth and name.
+    String show(Iterable<OutlineRow> rows) =>
+        rows.map((row) => '${row.depth}${row.title}').join(' ');
 
-    test('reading order, with page numbers and bookmarks at their place', () {
-      expect(show(outlineRows(_outline())), [
-        '0a@1',
-        '1b@2',
-        '2*early@2',
-        '2*late@2',
-        '1c@null',
-        '0d@4',
-        '1*last@4',
+    List<PageHeading> Function(String) headings(
+      Map<String, List<(int, String, double)>> pages,
+    ) =>
+        (id) => [
+          for (final (level, title, y)
+              in pages[id] ?? const <(int, String, double)>[])
+            (key: '$id/$title', level: level, title: title, y: y),
+        ];
+
+    test('bookmarks decide the structure, headings go under them', () {
+      final outline = _outline([
+        ('Cap1', 1, 100, 0),
+        ('Cap1.1', 1, 200, 1),
+        ('Cap2', 3, 0, 0),
       ]);
-    });
-
-    test('collapsing hides what is inside but not the page numbers', () {
-      expect(show(outlineRows(_outline(), collapsed: {'a'})), [
-        '0a@1',
-        '0d@4',
-        '1*last@4',
-      ]);
-    });
-
-    test('only bookmarks, also from collapsed chapters', () {
+      final found = headings({
+        '1': [(1, '#prima', 10), (2, '##sotto', 50), (1, '#x', 300)],
+        '2': [(2, '##y', 60), (1, '#z', 90)],
+        '3': [(3, '###w', 60), (1, '#v', 90)],
+      });
       expect(
-        show(outlineRows(_outline(), collapsed: {'a'}, onlyBookmarks: true)),
-        ['0*early@2', '0*late@2', '0*last@4'],
+        show(outlineRows(outline, found)),
+        '0#prima 1##sotto 0Cap1 1Cap1.1 2#x 3##y 2#z 0Cap2 1###w 1#v',
+      );
+      expect(
+        show(outlineRows(outline, found, filter: OutlineFilter.bookmarks)),
+        '0Cap1 1Cap1.1 0Cap2',
+      );
+      expect(
+        show(outlineRows(outline, found, filter: OutlineFilter.headings)),
+        '0#prima 1##sotto 0#x 1##y 0#z 1###w 0#v',
       );
     });
 
-    test('chapter moves lead to the expected structure', () {
-      String after(String id, ChapterMove move) {
-        final notebook = OpenNotebook(
-          outline: _outline(),
-          loadPage: (id) async => PageData(id: id, size: PageSize.a4Portrait),
-        );
-        final target = chapterMoveTarget(notebook.outline, id, move);
-        if (target == null) return 'no';
-        notebook.moveChapter(id, target);
-        String text(ChapterItem item) => switch (item) {
-          PageRef(:final pageId) => pageId,
-          Chapter() => '${item.id}(${item.items.map(text).join(' ')})',
-        };
-        return notebook.outline.chapters.map(text).join(' ');
-      }
+    test('a bookmark put at a heading comes before it', () {
+      final rows = outlineRows(
+        _outline([('Cap', 1, 58, 0)]),
+        headings({
+          '1': [(1, '#x', 56)],
+        }),
+      );
+      expect(show(rows), '0Cap 1#x');
+    });
 
-      expect(after('c', ChapterMove.up), 'a(1 c() b(2) 3) d(4)');
-      expect(after('b', ChapterMove.down), 'a(1 3 c() b(2)) d(4)');
-      expect(after('d', ChapterMove.up), 'd(4) a(1 b(2) 3 c())');
-      expect(after('d', ChapterMove.into), 'a(1 b(2) 3 c() d(4))');
-      expect(after('b', ChapterMove.out), 'a(1 3 c()) b(2) d(4)');
-      expect(after('a', ChapterMove.up), 'no');
-      expect(after('d', ChapterMove.down), 'no');
-      expect(after('b', ChapterMove.into), 'no');
-      expect(after('d', ChapterMove.out), 'no');
+    test('levels never leave a gap, whatever is in the file', () {
+      final outline = _outline([
+        ('a', 1, 0, 5),
+        ('b', 1, 10, 9),
+        ('d', 4, 0, 1),
+        ('c', 2, 0, 7),
+      ]);
+      expect(show(bookmarkTree(outline)), '0a 1b 2c 1d');
+    });
+
+    test('collapsing hides only what is inside', () {
+      final rows = bookmarkTree(
+        _outline([('a', 1, 0, 0), ('b', 2, 0, 1), ('c', 3, 0, 0)]),
+      );
+      final visible = visibleRows(rows, {'a', 'c'});
+      expect(show(visible.map((r) => r.row)), '0a 0c');
+      expect(visible.map((r) => r.parent), [true, false]);
+    });
+
+    test('nesting a bookmark takes what is inside it along', () {
+      final outline = _outline([
+        ('a', 1, 0, 0),
+        ('b', 2, 0, 0),
+        ('c', 3, 0, 1),
+        ('d', 4, 0, 0),
+      ]);
+      expect(shiftedLevels(outline, 'b', 1), {'b': 1, 'c': 2});
+      expect(shiftedLevels(outline, 'c', -1), {'c': 0});
+      expect(shiftedLevels(outline, 'a', 1), isNull, reason: 'nothing before');
+      expect(shiftedLevels(outline, 'a', -1), isNull);
+      expect(shiftedLevels(outline, 'c', 1), isNull, reason: 'already a child');
+      expect(levelsWithout(outline, 'b'), {'c': 0});
+    });
+
+    test('a new bookmark does not change the parent of the others', () {
+      final outline = _outline([
+        ('a', 1, 0, 0),
+        ('b', 3, 0, 1),
+        ('c', 4, 0, 0),
+      ]);
+      expect(levelForNew(outline, '2', 0), 1);
+      expect(levelForNew(outline, '3', 50), 1);
+      expect(levelForNew(outline, '4', 50), 0);
+      expect(levelForNew(_outline([]), '1', 0), 0);
     });
   });
 
@@ -242,92 +271,124 @@ void main() {
     Finder inSidebar(Finder finder) =>
         find.descendant(of: find.byType(NotebookSidebar), matching: finder);
 
-    Future<void> add(WidgetTester tester, String entry, {String? name}) async {
-      await tester.tap(find.byTooltip('Aggiungi'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(entry));
-      await tester.pumpAndSettle();
-      if (name != null) {
-        await tester.enterText(find.byType(TextField), name);
-        await tester.testTextInput.receiveAction(TextInputAction.done);
-        await tester.pumpAndSettle();
-      }
-    }
-
     void useSize(WidgetTester tester, Size size) {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
     }
 
-    testWidgets('chapters, bookmarks and pages from the sidebar', (
-      tester,
-    ) async {
+    testWidgets('bookmarks and headings from the sidebar', (tester) async {
       useSize(tester, const Size(1100, 800));
       await open(tester);
       final before = viewport(tester);
+      final notebook = before.widget.notebook;
       await tester.tap(find.byTooltip('Barra laterale'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(viewport(tester), same(before), reason: 'pages are not rebuilt');
-      expect(inSidebar(find.text('Quaderno')), findsOneWidget);
+      // A new notebook has nothing here.
+      expect(
+        inSidebar(find.text('Nessun segnalibro e nessun titolo #')),
+        findsOneWidget,
+      );
 
-      final notebook = before.widget.notebook;
-      // A chapter from the fourth page; the first page cannot start one.
-      await add(tester, 'Capitolo da questa pagina');
-      expect(find.textContaining('è già l\'inizio'), findsOneWidget);
-      before.showPage('pg_4');
-      await tester.pump();
-      await add(tester, 'Capitolo da questa pagina', name: 'Derivate');
-      expect(notebook.outline.chapters, hasLength(2));
-      expect(notebook.outline.chapters.last.pageIds, ['pg_4', 'pg_5', 'pg_6']);
+      Future<void> addBookmark(String name) async {
+        await tester.tap(find.byTooltip('Aggiungi segnalibro qui'));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField), name);
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pumpAndSettle();
+      }
 
-      // A bookmark in the middle of page 5 brings back exactly there.
-      before.showPage('pg_5', y: 200);
+      await addBookmark('Cap 1');
+      before.showPage('pg_2', y: 200);
       await tester.pump();
-      await add(tester, 'Segnalibro qui', name: 'Teorema');
       final top = before.camera.origin.dy;
-      await tester.tap(inSidebar(find.text('Quaderno')));
+      await addBookmark('Cap 1.1');
+      expect(notebook.outline.bookmarks.map((b) => b.level), [0, 0]);
+
+      // The arrows under the mouse make it a child.
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      await mouse.moveTo(tester.getCenter(inSidebar(find.text('Cap 1.1'))));
       await tester.pumpAndSettle();
-      expect(before.camera.origin.dy, lessThan(100));
-      await tester.tap(inSidebar(find.text('Teorema')));
+      await tester.tap(find.byTooltip('Rendi figlio del precedente'));
+      await tester.pumpAndSettle();
+      expect(notebook.outline.bookmarks.map((b) => b.level), [0, 1]);
+      await mouse.removePointer();
+
+      // Headings written on a page appear by themselves, under it.
+      const source = 'riga\n\n# Limiti\n\ntesto\n\n## Notevoli';
+      await tester.runAsync(() => notebook.page('pg_4'));
+      notebook.addElements('pg_4', [
+        const MarkdownElement(
+          id: 'el_text',
+          layout: MarkdownLayout.flow,
+          source: source,
+        ),
+      ]);
+      await settle(
+        tester,
+        () => inSidebar(find.text('Notevoli')).evaluate().isNotEmpty,
+      );
+      double left(String title) =>
+          tester.getTopLeft(inSidebar(find.text(title))).dx;
+      expect(left('Cap 1'), lessThan(left('Cap 1.1')));
+      expect(left('Cap 1.1'), lessThan(left('Limiti')));
+      expect(left('Limiti'), lessThan(left('Notevoli')));
+
+      // A click goes to the heading: where it is really drawn.
+      await tester.tap(inSidebar(find.text('Limiti')));
+      await tester.pumpAndSettle();
+      final drawn = tester.getTopLeft(
+        find.descendant(
+          of: find.byType(MarkdownView),
+          matching: find.textContaining('Limiti'),
+        ),
+      );
+      final viewTop = tester.getTopLeft(find.byType(PinViewport)).dy;
+      expect((drawn.dy - viewTop) / before.camera.scale, closeTo(12, 3));
+      await tester.tap(inSidebar(find.text('Cap 1.1')));
       await tester.pumpAndSettle();
       expect(before.camera.origin.dy, closeTo(top, 0.01));
 
-      // A new page goes after the one on screen, and is shown.
-      await tester.tap(find.byTooltip('Aggiungi'));
+      // Only one kind.
+      await tester.tap(find.byTooltip('Solo titoli #'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Pagina dopo questa'));
-      await settle(tester, () => notebook.outline.pageIds.length == 7);
+      expect(inSidebar(find.text('Cap 1')), findsNothing);
+      expect(inSidebar(find.text('Limiti')), findsOneWidget);
+      await tester.tap(find.byTooltip('Solo segnalibri'));
       await tester.pumpAndSettle();
-      final ids = notebook.outline.pageIds.toList();
-      expect(ids.sublist(0, 5), ['pg_1', 'pg_2', 'pg_3', 'pg_4', 'pg_5']);
-      expect(ids.last, 'pg_6');
-      expect(
-        before.camera.origin.dy,
-        closeTo(before.layout.slotOf(ids[5])!.rect.top - 12, 1),
-      );
+      expect(inSidebar(find.text('Cap 1')), findsOneWidget);
+      expect(inSidebar(find.text('Limiti')), findsNothing);
 
-      // Right click: delete the chapter, keep its pages.
+      // Right click, delete: its child moves out. Ctrl+Z works right after.
       await tester.tap(
-        inSidebar(find.text('Derivate')),
+        inSidebar(find.text('Cap 1')),
         buttons: kSecondaryButton,
         kind: PointerDeviceKind.mouse,
       );
       await tester.pumpAndSettle();
       await tester.tap(find.text('Elimina'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Tieni le pagine'));
-      await tester.pumpAndSettle();
-      expect(notebook.outline.chapters, hasLength(1));
-      expect(notebook.outline.pageIds, ids);
-
-      // Ctrl+Z works right after using the sidebar.
+      expect(notebook.outline.bookmarks.single.level, 0);
       await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
       await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);
       await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
       await tester.pumpAndSettle();
-      expect(inSidebar(find.text('Derivate')), findsOneWidget);
+      expect(notebook.outline.bookmarks.map((b) => b.level), [0, 1]);
+
+      // A new page goes after the one on screen, and is shown.
+      await tester.tap(find.byTooltip('Aggiungi pagina dopo questa'));
+      await settle(tester, () => notebook.outline.pageIds.length == 7);
+      await tester.pumpAndSettle();
+      final ids = notebook.outline.pageIds.toList();
+      expect(ids.indexOf('pg_2'), 1);
+      expect(ids.indexOf('pg_3'), 3);
+      expect(
+        before.camera.origin.dy,
+        closeTo(before.layout.slotOf(ids[2])!.rect.top - 12, 1),
+      );
       expect(tester.takeException(), isNull);
       await close(tester);
     });
@@ -361,7 +422,11 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(tester.getSize(find.byType(PinViewport)).width, 400);
       // Picking a place closes it.
-      await tester.tap(inSidebar(find.text('Quaderno')));
+      viewport(tester).widget.notebook.addBookmark(
+        const Bookmark(id: 'bm', pageId: 'pg_3', title: 'Lemma'),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(inSidebar(find.text('Lemma')));
       await tester.pumpAndSettle();
       expect(find.byType(NotebookSidebar), findsNothing);
       expect(stows.pinSidebarOpen.value, isFalse);

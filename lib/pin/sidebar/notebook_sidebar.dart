@@ -2,48 +2,37 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:saber/pin/model/geometry.dart';
 import 'package:saber/pin/model/manifest.dart';
 import 'package:saber/pin/model/open_notebook.dart';
 import 'package:saber/pin/model/outline.dart';
 import 'package:saber/pin/model/page_data.dart';
 import 'package:saber/pin/model/pin_id.dart';
+import 'package:saber/pin/sidebar/heading_index.dart';
 import 'package:saber/pin/sidebar/outline_rows.dart';
 import 'package:saber/pin/sidebar/sidebar_dialogs.dart';
 
 /// A point of the notebook: a page and a height on it, in points.
 typedef NotebookPlace = ({String pageId, double y});
 
-enum _AddAction { page, chapterHere, chapterAtEnd, bookmark }
-
-enum _RowAction { rename, up, down, into, out, delete }
-
-/// The outline beside the pages: chapters and bookmarks, to move around the
-/// notebook and to organise it. A view on [notebook], like the pages.
+/// The bookmarks and Markdown headings beside the pages, to move around the
+/// notebook. A view on [notebook], like the pages.
 class NotebookSidebar extends StatefulWidget {
   const new({
     super.key,
     required this.notebook,
-    required this.currentPage,
-    required this.placeOnScreen,
+    required this.headings,
+    required this.place,
     required this.onOpen,
-    required this.onMessage,
-    required this.beforeRemoving,
   });
 
   final OpenNotebook notebook;
+  final HeadingIndex headings;
 
-  /// The page being looked at.
-  final ValueListenable<String?> currentPage;
-
-  /// The top of the view, where a new bookmark goes.
-  final NotebookPlace? Function() placeOnScreen;
+  /// What is being looked at: the page and the height at the top of the
+  /// view. A new bookmark goes there.
+  final ValueListenable<NotebookPlace?> place;
 
   final void Function(NotebookPlace place) onOpen;
-  final void Function(String message) onMessage;
-
-  /// Called before pages are deleted: whoever is editing them must stop.
-  final VoidCallback beforeRemoving;
 
   @override
   State<NotebookSidebar> createState() => _NotebookSidebarState();
@@ -51,12 +40,16 @@ class NotebookSidebar extends StatefulWidget {
 
 class _NotebookSidebarState extends State<NotebookSidebar> {
   final _collapsed = <String>{};
-  var _onlyBookmarks = false;
+  var _filter = OutlineFilter.all;
 
   /// The outline the rows were made from: the notebook also notifies on
   /// every stroke, which must not rebuild the list.
   late NotebookOutline _outline;
-  late List<OutlineRow> _rows;
+  late Map<String, int> _pageNumbers;
+  late List<({OutlineRow row, bool parent})> _rows;
+
+  /// The row of the place being looked at (-1 = before them all).
+  var _current = -1;
 
   OpenNotebook get _notebook => widget.notebook;
 
@@ -64,204 +57,154 @@ class _NotebookSidebarState extends State<NotebookSidebar> {
   void initState() {
     super.initState();
     _refresh();
-    _notebook.addListener(_onNotebookChanged);
+    _listen(widget);
   }
 
   @override
   void didUpdateWidget(NotebookSidebar old) {
     super.didUpdateWidget(old);
-    if (old.notebook != _notebook) {
-      old.notebook.removeListener(_onNotebookChanged);
-      _notebook.addListener(_onNotebookChanged);
-      _refresh();
+    if (old.notebook == _notebook &&
+        old.headings == widget.headings &&
+        old.place == widget.place) {
+      return;
     }
+    _unlisten(old);
+    _listen(widget);
+    _refresh();
   }
 
   @override
   void dispose() {
-    _notebook.removeListener(_onNotebookChanged);
+    _unlisten(widget);
     super.dispose();
   }
 
+  void _listen(NotebookSidebar widget) {
+    widget.notebook.addListener(_onNotebookChanged);
+    widget.headings.addListener(_onHeadingsChanged);
+    widget.place.addListener(_onMoved);
+  }
+
+  void _unlisten(NotebookSidebar widget) {
+    widget.notebook.removeListener(_onNotebookChanged);
+    widget.headings.removeListener(_onHeadingsChanged);
+    widget.place.removeListener(_onMoved);
+  }
+
   void _onNotebookChanged() {
-    if (identical(_outline, _notebook.outline)) return;
-    setState(_refresh);
+    if (!identical(_outline, _notebook.outline)) setState(_refresh);
+  }
+
+  void _onHeadingsChanged() => setState(_refresh);
+
+  /// Scrolling rebuilds the list only when it reaches another row.
+  void _onMoved() {
+    final current = _findCurrent();
+    if (current != _current) setState(() => _current = current);
   }
 
   void _refresh() {
     _outline = _notebook.outline;
-    _rows = outlineRows(
-      _outline,
-      collapsed: _collapsed,
-      onlyBookmarks: _onlyBookmarks,
+    _pageNumbers = {
+      for (final (index, id) in _outline.pageIds.indexed) id: index + 1,
+    };
+    _rows = visibleRows(
+      outlineRows(_outline, widget.headings.of, filter: _filter),
+      _collapsed,
+    );
+    _current = _findCurrent();
+  }
+
+  /// The last row at or above the place: rows are in reading order.
+  int _findCurrent() {
+    final place = widget.place.value;
+    final page = _pageNumbers[place?.pageId];
+    if (place == null || page == null) return -1;
+    // Rounding must not leave out the row that was just opened.
+    final y = place.y + 1;
+    var low = 0, high = _rows.length;
+    while (low < high) {
+      final mid = (low + high) >> 1;
+      final row = _rows[mid].row;
+      if (row.page < page || (row.page == page && row.y <= y)) {
+        low = mid + 1;
+      } else {
+        high = mid;
+      }
+    }
+    return low - 1;
+  }
+
+  // ---- Commands ----
+
+  Future<void> _addBookmark() async {
+    final place = widget.place.value;
+    if (place == null) return;
+    final title = await askName(
+      context,
+      title: 'Nuovo segnalibro',
+      initial: 'Pagina ${_pageNumbers[place.pageId] ?? ''}'.trim(),
+    );
+    // The page may have been deleted while the dialog was open.
+    if (title == null || !mounted || !_outline.containsPage(place.pageId)) {
+      return;
+    }
+    _notebook.addBookmark(
+      Bookmark(
+        id: PinId.bookmark(),
+        pageId: place.pageId,
+        title: title,
+        y: place.y,
+        level: levelForNew(_outline, place.pageId, place.y),
+      ),
     );
   }
 
-  // ---- Adding ----
-
-  Future<void> _add(_AddAction action) async {
-    final place = widget.placeOnScreen();
-    switch (action) {
-      case _AddAction.page:
-        await _addPage(place);
-      case _AddAction.chapterHere:
-        await _splitChapter(place);
-      case _AddAction.chapterAtEnd:
-        final title = await _askName('Nuovo capitolo', 'Capitolo');
-        if (title == null) return;
-        final page = await _blankPageLike(_outline.pageIds.lastOrNull);
-        if (!mounted) return;
-        _notebook.addChapter(title, pages: [page]);
-        widget.onOpen((pageId: page.id, y: 0));
-      case _AddAction.bookmark:
-        if (place == null) return;
-        final number = _outline.pageIds.toList().indexOf(place.pageId) + 1;
-        final title = await _askName('Nuovo segnalibro', 'Pagina $number');
-        if (title == null || !_outline.containsPage(place.pageId)) return;
-        _notebook.addBookmark(
-          Bookmark(
-            id: PinId.bookmark(),
-            pageId: place.pageId,
-            title: title,
-            y: place.y,
-          ),
-        );
+  /// Adds a page after the one on screen, with its size and paper (white
+  /// after a PDF page).
+  Future<void> _addPage() async {
+    final from = widget.place.value?.pageId;
+    if (from == null) return;
+    PageBackground? paper;
+    try {
+      paper = (await _notebook.page(from)).background;
+    } on Object {
+      paper = null; // Unreadable page: white paper.
     }
-  }
-
-  Future<void> _addPage(NotebookPlace? place) async {
-    final page = await _blankPageLike(place?.pageId);
-    if (!mounted) return;
-    final at = place == null ? null : _outline.positionOfPage(place.pageId);
-    final chapter = _outline.chapters.lastOrNull;
-    if (at != null) {
-      _notebook.insertPages([page], Position(at.chapterId, at.index! + 1));
-    } else if (chapter != null) {
-      _notebook.insertPages([page], Position(chapter.id));
-    } else {
-      _notebook.addChapter(_outline.title, pages: [page]);
-    }
+    final at = _notebook.outline.positionOfPage(from);
+    if (!mounted || at == null) return;
+    final page = PageData(
+      id: PinId.page(),
+      size: _notebook.pageSize(from),
+      background: paper is PatternBackground
+          ? paper
+          : const PatternBackground(),
+    );
+    _notebook.insertPages([page], Position(at.chapterId, at.index! + 1));
     widget.onOpen((pageId: page.id, y: 0));
   }
 
-  Future<void> _splitChapter(NotebookPlace? place) async {
-    if (place == null) return;
-    final at = _outline.positionOfPage(place.pageId);
-    if (at == null) return;
-    if (at.index == 0) {
-      final title = _outline.findChapter(at.chapterId)!.title;
-      widget.onMessage('Questa pagina è già l\'inizio di "$title".');
-      return;
-    }
-    final title = await _askName('Nuovo capitolo da questa pagina', 'Capitolo');
-    // The pages may have changed while the dialog was open.
-    if (title == null) return;
-    if ((_outline.positionOfPage(place.pageId)?.index ?? 0) == 0) return;
-    _notebook.splitChapter(place.pageId, title);
+  void _shift(Bookmark bookmark, int by) {
+    final levels = shiftedLevels(_outline, bookmark.id, by);
+    if (levels != null) _notebook.setBookmarkLevels(levels);
   }
 
-  /// A blank page with the size and paper of [pageId]; white if that page
-  /// shows a PDF or cannot be read.
-  Future<PageData> _blankPageLike(String? pageId) async {
-    PageData? model;
-    if (pageId != null) {
-      try {
-        model = await _notebook.page(pageId);
-      } on Object {
-        model = null;
-      }
-    }
-    return PageData(
-      id: PinId.page(),
-      size: pageId == null ? PageSize.a4Portrait : _notebook.pageSize(pageId),
-      background: switch (model?.background) {
-        final PatternBackground pattern => pattern,
-        _ => const PatternBackground(),
-      },
+  Future<void> _rename(Bookmark bookmark) async {
+    final title = await askName(
+      context,
+      title: 'Rinomina segnalibro',
+      initial: bookmark.title,
     );
-  }
-
-  Future<String?> _askName(String title, String initial) async {
-    final name = await askName(context, title: title, initial: initial);
-    return mounted ? name : null;
-  }
-
-  // ---- Chapters and bookmarks ----
-
-  Future<void> _onChapter(Chapter chapter, _RowAction action) async {
-    switch (action) {
-      case _RowAction.rename:
-        final title = await _askName('Rinomina capitolo', chapter.title);
-        if (title == null || _outline.findChapter(chapter.id) == null) return;
-        _notebook.renameChapter(chapter.id, title);
-      case _RowAction.up:
-        _move(chapter, ChapterMove.up);
-      case _RowAction.down:
-        _move(chapter, ChapterMove.down);
-      case _RowAction.into:
-        _move(chapter, ChapterMove.into);
-      case _RowAction.out:
-        _move(chapter, ChapterMove.out);
-      case _RowAction.delete:
-        await _deleteChapter(chapter);
-    }
-  }
-
-  void _move(Chapter chapter, ChapterMove move) {
-    final target = chapterMoveTarget(_outline, chapter.id, move);
-    if (target != null) _notebook.moveChapter(chapter.id, target);
-  }
-
-  Future<void> _deleteChapter(Chapter chapter) async {
-    final pages = chapter.pageIds.length;
-    final onlyTopLevel =
-        _outline.chapters.length == 1 &&
-        _outline.chapters.single.id == chapter.id;
-    if (onlyTopLevel) {
-      widget.onMessage('Non si può eliminare l\'unico capitolo del quaderno.');
-      return;
-    }
-    var how = ChapterDeletion.keepPages;
-    if (pages > 0) {
-      final answer = await askChapterDeletion(
-        context,
-        title: chapter.title,
-        pages: pages,
-        canKeep: true,
-        canDeletePages: pages < _outline.pageIds.length,
-      );
-      if (answer == null || !mounted) return;
-      how = answer;
-    }
-    if (_outline.findChapter(chapter.id) == null) return;
-    if (how == ChapterDeletion.keepPages) {
-      _notebook.dissolveChapter(chapter.id);
-      return;
-    }
-    widget.beforeRemoving();
-    try {
-      await _notebook.deleteChapter(chapter.id);
-    } on Object {
-      // Undo needs every page in memory: one that cannot be read blocks it.
-      if (mounted) {
-        widget.onMessage('Capitolo non eliminato: una pagina non si legge.');
-      }
-      return;
-    }
-    if (mounted) widget.onMessage('Capitolo eliminato. Ctrl+Z lo riporta.');
-  }
-
-  Future<void> _onBookmark(Bookmark bookmark, _RowAction action) async {
-    bool exists() => _outline.bookmarks.any((b) => b.id == bookmark.id);
-    if (action == _RowAction.delete) {
-      if (exists()) _notebook.removeBookmark(bookmark.id);
-      return;
-    }
-    final title = await _askName('Rinomina segnalibro', bookmark.title);
-    if (title != null && exists()) {
+    if (title == null || !mounted) return;
+    if (_outline.bookmarks.any((b) => b.id == bookmark.id)) {
       _notebook.renameBookmark(bookmark.id, title);
     }
   }
+
+  void _remove(Bookmark bookmark) => _notebook.removeBookmark(
+    bookmark.id,
+    levels: levelsWithout(_outline, bookmark.id),
+  );
 
   // ---- Build ----
 
@@ -270,228 +213,174 @@ class _NotebookSidebarState extends State<NotebookSidebar> {
     color: Theme.of(context).colorScheme.surfaceContainerLow,
     child: Column(
       children: [
-        _header(context),
+        _header(),
         const Divider(height: 1),
         Expanded(
           child: _rows.isEmpty
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Text(
-                      _onlyBookmarks ? 'Nessun segnalibro' : 'Nessun capitolo',
-                    ),
-                  ),
-                )
-              : ValueListenableBuilder(
-                  valueListenable: widget.currentPage,
-                  builder: (context, pageId, _) {
-                    final current = _currentChapter(pageId);
-                    return ListView.builder(
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      itemCount: _rows.length,
-                      itemBuilder: (context, index) => switch (_rows[index]) {
-                        final ChapterRow row => _chapter(
-                          context,
-                          row,
-                          current: row.chapter.id == current,
-                        ),
-                        final BookmarkRow row => _bookmark(context, row),
-                      },
-                    );
-                  },
+              ? _empty(context)
+              : ListView.builder(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  itemExtent: _RowTile.height,
+                  itemCount: _rows.length,
+                  itemBuilder: (context, index) => _row(index),
                 ),
         ),
       ],
     ),
   );
 
-  /// The chapter to highlight: the one holding [pageId] or, if it is inside
-  /// a collapsed one, that one.
-  String? _currentChapter(String? pageId) {
-    if (pageId == null) return null;
-    var id = _outline.positionOfPage(pageId)?.chapterId;
-    var shown = id;
-    while (id != null) {
-      if (_collapsed.contains(id)) shown = id;
-      id = _outline.placeOfChapter(id)?.parentId;
-    }
-    return shown;
-  }
-
-  Widget _header(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(left: 16, right: 4),
+  Widget _header() => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 4),
     child: Row(
       children: [
-        Expanded(
-          child: Text('Indice', style: Theme.of(context).textTheme.titleMedium),
-        ),
-        IconButton(
-          tooltip: 'Solo segnalibri',
-          isSelected: _onlyBookmarks,
-          icon: const Icon(Icons.bookmarks_outlined),
-          selectedIcon: const Icon(Icons.bookmarks),
-          onPressed: () => setState(() {
-            _onlyBookmarks = !_onlyBookmarks;
-            _refresh();
-          }),
-        ),
-        if (!_notebook.readOnly)
-          PopupMenuButton<_AddAction>(
-            tooltip: 'Aggiungi',
-            icon: const Icon(Icons.add),
-            onSelected: (action) => unawaited(_add(action)),
-            itemBuilder: (context) => [
-              for (final (action, icon, label) in const [
-                (
-                  _AddAction.page,
-                  Icons.note_add_outlined,
-                  'Pagina dopo questa',
-                ),
-                (
-                  _AddAction.bookmark,
-                  Icons.bookmark_add_outlined,
-                  'Segnalibro qui',
-                ),
-                (
-                  _AddAction.chapterHere,
-                  Icons.call_split,
-                  'Capitolo da questa pagina',
-                ),
-                (
-                  _AddAction.chapterAtEnd,
-                  Icons.playlist_add,
-                  'Capitolo in fondo',
-                ),
-              ])
-                PopupMenuItem(
-                  value: action,
-                  child: Row(
-                    children: [
-                      Icon(icon, size: 20),
-                      const SizedBox(width: 12),
-                      Flexible(child: Text(label)),
-                    ],
-                  ),
-                ),
-            ],
+        for (final (filter, icon, label) in const [
+          (OutlineFilter.all, Icons.toc, 'Tutti'),
+          (OutlineFilter.headings, Icons.tag, 'Solo titoli #'),
+          (OutlineFilter.bookmarks, Icons.bookmark_outline, 'Solo segnalibri'),
+        ])
+          IconButton(
+            tooltip: label,
+            isSelected: _filter == filter,
+            style: _filter == filter
+                ? IconButton.styleFrom(
+                    backgroundColor: Theme.of(context)
+                        .colorScheme
+                        .secondaryContainer,
+                  )
+                : null,
+            icon: Icon(icon),
+            onPressed: () => setState(() {
+              _filter = filter;
+              _refresh();
+            }),
           ),
+        const Spacer(),
+        if (!_notebook.readOnly) ...[
+          IconButton(
+            tooltip: 'Aggiungi segnalibro qui',
+            icon: const Icon(Icons.bookmark_add_outlined),
+            onPressed: () => unawaited(_addBookmark()),
+          ),
+          IconButton(
+            tooltip: 'Aggiungi pagina dopo questa',
+            icon: const Icon(Icons.note_add_outlined),
+            onPressed: () => unawaited(_addPage()),
+          ),
+        ],
       ],
     ),
   );
 
-  Widget _chapter(
-    BuildContext context,
-    ChapterRow row, {
-    required bool current,
-  }) {
-    final chapter = row.chapter;
-    final collapsed = _collapsed.contains(chapter.id);
-    return _RowTile(
-      key: ValueKey(chapter.id),
-      depth: row.depth,
-      selected: current,
-      bold: row.depth == 0,
-      leading: row.collapsible
-          ? IconButton(
-              tooltip: collapsed ? 'Espandi' : 'Riduci',
-              iconSize: 18,
-              padding: EdgeInsets.zero,
-              icon: Icon(collapsed ? Icons.chevron_right : Icons.expand_more),
-              onPressed: () => setState(() {
-                collapsed
-                    ? _collapsed.remove(chapter.id)
-                    : _collapsed.add(chapter.id);
-                _refresh();
-              }),
-            )
-          : null,
-      title: chapter.title,
-      page: row.firstPage,
-      onTap: () {
-        final pageId = chapter.pageIds.firstOrNull;
-        if (pageId == null) {
-          widget.onMessage('Questo capitolo non ha pagine.');
-        } else {
-          widget.onOpen((pageId: pageId, y: 0));
-        }
-      },
-      menu: _notebook.readOnly
-          ? null
-          : () => [
-              (_RowAction.rename, 'Rinomina', true),
-              for (final (action, move) in const [
-                (_RowAction.up, ChapterMove.up),
-                (_RowAction.down, ChapterMove.down),
-                (_RowAction.into, ChapterMove.into),
-                (_RowAction.out, ChapterMove.out),
-              ])
-                (
-                  action,
-                  move.label,
-                  chapterMoveTarget(_outline, chapter.id, move) != null,
-                ),
-              (_RowAction.delete, 'Elimina', true),
-            ],
-      onMenu: (action) => unawaited(_onChapter(chapter, action)),
-    );
-  }
+  Widget _empty(BuildContext context) => Align(
+    alignment: Alignment.topCenter,
+    child: Padding(
+      padding: const EdgeInsets.all(24),
+      child: Text(
+        switch (_filter) {
+          OutlineFilter.all => 'Nessun segnalibro e nessun titolo #',
+          OutlineFilter.headings => 'Nessun titolo #',
+          OutlineFilter.bookmarks => 'Nessun segnalibro',
+        },
+        textAlign: TextAlign.center,
+        style: Theme.of(context).textTheme.bodySmall,
+      ),
+    ),
+  );
 
-  Widget _bookmark(BuildContext context, BookmarkRow row) {
-    final bookmark = row.bookmark;
+  Widget _row(int index) {
+    final (:row, :parent) = _rows[index];
+    final collapsed = _collapsed.contains(row.key);
+    final bookmark = row is BookmarkRow && !_notebook.readOnly
+        ? row.bookmark
+        : null;
     return _RowTile(
-      key: ValueKey(bookmark.id),
-      depth: row.depth,
-      leading: const Icon(Icons.bookmark, size: 16),
-      title: bookmark.title,
-      page: row.page,
-      onTap: () => widget.onOpen((pageId: bookmark.pageId, y: bookmark.y)),
-      menu: _notebook.readOnly
+      key: ValueKey(row.key),
+      row: row,
+      selected: index == _current,
+      collapsed: parent ? collapsed : null,
+      onToggle: () => setState(() {
+        collapsed ? _collapsed.remove(row.key) : _collapsed.add(row.key);
+        _refresh();
+      }),
+      onTap: () => widget.onOpen((pageId: row.pageId, y: row.y)),
+      actions: bookmark == null
           ? null
-          : () => const [
-              (_RowAction.rename, 'Rinomina', true),
-              (_RowAction.delete, 'Elimina', true),
-            ],
-      onMenu: (action) => unawaited(_onBookmark(bookmark, action)),
+          : () => (
+              out: shiftedLevels(_outline, bookmark.id, -1) == null
+                  ? null
+                  : () => _shift(bookmark, -1),
+              into: shiftedLevels(_outline, bookmark.id, 1) == null
+                  ? null
+                  : () => _shift(bookmark, 1),
+              rename: () => unawaited(_rename(bookmark)),
+              remove: () => _remove(bookmark),
+            ),
     );
   }
 }
 
-/// A line of the outline. Its menu opens with its button or a right click.
-class _RowTile extends StatelessWidget {
+/// What can be done with a bookmark; null = not possible for this one.
+typedef _BookmarkActions = ({
+  VoidCallback? out,
+  VoidCallback? into,
+  VoidCallback rename,
+  VoidCallback remove,
+});
+
+/// A line of the list. A bookmark has a menu (button or right click) and,
+/// under the mouse, the arrows to nest it.
+class _RowTile extends StatefulWidget {
   const new({
     super.key,
-    required this.depth,
-    required this.title,
-    required this.page,
+    required this.row,
+    required this.selected,
+    required this.collapsed,
+    required this.onToggle,
     required this.onTap,
-    required this.menu,
-    required this.onMenu,
-    this.leading,
-    this.selected = false,
-    this.bold = false,
+    required this.actions,
   });
 
-  final int depth;
-  final Widget? leading;
-  final String title;
-  final int? page;
+  final OutlineRow row;
   final bool selected;
-  final bool bold;
+
+  /// Null if there is nothing inside it.
+  final bool? collapsed;
+  final VoidCallback onToggle;
   final VoidCallback onTap;
 
-  /// The menu's entries (action, label, enabled), made when it opens.
-  final List<(_RowAction, String, bool)> Function()? menu;
-  final void Function(_RowAction action) onMenu;
+  /// Worked out only when needed (under the mouse, or for the menu).
+  final _BookmarkActions Function()? actions;
 
-  /// Deep chapters stop moving right, or their titles would have no room.
-  static const _maxIndent = 6;
+  static const height = 38.0;
 
-  List<PopupMenuEntry<_RowAction>> _entries() => [
-    for (final (action, label, enabled) in menu!())
-      PopupMenuItem(value: action, enabled: enabled, child: Text(label)),
-  ];
+  /// Deep rows stop moving right, or their titles would have no room.
+  static const _maxIndent = 7;
 
-  Future<void> _openMenu(BuildContext context, Offset global) async {
+  @override
+  State<_RowTile> createState() => _RowTileState();
+}
+
+class _RowTileState extends State<_RowTile> {
+  var _hovered = false;
+
+  List<PopupMenuEntry<VoidCallback>> _entries() {
+    final actions = widget.actions!();
+    return [
+      for (final (label, action) in [
+        ('Rendi figlio del precedente', actions.into),
+        ('Porta fuori di un livello', actions.out),
+        ('Rinomina', actions.rename),
+        ('Elimina', actions.remove),
+      ])
+        PopupMenuItem(
+          value: action,
+          enabled: action != null,
+          child: Text(label),
+        ),
+    ];
+  }
+
+  Future<void> _openMenu(Offset global) async {
     final overlay =
         Overlay.of(context).context.findRenderObject()! as RenderBox;
     final action = await showMenu(
@@ -502,56 +391,97 @@ class _RowTile extends StatelessWidget {
       ),
       items: _entries(),
     );
-    if (action != null) onMenu(action);
+    action?.call();
   }
+
+  Widget _small(String tooltip, IconData icon, VoidCallback? onPressed) =>
+      IconButton(
+        tooltip: tooltip,
+        iconSize: 18,
+        padding: EdgeInsets.zero,
+        constraints: const BoxConstraints.tightFor(width: 26, height: 32),
+        style: const ButtonStyle(
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
+        icon: Icon(icon),
+        onPressed: onPressed,
+      );
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final row = widget.row;
+    final collapsed = widget.collapsed;
+    final arrows = _hovered ? widget.actions?.call() : null;
     return Material(
-      color: selected
+      color: widget.selected
           ? theme.colorScheme.secondaryContainer
           : Colors.transparent,
       child: InkWell(
-        onTap: onTap,
-        onSecondaryTapUp: menu == null
+        onTap: widget.onTap,
+        onHover: (hovered) => setState(() => _hovered = hovered),
+        onSecondaryTapUp: widget.actions == null
             ? null
-            : (details) =>
-                  unawaited(_openMenu(context, details.globalPosition)),
+            : (details) => unawaited(_openMenu(details.globalPosition)),
         child: Padding(
-          padding: EdgeInsets.only(left: 4 + 14.0 * depth.clamp(0, _maxIndent)),
-          child: SizedBox(
-            height: 40,
-            child: Row(
-              children: [
-                SizedBox(width: 32, child: Center(child: leading)),
-                Expanded(
-                  child: Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: bold
-                        ? const TextStyle(fontWeight: FontWeight.w600)
-                        : null,
-                  ),
+          padding: EdgeInsets.only(
+            left: 2 + 14.0 * row.depth.clamp(0, _RowTile._maxIndent),
+          ),
+          child: Row(
+            children: [
+              if (collapsed == null)
+                const SizedBox(width: 26)
+              else
+                _small(
+                  collapsed ? 'Espandi' : 'Riduci',
+                  collapsed ? Icons.chevron_right : Icons.expand_more,
+                  widget.onToggle,
                 ),
-                if (page != null)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: Text('$page', style: theme.textTheme.bodySmall),
-                  ),
-                if (menu != null)
-                  PopupMenuButton<_RowAction>(
+              Icon(
+                row is BookmarkRow ? Icons.bookmark : Icons.tag,
+                size: 15,
+                color: row is BookmarkRow
+                    ? theme.colorScheme.primary
+                    : theme.colorScheme.outline,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  row.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              if (arrows != null) ...[
+                _small(
+                  'Porta fuori di un livello',
+                  Icons.arrow_back,
+                  arrows.out,
+                ),
+                _small(
+                  'Rendi figlio del precedente',
+                  Icons.arrow_forward,
+                  arrows.into,
+                ),
+              ] else
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: Text('${row.page}', style: theme.textTheme.bodySmall),
+                ),
+              if (widget.actions != null)
+                SizedBox(
+                  width: 28,
+                  child: PopupMenuButton<VoidCallback>(
                     tooltip: 'Altro',
                     iconSize: 18,
                     padding: EdgeInsets.zero,
                     itemBuilder: (context) => _entries(),
-                    onSelected: onMenu,
-                  )
-                else
-                  const SizedBox(width: 12),
-              ],
-            ),
+                    onSelected: (action) => action(),
+                  ),
+                )
+              else
+                const SizedBox(width: 6),
+            ],
           ),
         ),
       ),
