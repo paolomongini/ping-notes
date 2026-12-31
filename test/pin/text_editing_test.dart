@@ -497,4 +497,99 @@ void main() {
     expect(source(view), contains('ha §massimo.'));
     await close(tester);
   });
+
+  testWidgets('caret and selection after undo, clicks, PageDown, accents', (
+    tester,
+  ) async {
+    final view = await open(tester);
+    const end = _notes.length;
+    int caret() =>
+        source(view).length -
+        editor(tester).controller.text.length +
+        editor(tester).controller.selection.extentOffset;
+
+    // Undo of repeated text: the caret stays where the text changed.
+    await click(tester, before(tester, 'normale'));
+    await key(tester, LogicalKeyboardKey.end, control: true);
+    for (var i = 0; i < 2; i++) {
+      clipboard = 'normale.';
+      await key(tester, LogicalKeyboardKey.keyV, control: true);
+      await tester.pump(const Duration(seconds: 2));
+    }
+    await key(tester, LogicalKeyboardKey.keyZ, control: true);
+    expect(caret(), end + 8);
+    await key(tester, LogicalKeyboardKey.keyZ, control: true);
+    expect(source(view), _notes);
+    expect(caret(), end);
+
+    // After a click, up and down keep the column of the click.
+    await key(tester, LogicalKeyboardKey.home, control: true);
+    await key(tester, LogicalKeyboardKey.arrowDown);
+    await key(tester, LogicalKeyboardKey.arrowDown);
+    final spot = before(tester, 'massimo');
+    await click(tester, spot);
+    await key(tester, LogicalKeyboardKey.arrowDown);
+    await key(tester, LogicalKeyboardKey.arrowDown); // the empty line
+    await key(tester, LogicalKeyboardKey.arrowUp);
+    await type(tester, '§');
+    expect(source(view), isNot(contains('\n§> E anche')));
+    await key(tester, LogicalKeyboardKey.backspace);
+    expect(source(view), _notes);
+
+    // PageDown leaves the selection: a letter must not replace it.
+    await key(tester, LogicalKeyboardKey.keyA, control: true);
+    final state = tester.state<EditableTextState>(find.byType(EditableText));
+    state.userUpdateTextEditingValue(
+      state.textEditingValue.copyWith(
+        selection: const TextSelection.collapsed(offset: 3),
+      ),
+      SelectionChangedCause.keyboard,
+    );
+    await tester.pump();
+    await type(tester, 'x');
+    expect(source(view), endsWith('\nUltximo paragrafo con testo normale.'));
+    expect(source(view), startsWith('# Analisi'));
+    await key(tester, LogicalKeyboardKey.keyZ, control: true);
+
+    // An accent composed over a selection of all the blocks.
+    await key(tester, LogicalKeyboardKey.keyA, control: true);
+    final part = editor(tester).controller.value;
+    tester.testTextInput.updateEditingValue(
+      part.copyWith(
+        text: '´',
+        selection: const TextSelection.collapsed(offset: 1),
+        composing: const TextRange(start: 0, end: 1),
+      ),
+    );
+    await tester.pump();
+    expect(source(view), '´');
+    expect(
+      editor(tester).controller.value.composing,
+      const TextRange(start: 0, end: 1),
+    );
+    await key(tester, LogicalKeyboardKey.keyZ, control: true);
+    expect(source(view), _notes);
+
+    // Bold over pieces that are bold already makes one piece.
+    await key(tester, LogicalKeyboardKey.end, control: true);
+    clipboard = '\n\n**a** e **b**';
+    await key(tester, LogicalKeyboardKey.keyV, control: true);
+    await key(tester, LogicalKeyboardKey.home, shift: true);
+    if (editor(tester).controller.selection.isCollapsed) {
+      final text = editor(tester).controller.text;
+      state.userUpdateTextEditingValue(
+        TextEditingValue(
+          text: text,
+          selection: TextSelection(baseOffset: 0, extentOffset: text.length),
+        ),
+        SelectionChangedCause.keyboard,
+      );
+      await tester.pump();
+    }
+    await key(tester, LogicalKeyboardKey.keyB, control: true);
+    expect(source(view), endsWith('\n**a e b**'));
+    await key(tester, LogicalKeyboardKey.keyB, control: true);
+    expect(source(view), endsWith('\na e b'));
+    await close(tester);
+  });
 }

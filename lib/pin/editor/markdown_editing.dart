@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/pin/elements/markdown/markdown_element.dart';
@@ -245,6 +246,7 @@ class MarkdownEditing extends ChangeNotifier {
   /// Puts the selection at source positions [base]–[extent] and makes the
   /// block holding [extent] active.
   void _activate(int base, int extent) {
+    _goalX = null;
     final length = _source.length;
     extent = extent.clamp(0, length);
     base = base.clamp(0, length);
@@ -300,7 +302,14 @@ class MarkdownEditing extends ChangeNotifier {
     final value = _seen = controller.value;
     if (value.text == before.text) {
       if (value.selection == before.selection) return;
-      if (_outerBase != null) _showOuterSelection();
+      if (_outerBase != null) {
+        // The caret was moved away (e.g. PageDown): nothing is selected.
+        if (value.selection.isCollapsed &&
+            !HardwareKeyboard.instance.isShiftPressed) {
+          _outerBase = null;
+        }
+        _showOuterSelection();
+      }
       _followCaret();
       return;
     }
@@ -321,7 +330,9 @@ class MarkdownEditing extends ChangeNotifier {
               value.text.endsWith(tail)
           ? value.text.substring(head.length, value.text.length - tail.length)
           : ''; // a Backspace
-      _replace((start: min(outer, caret), end: max(outer, caret)), inserted);
+      final from = min(outer, caret);
+      _replace((start: from, end: max(outer, caret)), inserted);
+      if (inserted.isNotEmpty) _compose(value.composing, from - old.start);
       return;
     }
     final selection = value.selection;
@@ -333,15 +344,33 @@ class MarkdownEditing extends ChangeNotifier {
     if (range.start != _active.start ||
         range.end != _active.start + value.text.length) {
       // The block split, merged or changed kind: follow the caret.
+      final before = _active.start;
       _activate(base, extent);
+      _compose(value.composing, before);
     } else {
       _active = range;
     }
     _edited();
   }
 
+  /// Text still being composed (a dead key, an input method) stays so in
+  /// another block, or its final form would be added to it. [composing] is
+  /// relative to source position [from].
+  void _compose(TextRange composing, int from) {
+    if (!composing.isValid || composing.isCollapsed) return;
+    final start = composing.start + from - _active.start;
+    final end = composing.end + from - _active.start;
+    if (start < 0 || end > controller.text.length) return;
+    _setEditor(
+      controller.value.copyWith(
+        composing: TextRange(start: start, end: end),
+      ),
+    );
+  }
+
   /// After every change of the text made here.
   void _edited() {
+    _goalX = null;
     notifyListeners();
     _scheduleOverflowCheck();
     _followCaret();
@@ -459,9 +488,14 @@ class MarkdownEditing extends ChangeNotifier {
     _endDrag();
     final old = _source, now = element.source;
     // The caret goes where the text changed: after what came back.
-    var same = 0;
     final most = min(old.length, now.length);
-    while (same < most &&
+    var ahead = 0;
+    while (ahead < most && old.codeUnitAt(ahead) == now.codeUnitAt(ahead)) {
+      ahead++;
+    }
+    // Repeated text must not count twice ("foofoo" back to "foo").
+    var same = 0;
+    while (same < most - ahead &&
         old.codeUnitAt(old.length - 1 - same) ==
             now.codeUnitAt(now.length - 1 - same)) {
       same++;
@@ -1212,9 +1246,17 @@ class MarkdownEditing extends ChangeNotifier {
       return KeyEventResult.ignored;
     }
     final keys = HardwareKeyboard.instance;
+    // On Apple systems Cmd gives the commands and Alt moves by words; there
+    // Ctrl+A or Cmd+arrow have other meanings, known to the editor.
+    final apple =
+        defaultTargetPlatform == TargetPlatform.macOS ||
+        defaultTargetPlatform == TargetPlatform.iOS;
     // Not with Alt: AltGr (Ctrl+Alt on Windows) types characters.
     final control =
-        (keys.isControlPressed || keys.isMetaPressed) && !keys.isAltPressed;
+        (apple ? keys.isMetaPressed : keys.isControlPressed) &&
+        !keys.isAltPressed;
+    final byWord = apple ? keys.isAltPressed : control;
+    final toLineEnd = apple && control;
     final shift = keys.isShiftPressed;
     final key = event.logicalKey;
     final isVertical =
@@ -1306,25 +1348,30 @@ class MarkdownEditing extends ChangeNotifier {
       final up = key == LogicalKeyboardKey.arrowUp;
       if (_onEdgeLine(up: up) &&
           (up ? _active.start > 0 : _active.end < _source.length)) {
-        moveTo(_beyond(up: up), extend: shift);
+        final to = _beyond(up: up);
+        final column = _goalX;
+        moveTo(to, extend: shift);
+        _goalX = column;
         return KeyEventResult.handled;
       }
       _goalX ??= _caretX();
     }
     if (key == LogicalKeyboardKey.arrowLeft &&
+        !toLineEnd &&
         caret == 0 &&
         (selection.isCollapsed || shift) &&
         _active.start > 0) {
       final to = _active.start - 1;
-      moveTo(control ? _wordBefore(to) : to, extend: shift);
+      moveTo(byWord ? _wordBefore(to) : to, extend: shift);
       return KeyEventResult.handled;
     }
     if (key == LogicalKeyboardKey.arrowRight &&
+        !toLineEnd &&
         caret == text.length &&
         (selection.isCollapsed || shift) &&
         _active.end < _source.length) {
       final to = _active.end + 1;
-      moveTo(control ? _wordAfter(to) : to, extend: shift);
+      moveTo(byWord ? _wordAfter(to) : to, extend: shift);
       return KeyEventResult.handled;
     }
     // Canc at the end of the block / Backspace at its start reach the line
@@ -1575,6 +1622,28 @@ class MarkdownEditing extends ChangeNotifier {
     _edited();
   }
 
+  /// Where [marker] is syntax (not in code, a formula…) between [start] and
+  /// [end] of the editor's text.
+  List<int> _markersIn(String marker, int start, int end) {
+    final document = _document;
+    final result = <int>[];
+    var line = _active.start;
+    for (final text in controller.text.split('\n')) {
+      final range = (start: line, end: line + text.length);
+      for (final run in document.inline(range)) {
+        final at = run.range.start - _active.start;
+        if (run.marker &&
+            document.text(run.range) == marker &&
+            at >= start &&
+            at + marker.length <= end) {
+          result.add(at);
+        }
+      }
+      line = range.end + 1;
+    }
+    return result;
+  }
+
   /// Ctrl+B / Ctrl+I: wraps the selection in [marker] (or adds an empty
   /// pair at the caret); if it is there already, removes it.
   void _wrap(String marker) {
@@ -1591,14 +1660,32 @@ class MarkdownEditing extends ChangeNotifier {
       end--;
     }
     final size = marker.length;
-    // The markers themselves may be selected.
-    final selected = text.substring(start, end);
-    if (selected.length > 2 * size &&
-        selected.startsWith(marker) &&
-        selected.endsWith(marker) &&
-        (size == 2 || !selected.startsWith('**'))) {
-      start += size;
-      end -= size;
+    // Pieces inside the selection that have it already: if it is all one
+    // piece the markers go, otherwise they become one.
+    final markers = _markersIn(marker, start, end);
+    if (markers.length >= 2 && markers.length.isEven) {
+      var inside = text.substring(start, end);
+      for (final at in markers.reversed) {
+        inside = inside.replaceRange(at - start, at - start + size, '');
+      }
+      final whole =
+          markers.length == 2 &&
+          markers.first == start &&
+          markers.last == end - size;
+      final from = whole ? start : start + size;
+      controller.value = TextEditingValue(
+        text: text.replaceRange(
+          start,
+          end,
+          whole ? inside : '$marker$inside$marker',
+        ),
+        selection: TextSelection(
+          baseOffset: from,
+          extentOffset: from + inside.length,
+        ),
+      );
+      _seal();
+      return;
     }
     var before = 0, after = 0;
     while (start - before > 0 && text[start - before - 1] == '*') {
