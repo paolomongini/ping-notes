@@ -21,6 +21,9 @@ FONT = "/usr/share/inkscape/extensions/svg_fonts/EMSTech.svg"
 WORDS = [
     "Nucleus", "Nucleolus", "Mitochondrion", "Membrane", "Cytoplasm", "Ribosomes",
     "DNA", "RNA", "Protein", "damped", "ideal",
+    "crest", "trough", "on the exam!", "why?", "ask in class", "buy a rope", "do this first",
+    "Inclined plane", "N", "mg", "friction", "energy, not matter", "node", "same speed",
+    "My examples", "loose rope: slow", "tight rope: fast",
 ]
 random.seed(4)
 
