@@ -1,6 +1,9 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/toolbar/color_bar.dart';
 import 'package:saber/pin/editor/pin_tools.dart';
+import 'package:saber/pin/editor/shapes.dart';
 import 'package:saber/pin/elements/markdown/md_view.dart';
 import 'package:saber/pin/elements/text_mark/text_mark_element.dart';
 import 'package:saber/pin/model/edit_history.dart';
@@ -78,6 +81,7 @@ class PinToolbar extends StatelessWidget {
     PinTool.ballpointPen: (Icons.create_outlined, 'Biro'),
     PinTool.highlighter: (Icons.highlight, 'Evidenziatore'),
     PinTool.pencil: (Icons.draw_outlined, 'Matita'),
+    PinTool.shapes: (Icons.category_outlined, 'Forme'),
     PinTool.eraser: (Icons.auto_fix_normal, 'Gomma'),
     PinTool.lasso: (Icons.highlight_alt, 'Lazo: cerchia per selezionare'),
     PinTool.text: (Icons.text_fields, 'Testo: seleziona e copia dal PDF'),
@@ -87,6 +91,15 @@ class PinToolbar extends StatelessWidget {
       'Post-it: clicca dove metterlo',
     ),
     PinTool.hand: (Icons.pan_tool_outlined, 'Mano: scorri con penna e mouse'),
+  };
+
+  static const _shapeIcons = <ShapeKind, (IconData, String)>{
+    ShapeKind.freehand: (Icons.gesture, 'A mano libera'),
+    ShapeKind.line: (Icons.horizontal_rule, 'Linea'),
+    ShapeKind.arrow: (Icons.arrow_right_alt, 'Freccia'),
+    ShapeKind.rectangle: (Icons.rectangle_outlined, 'Rettangolo'),
+    ShapeKind.circle: (Icons.circle_outlined, 'Cerchio'),
+    ShapeKind.triangle: (Icons.change_history, 'Triangolo'),
   };
 
   @override
@@ -103,79 +116,97 @@ class PinToolbar extends StatelessWidget {
           height: height,
           child: ListenableBuilder(
             listenable: tools,
-            builder: (context, _) => Row(
-              children: [
-                // Tools: as wide as they need, scrolling on narrow screens.
-                Flexible(
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: Row(children: _tools(colors)),
-                  ),
-                ),
-                const _Divider(),
-                // Saber's color bar takes the room that is left.
-                Expanded(
-                  child:
-                      tools.tool == PinTool.eraser ||
-                          tools.tool == PinTool.hand ||
-                          tools.tool == PinTool.write
-                      ? const SizedBox.shrink()
-                      : ColorBar(
-                          axis: Axis.horizontal,
-                          currentColor: tools.color,
-                          invert: false,
-                          setColor: (color) {
-                            tools.color = color;
-                            onColorPicked?.call(color);
-                          },
-                        ),
-                ),
-                if (tools.tool.draws) ...[
-                  const _Divider(),
-                  SizedBox(
-                    width: 140,
-                    child: Slider(
-                      value: tools.size.clamp(
-                        tools.currentPen.sizeMin,
-                        tools.currentPen.sizeMax,
-                      ),
-                      min: tools.currentPen.sizeMin,
-                      max: tools.currentPen.sizeMax,
-                      label: tools.size.round().toString(),
-                      onChanged: (value) => tools.size = value,
+            builder: (context, _) => LayoutBuilder(
+              builder: (context, room) => Row(
+                children: [
+                  // Tools: as wide as they need, before the colors; scrolling
+                  // on narrow screens.
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: max(0, room.maxWidth - _besideTools),
+                    ),
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Row(children: _tools(colors)),
                     ),
                   ),
-                ],
-                const _Divider(),
-                // Only these depend on the history: the rest (and Saber's color
-                // bar) does not rebuild on every stroke.
-                ListenableBuilder(
-                  listenable: historyChanges,
-                  builder: (context, _) => Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconButton(
-                        tooltip: 'Annulla (Ctrl+Z)',
-                        icon: const Icon(Icons.undo),
-                        onPressed: history.canUndo ? onUndo : null,
-                      ),
-                      IconButton(
-                        tooltip: 'Ripeti (Ctrl+Shift+Z)',
-                        icon: const Icon(Icons.redo),
-                        onPressed: history.canRedo ? onRedo : null,
-                      ),
-                    ],
+                  const _Divider(),
+                  // Saber's color bar takes the room that is left.
+                  Expanded(
+                    child: !_showsColors
+                        ? const SizedBox.shrink()
+                        : ColorBar(
+                            axis: Axis.horizontal,
+                            currentColor: tools.color,
+                            invert: false,
+                            setColor: (color) {
+                              tools.color = color;
+                              onColorPicked?.call(color);
+                            },
+                          ),
                   ),
-                ),
-                const SizedBox(width: 4),
-              ],
+                  if (tools.tool.draws) ...[
+                    const _Divider(),
+                    SizedBox(
+                      width: _sliderWidth,
+                      child: Slider(
+                        value: tools.size.clamp(
+                          tools.currentPen.sizeMin,
+                          tools.currentPen.sizeMax,
+                        ),
+                        min: tools.currentPen.sizeMin,
+                        max: tools.currentPen.sizeMax,
+                        label: tools.size.round().toString(),
+                        onChanged: (value) => tools.size = value,
+                      ),
+                    ),
+                  ],
+                  const _Divider(),
+                  // Only these depend on the history: the rest (and Saber's color
+                  // bar) does not rebuild on every stroke.
+                  ListenableBuilder(
+                    listenable: historyChanges,
+                    builder: (context, _) => Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          tooltip: 'Annulla (Ctrl+Z)',
+                          icon: const Icon(Icons.undo),
+                          onPressed: history.canUndo ? onUndo : null,
+                        ),
+                        IconButton(
+                          tooltip: 'Ripeti (Ctrl+Shift+Z)',
+                          icon: const Icon(Icons.redo),
+                          onPressed: history.canRedo ? onRedo : null,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                ],
+              ),
             ),
           ),
         ),
       ),
     );
   }
+
+  static const _sliderWidth = 140.0;
+
+  bool get _showsColors =>
+      tools.tool != PinTool.eraser &&
+      tools.tool != PinTool.hand &&
+      tools.tool != PinTool.write;
+
+  /// What the tools leave free: undo and redo, the size, some colors.
+  double get _besideTools =>
+      2 * _Divider.width +
+      2 * kMinInteractiveDimension +
+      4 +
+      (tools.tool.draws ? _Divider.width + _sliderWidth : 0) +
+      (_showsColors ? 96 : 0);
 
   List<Widget> _tools(ColorScheme colors) {
     ButtonStyle selectedStyle(bool selected) => IconButton.styleFrom(
@@ -191,6 +222,37 @@ class PinToolbar extends StatelessWidget {
           style: selectedStyle(tools.tool == tool),
           onPressed: () => tools.select(tool),
         ),
+      if (tools.tool == PinTool.shapes) ...[
+        const _Divider(),
+        PopupMenuButton<ShapeKind>(
+          tooltip: 'Quale forma',
+          initialValue: tools.shapeKind,
+          onSelected: (kind) => tools.shapeKind = kind,
+          itemBuilder: (context) => [
+            for (final MapEntry(key: kind, value: (icon, label))
+                in _shapeIcons.entries)
+              PopupMenuItem(
+                value: kind,
+                child: Row(
+                  children: [
+                    Icon(icon, size: 18),
+                    const SizedBox(width: 12),
+                    Flexible(child: Text(label)),
+                  ],
+                ),
+              ),
+          ],
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: Row(
+              children: [
+                Icon(_shapeIcons[tools.shapeKind]!.$1),
+                const Icon(Icons.arrow_drop_down, size: 18),
+              ],
+            ),
+          ),
+        ),
+      ],
       if (tools.tool == PinTool.lasso) ...[
         const _Divider(),
         ListenableBuilder(
@@ -339,7 +401,9 @@ class _MarkColorTarget extends StatelessWidget {
 }
 
 class const _Divider() extends StatelessWidget {
+  static const width = 16.0;
+
   @override
   Widget build(BuildContext context) =>
-      const SizedBox(height: 32, child: VerticalDivider(width: 16));
+      const SizedBox(height: 32, child: VerticalDivider(width: width));
 }

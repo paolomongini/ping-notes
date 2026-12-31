@@ -4,7 +4,9 @@ import 'package:saber/data/prefs.dart';
 import 'package:saber/data/tools/highlighter.dart';
 import 'package:saber/data/tools/pen.dart';
 import 'package:saber/data/tools/pencil.dart';
+import 'package:saber/data/tools/shape_pen.dart';
 import 'package:saber/pin/editor/recent_colors.dart';
+import 'package:saber/pin/editor/shapes.dart';
 import 'package:saber/pin/elements/text_mark/text_mark_element.dart';
 import 'package:sbn/tool_id.dart';
 
@@ -13,6 +15,9 @@ enum PinTool {
   ballpointPen,
   highlighter,
   pencil,
+
+  /// Lines, arrows, rectangles…: see [ShapeKind].
+  shapes,
   eraser,
 
   /// Picks strokes, images and free texts to move, resize, copy…
@@ -34,7 +39,8 @@ enum PinTool {
       this == fountainPen ||
       this == ballpointPen ||
       this == highlighter ||
-      this == pencil;
+      this == pencil ||
+      this == shapes;
 }
 
 /// Saber's pen sizes are in units of a 1000-wide page; Pin pages are in
@@ -62,11 +68,21 @@ class PinToolState extends ChangeNotifier {
     PinTool.ballpointPen: Pen.ballpointPen(),
     PinTool.highlighter: Highlighter(),
     PinTool.pencil: Pencil(),
+    PinTool.shapes: ShapePen(),
   };
 
   void select(PinTool tool) {
     if (tool.draws) lastPen = tool;
     this.tool = tool;
+  }
+
+  /// What the Shapes tool draws.
+  ShapeKind get shapeKind => _shapeKind;
+  var _shapeKind = ShapeKind.freehand;
+  set shapeKind(ShapeKind kind) {
+    if (kind == _shapeKind) return;
+    _shapeKind = kind;
+    notifyListeners();
   }
 
   /// Body size (points) of the text being written and of new texts.
@@ -157,6 +173,8 @@ class PinToolState extends ChangeNotifier {
         stows.lastHighlighterColor.value = value;
       case Pencil():
         stows.lastPencilColor.value = value;
+      case ShapePen():
+        stows.lastShapePenColor.value = value;
       case _ when pen.toolId == ToolId.ballpointPen:
         stows.lastBallpointPenColor.value = value;
       case _:
@@ -178,6 +196,9 @@ class PinToolState extends ChangeNotifier {
       case Pencil():
         stows.lastPencilOptions.value = options;
         stows.lastPencilOptions.notifyListeners();
+      case ShapePen():
+        stows.lastShapePenOptions.value = options;
+        stows.lastShapePenOptions.notifyListeners();
       case _ when pen.toolId == ToolId.ballpointPen:
         stows.lastBallpointPenOptions.value = options;
         stows.lastBallpointPenOptions.notifyListeners();

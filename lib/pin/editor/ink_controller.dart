@@ -1,11 +1,14 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/canvas/_stroke.dart';
+import 'package:saber/data/prefs.dart';
 import 'package:saber/data/tools/eraser.dart';
 import 'package:saber/data/tools/highlighter.dart';
 import 'package:saber/pin/editor/pin_tools.dart';
+import 'package:saber/pin/editor/shapes.dart';
 import 'package:saber/pin/elements/ink_element.dart';
 import 'package:saber/pin/elements/pin_element.dart';
 import 'package:saber/pin/elements/stroke/stroke_element.dart';
@@ -24,12 +27,27 @@ import 'package:sbn/tool_id.dart';
 
 /// The stroke being drawn, shown above the pages until the pen lifts.
 final class LiveStroke {
-  const new({required this.slot, required this.stroke});
+  const new({
+    required this.slot,
+    required this.stroke,
+    this.shape,
+    this.hidden = false,
+  });
 
   final PageSlot slot;
 
   /// A Saber stroke, so the live ink looks exactly like the saved ink.
   final Stroke stroke;
+
+  /// The shape the stroke will become (Shapes tool).
+  final StrokeElement? shape;
+
+  /// A shape is being dragged: the way the pointer went is not shown.
+  final bool hidden;
+
+  /// The same ink with [shape]; a new object, so the live layer repaints.
+  LiveStroke withShape(StrokeElement? shape) =>
+      LiveStroke(slot: slot, stroke: stroke, shape: shape, hidden: hidden);
 }
 
 /// Turns pen and mouse input into notebook commands: a stroke becomes one
@@ -63,6 +81,12 @@ class InkController extends ChangeNotifier implements ViewportInput {
   _Mode? _mode;
   String? _pageId;
   final _points = <double>[];
+
+  /// What the Shapes tool is drawing; null with the other pens.
+  ShapeKind? _shape;
+
+  /// Next look at which shape a freehand stroke resembles.
+  Timer? _recognizing;
   Eraser? _eraser;
   final _erasing = <String>{};
 
@@ -103,6 +127,7 @@ class InkController extends ChangeNotifier implements ViewportInput {
     _mode = _Mode.draw;
     final pen = tools.currentPen;
     _snap = null;
+    _shape = tools.tool == PinTool.shapes ? tools.shapeKind : null;
     final background = page.background;
     final texts = this.texts;
     if (pen is Highlighter &&
@@ -127,7 +152,11 @@ class InkController extends ChangeNotifier implements ViewportInput {
       toolId: pen.toolId,
     );
     _points.clear();
-    live.value = LiveStroke(slot: hit.slot, stroke: stroke);
+    live.value = LiveStroke(
+      slot: hit.slot,
+      stroke: stroke,
+      hidden: _shape != null && _shape != ShapeKind.freehand,
+    );
     _addPoint(hit.point, _pressure(event));
   }
 
@@ -136,6 +165,7 @@ class InkController extends ChangeNotifier implements ViewportInput {
     switch (_mode) {
       case _Mode.draw:
         _addPoint(pagePoint, _pressure(event));
+        _previewShape(scale);
       case _Mode.erase:
         _erase(pagePoint);
       case null:
@@ -158,6 +188,9 @@ class InkController extends ChangeNotifier implements ViewportInput {
     }
     _mode = null;
     _snap = null;
+    _shape = null;
+    _recognizing?.cancel();
+    _recognizing = null;
     _pageId = null;
     _eraser = null;
     _erasing.clear();
@@ -184,15 +217,96 @@ class InkController extends ChangeNotifier implements ViewportInput {
       ..add(point.dy)
       ..add(pressure ?? double.nan);
     // Same value, new identity: tells the live layer to repaint.
-    live.value = LiveStroke(slot: current.slot, stroke: current.stroke);
+    live.value = current.withShape(current.shape);
   }
+
+  /// Shows the shape being dragged, or from time to time the one a freehand
+  /// stroke resembles (Saber's setting for how often; negative: never).
+  void _previewShape(double scale) {
+    final kind = _shape, current = live.value;
+    if (kind == null || current == null) return;
+    if (kind == ShapeKind.freehand) {
+      final delay = stows.shapeRecognitionDelay.value;
+      if (delay < 0 || _recognizing != null) return;
+      _recognizing = Timer(Duration(milliseconds: delay), () {
+        _recognizing = null;
+        final current = live.value;
+        if (current == null) return;
+        _showShape(current, DrawnShape.recognize(_drawnLine));
+      });
+      return;
+    }
+    final from = Offset(_points[0], _points[1]);
+    final to = Offset(_points[_points.length - 3], _points[_points.length - 2]);
+    // A click, or a drag back to where it began, draws nothing.
+    final shape = (to - from).distance * scale < _shortestDrag
+        ? null
+        : DrawnShape.between(
+            kind,
+            from,
+            to,
+            penSize: current.stroke.options.size,
+          );
+    _showShape(current, shape);
+  }
+
+  List<Offset> get _drawnLine => [
+    for (var i = 0; i < _points.length; i += 3)
+      Offset(_points[i], _points[i + 1]),
+  ];
+
+  /// In screen pixels.
+  static const _shortestDrag = 4;
+
+  void _showShape(LiveStroke current, DrawnShape? shape) => live.value = current
+      .withShape(shape == null ? null : _shapeElement(current.stroke, shape));
+
+  static StrokeElement _shapeElement(Stroke stroke, DrawnShape shape) =>
+      _element(stroke, [
+        for (final point in shape.points) ...[point.dx, point.dy, double.nan],
+      ], shape: shape.shape);
 
   void _commitStroke(String pageId) {
     final current = live.value;
     if (current == null || _points.isEmpty) return;
     final stroke = current.stroke;
+    switch (_shape) {
+      case null:
+        break;
+      case ShapeKind.freehand:
+        final shape = DrawnShape.recognize(_drawnLine);
+        if (shape == null) break;
+        notebook.addElements(pageId, [_shapeElement(stroke, shape)]);
+        return;
+      case _:
+        if (current.shape case final shape?) {
+          notebook.addElements(pageId, [shape]);
+        }
+        return;
+    }
+    final element = _element(stroke, _points);
+    final snap = _snap, texts = this.texts;
+    if (snap == null || texts == null) {
+      notebook.addElements(pageId, [element]);
+      return;
+    }
+    // The text was requested at pen-down. If it is still not there, keep
+    // the stroke as drawn: never wait with the ink off screen.
+    final text = texts.peek(snap.source.asset, snap.source.page, snap.size);
+    notebook.addElements(pageId, [
+      if (text == null) element else _snapped(element, text, snap.source),
+    ]);
+  }
+
+  /// [stroke] as an element through [points] (x, y, pressure), or as an exact
+  /// [shape].
+  static StrokeElement _element(
+    Stroke stroke,
+    List<double> points, {
+    StrokeShape? shape,
+  }) {
     final options = stroke.options;
-    final element = StrokeElement(
+    return StrokeElement(
       id: PinId.element(),
       tool: stroke.toolId.id,
       color: stroke.color.toARGB32(),
@@ -212,19 +326,9 @@ class InkController extends ChangeNotifier implements ViewportInput {
         'capStart': options.start.cap,
         'capEnd': options.end.cap,
       },
-      points: Float32List.fromList(_points),
+      shape: shape,
+      points: Float32List.fromList(points),
     );
-    final snap = _snap, texts = this.texts;
-    if (snap == null || texts == null) {
-      notebook.addElements(pageId, [element]);
-      return;
-    }
-    // The text was requested at pen-down. If it is still not there, keep
-    // the stroke as drawn: never wait with the ink off screen.
-    final text = texts.peek(snap.source.asset, snap.source.page, snap.size);
-    notebook.addElements(pageId, [
-      if (text == null) element else _snapped(element, text, snap.source),
-    ]);
   }
 
   /// [stroke] as a highlight of the PDF text under it, or [stroke] itself
@@ -259,24 +363,35 @@ class InkController extends ChangeNotifier implements ViewportInput {
     if (pageId == null || eraser == null) return;
     final page = notebook.loadedPage(pageId);
     if (page == null) return;
-    final byStroke = <Stroke, String>{
-      for (final element in page.elements.whereType<InkElement>())
-        if (!_erasing.contains(element.id))
-          for (final stroke in element.inkStrokes)
-            StrokeRender.saberStroke(stroke): element.id,
-    };
-    final hits = eraser.checkForOverlappingStrokes(
+    // Saber's eraser looks at the points of a stroke, too far apart on
+    // shapes: for those, the distance from the line counts.
+    final hits = <String>{};
+    final byStroke = <Stroke, String>{};
+    for (final element in page.elements.whereType<InkElement>()) {
+      if (_erasing.contains(element.id)) continue;
+      for (final stroke in element.inkStrokes) {
+        if (stroke.shape == null && stroke.tool != ToolId.shapePen.id) {
+          byStroke[StrokeRender.saberStroke(stroke)] = element.id;
+        } else if (stroke.hits(point, eraser.size, 0)) {
+          hits.add(element.id);
+        }
+      }
+    }
+    for (final stroke in eraser.checkForOverlappingStrokes(
       point,
       byStroke.keys.toList(),
-    );
+    )) {
+      hits.add(byStroke[stroke]!);
+    }
     if (hits.isEmpty) return;
-    _erasing.addAll(hits.map((s) => byStroke[s]!));
+    _erasing.addAll(hits);
     hidden.value = {..._erasing};
   }
 
   @override
   void dispose() {
     tools.removeListener(notifyListeners);
+    _recognizing?.cancel();
     live.dispose();
     hidden.dispose();
     super.dispose();
@@ -310,9 +425,22 @@ class LiveInkPainter extends CustomPainter {
     if (stroke.toolId == ToolId.highlighter) {
       paint.color = stroke.color.withAlpha(Highlighter.alpha);
     }
-    canvas
-      ..drawPath(stroke.highQualityPath, paint)
-      ..restore();
+    final shape = current.shape;
+    if (shape == null) {
+      if (!current.hidden) canvas.drawPath(stroke.highQualityPath, paint);
+    } else {
+      // The ink stays faintly visible under the shape it will become.
+      if (!current.hidden) {
+        paint.color = stroke.color.withValues(alpha: stroke.color.a * 0.25);
+        canvas.drawPath(stroke.highQualityPath, paint);
+      }
+      InkPainter(
+        strokes: [shape],
+        pageWidth: 1,
+        scale: scale,
+      ).paint(canvas, const Size(1, 1));
+    }
+    canvas.restore();
   }
 
   @override

@@ -124,8 +124,10 @@ class InkPainter extends CustomPainter {
     canvas.restore();
   }
 
-  Path _path(Stroke s) =>
-      scale < _zoomThreshold ? s.lowQualityPath : s.highQualityPath;
+  /// The low quality skips points, and shapes would lose their corners.
+  Path _path(Stroke s) => scale < _zoomThreshold && s.toolId != ToolId.shapePen
+      ? s.lowQualityPath
+      : s.highQualityPath;
 
   void _paintHighlighters(Canvas canvas, Rect pageRect) {
     final layerPaint = Paint()
