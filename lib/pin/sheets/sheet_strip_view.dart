@@ -27,12 +27,14 @@ class SheetStripView extends StatefulWidget {
   /// A right click or a long press.
   final void Function(Offset global)? onMenu;
 
+  static const paper = Color(0xfffff3c4);
+  static const edge = Color(0xffd9bd5e);
+
   @override
   State<SheetStripView> createState() => _SheetStripViewState();
 }
 
 class _SheetStripViewState extends State<SheetStripView> {
-  static const _paper = Color(0xfffff3c4);
   static const _tape = Color(0xccf0d98a);
   static const _ink = Color(0xff5c4a12);
 
@@ -64,8 +66,8 @@ class _SheetStripViewState extends State<SheetStripView> {
               : (details) => onMenu(details.globalPosition),
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: open ? _tape : _paper,
-              border: Border.all(color: const Color(0xffd9bd5e)),
+              color: open ? _tape : SheetStripView.paper,
+              border: Border.all(color: SheetStripView.edge),
               borderRadius: open
                   ? null
                   : BorderRadius.horizontal(

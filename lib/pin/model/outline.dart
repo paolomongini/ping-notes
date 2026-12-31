@@ -124,6 +124,27 @@ final class NotebookOutline {
     return seen;
   }
 
+  /// Every page that can be shown, in reading order: each numbered page, then
+  /// the sheets at its sides, however deep. [number] is the one of the
+  /// numbered page.
+  Iterable<({String pageId, int number})> get readingOrder sync* {
+    final seen = <String>{};
+    Iterable<String> sheets(String mother) sync* {
+      for (final child in attachments[mother] ?? const <Attachment>[]) {
+        if (!child.isSheet || !seen.add(child.pageId)) continue;
+        yield child.pageId;
+        yield* sheets(child.pageId);
+      }
+    }
+
+    for (final (index, pageId) in pageIds.indexed) {
+      yield (pageId: pageId, number: index + 1);
+      for (final sheet in sheets(pageId)) {
+        yield (pageId: sheet, number: index + 1);
+      }
+    }
+  }
+
   /// Whether [pageId] is in the notebook, listed or fastened to another.
   bool containsPage(String pageId) => allPageIds.contains(pageId);
 

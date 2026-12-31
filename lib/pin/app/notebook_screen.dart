@@ -204,9 +204,9 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
       });
       final page = widget.initialPageId;
       if (page != null) {
-        WidgetsBinding.instance.addPostFrameCallback(
-          (_) => _viewportKey.currentState?.showPage(page),
-        );
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _showPageOrSheet(page);
+        });
       } else if (!widget.preview) {
         WidgetsBinding.instance.addPostFrameCallback((_) => _restorePosition());
       }
@@ -361,6 +361,28 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     final open = !_sheets.isOpen(pageId);
     _sheets.setOpen(pageId, open: open);
     if (open) _revealSheet(pageId);
+  }
+
+  /// Opens sheet [pageId] and the ones it hangs from; nothing for a page.
+  void _openSheetsTo(String pageId) {
+    final outline = _handle?.notebook.outline;
+    String? id = pageId;
+    while (id != null) {
+      final place = outline?.attachmentOf(id);
+      if (place != null) _sheets.setOpen(id, open: true);
+      id = place?.mother;
+    }
+  }
+
+  /// Shows a page from its start, or a sheet, opening it.
+  void _showPageOrSheet(String pageId) {
+    final outline = _handle?.notebook.outline;
+    if (outline?.attachmentOf(pageId) == null) {
+      _viewportKey.currentState?.showPage(pageId);
+      return;
+    }
+    _openSheetsTo(pageId);
+    _revealSheet(pageId);
   }
 
   /// Brings an open sheet into view, moving as little as possible.
@@ -601,7 +623,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
       );
     }
     final page = widget.initialPageId;
-    if (page != null) _viewportKey.currentState?.showPage(page);
+    if (page != null) _showPageOrSheet(page);
   }
 
   /// Opens this notebook full screen (from the preview), where it is shown.
@@ -710,6 +732,10 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
   void _onSearchChanged() {
     final hit = _search?.currentHit;
     if (hit == null || identical(hit, _shownHit)) return;
+    // Deleted since it was found.
+    final outline = _handle?.notebook.outline;
+    if (outline == null || !outline.containsPage(hit.pageId)) return;
+    _openSheetsTo(hit.pageId);
     final slot = _viewportKey.currentState?.layout.slotOf(hit.pageId);
     if (slot == null || _camera.viewSize.isEmpty) {
       // Pages not laid out yet (just opened): try again after this frame.
@@ -735,6 +761,8 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
       return;
     }
     _camera.jumpTo(target.top - visible.height / 3);
+    // A sheet may also be out of view at the side.
+    if (slot.isSheet) _revealSheet(hit.pageId);
   }
 
   /// The color a new mark of [style] takes (the Text tool's two colors).

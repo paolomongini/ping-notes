@@ -321,7 +321,7 @@ class _LibrarySearchScreenState extends State<LibrarySearchScreen> {
           trailing: hit.pageNumber == 0
               ? null
               : Text(
-                  'pag. ${hit.pageNumber}',
+                  'pag. ${hit.pageNumber}${hit.onSheet ? ', foglio' : ''}',
                   style: TextStyle(color: colors.onSurfaceVariant),
                 ),
           onTap: () => _pick(notebook, hit, split: split),

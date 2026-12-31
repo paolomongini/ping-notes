@@ -10,12 +10,14 @@ import 'package:saber/pin/app/notebook_screen.dart';
 import 'package:saber/pin/elements/markdown/markdown_element.dart';
 import 'package:saber/pin/import/new_notebook.dart';
 import 'package:saber/pin/model/geometry.dart';
+import 'package:saber/pin/model/manifest.dart';
 import 'package:saber/pin/model/page_data.dart';
 import 'package:saber/pin/model/pin_id.dart';
 import 'package:saber/pin/search/library_search.dart';
 import 'package:saber/pin/search/library_search_screen.dart';
 import 'package:saber/pin/search/pdf_text_store.dart';
 import 'package:saber/pin/search/text_matcher.dart';
+import 'package:saber/pin/storage/notebook_store.dart';
 
 import '../utils/test_mock_channel_handlers.dart';
 
@@ -153,6 +155,34 @@ void main() {
         for (var i = 0; i < onPage.length; i++) i,
       ]);
     }
+  });
+
+  test('sheets are searched after their page, with its number', () async {
+    final root = Directory(p.join(documents.path, 'Scuola', 'Senza PDF.pin'));
+    final notebooks = NotebookStore();
+    final handle = await notebooks.open(root);
+    final first = handle.notebook.outline.pageIds.first;
+    PageData sheet(String id, String text) => PageData(
+      id: id,
+      size: const PageSize(200, 200),
+      elements: [
+        MarkdownElement(
+          id: 'el_$id',
+          layout: MarkdownLayout.flow,
+          source: text,
+        ),
+      ],
+    );
+    handle.notebook
+      ..addSheet(first, SheetSide.right, sheet('pg_a', 'un corollario'))
+      ..addSheet('pg_a', SheetSide.right, sheet('pg_b', 'altro corollario'));
+    await handle.close();
+    final hits = (await run('corollario')).single.hits;
+    expect(hits.map((h) => (h.pageId, h.pageNumber, h.onSheet)), [
+      ('pg_a', 1, true),
+      ('pg_b', 1, true),
+    ]);
+    expect((await run('niente')).single.hits.single.onSheet, isFalse);
   });
 
   test('a folder limits the search to it and its subfolders', () async {

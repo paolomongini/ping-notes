@@ -19,7 +19,9 @@ import 'package:saber/pin/import/new_notebook.dart';
 import 'package:saber/pin/model/geometry.dart';
 import 'package:saber/pin/model/manifest.dart';
 import 'package:saber/pin/model/page_data.dart';
+import 'package:saber/pin/sidebar/pages_panel.dart';
 import 'package:saber/pin/viewport/page_layout.dart';
+import 'package:saber/pin/viewport/pin_page_view.dart';
 import 'package:saber/pin/viewport/pin_viewport.dart';
 
 import '../utils/test_mock_channel_handlers.dart';
@@ -116,6 +118,7 @@ void main() {
 
     setUp(() async {
       stows.pinSidebarOpen.value = false;
+      stows.pinSidebarPages.value = false;
       stows.pinViewPositions.value = '{}';
       final relative =
           '/pin_sheets_test_${DateTime.now().microsecondsSinceEpoch}';
@@ -352,6 +355,120 @@ void main() {
       expect(again.layout.slotOf(a), isNull);
       expect(again.layout.stripOf(a), isNotNull);
       expect(tester.takeException(), isNull);
+      await close(tester);
+    });
+
+    testWidgets('a search opens the sheets it finds; thumbnails show them', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1300, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      stows.pinSidebarOpen.value = true;
+      stows.pinSidebarPages.value = true;
+      stows.pinPageThumbnailSize.value = 120;
+      await open(tester);
+      final view = tester.state<PinViewportState>(find.byType(PinViewport));
+      final notebook = view.widget.notebook;
+      PageData sheet(String id, String text) => PageData(
+        id: id,
+        size: const PageSize(250, 200),
+        elements: [
+          MarkdownElement(
+            id: 'el_$id',
+            layout: MarkdownLayout.flow,
+            source: text,
+          ),
+        ],
+      );
+      notebook
+        ..addSheet('pg_3', SheetSide.right, sheet('pg_a', 'vuoto'))
+        ..addSheet('pg_a', SheetSide.right, sheet('pg_b', 'Lemma di Zorn'))
+        ..addSheet('pg_1', SheetSide.left, sheet('pg_c', 'altro lemma'));
+      await tester.pumpAndSettle();
+      await shot(tester, 'miniature');
+
+      // The strip is beside its page, as tall in proportion.
+      Rect ofThumbnail(Key key) => tester.getRect(
+        find.descendant(of: find.byType(PagesPanel), matching: find.byKey(key)),
+      );
+      final page = tester.getRect(
+        find
+            .descendant(
+              of: find.byKey(const ValueKey('pg_3')),
+              matching: find.byType(PinPageView),
+            )
+            .first,
+      );
+      final strip = ofThumbnail(const ValueKey(('sheet', 'pg_a')));
+      expect(strip.left, greaterThanOrEqualTo(page.right));
+      expect(strip.top, closeTo(page.top, 0.5));
+      expect(
+        strip.height / page.height,
+        closeTo(200 / PageSize.a4Portrait.height, 0.01),
+      );
+      expect(
+        ofThumbnail(const ValueKey(('sheet', 'pg_c'))).right,
+        lessThan(page.left),
+      );
+
+      // Closed, and one inside the other: found, opened and in view.
+      await tester.tap(find.byTooltip('Cerca (Ctrl+F)'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first, 'zorn');
+      await settle(tester, () => view.layout.slotOf('pg_b') != null);
+      await tester.pumpAndSettle();
+      final found = view.layout.slotOf('pg_b')!.rect;
+      final visible = view.camera.visibleWorld.inflate(0.01);
+      expect(visible.contains(found.topLeft), isTrue);
+      expect(visible.right, greaterThanOrEqualTo(found.right));
+      expect(view.layout.slotOf('pg_c'), isNull, reason: 'nothing found there');
+
+      // From the page on screen; the next result goes round to page 1.
+      await tester.enterText(find.byType(TextField).first, 'lemma');
+      await settle(
+        tester,
+        () => find
+            .textContaining(RegExp(r'^\d \S+ 2$|^\d/2$'))
+            .evaluate()
+            .isNotEmpty,
+      );
+      await tester.tap(find.byTooltip('Successivo (Invio)'));
+      await settle(tester, () => view.layout.slotOf('pg_c') != null);
+      expect(tester.takeException(), isNull);
+      await close(tester);
+    });
+
+    testWidgets('a result picked on a sheet opens it', (tester) async {
+      tester.view.physicalSize = const Size(900, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await open(tester);
+      tester
+          .state<PinViewportState>(find.byType(PinViewport))
+          .widget
+          .notebook
+          .addSheet(
+            'pg_3',
+            SheetSide.right,
+            PageData(id: 'pg_s', size: const PageSize(250, 200)),
+          );
+      await close(tester);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: PinNotebookScreen(path: path, initialPageId: 'pg_s'),
+        ),
+      );
+      await settle(
+        tester,
+        () => find.byType(PinViewport).evaluate().isNotEmpty,
+      );
+      await tester.pumpAndSettle();
+      final view = tester.state<PinViewportState>(find.byType(PinViewport));
+      expect(
+        view.camera.visibleWorld.overlaps(view.layout.slotOf('pg_s')!.rect),
+        isTrue,
+      );
       await close(tester);
     });
 
