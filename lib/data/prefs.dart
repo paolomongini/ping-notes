@@ -442,6 +442,18 @@ class Stows {
     280.0,
     volatile: !_isOnMainIsolate,
   );
+  // Which kinds of lines the sidebar shows, and which decide the structure
+  // (see OutlineSettings).
+  final pinOutlineOrder = PlainStow(
+    'pinOutlineOrder',
+    'bookmarks,pdf,headings',
+    volatile: !_isOnMainIsolate,
+  );
+  final pinOutlineHidden = PlainStow(
+    'pinOutlineHidden',
+    '',
+    volatile: !_isOnMainIsolate,
+  );
   final pinViewPositions = PlainStow(
     'pinViewPositions',
     '{}',

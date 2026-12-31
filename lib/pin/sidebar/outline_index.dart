@@ -7,17 +7,25 @@ import 'package:saber/pin/elements/markdown/md_parser.dart';
 import 'package:saber/pin/elements/markdown/md_view.dart';
 import 'package:saber/pin/model/open_notebook.dart';
 import 'package:saber/pin/model/page_data.dart';
+import 'package:saber/pin/sidebar/pdf_outline.dart';
 
-/// A Markdown heading (`#`) and where it is on its page.
-typedef PageHeading = ({String key, int level, String title, double y});
+/// A line for the sidebar found in a page or a PDF: its level among the
+/// others of its kind (only the order of levels counts) and its height on
+/// the page, in points.
+typedef OutlineEntry = ({String key, int level, String title, double y});
 
-/// The Markdown headings of every page of a notebook, kept up to date.
+/// What the sidebar finds by itself: the Markdown headings (`#`) of every
+/// page and the outlines inside the PDFs, kept up to date.
 ///
 /// Pages not in memory are read once and not kept. After that only pages
 /// that changed are looked at again, a moment after the last change: writing
 /// and drawing do not wait for this.
-class HeadingIndex extends ChangeNotifier {
-  new({required this.notebook, required this._readPage}) {
+class OutlineIndex extends ChangeNotifier {
+  new({
+    required this.notebook,
+    required this._readPage,
+    required this._readPdfOutline,
+  }) {
     notebook.addListener(_onNotebookChanged);
     unawaited(_update());
   }
@@ -27,20 +35,38 @@ class HeadingIndex extends ChangeNotifier {
   /// Reads a page without loading it into the notebook.
   final Future<PageData> Function(String pageId) _readPage;
 
+  /// Reads the outline inside a PDF asset.
+  final Future<List<PdfOutlineEntry>> Function(String asset) _readPdfOutline;
+
   static const _delay = Duration(milliseconds: 300);
 
   /// Pages read between two updates of the list, on opening.
   static const _batch = 25;
 
-  /// The page each entry was made from; null = read from disk, not loaded.
-  final _entries = <String, ({PageData? page, List<PageHeading> headings})>{};
+  /// What is known of each page. `page` is the value it was made from; null
+  /// = read from disk, not loaded.
+  final _pages =
+      <
+        String,
+        ({PageData? page, List<OutlineEntry> headings, PdfBackground? pdf})
+      >{};
+
+  /// The outline of each PDF, read once: an asset never changes.
+  final _pdfs = <String, List<PdfOutlineEntry>>{};
+  var _pdfEntries = <String, List<OutlineEntry>>{};
 
   Timer? _timer;
   var _updating = false;
   var _again = false;
   var _disposed = false;
 
-  List<PageHeading> of(String pageId) => _entries[pageId]?.headings ?? const [];
+  /// The Markdown headings of a page, from top to bottom.
+  List<OutlineEntry> headingsOf(String pageId) =>
+      _pages[pageId]?.headings ?? const [];
+
+  /// The PDF outline entries that lead to a page, from top to bottom.
+  List<OutlineEntry> pdfEntriesOf(String pageId) =>
+      _pdfEntries[pageId] ?? const [];
 
   void _onNotebookChanged() {
     _timer?.cancel();
@@ -56,38 +82,47 @@ class HeadingIndex extends ChangeNotifier {
     try {
       do {
         _again = false;
-        await _updateOnce();
+        await _updatePages();
+        if (!_disposed) await _updatePdfs();
       } while (_again && !_disposed);
     } finally {
       _updating = false;
     }
   }
 
-  Future<void> _updateOnce() async {
+  Future<void> _updatePages() async {
     final ids = notebook.outline.pageIds.toList();
     final present = ids.toSet();
-    _entries.removeWhere((id, _) => !present.contains(id));
+    _pages.removeWhere((id, _) => !present.contains(id));
     var changed = false;
     var read = 0;
     for (final id in ids) {
       final loaded = notebook.loadedPage(id);
-      final known = _entries[id];
+      final known = _pages[id];
       if (known != null && (loaded == null || identical(loaded, known.page))) {
         continue;
       }
-      var headings = const <PageHeading>[];
-      if (loaded != null) {
-        headings = headingsOf(loaded);
-      } else {
+      var page = loaded;
+      if (page == null) {
         try {
-          headings = headingsOf(await _readPage(id));
+          page = await _readPage(id);
         } on Object {
-          // Unreadable: no headings, and no point in trying forever.
+          // Unreadable: nothing to list, and no point in trying forever.
         }
         if (_disposed) return;
         read++;
       }
-      _entries[id] = (page: loaded, headings: headings);
+      final headings = page == null
+          ? const <OutlineEntry>[]
+          : headingsOfPage(page);
+      _pages[id] = (
+        page: loaded,
+        headings: headings,
+        pdf: switch (page?.background) {
+          final PdfBackground pdf => pdf,
+          _ => null,
+        },
+      );
       if (!listEquals(headings, known?.headings ?? const [])) changed = true;
       if (changed && read >= _batch) {
         notifyListeners();
@@ -96,6 +131,50 @@ class HeadingIndex extends ChangeNotifier {
       }
     }
     if (changed) notifyListeners();
+  }
+
+  Future<void> _updatePdfs() async {
+    final ids = notebook.outline.pageIds.toList();
+    // Where each PDF page is shown; the first place if more than one.
+    final shown = <(String, int), String>{};
+    for (final id in ids) {
+      if (_pages[id]?.pdf case final pdf?) {
+        shown.putIfAbsent((pdf.asset, pdf.page), () => id);
+      }
+    }
+    final entries = <String, List<OutlineEntry>>{};
+    for (final asset in {for (final (asset, _) in shown.keys) asset}) {
+      var outline = _pdfs[asset];
+      if (outline == null) {
+        try {
+          outline = await _readPdfOutline(asset);
+        } on Object catch (e) {
+          debugPrint('Pin: could not read the outline of $asset: $e');
+          outline = const [];
+        }
+        if (_disposed) return;
+        _pdfs[asset] = outline;
+      }
+      for (final (index, entry) in outline.indexed) {
+        final pageId = shown[(asset, entry.page)];
+        if (pageId == null) continue; // That page is not in the notebook.
+        (entries[pageId] ??= []).add((
+          key: '$asset/$index',
+          level: entry.level,
+          title: entry.title,
+          y: entry.y * notebook.pageSize(pageId).height,
+        ));
+      }
+    }
+    for (final MapEntry(key: id, value: list) in entries.entries) {
+      entries[id] = _byHeight(list);
+    }
+    final same =
+        entries.length == _pdfEntries.length &&
+        entries.entries.every((e) => listEquals(e.value, _pdfEntries[e.key]));
+    if (same) return;
+    _pdfEntries = entries;
+    notifyListeners();
   }
 
   @override
@@ -107,9 +186,20 @@ class HeadingIndex extends ChangeNotifier {
   }
 }
 
+/// Sorted by height; entries at the same height stay in the order given
+/// (List.sort does not promise that).
+List<OutlineEntry> _byHeight(List<OutlineEntry> entries) {
+  final indexed = entries.indexed.toList()
+    ..sort((a, b) {
+      final byHeight = a.$2.y.compareTo(b.$2.y);
+      return byHeight != 0 ? byHeight : a.$1.compareTo(b.$1);
+    });
+  return [for (final (_, entry) in indexed) entry];
+}
+
 /// The headings of [page], from top to bottom.
-List<PageHeading> headingsOf(PageData page) {
-  final result = <PageHeading>[];
+List<OutlineEntry> headingsOfPage(PageData page) {
+  final result = <OutlineEntry>[];
   for (final element in page.elements) {
     if (element is! MarkdownElement || !element.source.contains('#')) continue;
     final document = markdownDocumentOf(element);
@@ -130,7 +220,7 @@ List<PageHeading> headingsOf(PageData page) {
       ));
     }
   }
-  return result..sort((a, b) => a.y.compareTo(b.y));
+  return _byHeight(result);
 }
 
 /// The text of a line without Markdown's own signs.

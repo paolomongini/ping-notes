@@ -5,6 +5,8 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
+import 'package:pdfrx/pdfrx.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/data/flavor_config.dart';
 import 'package:saber/data/prefs.dart';
@@ -13,12 +15,13 @@ import 'package:saber/pin/app/pin_app.dart';
 import 'package:saber/pin/elements/markdown/markdown_element.dart';
 import 'package:saber/pin/elements/markdown/md_view.dart';
 import 'package:saber/pin/import/new_notebook.dart';
+import 'package:saber/pin/import/pdf_import.dart';
 import 'package:saber/pin/model/geometry.dart';
 import 'package:saber/pin/model/manifest.dart';
 import 'package:saber/pin/model/outline.dart';
 import 'package:saber/pin/model/page_data.dart';
-import 'package:saber/pin/sidebar/heading_index.dart';
 import 'package:saber/pin/sidebar/notebook_sidebar.dart';
+import 'package:saber/pin/sidebar/outline_index.dart';
 import 'package:saber/pin/sidebar/outline_rows.dart';
 import 'package:saber/pin/sidebar/view_position.dart';
 import 'package:saber/pin/viewport/pin_viewport.dart';
@@ -54,7 +57,7 @@ void main() {
     String show(Iterable<OutlineRow> rows) =>
         rows.map((row) => '${row.depth}${row.title}').join(' ');
 
-    List<PageHeading> Function(String) headings(
+    List<OutlineEntry> Function(String) entries(
       Map<String, List<(int, String, double)>> pages,
     ) =>
         (id) => [
@@ -63,39 +66,80 @@ void main() {
             (key: '$id/$title', level: level, title: title, y: y),
         ];
 
-    test('bookmarks decide the structure, headings go under them', () {
+    const b = OutlineSource.bookmarks;
+    const pdf = OutlineSource.pdf;
+    const h = OutlineSource.headings;
+
+    test('the first source decides the structure, then the second…', () {
       final outline = _outline([
         ('Cap1', 1, 100, 0),
         ('Cap1.1', 1, 200, 1),
         ('Cap2', 3, 0, 0),
       ]);
-      final found = headings({
-        '1': [(1, '#prima', 10), (2, '##sotto', 50), (1, '#x', 300)],
-        '2': [(2, '##y', 60), (1, '#z', 90)],
-        '3': [(3, '###w', 60), (1, '#v', 90)],
-      });
+      String tree(List<OutlineSource> shown) => show(
+        outlineRows(
+          outline,
+          shown: shown,
+          headingsOf: entries({
+            '1': [(1, '#prima', 10), (2, '##sotto', 50), (1, '#x', 300)],
+            '2': [(2, '##y', 60), (1, '#z', 90)],
+            '3': [(3, '###w', 60), (1, '#v', 90)],
+          }),
+          pdfEntriesOf: entries({
+            '1': [(0, 'P1', 150)],
+            '2': [(1, 'P1.1', 0)],
+            '4': [(0, 'P2', 0)],
+          }),
+        ),
+      );
+      // The user's example: bookmark, its child, a heading.
       expect(
-        show(outlineRows(outline, found)),
+        tree([b, h]),
         '0#prima 1##sotto 0Cap1 1Cap1.1 2#x 3##y 2#z 0Cap2 1###w 1#v',
       );
+      expect(tree([b]), '0Cap1 1Cap1.1 0Cap2');
+      expect(tree([h]), '0#prima 1##sotto 0#x 1##y 0#z 1###w 0#v');
+      expect(tree([pdf]), '0P1 1P1.1 0P2');
+      expect(tree([]), '');
+      // The default order: bookmarks, PDF, headings.
       expect(
-        show(outlineRows(outline, found, filter: OutlineFilter.bookmarks)),
-        '0Cap1 1Cap1.1 0Cap2',
+        tree([b, pdf, h]),
+        '0#prima 1##sotto 0Cap1 1P1 1Cap1.1 2#x 2P1.1 3##y 3#z '
+        '0Cap2 1###w 1#v 1P2',
       );
-      expect(
-        show(outlineRows(outline, found, filter: OutlineFilter.headings)),
-        '0#prima 1##sotto 0#x 1##y 0#z 1###w 0#v',
-      );
+      // The PDF dragged first: bookmarks go inside its chapters.
+      expect(tree([pdf, b]), '0Cap1 0P1 1Cap1.1 1P1.1 2Cap2 0P2');
     });
 
-    test('a bookmark put at a heading comes before it', () {
-      final rows = outlineRows(
-        _outline([('Cap', 1, 58, 0)]),
-        headings({
-          '1': [(1, '#x', 56)],
-        }),
+    test('beside each other, the stronger source comes first', () {
+      String tree(List<OutlineSource> shown) => show(
+        outlineRows(
+          _outline([('Cap', 1, 58, 0)]),
+          shown: shown,
+          headingsOf: entries({
+            '1': [(1, '#x', 56)],
+          }),
+          pdfEntriesOf: entries({
+            '1': [(0, 'P', 60)],
+          }),
+        ),
       );
-      expect(show(rows), '0Cap 1#x');
+      expect(tree([b, pdf, h]), '0Cap 1P 2#x');
+      expect(tree([h, b, pdf]), '0#x 1Cap 2P');
+    });
+
+    test('the choice is read back, and anything unreadable is ignored', () {
+      final read = OutlineSettings.parse(
+        order: OutlineSettings.format([h, b, pdf]),
+        hidden: OutlineSettings.format([b]),
+      );
+      expect(read.order, [h, b, pdf]);
+      expect(read.shown, [h, pdf]);
+      for (final bad in ['', ',', 'x,y', 'pdf,pdf,boh']) {
+        final settings = OutlineSettings.parse(order: bad, hidden: 'boh');
+        expect(settings.order, unorderedEquals(OutlineSource.values));
+        expect(settings.hidden, isEmpty);
+      }
     });
 
     test('levels never leave a gap, whatever is in the file', () {
@@ -214,6 +258,8 @@ void main() {
       stows.pinSidebarOpen.value = false;
       stows.pinSidebarWidth.value = 280;
       stows.pinViewPositions.value = '{}';
+      stows.pinOutlineOrder.value = 'bookmarks,pdf,headings';
+      stows.pinOutlineHidden.value = '';
       final relative =
           '/pin_sidebar_test_${DateTime.now().microsecondsSinceEpoch}';
       folder = Directory('${FileManager.documentsDirectory}$relative')
@@ -287,10 +333,7 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(viewport(tester), same(before), reason: 'pages are not rebuilt');
       // A new notebook has nothing here.
-      expect(
-        inSidebar(find.text('Nessun segnalibro e nessun titolo #')),
-        findsOneWidget,
-      );
+      expect(inSidebar(find.text('Niente da mostrare')), findsOneWidget);
 
       Future<void> addBookmark(String name) async {
         await tester.tap(find.byTooltip('Aggiungi segnalibro qui'));
@@ -352,15 +395,37 @@ void main() {
       await tester.pumpAndSettle();
       expect(before.camera.origin.dy, closeTo(top, 0.01));
 
-      // Only one kind.
-      await tester.tap(find.byTooltip('Solo titoli #'));
+      // A click on a symbol hides its lines, "Mostra tutto" brings all back.
+      Finder symbol(String name) => find.byTooltip(RegExp('^$name'));
+      await tester.tap(symbol('Segnalibri'));
       await tester.pumpAndSettle();
       expect(inSidebar(find.text('Cap 1')), findsNothing);
       expect(inSidebar(find.text('Limiti')), findsOneWidget);
-      await tester.tap(find.byTooltip('Solo segnalibri'));
+      await tester.tap(find.byTooltip('Mostra tutto'));
       await tester.pumpAndSettle();
       expect(inSidebar(find.text('Cap 1')), findsOneWidget);
-      expect(inSidebar(find.text('Limiti')), findsNothing);
+
+      // Dragging # to the left makes headings decide the structure.
+      Future<void> drag(String name, double dx) async {
+        final gesture = await tester.startGesture(
+          tester.getCenter(symbol(name)),
+          kind: PointerDeviceKind.mouse,
+        );
+        for (var i = 0; i < 10; i++) {
+          await gesture.moveBy(Offset(dx / 10, 0));
+          await tester.pump(const Duration(milliseconds: 20));
+        }
+        await gesture.up();
+        await tester.pumpAndSettle();
+      }
+
+      await drag('Titoli #', -90);
+      expect(stows.pinOutlineOrder.value, 'headings,bookmarks,pdf');
+      expect(stows.pinOutlineHidden.value, '', reason: 'a drag is no click');
+      expect(left('Limiti'), left('Cap 1'));
+      await drag('Titoli #', 90);
+      expect(stows.pinOutlineOrder.value, 'bookmarks,pdf,headings');
+      expect(left('Limiti'), greaterThan(left('Cap 1.1')));
 
       // Right click, delete: its child moves out. Ctrl+Z works right after.
       await tester.tap(
@@ -412,6 +477,53 @@ void main() {
       expect(viewport(tester).camera.origin.dy, closeTo(origin.dy, 0.1));
       await close(tester);
     });
+
+    final pdfium = File(
+      p.absolute('build/linux/x64/debug/bundle/lib/libpdfium.so'),
+    );
+    testWidgets(
+      'the outline inside a PDF appears by itself',
+      (tester) async {
+        useSize(tester, const Size(1100, 800));
+        await tester.runAsync(() async {
+          Pdfrx.pdfiumModulePath = pdfium.path;
+          await pdfrxInitialize();
+          await importPdf(
+            pdf: File('test/pin/fixtures/outline.pdf'),
+            parent: folder,
+            title: 'Libro',
+          );
+        });
+        path = path.replaceFirst('Quaderno.pin', 'Libro.pin');
+        await open(tester);
+        await tester.tap(find.byTooltip('Barra laterale'));
+        await settle(
+          tester,
+          () => inSidebar(find.text('Capitolo 1')).evaluate().isNotEmpty,
+        );
+        double left(String title) =>
+            tester.getTopLeft(inSidebar(find.text(title))).dx;
+        expect(left('Sezione 1.1'), greaterThan(left('Capitolo 1')));
+        // A group without a destination leads where its first child does.
+        expect(left('Parte'), left('Capitolo 1'));
+        expect(left('Capitolo 2'), greaterThan(left('Parte')));
+        // It is not the user's: nothing to edit.
+        expect(inSidebar(find.byTooltip('Altro')), findsNothing);
+
+        final view = viewport(tester);
+        final second = view.widget.notebook.outline.pageIds.elementAt(1);
+        await tester.tap(inSidebar(find.text('Sezione 1.1')));
+        await tester.pumpAndSettle();
+        // 200 pt from the top of page 2.
+        expect(
+          view.camera.origin.dy,
+          closeTo(view.layout.slotOf(second)!.rect.top + 200 - 12, 1),
+        );
+        expect(tester.takeException(), isNull);
+        await close(tester);
+      },
+      skip: !pdfium.existsSync(), // needs pdfium from a Linux build
+    );
 
     testWidgets('on a narrow screen it opens over the pages', (tester) async {
       useSize(tester, const Size(400, 800));

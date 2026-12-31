@@ -22,8 +22,9 @@ import 'package:saber/pin/model/page_data.dart';
 import 'package:saber/pin/model/pin_id.dart';
 import 'package:saber/pin/search/notebook_search.dart';
 import 'package:saber/pin/search/search_ui.dart';
-import 'package:saber/pin/sidebar/heading_index.dart';
 import 'package:saber/pin/sidebar/notebook_sidebar.dart';
+import 'package:saber/pin/sidebar/outline_index.dart';
+import 'package:saber/pin/sidebar/pdf_outline.dart';
 import 'package:saber/pin/sidebar/view_position.dart';
 import 'package:saber/pin/storage/notebook_store.dart';
 import 'package:saber/pin/text/pdf_links.dart';
@@ -243,7 +244,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
   void _onCameraMoved() => _place.value = _placeOnScreen();
 
   /// Made when the sidebar first opens: it reads every page once.
-  HeadingIndex? _headings;
+  OutlineIndex? _outlineIndex;
 
   bool _isWide(BuildContext context) =>
       MediaQuery.sizeOf(context).width >= _wideScreen;
@@ -327,9 +328,11 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
         ? NotebookSidebar(
             key: _sidebarKey,
             notebook: handle.notebook,
-            headings: _headings ??= HeadingIndex(
+            index: _outlineIndex ??= OutlineIndex(
               notebook: handle.notebook,
               readPage: handle.session.peekPage,
+              readPdfOutline: (asset) async =>
+                  readPdfOutline(await _rasterizer!.open(asset)),
             ),
             place: _place,
             onOpen: _openPlace,
@@ -430,7 +433,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     _writingGuides.dispose();
     _lifecycle.dispose();
     _search?.dispose();
-    _headings?.dispose();
+    _outlineIndex?.dispose();
     _markdown?.dispose();
     _searchFocus.dispose();
     _pagesFocus.dispose();

@@ -2,10 +2,51 @@ import 'dart:math';
 
 import 'package:saber/pin/model/manifest.dart';
 import 'package:saber/pin/model/outline.dart';
-import 'package:saber/pin/sidebar/heading_index.dart';
+import 'package:saber/pin/sidebar/outline_index.dart';
 
-/// What the sidebar lists.
-enum OutlineFilter { all, headings, bookmarks }
+/// Where the sidebar's lines come from, in the default order of importance.
+enum OutlineSource {
+  /// Put by the user.
+  bookmarks,
+
+  /// The outline inside the PDFs.
+  pdf,
+
+  /// Markdown `#`.
+  headings,
+}
+
+/// Which sources are shown, and which decide the structure: the first of
+/// [order] is the strongest. Chosen by the user, for all notebooks.
+final class OutlineSettings {
+  const new({required this.order, required this.hidden});
+
+  final List<OutlineSource> order;
+  final Set<OutlineSource> hidden;
+
+  List<OutlineSource> get shown => [
+    for (final source in order)
+      if (!hidden.contains(source)) source,
+  ];
+
+  /// From names separated by commas; anything unknown is ignored and
+  /// missing sources go last.
+  factory parse({required String order, required String hidden}) {
+    Set<OutlineSource> sources(String names) => {
+      for (final name in names.split(','))
+        ?OutlineSource.values.asNameMap()[name],
+    };
+    return OutlineSettings(
+      order: [
+        ...{...sources(order), ...OutlineSource.values},
+      ],
+      hidden: sources(hidden),
+    );
+  }
+
+  static String format(Iterable<OutlineSource> sources) =>
+      sources.map((source) => source.name).join(',');
+}
 
 /// One line of the sidebar.
 sealed class OutlineRow {
@@ -31,10 +72,15 @@ sealed class OutlineRow {
 
   /// Height on the page, in points.
   final double y;
+
+  /// The same line at another depth.
+  OutlineRow at(int depth);
 }
 
-final class HeadingRow extends OutlineRow {
+/// A line found in the pages: a heading or an entry of a PDF's outline.
+final class FoundRow extends OutlineRow {
   const new({
+    required this.source,
     required super.key,
     required super.depth,
     required super.title,
@@ -42,6 +88,19 @@ final class HeadingRow extends OutlineRow {
     required super.page,
     required super.y,
   });
+
+  final OutlineSource source;
+
+  @override
+  FoundRow at(int depth) => FoundRow(
+    source: source,
+    key: key,
+    depth: depth,
+    title: title,
+    pageId: pageId,
+    page: page,
+    y: y,
+  );
 }
 
 final class BookmarkRow extends OutlineRow {
@@ -54,6 +113,9 @@ final class BookmarkRow extends OutlineRow {
       );
 
   final Bookmark bookmark;
+
+  @override
+  BookmarkRow at(int depth) => BookmarkRow(bookmark, depth: depth, page: page);
 }
 
 /// The bookmarks in reading order, with the depth they are shown at: their
@@ -84,64 +146,91 @@ List<BookmarkRow> bookmarkTree(NotebookOutline outline) {
   return rows;
 }
 
-/// A heading this little above a bookmark still goes under it: a bookmark
-/// put at a heading comes first.
+/// Lines of a stronger source this little below another still come first: a
+/// bookmark put at a heading goes above it.
 const _sameHeight = 8.0;
 
-/// Bookmarks and headings in reading order.
+/// The lines of the [shown] sources in one tree, in reading order. The order
+/// of [shown] decides the structure: a line goes inside the last line of
+/// each stronger source before it; lines of the same source nest by their
+/// own level.
 ///
-/// Bookmarks decide the structure. A heading goes under the bookmark before
-/// it (at the margin if there is none); below that, `##` goes under `#`.
+/// With bookmarks first and headings last:
+///
+/// ```text
+/// Cap 1          bookmark
+///   Cap 1.1      bookmark, child of the one before
+///     # Title    heading
+/// ```
 List<OutlineRow> outlineRows(
-  NotebookOutline outline,
-  List<PageHeading> Function(String pageId) headingsOf, {
-  OutlineFilter filter = OutlineFilter.all,
+  NotebookOutline outline, {
+  required List<OutlineSource> shown,
+  required List<OutlineEntry> Function(String pageId) headingsOf,
+  required List<OutlineEntry> Function(String pageId) pdfEntriesOf,
 }) {
-  final bookmarks = filter == OutlineFilter.headings
-      ? const <BookmarkRow>[]
-      : bookmarkTree(outline);
-  if (filter == OutlineFilter.bookmarks) return bookmarks;
+  final pageIds = outline.pageIds.toList();
+  // One list per source, strongest first, each in reading order.
+  final lists = <List<({int level, OutlineRow row})>>[
+    for (final source in shown)
+      if (source == OutlineSource.bookmarks)
+        [for (final row in bookmarkTree(outline)) (level: row.depth, row: row)]
+      else
+        [
+          for (final (index, pageId) in pageIds.indexed)
+            for (final entry
+                in source == OutlineSource.pdf
+                    ? pdfEntriesOf(pageId)
+                    : headingsOf(pageId))
+              (
+                level: entry.level,
+                row: FoundRow(
+                  source: source,
+                  key: entry.key,
+                  depth: 0,
+                  title: entry.title,
+                  pageId: pageId,
+                  page: index + 1,
+                  y: entry.y,
+                ),
+              ),
+        ],
+  ];
 
+  final next = List.filled(lists.length, 0);
+  // The lines the next one could go inside, outermost first.
+  final open = <({int rank, int level})>[];
   final rows = <OutlineRow>[];
-  var next = 0;
-  var base = 0;
-  // Levels of the headings the current one is inside.
-  final open = <int>[];
-  void takeBookmarks(bool Function(BookmarkRow row) test) {
-    while (next < bookmarks.length && test(bookmarks[next])) {
-      final row = bookmarks[next++];
-      rows.add(row);
-      base = row.depth + 1;
-      open.clear();
-    }
-  }
-
-  for (final (index, pageId) in outline.pageIds.indexed) {
-    final page = index + 1;
-    for (final heading in headingsOf(pageId)) {
-      takeBookmarks(
-        (row) =>
-            row.page < page ||
-            (row.page == page && row.y <= heading.y + _sameHeight),
-      );
-      while (open.isNotEmpty && open.last >= heading.level) {
-        open.removeLast();
+  while (true) {
+    // The first line in reading order, then the strongest one beside it.
+    OutlineRow? first;
+    for (final (rank, list) in lists.indexed) {
+      if (next[rank] == list.length) continue;
+      final row = list[next[rank]].row;
+      if (first == null ||
+          row.page < first.page ||
+          (row.page == first.page && row.y < first.y)) {
+        first = row;
       }
-      rows.add(
-        HeadingRow(
-          key: heading.key,
-          depth: base + open.length,
-          title: heading.title,
-          pageId: pageId,
-          page: page,
-          y: heading.y,
-        ),
-      );
-      open.add(heading.level);
     }
+    if (first == null) return rows;
+    final start = first;
+    final rank = lists.indexed
+        .firstWhere(
+          (list) =>
+              next[list.$1] < list.$2.length &&
+              list.$2[next[list.$1]].row.page == start.page &&
+              list.$2[next[list.$1]].row.y <= start.y + _sameHeight,
+        )
+        .$1;
+    final (:level, :row) = lists[rank][next[rank]++];
+    while (open.isNotEmpty &&
+        (open.last.rank > rank ||
+            (open.last.rank == rank && open.last.level >= level))) {
+      open.removeLast();
+    }
+    rows.add(row.at(open.length));
+    open.add((rank: rank, level: level));
   }
-  takeBookmarks((_) => true);
-  return rows;
 }
 
 /// [rows] without what is inside the [collapsed] ones, each with whether

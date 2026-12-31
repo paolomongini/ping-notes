@@ -2,31 +2,32 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:saber/data/prefs.dart';
 import 'package:saber/pin/model/manifest.dart';
 import 'package:saber/pin/model/open_notebook.dart';
 import 'package:saber/pin/model/outline.dart';
 import 'package:saber/pin/model/page_data.dart';
 import 'package:saber/pin/model/pin_id.dart';
-import 'package:saber/pin/sidebar/heading_index.dart';
+import 'package:saber/pin/sidebar/outline_index.dart';
 import 'package:saber/pin/sidebar/outline_rows.dart';
 import 'package:saber/pin/sidebar/sidebar_dialogs.dart';
 
 /// A point of the notebook: a page and a height on it, in points.
 typedef NotebookPlace = ({String pageId, double y});
 
-/// The bookmarks and Markdown headings beside the pages, to move around the
-/// notebook. A view on [notebook], like the pages.
+/// Bookmarks, the outlines inside the PDFs and Markdown headings in one tree
+/// beside the pages, to move around the notebook. A view on [notebook], like the pages.
 class NotebookSidebar extends StatefulWidget {
   const new({
     super.key,
     required this.notebook,
-    required this.headings,
+    required this.index,
     required this.place,
     required this.onOpen,
   });
 
   final OpenNotebook notebook;
-  final HeadingIndex headings;
+  final OutlineIndex index;
 
   /// What is being looked at: the page and the height at the top of the
   /// view. A new bookmark goes there.
@@ -40,7 +41,10 @@ class NotebookSidebar extends StatefulWidget {
 
 class _NotebookSidebarState extends State<NotebookSidebar> {
   final _collapsed = <String>{};
-  var _filter = OutlineFilter.all;
+  var _settings = OutlineSettings.parse(
+    order: stows.pinOutlineOrder.value,
+    hidden: stows.pinOutlineHidden.value,
+  );
 
   /// The outline the rows were made from: the notebook also notifies on
   /// every stroke, which must not rebuild the list.
@@ -64,7 +68,7 @@ class _NotebookSidebarState extends State<NotebookSidebar> {
   void didUpdateWidget(NotebookSidebar old) {
     super.didUpdateWidget(old);
     if (old.notebook == _notebook &&
-        old.headings == widget.headings &&
+        old.index == widget.index &&
         old.place == widget.place) {
       return;
     }
@@ -81,13 +85,13 @@ class _NotebookSidebarState extends State<NotebookSidebar> {
 
   void _listen(NotebookSidebar widget) {
     widget.notebook.addListener(_onNotebookChanged);
-    widget.headings.addListener(_onHeadingsChanged);
+    widget.index.addListener(_onIndexChanged);
     widget.place.addListener(_onMoved);
   }
 
   void _unlisten(NotebookSidebar widget) {
     widget.notebook.removeListener(_onNotebookChanged);
-    widget.headings.removeListener(_onHeadingsChanged);
+    widget.index.removeListener(_onIndexChanged);
     widget.place.removeListener(_onMoved);
   }
 
@@ -95,7 +99,7 @@ class _NotebookSidebarState extends State<NotebookSidebar> {
     if (!identical(_outline, _notebook.outline)) setState(_refresh);
   }
 
-  void _onHeadingsChanged() => setState(_refresh);
+  void _onIndexChanged() => setState(_refresh);
 
   /// Scrolling rebuilds the list only when it reaches another row.
   void _onMoved() {
@@ -109,7 +113,12 @@ class _NotebookSidebarState extends State<NotebookSidebar> {
       for (final (index, id) in _outline.pageIds.indexed) id: index + 1,
     };
     _rows = visibleRows(
-      outlineRows(_outline, widget.headings.of, filter: _filter),
+      outlineRows(
+        _outline,
+        shown: _settings.shown,
+        headingsOf: widget.index.headingsOf,
+        pdfEntriesOf: widget.index.pdfEntriesOf,
+      ),
       _collapsed,
     );
     _current = _findCurrent();
@@ -136,6 +145,30 @@ class _NotebookSidebarState extends State<NotebookSidebar> {
   }
 
   // ---- Commands ----
+
+  void _set({List<OutlineSource>? order, Set<OutlineSource>? hidden}) {
+    setState(() {
+      _settings = OutlineSettings(
+        order: order ?? _settings.order,
+        hidden: hidden ?? _settings.hidden,
+      );
+      _refresh();
+    });
+    stows.pinOutlineOrder.value = OutlineSettings.format(_settings.order);
+    stows.pinOutlineHidden.value = OutlineSettings.format(_settings.hidden);
+  }
+
+  void _toggle(OutlineSource source) {
+    final hidden = {..._settings.hidden};
+    if (!hidden.remove(source)) hidden.add(source);
+    _set(hidden: hidden);
+  }
+
+  void _reorder(int from, int to) {
+    final order = [..._settings.order];
+    order.insert(to, order.removeAt(from));
+    _set(order: order);
+  }
 
   Future<void> _addBookmark() async {
     final place = widget.place.value;
@@ -229,42 +262,82 @@ class _NotebookSidebarState extends State<NotebookSidebar> {
     ),
   );
 
+  static const _buttonSize = 38.0;
+
+  Widget _button(
+    String tooltip,
+    IconData icon,
+    VoidCallback onPressed, {
+    bool selected = false,
+  }) => IconButton(
+    tooltip: tooltip,
+    iconSize: 20,
+    padding: EdgeInsets.zero,
+    constraints: const BoxConstraints.tightFor(
+      width: _buttonSize,
+      height: _buttonSize,
+    ),
+    style: IconButton.styleFrom(
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      backgroundColor: selected
+          ? Theme.of(context).colorScheme.secondaryContainer
+          : null,
+    ),
+    isSelected: selected,
+    icon: Icon(icon),
+    onPressed: onPressed,
+  );
+
+  /// The sources, each shown or hidden by a click; dragging one changes
+  /// which is stronger. Then the commands.
   Widget _header() => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 4),
+    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
     child: Row(
       children: [
-        for (final (filter, icon, label) in const [
-          (OutlineFilter.all, Icons.toc, 'Tutti'),
-          (OutlineFilter.headings, Icons.tag, 'Solo titoli #'),
-          (OutlineFilter.bookmarks, Icons.bookmark_outline, 'Solo segnalibri'),
-        ])
-          IconButton(
-            tooltip: label,
-            isSelected: _filter == filter,
-            style: _filter == filter
-                ? IconButton.styleFrom(
-                    backgroundColor: Theme.of(context)
-                        .colorScheme
-                        .secondaryContainer,
-                  )
-                : null,
-            icon: Icon(icon),
-            onPressed: () => setState(() {
-              _filter = filter;
-              _refresh();
-            }),
+        _button(
+          'Mostra tutto',
+          Icons.account_tree_outlined,
+          () => _set(hidden: const {}),
+          selected: _settings.hidden.isEmpty,
+        ),
+        const SizedBox(width: 4),
+        SizedBox(
+          width: _buttonSize * OutlineSource.values.length,
+          height: _buttonSize,
+          child: ReorderableListView.builder(
+            scrollDirection: Axis.horizontal,
+            physics: const NeverScrollableScrollPhysics(),
+            buildDefaultDragHandles: false,
+            itemExtent: _buttonSize,
+            itemCount: _settings.order.length,
+            onReorderItem: _reorder,
+            itemBuilder: (context, index) {
+              final source = _settings.order[index];
+              return ReorderableDragStartListener(
+                key: ValueKey(source),
+                index: index,
+                child: _button(
+                  '${source.label}\nClic: mostra o nascondi. '
+                  'Trascina: quello più a sinistra comanda.',
+                  source.icon,
+                  () => _toggle(source),
+                  selected: !_settings.hidden.contains(source),
+                ),
+              );
+            },
           ),
+        ),
         const Spacer(),
         if (!_notebook.readOnly) ...[
-          IconButton(
-            tooltip: 'Aggiungi segnalibro qui',
-            icon: const Icon(Icons.bookmark_add_outlined),
-            onPressed: () => unawaited(_addBookmark()),
+          _button(
+            'Aggiungi segnalibro qui',
+            Icons.bookmark_add_outlined,
+            () => unawaited(_addBookmark()),
           ),
-          IconButton(
-            tooltip: 'Aggiungi pagina dopo questa',
-            icon: const Icon(Icons.note_add_outlined),
-            onPressed: () => unawaited(_addPage()),
+          _button(
+            'Aggiungi pagina dopo questa',
+            Icons.note_add_outlined,
+            () => unawaited(_addPage()),
           ),
         ],
       ],
@@ -276,11 +349,9 @@ class _NotebookSidebarState extends State<NotebookSidebar> {
     child: Padding(
       padding: const EdgeInsets.all(24),
       child: Text(
-        switch (_filter) {
-          OutlineFilter.all => 'Nessun segnalibro e nessun titolo #',
-          OutlineFilter.headings => 'Nessun titolo #',
-          OutlineFilter.bookmarks => 'Nessun segnalibro',
-        },
+        _settings.shown.isEmpty
+            ? 'Accendi un simbolo qui sopra per vedere le sue voci'
+            : 'Niente da mostrare',
         textAlign: TextAlign.center,
         style: Theme.of(context).textTheme.bodySmall,
       ),
@@ -317,6 +388,20 @@ class _NotebookSidebarState extends State<NotebookSidebar> {
             ),
     );
   }
+}
+
+extension on OutlineSource {
+  String get label => switch (this) {
+    OutlineSource.bookmarks => 'Segnalibri',
+    OutlineSource.pdf => 'Indice del PDF',
+    OutlineSource.headings => 'Titoli #',
+  };
+
+  IconData get icon => switch (this) {
+    OutlineSource.bookmarks => Icons.bookmark_outline,
+    OutlineSource.pdf => Icons.picture_as_pdf_outlined,
+    OutlineSource.headings => Icons.tag,
+  };
 }
 
 /// What can be done with a bookmark; null = not possible for this one.
@@ -438,7 +523,10 @@ class _RowTileState extends State<_RowTile> {
                   widget.onToggle,
                 ),
               Icon(
-                row is BookmarkRow ? Icons.bookmark : Icons.tag,
+                switch (row) {
+                  BookmarkRow() => Icons.bookmark,
+                  FoundRow(:final source) => source.icon,
+                },
                 size: 15,
                 color: row is BookmarkRow
                     ? theme.colorScheme.primary
