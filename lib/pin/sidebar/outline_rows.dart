@@ -263,6 +263,20 @@ Map<String, int>? shiftedLevels(NotebookOutline outline, String id, int by) {
   return {id: depth, ..._inside(tree, index, by)};
 }
 
+/// The bookmark that [id] goes inside when it moves in by one level; null if
+/// it cannot.
+Bookmark? parentWhenNested(NotebookOutline outline, String id) {
+  final tree = bookmarkTree(outline);
+  final index = tree.indexWhere((row) => row.key == id);
+  if (index < 0) return null;
+  final depth = tree[index].depth;
+  for (final row in tree.take(index).toList().reversed) {
+    if (row.depth == depth) return row.bookmark;
+    if (row.depth < depth) return null; // Already the first one inside it.
+  }
+  return null;
+}
+
 /// The levels of what is inside bookmark [id] once it is removed: one less.
 Map<String, int> levelsWithout(NotebookOutline outline, String id) {
   final tree = bookmarkTree(outline);

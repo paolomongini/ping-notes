@@ -380,9 +380,8 @@ class _NotebookSidebarState extends State<NotebookSidebar> {
               out: shiftedLevels(_outline, bookmark.id, -1) == null
                   ? null
                   : () => _shift(bookmark, -1),
-              into: shiftedLevels(_outline, bookmark.id, 1) == null
-                  ? null
-                  : () => _shift(bookmark, 1),
+              into: () => _shift(bookmark, 1),
+              parent: parentWhenNested(_outline, bookmark.id)?.title,
               rename: () => unawaited(_rename(bookmark)),
               remove: () => _remove(bookmark),
             ),
@@ -407,7 +406,10 @@ extension on OutlineSource {
 /// What can be done with a bookmark; null = not possible for this one.
 typedef _BookmarkActions = ({
   VoidCallback? out,
-  VoidCallback? into,
+  VoidCallback into,
+
+  /// The name of the bookmark that `into` puts it in; null = none can.
+  String? parent,
   VoidCallback rename,
   VoidCallback remove,
 });
@@ -448,11 +450,18 @@ class _RowTile extends StatefulWidget {
 class _RowTileState extends State<_RowTile> {
   var _hovered = false;
 
+  static String _intoLabel(String? parent) => parent == null
+      ? 'Nessun segnalibro in cui metterlo'
+      : 'Rendi figlio di "$parent"';
+
   List<PopupMenuEntry<VoidCallback>> _entries() {
     final actions = widget.actions!();
     return [
       for (final (label, action) in [
-        ('Rendi figlio del precedente', actions.into),
+        (
+          _intoLabel(actions.parent),
+          actions.parent == null ? null : actions.into,
+        ),
         ('Porta fuori di un livello', actions.out),
         ('Rinomina', actions.rename),
         ('Elimina', actions.remove),
@@ -460,7 +469,7 @@ class _RowTileState extends State<_RowTile> {
         PopupMenuItem(
           value: action,
           enabled: action != null,
-          child: Text(label),
+          child: Text(label, maxLines: 2, overflow: TextOverflow.ellipsis),
         ),
     ];
   }
@@ -547,9 +556,9 @@ class _RowTileState extends State<_RowTile> {
                   arrows.out,
                 ),
                 _small(
-                  'Rendi figlio del precedente',
+                  _intoLabel(arrows.parent),
                   Icons.arrow_forward,
-                  arrows.into,
+                  arrows.parent == null ? null : arrows.into,
                 ),
               ] else
                 Padding(

@@ -174,6 +174,14 @@ void main() {
       expect(shiftedLevels(outline, 'a', -1), isNull);
       expect(shiftedLevels(outline, 'c', 1), isNull, reason: 'already a child');
       expect(levelsWithout(outline, 'b'), {'c': 0});
+      // The arrow names the parent it leads to, and only when it can move.
+      String? parent(String id) => parentWhenNested(outline, id)?.id;
+      expect(
+        [
+          for (final id in ['a', 'b', 'c', 'd']) parent(id),
+        ],
+        [null, 'a', null, 'b'],
+      );
     });
 
     test('a new bookmark does not change the parent of the others', () {
@@ -355,7 +363,7 @@ void main() {
       await mouse.addPointer(location: Offset.zero);
       await mouse.moveTo(tester.getCenter(inSidebar(find.text('Cap 1.1'))));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Rendi figlio del precedente'));
+      await tester.tap(find.byTooltip('Rendi figlio di "Cap 1"'));
       await tester.pumpAndSettle();
       expect(notebook.outline.bookmarks.map((b) => b.level), [0, 1]);
       await mouse.removePointer();
