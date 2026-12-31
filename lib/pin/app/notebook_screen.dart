@@ -433,14 +433,10 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     _sheets.setLifted(pageId, lifted: !_sheets.isLifted(pageId));
   }
 
-  /// Puts a post-it where the page was clicked and starts writing on it.
+  /// Puts a post-it where a page, a sheet or another post-it was clicked and starts writing on it.
   void _placePostIt(PageHit hit) {
     final notebook = _handle?.notebook;
     if (notebook == null || notebook.readOnly) return;
-    if (hit.slot.isAttached) {
-      _showMessage('I post-it si attaccano solo alle pagine.');
-      return;
-    }
     // Beside the page, or between two.
     if (!(Offset.zero & hit.slot.rect.size).contains(hit.point)) return;
     final id = addPostItAt(notebook, hit.slot.pageId, hit.point);

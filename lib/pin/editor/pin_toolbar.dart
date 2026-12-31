@@ -79,7 +79,7 @@ class PinToolbar extends StatelessWidget {
     PinTool.write: (Icons.edit_note, 'Scrivi: testo Markdown'),
     PinTool.postIt: (
       Icons.sticky_note_2_outlined,
-      'Post-it: clicca sulla pagina dove metterlo',
+      'Post-it: clicca dove metterlo',
     ),
     PinTool.hand: (Icons.pan_tool_outlined, 'Mano: scorri con penna e mouse'),
   };

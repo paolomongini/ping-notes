@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart';
@@ -69,6 +70,56 @@ void main() {
         const Size(100, 80),
       );
       expect(strip.shortestSide, PostItStrip.width);
+    }
+  });
+
+  test('post-its on post-its and on sheets, wherever the file puts them', () {
+    final random = Random(5);
+    for (var i = 0; i < 500; i++) {
+      final sizes = {
+        'p': const PageSize(500, 700),
+        's': const PageSize(250, 300),
+        for (var n = 0; n < 6; n++)
+          'n$n': PageSize(
+            70 + random.nextDouble() * 180,
+            50 + random.nextDouble() * 250,
+          ),
+      };
+      final attachments = {
+        'p': [const Attachment(pageId: 's')],
+      };
+      final motherOf = <String, String>{};
+      for (var n = 0; n < 6; n++) {
+        final over = ['p', 's', for (var m = 0; m < n; m++) 'n$m'];
+        final mother = motherOf['n$n'] = over[random.nextInt(over.length)];
+        (attachments[mother] ??= []).add(
+          Attachment(
+            pageId: 'n$n',
+            kind: Attachment.postIt,
+            x: random.nextDouble() * 1200 - 600,
+            y: random.nextDouble() * 1200 - 600,
+          ),
+        );
+      }
+      final layout = ContinuousLayout(
+        [(id: 'p', size: sizes['p']!)],
+        attachments: attachments,
+        sizeOf: (id) => sizes[id]!,
+        isOpen: (_) => true,
+      );
+      final order = [for (final s in layout.visible(layout.bounds)) s.pageId];
+      for (final MapEntry(key: id, value: mother) in motherOf.entries) {
+        final note = layout.slotOf(id)!.rect;
+        var base = mother;
+        while (motherOf[base] != null) {
+          base = motherOf[base]!;
+        }
+        final edges = layout.slotOf(base)!.rect.inflate(0.001);
+        expect(edges.expandToInclude(note), edges);
+        final below = layout.slotOf(mother)!.rect;
+        expect(note.intersect(below).shortestSide, greaterThan(19.9));
+        expect(order.indexOf(id), greaterThan(order.indexOf(mother)));
+      }
     }
   });
 
@@ -211,7 +262,7 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      const postIt = 'Post-it: clicca sulla pagina dove metterlo';
+      const postIt = 'Post-it: clicca dove metterlo';
       const pen = 'Penna stilografica';
 
       // A drag with the tool puts nothing; a click does, and writing starts.
@@ -324,12 +375,56 @@ void main() {
       final both = rectOf(a).intersect(rectOf(b));
       expect(view.layout.nearest(both.center)!.pageId, a);
 
-      // A post-it is not put on a post-it.
-      await tool(postIt);
-      await tester.tapAt(at(rectOf(a).center), kind: PointerDeviceKind.mouse);
-      await tester.pumpAndSettle();
+      // One on another: it goes where that one goes, and is lifted with it.
+      Future<String> stickOn(String mother, Offset place) async {
+        await tool(postIt);
+        await tester.tapAt(at(place), kind: PointerDeviceKind.mouse);
+        await tester.pumpAndSettle();
+        await tool(pen);
+        return notebook.outline.attachments[mother]!.last.pageId;
+      }
+
+      final onA = rectOf(a).topLeft + const Offset(140, 120);
+      final c = await stickOn(a, onA);
+      expect(strip(c).rect.contains(onA), isTrue);
       expect(notes(), hasLength(2));
-      expect(find.textContaining('solo alle pagine'), findsOneWidget);
+      expect(rectOf(c).bottom, greaterThan(rectOf(a).bottom), reason: 'out');
+      expect(view.layout.nearest(rectOf(c).center)!.pageId, c);
+      await shot(tester, 'uno_sull_altro');
+      final cBefore = rectOf(c), aBefore = rectOf(a);
+      await drag(
+        at(rectOf(a).centerRight - const Offset(5, 60)),
+        const Offset(2, -2),
+      );
+      final shift = rectOf(a).topLeft - aBefore.topLeft;
+      expect(shift.dx, greaterThan(5));
+      expect(
+        (rectOf(c).topLeft - cBefore.topLeft - shift).distance,
+        lessThan(0.01),
+      );
+      // Dragged away, it stays attached to the one below and on the page.
+      await drag(at(strip(c).rect.center), const Offset(-30, 0));
+      expect(rectOf(c).overlaps(rectOf(a)), isTrue);
+      expect(rectOf(c).left, greaterThanOrEqualTo(page.left));
+      await tester.tapAt(at(rectOf(a).centerRight - const Offset(5, 60)));
+      await tester.pumpAndSettle();
+      expect(view.layout.slotOf(a), isNull);
+      expect(view.layout.slotOf(c), isNull);
+      sheets.setLifted(a, lifted: false);
+      await tester.pumpAndSettle();
+      expect(view.layout.slotOf(c), isNotNull);
+
+      // And on a sheet at the side, whose edges it does not pass.
+      final side = addBlankSheet(notebook, 'pg_1', SheetSide.right)!;
+      sheets.setOpen(side, open: true);
+      await tester.pumpAndSettle();
+      final d = await stickOn(side, rectOf(side).topLeft + const Offset(8, 60));
+      expect(rectOf(d).left, rectOf(side).left);
+      expect(notebook.outline.attachmentOf(d)!.mother, side);
+      await shot(tester, 'su_foglietto');
+      sheets.setOpen(side, open: false);
+      await tester.pumpAndSettle();
+      expect(view.layout.slotOf(d), isNull);
 
       // A search lowers a lifted one.
       sheets.setLifted(a, lifted: true);
@@ -352,11 +447,13 @@ void main() {
       await shot(tester, 'miniature');
 
       await menu(a, find.text('Elimina il post-it'));
-      expect(notes().single.pageId, b);
+      expect(notes().map((n) => n.pageId), [b, side]);
+      expect(notebook.outline.containsPage(c), isFalse);
       expect(tester.takeException(), isNull);
       notebook.undo();
       await tester.pumpAndSettle();
-      expect(notes(), hasLength(2));
+      expect(notes(), hasLength(3));
+      expect(notebook.outline.containsPage(c), isTrue);
 
       // Reopened: as they were, and none lifted.
       sheets.setLifted(b, lifted: true);

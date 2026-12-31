@@ -36,6 +36,7 @@ final class PostItStrip {
     required this.attachment,
     required this.note,
     required this.mother,
+    required this.base,
     required this.lifted,
   });
 
@@ -44,12 +45,56 @@ final class PostItStrip {
   /// The whole post-it, even if lifted.
   final Rect note;
 
-  /// The page it is on.
+  /// The page, sheet or post-it it is stuck on.
   final Rect mother;
+
+  /// The page or sheet it is on in the end: it never goes past its edges.
+  final Rect base;
   final bool lifted;
 
   String get pageId => attachment.pageId;
   Rect get rect => stickyPart(note.size, attachment.stick).shift(note.topLeft);
+
+  /// How much of a post-it stays on the one it is stuck on, at least.
+  static const overlap = 20.0;
+
+  /// The place nearest to [at] (from the corner of [mother]) for a post-it
+  /// of [size]: within [base], and touching [mother]. On another post-it it
+  /// may stick out, as real ones do.
+  static Rect place(
+    Offset at,
+    Size size, {
+    required Rect mother,
+    required Rect base,
+  }) {
+    double fit(
+      double at,
+      double size,
+      (double, double) mother,
+      (double, double) base,
+    ) {
+      final low = max(base.$1, mother.$1 + overlap - size);
+      final high = min(base.$2 - size, mother.$2 - overlap);
+      return (mother.$1 + at).clamp(low, max(low, high));
+    }
+
+    return Rect.fromLTWH(
+      fit(
+        at.dx,
+        size.width,
+        (mother.left, mother.right),
+        (base.left, base.right),
+      ),
+      fit(
+        at.dy,
+        size.height,
+        (mother.top, mother.bottom),
+        (base.top, base.bottom),
+      ),
+      size.width,
+      size.height,
+    );
+  }
 
   /// How wide the sticky side is, in points.
   static const width = 14.0;
@@ -116,6 +161,44 @@ class ContinuousLayout {
     var left = column.left, right = column.right;
     final slots = <PageSlot>[];
 
+    /// Puts the post-its of [mother] on it, each followed by its own; [base]
+    /// is the page or sheet they are all on in the end.
+    void stick(int index, String mother, Rect rect, Rect base) {
+      for (final child in attachments[mother] ?? const <Attachment>[]) {
+        if (!child.isPostIt || sizeOf == null) continue;
+        final size = sizeOf(child.pageId);
+        // Whatever the file says, it can be seen and grabbed.
+        final note = PostItStrip.place(
+          movedTo?.call(child.pageId) ?? Offset(child.x, child.y),
+          Size(size.width, size.height),
+          mother: rect,
+          base: base,
+        );
+        final lifted = isLifted?.call(child.pageId) ?? false;
+        if (!lifted) {
+          (_notes[index] ??= []).add(
+            PageSlot(
+              index: index,
+              pageId: child.pageId,
+              rect: note,
+              postIt: child,
+            ),
+          );
+        }
+        (_noteStrips[index] ??= []).add(
+          PostItStrip(
+            attachment: child,
+            note: note,
+            mother: rect,
+            base: base,
+            lifted: lifted,
+          ),
+        );
+        // What is stuck on a lifted one is lifted with it.
+        if (!lifted) stick(index, child.pageId, note, base);
+      }
+    }
+
     /// Puts the sheets of [mother] beside it; returns where they end.
     double hang(int index, String mother, Rect rect, SheetSide side) {
       var top = rect.top;
@@ -149,6 +232,7 @@ class ContinuousLayout {
               isSheet: true,
             ),
           );
+          stick(index, child.pageId, sheet, sheet);
           bottom = max(bottom, hang(index, child.pageId, sheet, side));
         }
         (_strips[index] ??= []).add(
@@ -172,37 +256,7 @@ class ContinuousLayout {
         page.size.height,
       );
       slots.add(PageSlot(index: index, pageId: page.id, rect: rect));
-      for (final child in attachments[page.id] ?? const <Attachment>[]) {
-        if (!child.isPostIt || sizeOf == null) continue;
-        final size = sizeOf(child.pageId);
-        final at = movedTo?.call(child.pageId) ?? Offset(child.x, child.y);
-        // Whatever the file says, it can be seen and grabbed.
-        final note = Rect.fromLTWH(
-          rect.left + at.dx.clamp(0, max(0, rect.width - size.width)),
-          rect.top + at.dy.clamp(0, max(0, rect.height - size.height)),
-          size.width,
-          size.height,
-        );
-        final lifted = isLifted?.call(child.pageId) ?? false;
-        if (!lifted) {
-          (_notes[index] ??= []).add(
-            PageSlot(
-              index: index,
-              pageId: child.pageId,
-              rect: note,
-              postIt: child,
-            ),
-          );
-        }
-        (_noteStrips[index] ??= []).add(
-          PostItStrip(
-            attachment: child,
-            note: note,
-            mother: rect,
-            lifted: lifted,
-          ),
-        );
-      }
+      stick(index, page.id, rect, rect);
       // Sheets are never taller than their page together, unless the file
       // was written elsewhere: then what follows moves down.
       final end = [

@@ -98,6 +98,25 @@ double sheetRoom(
   return room;
 }
 
+/// Where [mother] is on the page or sheet that everything stuck on it is on
+/// in the end, and that page or sheet (with its corner at zero).
+({Rect mother, Rect base}) postItGround(OpenNotebook notebook, String mother) {
+  final size = notebook.pageSize(mother);
+  final place = notebook.outline.attachmentOf(mother);
+  if (place == null || !place.attachment.isPostIt) {
+    final rect = Offset.zero & Size(size.width, size.height);
+    return (mother: rect, base: rect);
+  }
+  final below = postItGround(notebook, place.mother);
+  final rect = PostItStrip.place(
+    Offset(place.attachment.x, place.attachment.y),
+    Size(size.width, size.height),
+    mother: below.mother,
+    base: below.base,
+  );
+  return (mother: rect, base: below.base);
+}
+
 /// The size nearest to [wanted] that sheet [pageId] can take: within the
 /// room at the side of its mother, and not less than its own sheets need.
 PageSize allowedSheetSize(
@@ -108,16 +127,20 @@ PageSize allowedSheetSize(
   final place = notebook.outline.attachmentOf(pageId);
   if (place == null) return wanted;
   if (place.attachment case final note when note.isPostIt) {
-    final mother = notebook.pageSize(place.mother);
+    final (:mother, :base) = postItGround(notebook, place.mother);
     final now = notebook.pageSize(pageId);
     // Where it is shown, whatever the file says.
-    final x = note.x.clamp(0, max(0, mother.width - now.width));
-    final y = note.y.clamp(0, max(0, mother.height - now.height));
+    final shown = PostItStrip.place(
+      Offset(note.x, note.y),
+      Size(now.width, now.height),
+      mother: mother,
+      base: base,
+    );
     double fit(double wanted, double smallest, double room) =>
         wanted.clamp(smallest, max(smallest, room));
     return PageSize(
-      fit(wanted.width, minPostItSize.width, mother.width - x),
-      fit(wanted.height, minPostItSize.height, mother.height - y),
+      fit(wanted.width, minPostItSize.width, base.right - shown.left),
+      fit(wanted.height, minPostItSize.height, base.bottom - shown.top),
     );
   }
   final side = place.attachment.side;

@@ -47,10 +47,11 @@ Color postItColorOf(PageData? page) => switch (page?.background) {
 Color stickyColorOf(Color paper) =>
     Color.alphaBlend(const Color(0x26000000), paper.withAlpha(255));
 
-/// Puts a new post-it on page [mother], looking like the last one changed,
+/// Puts a new post-it on [mother] (a page, a sheet or another post-it), looking like the last one changed,
 /// with the middle of its sticky side at [at]. Returns its id.
 String addPostItAt(OpenNotebook notebook, String mother, Offset at) {
-  final room = notebook.pageSize(mother);
+  final ground = postItGround(notebook, mother);
+  final room = ground.base.size;
   final size = PageSize(
     min(max(stows.pinPostItWidth.value, minPostItSize.width), room.width),
     min(max(stows.pinPostItHeight.value, minPostItSize.height), room.height),
@@ -60,11 +61,17 @@ String addPostItAt(OpenNotebook notebook, String mother, Offset at) {
     size: size,
     background: PatternBackground(color: stows.pinPostItColor.value),
   );
+  final note = PostItStrip.place(
+    at - Offset(size.width / 2, PostItStrip.width / 2),
+    Size(size.width, size.height),
+    mother: ground.mother,
+    base: ground.base,
+  ).shift(-ground.mother.topLeft);
   notebook.addPostIt(
     mother,
     page,
-    x: (at.dx - size.width / 2).clamp(0, room.width - size.width),
-    y: (at.dy - PostItStrip.width / 2).clamp(0, room.height - size.height),
+    x: note.left,
+    y: note.top,
     opacity: stows.pinPostItOpacity.value.clamp(0.1, 1),
   );
   return page.id;
@@ -103,7 +110,7 @@ Future<void> showPostItMenu(
   final place = notebook.outline.attachmentOf(pageId);
   if (place == null || !context.mounted) return;
   final attachment = place.attachment;
-  final room = notebook.pageSize(place.mother);
+  final room = postItGround(notebook, place.mother).base.size;
   final front = notebook.outline.attachments[place.mother]!
       .where((child) => child.isPostIt)
       .last;
@@ -372,14 +379,16 @@ class _PostItStripViewState extends State<PostItStripView> {
     final start = _start;
     if (start == null) return;
     _moved += details.delta / widget.scale;
-    final note = widget.strip.note, mother = widget.strip.mother;
-    final at = start + _moved;
+    final strip = widget.strip;
     widget.sheets.move(
       _id,
-      Offset(
-        at.dx.clamp(0, max(0, mother.width - note.width)),
-        at.dy.clamp(0, max(0, mother.height - note.height)),
-      ),
+      PostItStrip.place(
+            start + _moved,
+            strip.note.size,
+            mother: strip.mother,
+            base: strip.base,
+          ).topLeft -
+          strip.mother.topLeft,
     );
   }
 

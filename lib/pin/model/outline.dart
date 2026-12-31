@@ -129,22 +129,24 @@ final class NotebookOutline {
   /// numbered page.
   Iterable<({String pageId, int number})> get readingOrder sync* {
     final seen = <String>{};
-    Iterable<String> sheets(String mother) sync* {
+    // A page, what is stuck on it, then the sheets beside it.
+    Iterable<String> attached(String mother) sync* {
+      for (final child in attachments[mother] ?? const <Attachment>[]) {
+        if (!child.isPostIt || !seen.add(child.pageId)) continue;
+        yield child.pageId;
+        yield* attached(child.pageId);
+      }
       for (final child in attachments[mother] ?? const <Attachment>[]) {
         if (!child.isSheet || !seen.add(child.pageId)) continue;
         yield child.pageId;
-        yield* sheets(child.pageId);
+        yield* attached(child.pageId);
       }
     }
 
     for (final (index, pageId) in pageIds.indexed) {
       yield (pageId: pageId, number: index + 1);
-      for (final child in attachments[pageId] ?? const <Attachment>[]) {
-        if (!child.isPostIt || !seen.add(child.pageId)) continue;
-        yield (pageId: child.pageId, number: index + 1);
-      }
-      for (final sheet in sheets(pageId)) {
-        yield (pageId: sheet, number: index + 1);
+      for (final child in attached(pageId)) {
+        yield (pageId: child, number: index + 1);
       }
     }
   }

@@ -265,6 +265,14 @@ void main() {
         ..addPostIt(first, _page('n_2'), x: 30, y: 40);
     }
 
+    /// One on n_1, and one on the sheet pg_a.
+    void stickMore(OpenNotebook notebook) {
+      stick(notebook);
+      notebook
+        ..addPostIt('n_1', _page('n_3'), x: -15, y: 25)
+        ..addPostIt('pg_a', _page('n_4'), x: 5, y: 6);
+    }
+
     List<Attachment> notes(OpenNotebook notebook, [String? mother]) => [
       for (final child
           in notebook.outline.attachments[mother ??
@@ -349,6 +357,38 @@ void main() {
         prepare: stick,
       );
     });
+
+    test(
+      'post-its on post-its and sheets are saved, copied, deleted',
+      () async {
+        await undoable(
+          (n) => n.duplicatePages({n.outline.pageIds.first}, standardElements),
+          (n) {
+            expect([for (final p in n.outline.readingOrder) p.pageId].take(7), [
+              n.outline.pageIds.first,
+              'n_1',
+              'n_3',
+              'n_2',
+              'pg_a',
+              'n_4',
+              'pg_b',
+            ]);
+            final copy = notes(n, n.outline.pageIds.elementAt(1));
+            final nested = notes(n, copy.first.pageId).single;
+            expect((nested.x, nested.y), (-15, 25));
+            expect(nested.pageId, isNot('n_3'));
+          },
+          prepare: stickMore,
+        );
+        final handle = await NotebookStore().open(root);
+        await handle.notebook.deletePages({'n_1', 'pg_a'});
+        final left = handle.notebook.outline.allPageIds;
+        expect(left, isNot(contains('n_3')));
+        expect(left, isNot(contains('n_4')));
+        expect(left, contains('n_2'));
+        await handle.close();
+      },
+    );
 
     test('deleting a page deletes its post-its', () async {
       await undoable(
@@ -453,7 +493,12 @@ void main() {
                 for (var c = random.nextInt(4); c > 0; c--)
                   Attachment(
                     pageId: any(),
-                    kind: random.nextInt(4) == 0 ? 'other' : Attachment.sheet,
+                    kind: const [
+                      'other',
+                      Attachment.postIt,
+                      Attachment.sheet,
+                      Attachment.sheet,
+                    ][random.nextInt(4)],
                     side: SheetSide.values[random.nextInt(2)],
                   ),
               ],
