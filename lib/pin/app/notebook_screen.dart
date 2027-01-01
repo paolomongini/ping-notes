@@ -22,6 +22,9 @@ import 'package:saber/pin/editor/text_selection_overlay.dart';
 import 'package:saber/pin/editor/tool_input.dart';
 import 'package:saber/pin/elements/markdown/markdown_element.dart';
 import 'package:saber/pin/elements/text_mark/text_mark_element.dart';
+import 'package:saber/pin/images/image_clipboard.dart';
+import 'package:saber/pin/images/image_sources.dart';
+import 'package:saber/pin/images/insert_images.dart';
 import 'package:saber/pin/model/manifest.dart';
 import 'package:saber/pin/model/page_data.dart';
 import 'package:saber/pin/model/pin_id.dart';
@@ -47,6 +50,9 @@ import 'package:saber/pin/viewport/pin_page_view.dart';
 import 'package:saber/pin/viewport/pin_viewport.dart';
 import 'package:saber/pin/viewport/viewport_camera.dart';
 import 'package:url_launcher/url_launcher.dart';
+
+/// A point of a page, in its own points.
+typedef PagePoint = ({String pageId, Offset point});
 
 /// A Pin notebook, full screen.
 class PinNotebookScreen extends StatefulWidget {
@@ -187,6 +193,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
         _selection = selection;
         _markdown = MarkdownEditing(notebook: handle.notebook)
           ..onMessage = _showMessage
+          ..onPasteOther = _paste
           // After writing, Ctrl+Z, Canc… act on the pages again.
           ..onStopped = (() {
             if (mounted && !_searchFocus.hasFocus) _pagesFocus.requestFocus();
@@ -205,8 +212,10 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
               _viewportKey.currentState?.layout.dropTarget(world),
           heightOf: (element) =>
               element is MarkdownElement ? _markdown?.heightOf(element) : null,
+          assetPath: (asset) => handle.session.directory.assetFile(asset).path,
+          putAsset: handle.session.directory.putAsset,
           onMessage: _showMessage,
-        )..addListener(_onLassoChanged);
+        );
         _input = PinToolInput(
           tools: _tools,
           ink: ink,
@@ -214,6 +223,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
           markdown: _markdown,
           onPlacePostIt: _placePostIt,
           lasso: _lasso,
+          camera: _camera,
         );
         _search = NotebookSearch(
           notebook: handle.notebook,
@@ -458,25 +468,131 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     _revealSheet(id);
   }
 
-  // ---- Lasso ----
+  // ---- Objects: lasso, hand, images ----
 
-  var _couldPaste = LassoController.canPaste;
-
-  /// The paste button wakes up when something is copied.
-  void _onLassoChanged() {
-    if (_couldPaste == LassoController.canPaste) return;
-    setState(() => _couldPaste = LassoController.canPaste);
-  }
-
-  /// Pastes in the middle of the screen.
-  void _paste() {
-    final lasso = _lasso, center = _camera.visibleWorld.center;
+  /// The page in the middle of the screen, and that point on it.
+  PagePoint? _middleOfView() {
+    final center = _camera.visibleWorld.center;
     final slot = _viewportKey.currentState?.layout.nearest(center);
-    if (lasso == null || slot == null || !LassoController.canPaste) return;
-    if (lasso.notebook.readOnly) return;
-    _tools.select(PinTool.lasso);
-    lasso.paste(slot.pageId, center - slot.rect.topLeft);
+    if (slot == null) return null;
+    return (pageId: slot.pageId, point: center - slot.rect.topLeft);
   }
+
+  /// What was just added is picked: the tool must be one that moves it.
+  void _selectObjectTool() {
+    if (_tools.tool != PinTool.lasso) _tools.select(PinTool.hand);
+  }
+
+  void _paste() => unawaited(_pasteAt(_middleOfView()));
+
+  /// Pastes what was copied last: an image from another app, or objects of a
+  /// notebook.
+  Future<void> _pasteAt(PagePoint? at) async {
+    final lasso = _lasso;
+    if (lasso == null || at == null || lasso.notebook.readOnly) return;
+    final image = await ImageClipboard.instance.readImage();
+    if (!mounted) return;
+    if (image != null) {
+      await _insertImages([image], at);
+    } else if (LassoController.canPaste) {
+      _selectObjectTool();
+      await lasso.paste(at.pageId, at.point);
+    } else {
+      _showMessage('Nothing to paste: copy an image or an object first.');
+    }
+  }
+
+  /// Lets the user pick images and puts them [at] a point, or in the middle
+  /// of the screen.
+  Future<void> _pickImages(PinImageSource source, [PagePoint? at]) async {
+    final List<Uint8List> files;
+    try {
+      files = await source.pick();
+    } on Object {
+      _showMessage('The images cannot be opened.');
+      return;
+    }
+    if (!mounted || files.isEmpty) return;
+    await _insertImages(files, at ?? _middleOfView());
+  }
+
+  Future<void> _insertImages(List<Uint8List> files, PagePoint? at) async {
+    final handle = _handle, lasso = _lasso;
+    if (handle == null || lasso == null || at == null) return;
+    final notebook = handle.notebook;
+    if (notebook.readOnly) return;
+    try {
+      await notebook.page(at.pageId);
+      final size = notebook.pageSize(at.pageId);
+      final elements = await imageElements(
+        files,
+        page: Size(size.width, size.height),
+        center: at.point,
+        putAsset: handle.session.directory.putAsset,
+      );
+      // Closed, or the page deleted, meanwhile.
+      if (!mounted || notebook.loadedPage(at.pageId) == null) return;
+      if (elements.isNotEmpty) {
+        _selectObjectTool();
+        lasso.insert(at.pageId, elements);
+      }
+      if (elements.length < files.length) {
+        _showMessage(
+          files.length == 1
+              ? 'This image cannot be read.'
+              : 'Some images cannot be read.',
+        );
+      }
+    } on Object {
+      _showMessage('The image was not added: it cannot be saved here.');
+    }
+  }
+
+  /// The menu entries for a point of a page: what can be done with the object
+  /// there (with the tools that pick objects), and what can be put there.
+  List<PopupMenuEntry<VoidCallback>> _objectMenu(PagePoint at) {
+    final lasso = _lasso;
+    if (lasso == null) return const [];
+    final picks = _tools.tool == PinTool.hand || _tools.tool == PinTool.lasso;
+    if (picks) lasso.pickAt(at.pageId, at.point, _tapScale);
+    PopupMenuItem<VoidCallback> item(
+      String label,
+      IconData icon,
+      VoidCallback action,
+    ) => PopupMenuItem(
+      value: action,
+      child: Row(
+        children: [
+          Icon(icon, size: 18),
+          const SizedBox(width: 12),
+          Flexible(child: Text(label)),
+        ],
+      ),
+    );
+    return [
+      if (picks && lasso.selection != null) ...[
+        item('Copy', Icons.copy, lasso.copy),
+        item('Cut', Icons.cut, lasso.cut),
+        item('Duplicate', Icons.control_point_duplicate, lasso.duplicate),
+        item('Delete', Icons.delete_outline, lasso.delete),
+        const PopupMenuDivider(),
+      ],
+      item('Paste', Icons.paste, () => unawaited(_pasteAt(at))),
+      for (final source in PinImageSource.available)
+        item(
+          PinImageSource.available.length == 1
+              ? 'Insert an image…'
+              : 'Image from ${source.label}…',
+          source.icon,
+          () => unawaited(_pickImages(source, at)),
+        ),
+      const PopupMenuDivider(),
+    ];
+  }
+
+  /// A finger is less precise: on tablets a tap reaches farther.
+  double get _tapScale =>
+      _camera.scale / (Platform.isIOS || Platform.isAndroid ? 2 : 1);
 
   // ---- Post-its ----
 
@@ -530,7 +646,6 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     );
   }
 
-  /// The menu of a page, or of a sheet and its strip.
   /// A right click on the text being written.
   Future<void> _openTextMenu(MarkdownEditing markdown, Offset global) async {
     final overlay =
@@ -588,7 +703,13 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     if (pan != Offset.zero) _camera.panByScreen(pan);
   }
 
-  Future<void> _openPageMenu(String pageId, Offset global) async {
+  /// The menu of a page, or of a sheet and its strip. With [point], it is
+  /// asked on the page itself, there.
+  Future<void> _openPageMenu(
+    String pageId,
+    Offset global, [
+    Offset? point,
+  ]) async {
     final notebook = _handle?.notebook;
     if (notebook == null || notebook.readOnly || widget.preview) return;
     if (_markdown case final markdown?
@@ -596,6 +717,9 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
       await _openTextMenu(markdown, global);
       return;
     }
+    final objects = point == null
+        ? const <PopupMenuEntry<VoidCallback>>[]
+        : _objectMenu((pageId: pageId, point: point));
     final sheet = notebook.outline.attachmentOf(pageId)?.attachment;
     if (sheet != null && sheet.isPostIt) {
       await showPostItMenu(
@@ -605,6 +729,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
         pageId: pageId,
         onDelete: () => unawaited(_deleteSheet(pageId)),
         onMessage: _showMessage,
+        before: objects,
       );
       return;
     }
@@ -627,6 +752,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
         Offset.zero & overlay.size,
       ),
       items: [
+        ...objects,
         PopupMenuItem(
           value: () => unawaited(
             choosePaper(context, notebook, [pageId], onMessage: _showMessage),
@@ -1067,9 +1193,12 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     if (_markdown?.tryCopy(hit.slot.pageId, global) ?? false) {
       return;
     }
-    if (_tools.tool == PinTool.lasso && !widget.preview) {
-      _lasso?.tap(hit.slot.pageId, hit.point, _camera.scale);
-      return;
+    final lasso = _lasso;
+    if (lasso != null && !widget.preview && !notebook.readOnly) {
+      if (_tools.tool == PinTool.lasso || _tools.tool == PinTool.hand) {
+        lasso.tap(hit.slot.pageId, hit.point, _tapScale);
+      }
+      if (_tools.tool == PinTool.lasso || lasso.selection != null) return;
     }
     final source = notebook.loadedPage(hit.slot.pageId)?.background;
     if (source is! PdfBackground) return;
@@ -1089,13 +1218,15 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     final tool = _tools.tool;
     if (tool == PinTool.write) return SystemMouseCursors.text;
     if (tool == PinTool.postIt) return SystemMouseCursors.copy;
-    if (tool == PinTool.lasso) {
+    if (tool == PinTool.lasso || tool == PinTool.hand) {
       final over = _lasso?.at(hit.slot.rect.topLeft + hit.point, _camera.scale);
-      return over?.corner ?? false
-          ? SystemMouseCursors.resizeUpLeftDownRight
-          : over?.inside ?? false
-          ? SystemMouseCursors.move
-          : SystemMouseCursors.precise;
+      if (over?.corner case final corner?) {
+        return corner.x == corner.y
+            ? SystemMouseCursors.resizeUpLeftDownRight
+            : SystemMouseCursors.resizeUpRightDownLeft;
+      }
+      if (over?.inside ?? false) return SystemMouseCursors.move;
+      if (tool == PinTool.lasso) return SystemMouseCursors.precise;
     }
     if (selection == null || (tool != PinTool.text && tool != PinTool.hand)) {
       return MouseCursor.defer;
@@ -1338,8 +1469,12 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
                       camera: _camera,
                       input: widget.preview ? null : _input,
                       sheets: _sheets,
-                      onMenu: (hit, global) =>
-                          unawaited(_openPageMenu(hit.slot.pageId, global)),
+                      onMenu: (hit, global) => unawaited(
+                        _openPageMenu(hit.slot.pageId, global, hit.point),
+                      ),
+                      // Not with the pens: there it may be the palm.
+                      menuOnLongPress: () =>
+                          !_tools.tool.draws && _tools.tool != PinTool.eraser,
                       buildStrip: (context, strip, scale) => SheetStripView(
                         notebook: handle.notebook,
                         strip: strip,
@@ -1461,7 +1596,8 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
               onUndo: _undo,
               onRedo: _redo,
               onColorPicked: _onColorPicked,
-              onPaste: () => LassoController.canPaste ? _paste : null,
+              onPaste: _paste,
+              onInsertImage: (source) => unawaited(_pickImages(source)),
               onFontSizePicked: _onFontSizePicked,
               onInsert: (snippet) =>
                   _markdown?.insertSnippet(snippet, pageId: _writingPage()),

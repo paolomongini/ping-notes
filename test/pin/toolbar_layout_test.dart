@@ -74,7 +74,7 @@ void main() {
         for (final label in [
           'Fountain pen',
           'Shapes',
-          'Hand: scroll with pen and mouse',
+          'Hand: move objects, scroll',
         ]) {
           expect(
             find.byTooltip(label).hitTestable(),

@@ -39,7 +39,8 @@ typedef PageHit = ({PageSlot slot, Offset point});
 /// pointer went down (a stroke stays on the page it started on).
 abstract class ViewportInput implements Listenable {
   /// Devices whose drags scroll and zoom; the others go to this input.
-  /// Null means every device scrolls (nothing is sent here).
+  /// Null means every device scrolls. A press of a device that scrolls comes
+  /// here too if [accepts] takes it, and then it does not scroll.
   Set<PointerDeviceKind>? get scrollDevices;
 
   /// Whether this input takes over [event]'s pointer.
@@ -66,6 +67,7 @@ class PinViewport extends StatefulWidget {
     this.cursorAt,
     this.sheets,
     this.onMenu,
+    this.menuOnLongPress,
     this.buildStrip,
     this.buildNoteStrip,
   });
@@ -75,6 +77,10 @@ class PinViewport extends StatefulWidget {
 
   /// A right click on a page or a sheet.
   final void Function(PageHit hit, Offset global)? onMenu;
+
+  /// Whether a finger held still asks for the menu too, with the current
+  /// tool. Never a pen; nor a finger while a pen is down (it is the palm).
+  final bool Function()? menuOnLongPress;
 
   /// The strip of a sheet, drawn at its place.
   final Widget Function(BuildContext context, SheetStrip strip, double scale)?
@@ -220,20 +226,47 @@ class PinViewportState extends State<PinViewport>
   int? _toolPointer;
   PageSlot? _toolSlot;
 
+  /// The last press went to the tool although its device scrolls: until the
+  /// next one, the gestures that see it too do nothing.
+  var _toolTookGesture = false;
+
+  /// Where that press began, and whether it has moved since.
+  Offset _toolStart = Offset.zero;
+  var _toolMoved = false;
+
   void _onPointerDown(PointerDownEvent event) {
     stopInertia();
     final input = widget.input;
-    if (input == null || _toolPointer != null || !input.accepts(event)) return;
+    if (input == null) return;
+    if (_toolPointer != null) {
+      // A second finger: they zoom, and what the first one did is undone.
+      if (_toolTookGesture && event.kind == PointerDeviceKind.touch) {
+        _cancelTool(event);
+      }
+      return;
+    }
+    _toolTookGesture = false;
+    if (!input.accepts(event)) return;
     final world = camera.toWorld(event.localPosition);
     if (_onSheetControl(world)) return;
     final slot = layout.nearest(world);
     if (slot == null) return;
     _toolPointer = event.pointer;
     _toolSlot = slot;
+    _toolTookGesture = input.scrollDevices?.contains(event.kind) ?? true;
+    _toolStart = event.localPosition;
+    _toolMoved = false;
     input.pointerDown(event, (
       slot: slot,
       point: _toPage(slot, event.localPosition),
     ), camera.scale);
+  }
+
+  void _cancelTool(PointerEvent event) {
+    _toolPointer = null;
+    _toolSlot = null;
+    _toolTookGesture = false;
+    widget.input?.pointerUp(PointerCancelEvent(kind: event.kind));
   }
 
   /// Whether [world] is on a strip or on the corner that resizes a sheet or
@@ -295,6 +328,7 @@ class PinViewportState extends State<PinViewport>
   void _onPointerMove(PointerMoveEvent event) {
     final slot = _toolSlot;
     if (event.pointer != _toolPointer || slot == null) return;
+    if ((event.localPosition - _toolStart).distance >= 8) _toolMoved = true;
     widget.input?.pointerMove(
       event,
       _toPage(slot, event.localPosition),
@@ -340,6 +374,7 @@ class PinViewportState extends State<PinViewport>
   }
 
   void _onTapUp(TapUpDetails details) {
+    if (_toolTookGesture) return;
     final hit = _hitAt(details.localPosition);
     if (hit != null) widget.onTap?.call(hit, details.globalPosition);
   }
@@ -347,6 +382,17 @@ class PinViewportState extends State<PinViewport>
   void _onMenu(TapUpDetails details) {
     final hit = _hitAt(details.localPosition);
     if (hit != null) widget.onMenu!(hit, details.globalPosition);
+  }
+
+  void _onLongPress(LongPressStartDetails details) {
+    if (_toolPointer != null) {
+      if (!_toolTookGesture || _toolMoved) return;
+      _cancelTool(const PointerCancelEvent(kind: PointerDeviceKind.touch));
+    }
+    final hit = _hitAt(details.localPosition);
+    if (hit == null) return;
+    Feedback.forLongPress(context);
+    widget.onMenu!(hit, details.globalPosition);
   }
 
   // ---- Gestures ----
@@ -373,6 +419,7 @@ class PinViewportState extends State<PinViewport>
   }
 
   void _onScaleUpdate(ScaleUpdateDetails details) {
+    if (_toolTookGesture) return;
     if (details.scale != _gestureLastScale) {
       camera.zoomAt(details.localFocalPoint, details.scale / _gestureLastScale);
       _gestureLastScale = details.scale;
@@ -381,6 +428,7 @@ class PinViewportState extends State<PinViewport>
   }
 
   void _onScaleEnd(ScaleEndDetails details) {
+    if (_toolTookGesture) return;
     final velocity = details.velocity.pixelsPerSecond;
     final speed = velocity.distance;
     if (speed < 50) return;
@@ -428,6 +476,8 @@ class PinViewportState extends State<PinViewport>
               child: Listener(
                 onPointerSignal: _onPointerSignal,
                 onPointerDown: _onPointerDown,
+                // Two fingers on a trackpad always scroll.
+                onPointerPanZoomStart: (_) => _toolTookGesture = false,
                 onPointerMove: _onPointerMove,
                 onPointerUp: _onPointerEnd,
                 onPointerCancel: _onPointerEnd,
@@ -435,59 +485,72 @@ class PinViewportState extends State<PinViewport>
                   // On its own: the tools take the mouse from the one below.
                   supportedDevices: const {PointerDeviceKind.mouse},
                   onSecondaryTapUp: widget.onMenu == null ? null : _onMenu,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        supportedDevices: widget.input?.scrollDevices,
-                        onScaleStart: _onScaleStart,
-                        onScaleUpdate: _onScaleUpdate,
-                        onScaleEnd: _onScaleEnd,
-                        onTapUp: widget.onTap == null ? null : _onTapUp,
-                        onDoubleTapDown: (details) =>
-                            camera.fitWidth(focal: details.localPosition),
-                        onDoubleTap: () {},
-                        child: ListenableBuilder(
-                          listenable: camera,
-                          builder: (context, _) => Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              _buildPages(context),
-                              if (widget.overlayBuilder case final overlay?)
-                                IgnorePointer(child: overlay(context, camera)),
-                            ],
-                          ),
-                        ),
-                      ),
-                      // Above the pages' gestures: a tap on a strip is only
-                      // for it, at once. Drags from a strip scroll as well.
-                      if (widget.buildStrip case final build?)
+                  child: GestureDetector(
+                    supportedDevices: const {PointerDeviceKind.touch},
+                    onLongPressStart:
+                        widget.onMenu != null &&
+                            widget.input != null &&
+                            (widget.menuOnLongPress?.call() ?? false)
+                        ? _onLongPress
+                        : null,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
                         GestureDetector(
+                          behavior: HitTestBehavior.opaque,
                           supportedDevices: widget.input?.scrollDevices,
                           onScaleStart: _onScaleStart,
                           onScaleUpdate: _onScaleUpdate,
                           onScaleEnd: _onScaleEnd,
+                          onTapUp: widget.onTap == null ? null : _onTapUp,
+                          onDoubleTapDown: (details) {
+                            if (_toolTookGesture) return;
+                            camera.fitWidth(focal: details.localPosition);
+                          },
+                          onDoubleTap: () {},
                           child: ListenableBuilder(
                             listenable: camera,
                             builder: (context, _) => Stack(
+                              fit: StackFit.expand,
                               children: [
-                                for (final strip in layout.visibleStrips(
-                                  camera.visibleWorld,
-                                ))
-                                  ..._stripAndCorner(
-                                    context,
-                                    strip,
-                                    layout.visibleNotes(camera.visibleWorld),
-                                    build,
+                                _buildPages(context),
+                                if (widget.overlayBuilder case final overlay?)
+                                  IgnorePointer(
+                                    child: overlay(context, camera),
                                   ),
-                                if (widget.buildNoteStrip case final build?)
-                                  ..._noteControls(context, build),
                               ],
                             ),
                           ),
                         ),
-                    ],
+                        // Above the pages' gestures: a tap on a strip is only
+                        // for it, at once. Drags from a strip scroll as well.
+                        if (widget.buildStrip case final build?)
+                          GestureDetector(
+                            supportedDevices: widget.input?.scrollDevices,
+                            onScaleStart: _onScaleStart,
+                            onScaleUpdate: _onScaleUpdate,
+                            onScaleEnd: _onScaleEnd,
+                            child: ListenableBuilder(
+                              listenable: camera,
+                              builder: (context, _) => Stack(
+                                children: [
+                                  for (final strip in layout.visibleStrips(
+                                    camera.visibleWorld,
+                                  ))
+                                    ..._stripAndCorner(
+                                      context,
+                                      strip,
+                                      layout.visibleNotes(camera.visibleWorld),
+                                      build,
+                                    ),
+                                  if (widget.buildNoteStrip case final build?)
+                                    ..._noteControls(context, build),
+                                ],
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),

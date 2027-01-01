@@ -6,6 +6,7 @@ import 'package:saber/pin/editor/pin_tools.dart';
 import 'package:saber/pin/editor/shapes.dart';
 import 'package:saber/pin/elements/markdown/md_view.dart';
 import 'package:saber/pin/elements/text_mark/text_mark_element.dart';
+import 'package:saber/pin/images/image_sources.dart';
 import 'package:saber/pin/model/edit_history.dart';
 import 'package:saber/pin/sheets/post_it.dart';
 
@@ -26,6 +27,7 @@ class PinToolbar extends StatelessWidget {
     this.onFontSizePicked,
     this.onInsert,
     this.onPaste,
+    this.onInsertImage,
   });
 
   final PinToolState tools;
@@ -42,8 +44,11 @@ class PinToolbar extends StatelessWidget {
   /// Inserts a ready-made Markdown block (`‸` marks the caret).
   final ValueChanged<String>? onInsert;
 
-  /// Pastes what the lasso copied; null if there is nothing.
-  final VoidCallback? Function()? onPaste;
+  /// Pastes objects, or an image from another app.
+  final VoidCallback? onPaste;
+
+  /// Lets the user pick images to put on the page.
+  final ValueChanged<PinImageSource>? onInsertImage;
 
   /// The Insert menu of the Write tool: label, icon, snippet.
   static final insertables = <(String, IconData, String)>[
@@ -90,7 +95,7 @@ class PinToolbar extends StatelessWidget {
       Icons.sticky_note_2_outlined,
       'Post-it: click where to put it',
     ),
-    PinTool.hand: (Icons.pan_tool_outlined, 'Hand: scroll with pen and mouse'),
+    PinTool.hand: (Icons.pan_tool_outlined, 'Hand: move objects, scroll'),
   };
 
   static const _shapeIcons = <ShapeKind, (IconData, String)>{
@@ -222,6 +227,31 @@ class PinToolbar extends StatelessWidget {
           style: selectedStyle(tools.tool == tool),
           onPressed: () => tools.select(tool),
         ),
+      if (PinImageSource.available case [final only])
+        IconButton(
+          tooltip: 'Insert an image',
+          icon: const Icon(Icons.add_photo_alternate_outlined),
+          onPressed: () => onInsertImage?.call(only),
+        )
+      else
+        PopupMenuButton<PinImageSource>(
+          tooltip: 'Insert an image',
+          icon: const Icon(Icons.add_photo_alternate_outlined),
+          onSelected: onInsertImage,
+          itemBuilder: (context) => [
+            for (final source in PinImageSource.available)
+              PopupMenuItem(
+                value: source,
+                child: Row(
+                  children: [
+                    Icon(source.icon, size: 18),
+                    const SizedBox(width: 12),
+                    Text(source.label),
+                  ],
+                ),
+              ),
+          ],
+        ),
       if (tools.tool == PinTool.shapes) ...[
         const _Divider(),
         PopupMenuButton<ShapeKind>(
@@ -253,15 +283,12 @@ class PinToolbar extends StatelessWidget {
           ),
         ),
       ],
-      if (tools.tool == PinTool.lasso) ...[
+      if (tools.tool == PinTool.lasso || tools.tool == PinTool.hand) ...[
         const _Divider(),
-        ListenableBuilder(
-          listenable: historyChanges,
-          builder: (context, _) => IconButton(
-            tooltip: 'Paste (Ctrl+V)',
-            icon: const Icon(Icons.paste),
-            onPressed: onPaste?.call(),
-          ),
+        IconButton(
+          tooltip: 'Paste (Ctrl+V)',
+          icon: const Icon(Icons.paste),
+          onPressed: onPaste,
         ),
       ],
       if (tools.tool == PinTool.postIt) ...[

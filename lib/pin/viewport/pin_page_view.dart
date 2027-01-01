@@ -251,6 +251,18 @@ class _PinPageViewState extends State<PinPageView> {
     return _strokes;
   }
 
+  /// [image] decoded about as big as it is drawn, in steps of two: a page of
+  /// photos, or their thumbnails, must not fill the memory.
+  ImageProvider _sized(FileImage image, double width) {
+    final pixels = width * MediaQuery.devicePixelRatioOf(context);
+    for (var step = 128; step <= 2048; step *= 2) {
+      if (pixels <= step) {
+        return ResizeImage(image, width: step, policy: ResizeImagePolicy.fit);
+      }
+    }
+    return image;
+  }
+
   List<Widget> _elements(PageData page, Set<String> hiddenIds) {
     final toScreen = widget.info.scale;
     Rect onScreen(PinRect r) => Rect.fromLTWH(
@@ -273,8 +285,10 @@ class _PinPageViewState extends State<PinPageView> {
               rect: onScreen(rect),
               child: asset.toLowerCase().endsWith('.svg')
                   ? SvgPicture.file(file, fit: BoxFit.fill)
-                  : Image.file(
-                      file,
+                  : Image(
+                      image: _sized(FileImage(file), rect.width * toScreen),
+                      // Zooming asks for another size: no blink meanwhile.
+                      gaplessPlayback: true,
                       fit: BoxFit.fill,
                       filterQuality: FilterQuality.medium,
                       errorBuilder: (_, _, _) => const SizedBox.shrink(),

@@ -7,6 +7,7 @@ import 'package:saber/pin/editor/pin_tools.dart';
 import 'package:saber/pin/editor/text_selection_controller.dart';
 import 'package:saber/pin/viewport/page_layout.dart';
 import 'package:saber/pin/viewport/pin_viewport.dart';
+import 'package:saber/pin/viewport/viewport_camera.dart';
 
 /// Sends each pointer to the input of the current tool: the Text tool
 /// selects, the others draw or erase. The back of the pen and its side
@@ -19,6 +20,7 @@ class PinToolInput extends ChangeNotifier implements ViewportInput {
     this.markdown,
     this.onPlacePostIt,
     this.lasso,
+    this.camera,
   }) {
     tools.addListener(_onToolChanged);
     // The ink controller already forwards tool changes.
@@ -35,6 +37,10 @@ class PinToolInput extends ChangeNotifier implements ViewportInput {
 
   final LassoController? lasso;
 
+  /// Where the pages are on screen: the Hand tool takes only the presses on
+  /// what is picked, the others scroll.
+  final ViewportCamera? camera;
+
   /// A click with the Post-it tool.
   final void Function(PageHit hit)? onPlacePostIt;
 
@@ -50,12 +56,13 @@ class PinToolInput extends ChangeNotifier implements ViewportInput {
 
   bool get _textTool => tools.tool == PinTool.text;
   bool get _lassoTool => tools.tool == PinTool.lasso && lasso != null;
+  bool get _handTool => tools.tool == PinTool.hand && lasso != null;
   bool get _postItTool => tools.tool == PinTool.postIt;
   bool get _writeTool => tools.tool == PinTool.write && markdown != null;
 
   void _onToolChanged() {
     if (!_textTool) text.clear();
-    if (!_lassoTool) lasso?.clear();
+    if (!_lassoTool && !_handTool) lasso?.clear();
     if (!_writeTool) markdown?.stop();
   }
 
@@ -82,6 +89,11 @@ class PinToolInput extends ChangeNotifier implements ViewportInput {
       _toMarkdown = true;
       return true;
     }
+    if (_handTool && !InkController.wantsEraser(event)) {
+      if (!_onPicked(event)) return false;
+      _target = lasso;
+      return true;
+    }
     final ViewportInput target = InkController.wantsEraser(event)
         ? ink
         : _textTool
@@ -92,6 +104,23 @@ class PinToolInput extends ChangeNotifier implements ViewportInput {
     if (!target.accepts(event)) return false;
     _target = target;
     return true;
+  }
+
+  /// Whether a press with the Hand tool, by any device, moves or resizes
+  /// what is picked.
+  bool _onPicked(PointerDownEvent event) {
+    final lasso = this.lasso!, camera = this.camera;
+    if (camera == null || lasso.notebook.readOnly) return false;
+    if (event.kind == PointerDeviceKind.mouse &&
+        event.buttons != kPrimaryMouseButton) {
+      return false;
+    }
+    final over = lasso.at(
+      camera.toWorld(event.localPosition),
+      camera.scale,
+      touch: event.kind == PointerDeviceKind.touch,
+    );
+    return over.inside || over.corner != null;
   }
 
   /// The current pointer is the Post-it tool's.

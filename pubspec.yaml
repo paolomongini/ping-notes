@@ -163,6 +163,9 @@ dependencies:
   image: 4.10.2  # 4.11.0 has a broken version constraint for `archive`
   pool: ^1.5.2
   flutter_math_fork: ^0.7.4
+  image_picker_android: ^0.8.13+26
+  image_picker_ios: ^0.8.13+16
+  image_picker_platform_interface: ^2.11.2
 
 dev_dependencies:
   flutter_test:

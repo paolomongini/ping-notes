@@ -91,14 +91,17 @@ class _LassoPainter extends CustomPainter {
     final box = lasso.worldBounds;
     if (box == null) return;
     final frame = camera.rectToScreen(box).inflate(4);
-    final corner = camera
-        .rectToScreen(LassoController.cornerOf(box, camera.scale))
-        .center;
     canvas
       ..drawRect(frame, Paint()..color = color.withValues(alpha: 0.05))
-      ..drawPath(_dashed(Path()..addRect(frame)), line)
-      ..drawCircle(corner, 6, Paint()..color = Colors.white)
-      ..drawCircle(corner, 6, line);
+      ..drawPath(_dashed(Path()..addRect(frame)), line);
+    for (final each in LassoController.corners) {
+      final corner = camera
+          .rectToScreen(LassoController.cornerOf(box, camera.scale, each))
+          .center;
+      canvas
+        ..drawCircle(corner, 6, Paint()..color = Colors.white)
+        ..drawCircle(corner, 6, line);
+    }
   }
 
   static Path _dashed(Path path) {
@@ -142,8 +145,8 @@ class LassoMenu extends StatelessWidget {
     final view = camera.viewSize;
     if (!frame.overlaps(Offset.zero & view)) return null;
     // Above it, or below when there is no room, or else at the top of it.
-    var top = frame.top - _height - 12;
-    if (top < 4) top = frame.bottom + 14;
+    var top = frame.top - _height - 22;
+    if (top < 4) top = frame.bottom + 22;
     if (top > view.height - _height - 4) top = 4;
     return Positioned(
       left: frame.left.clamp(

@@ -451,6 +451,9 @@ class MarkdownEditing extends ChangeNotifier {
     _replace(_selected, '');
   }
 
+  /// Asked to paste when the clipboard has no text: it may have an image.
+  VoidCallback? onPasteOther;
+
   /// Puts the text of the clipboard in place of the selection.
   Future<void> paste() async {
     final target = _target;
@@ -458,7 +461,11 @@ class MarkdownEditing extends ChangeNotifier {
     final data = await Clipboard.getData(Clipboard.kTextPlain);
     final text = data?.text?.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
     // Writing may have ended or gone elsewhere meanwhile.
-    if (text == null || text.isEmpty || _disposed || _target != target) return;
+    if (_disposed || _target != target) return;
+    if (text == null || text.isEmpty) {
+      onPasteOther?.call();
+      return;
+    }
     focusNode.requestFocus();
     _replace(_selected, text);
   }

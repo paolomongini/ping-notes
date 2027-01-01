@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,6 +11,7 @@ import 'package:saber/pin/elements/ink_element.dart';
 import 'package:saber/pin/elements/pin_element.dart';
 import 'package:saber/pin/elements/placed_element.dart';
 import 'package:saber/pin/elements/standard_elements.dart';
+import 'package:saber/pin/images/image_clipboard.dart';
 import 'package:saber/pin/model/open_notebook.dart';
 import 'package:saber/pin/model/pin_id.dart';
 import 'package:saber/pin/viewport/page_layout.dart';
@@ -21,7 +24,8 @@ enum _Mode { loop, move, resize }
 
 /// The Lasso tool: a loop (or a tap) picks strokes, images and free texts;
 /// dragging them moves them, also to another page, sheet or post-it; the
-/// corner resizes them. Each is one undo step.
+/// corners resize them. Each is one undo step. The Hand tool uses it too, for
+/// what a tap has picked.
 ///
 /// What is inside a loop is decided as in Saber (see [Select]).
 class LassoController extends ChangeNotifier implements ViewportInput {
@@ -31,6 +35,8 @@ class LassoController extends ChangeNotifier implements ViewportInput {
     required this.slotOf,
     required this.targetAt,
     required this.heightOf,
+    required this.assetPath,
+    required this.putAsset,
     this.onMessage,
   }) {
     notebook.addListener(_onNotebookChanged);
@@ -50,6 +56,12 @@ class LassoController extends ChangeNotifier implements ViewportInput {
   /// How tall an element without a height of its own is drawn; null if it is
   /// not on screen. Asked only between frames.
   final double? Function(PinElement element) heightOf;
+
+  /// The file of an asset of this notebook.
+  final String Function(String asset) assetPath;
+
+  /// Stores a file in this notebook and returns its asset name.
+  final Future<String> Function(Uint8List bytes, String extension) putAsset;
 
   /// The last heights seen: what is being moved is not drawn on its page.
   final _heights = <String, double>{};
@@ -88,6 +100,9 @@ class LassoController extends ChangeNotifier implements ViewportInput {
   PlacedTransform? _live;
 
   _Mode? _mode;
+
+  /// The corner a resize pulls.
+  Alignment _corner = Alignment.bottomRight;
 
   /// Where the pointer went down, in the world, and the box picked then.
   Offset _start = Offset.zero;
@@ -139,22 +154,49 @@ class LassoController extends ChangeNotifier implements ViewportInput {
     return slot == null ? null : bounds?.shift(slot.rect.topLeft);
   }
 
-  /// The corner that resizes, always as big on screen, and outside of the
+  static const corners = [
+    Alignment.bottomRight,
+    Alignment.topLeft,
+    Alignment.topRight,
+    Alignment.bottomLeft,
+  ];
+
+  /// A corner that resizes, always as big on screen, and outside of the
   /// box: even a dot can be grabbed to move it.
-  static Rect cornerOf(Rect box, double scale) => Rect.fromCircle(
-    center: box.bottomRight + const Offset(10, 10) / scale,
+  static Rect cornerOf(
+    Rect box,
+    double scale, [
+    Alignment corner = Alignment.bottomRight,
+  ]) => Rect.fromCircle(
+    center: corner.withinRect(box) + Offset(corner.x, corner.y) * 10 / scale,
     radius: 10 / scale,
   );
 
   static double _around(double scale) => 6 / scale;
 
-  /// Whether a press at [world] would move or resize what is picked.
-  ({bool inside, bool corner}) at(Offset world, double scale) {
+  /// Whether a press at [world] would move what is picked, or which corner it
+  /// would pull. A finger reaches the corners from farther ([touch]).
+  ({bool inside, Alignment? corner}) at(
+    Offset world,
+    double scale, {
+    bool touch = false,
+  }) {
     final box = worldBounds;
-    if (box == null) return (inside: false, corner: false);
+    if (box == null) return (inside: false, corner: null);
+    Alignment? corner;
+    for (final each in corners) {
+      final spot = cornerOf(box, scale, each);
+      if (spot.contains(world) ||
+          touch &&
+              !box.contains(world) &&
+              spot.inflate(12 / scale).contains(world)) {
+        corner = each;
+        break;
+      }
+    }
     return (
       inside: box.inflate(_around(scale)).contains(world),
-      corner: cornerOf(box, scale).contains(world),
+      corner: corner,
     );
   }
 
@@ -217,9 +259,14 @@ class LassoController extends ChangeNotifier implements ViewportInput {
     _scale = scale;
     _downSlot = hit.slot;
     _start = _pointer = hit.slot.rect.topLeft + hit.point;
-    final over = at(_start, scale);
-    if (over.corner || over.inside) {
-      _mode = over.corner ? _Mode.resize : _Mode.move;
+    final over = at(
+      _start,
+      scale,
+      touch: event.kind == PointerDeviceKind.touch,
+    );
+    if (over.corner != null || over.inside) {
+      _mode = over.corner != null ? _Mode.resize : _Mode.move;
+      _corner = over.corner ?? _corner;
       _startBounds = bounds!;
       return;
     }
@@ -244,20 +291,22 @@ class LassoController extends ChangeNotifier implements ViewportInput {
       case _Mode.loop:
         _loop.add(pagePoint);
       case _Mode.move:
-        if (_live == null && moved.distance * scale < 3) return;
+        // A finger is never still: it may be a tap or a long press.
+        final slop = event.kind == PointerDeviceKind.touch ? 8 : 3;
+        if (_live == null && moved.distance * scale < slop) return;
         _live = PlacedTransform(shift: moved);
       case _Mode.resize:
         final box = _startBounds;
         // By its longer side: a flat line has almost no height to follow.
         final (side, now) = box.width >= box.height
-            ? (box.width, box.width + moved.dx)
-            : (box.height, box.height + moved.dy);
+            ? (box.width, box.width + moved.dx * _corner.x)
+            : (box.height, box.height + moved.dy * _corner.y);
         if (side <= 0) return;
         var by = (now / side).clamp(min(1.0, 8 / side), 20.0).toDouble();
         for (final element in picked) {
           by = element.allowedScale(by);
         }
-        _live = PlacedTransform(anchor: box.topLeft, scale: by);
+        _live = PlacedTransform(anchor: (-_corner).withinRect(box), scale: by);
     }
     if (_live != null && hidden.value.isEmpty) {
       hidden.value = {..._selection!.ids};
@@ -328,6 +377,17 @@ class LassoController extends ChangeNotifier implements ViewportInput {
       }
     }
     clear();
+  }
+
+  /// What a menu asked at [point] acts on: what is picked if it is there, or
+  /// else the element in front.
+  void pickAt(String pageId, Offset point, double scale) {
+    final selection = _selection;
+    if (selection?.pageId == pageId &&
+        (bounds?.inflate(_around(scale)).contains(point) ?? false)) {
+      return;
+    }
+    tap(pageId, point, scale);
   }
 
   Future<void> _commit(PlacedTransform live, {required bool move}) async {
@@ -432,7 +492,9 @@ class LassoController extends ChangeNotifier implements ViewportInput {
     }
   }
 
-  static ({String notebookId, List<Json> elements})? _copied;
+  /// What was copied, and where the files of its images are.
+  static ({String notebookId, List<Json> elements, Map<String, String> files})?
+  _copied;
 
   /// Whether there is something to paste, copied here or in another notebook.
   static bool get canPaste => _copied != null;
@@ -443,8 +505,12 @@ class LassoController extends ChangeNotifier implements ViewportInput {
     _copied = (
       notebookId: notebook.outline.id,
       elements: [for (final element in elements) element.toJson()],
+      files: {
+        for (final element in elements)
+          if (element is ImageElement) element.asset: assetPath(element.asset),
+      },
     );
-    notifyListeners();
+    ImageClipboard.instance.markObjects();
   }
 
   void cut() {
@@ -454,11 +520,9 @@ class LassoController extends ChangeNotifier implements ViewportInput {
   }
 
   /// Pastes with the middle at [center] of page [pageId], and picks it.
-  void paste(String pageId, Offset center) {
+  Future<void> paste(String pageId, Offset center) async {
     final copied = _copied;
-    if (copied == null || notebook.readOnly) return;
-    if (_mode != null || _live != null) return;
-    if (notebook.loadedPage(pageId) == null) return;
+    if (copied == null || !_canAddTo(pageId)) return;
     var elements = [
       for (final json in copied.elements)
         if (standardElements.decode(json) case final PlacedElement element)
@@ -466,13 +530,26 @@ class LassoController extends ChangeNotifier implements ViewportInput {
     ];
     if (copied.notebookId != notebook.outline.id) {
       // The image files are in the other notebook.
-      final count = elements.length;
-      elements = [
-        for (final element in elements)
-          if (element is! ImageElement) element,
-      ];
-      if (elements.length < count) {
-        onMessage?.call('Images cannot be pasted into another notebook yet.');
+      final missing = <String>{};
+      for (final MapEntry(key: asset, value: path) in copied.files.entries) {
+        try {
+          final dot = asset.lastIndexOf('.');
+          await putAsset(
+            await File(path).readAsBytes(),
+            asset.substring(dot + 1),
+          );
+        } on Object {
+          missing.add(asset);
+        }
+      }
+      if (_disposed || !_canAddTo(pageId)) return;
+      if (missing.isNotEmpty) {
+        elements = [
+          for (final element in elements)
+            if (element is! ImageElement || !missing.contains(element.asset))
+              element,
+        ];
+        onMessage?.call('An image is not there any more: not pasted.');
       }
     }
     final box = _boundsOf(elements);
@@ -483,6 +560,18 @@ class LassoController extends ChangeNotifier implements ViewportInput {
       shift: shift + _backOn(box.shift(shift), Size(size.width, size.height)),
     );
     _add(pageId, [for (final e in elements) _copyOf(e.transformed(transform))]);
+  }
+
+  bool _canAddTo(String pageId) =>
+      !notebook.readOnly &&
+      _mode == null &&
+      _live == null &&
+      notebook.loadedPage(pageId) != null;
+
+  /// Adds new [elements] to a page, as one undo step, and picks them.
+  void insert(String pageId, List<PinElement> elements) {
+    if (elements.isEmpty || !_canAddTo(pageId)) return;
+    _add(pageId, elements);
   }
 
   void _add(String pageId, List<PinElement> elements) {
