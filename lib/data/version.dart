@@ -8,4 +8,4 @@ const buildNumber = 137020;
 const buildName = '1.37.2';
 
 /// The year in which the current version was released.
-const buildYear = 2026;
+const buildYear = 2027;
