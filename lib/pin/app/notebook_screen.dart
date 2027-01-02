@@ -1274,6 +1274,15 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
       usual: isRuler
           ? const [0, 30, 45, 60, 90, 120, 135, 150]
           : const [1, 2, 3, 4, 5, 6, 8, 10],
+      other: switch (_ruler.squareCentimetres) {
+        final square? when !isRuler => (
+          unit: 's',
+          size: square,
+          usual: const [1, 2, 3, 4, 5, 6, 8, 10],
+        ),
+        _ => null,
+      },
+      startsWithOther: _ruler.snaps,
     );
     if (value != null && mounted) _ruler.setMeasure(value);
   }
@@ -1281,10 +1290,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
   MouseCursor _cursorAt(PageHit hit) {
     final selection = _selection;
     final tool = _tools.tool;
-    if (_ruler.measureBox?.contains(
-          _camera.toScreen(hit.slot.rect.topLeft + hit.point),
-        ) ??
-        false) {
+    if (_ruler.measureAt(_camera.toScreen(hit.slot.rect.topLeft + hit.point))) {
       return SystemMouseCursors.click;
     }
     if (_ruler.grabsAt(

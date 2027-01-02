@@ -37,6 +37,30 @@ typedef RulerPlace = ({
   List<Offset> crossings,
 });
 
+/// Where a measure is written on screen: in a box of this [size] at most,
+/// turned by [turn].
+class MeasurePlace {
+  const new(this.center, this.size, this.turn);
+
+  final Offset center;
+  final Size size;
+  final double turn;
+
+  bool contains(Offset point) {
+    final away = point - center;
+    final x = away.dx * cos(turn) + away.dy * sin(turn);
+    final y = away.dy * cos(turn) - away.dx * sin(turn);
+    return x.abs() <= size.width / 2 && y.abs() <= size.height / 2;
+  }
+
+  /// Around the box as turned.
+  Rect get bounds => Rect.fromCenter(
+    center: center,
+    width: size.width * cos(turn).abs() + size.height * sin(turn).abs(),
+    height: size.width * sin(turn).abs() + size.height * cos(turn).abs(),
+  );
+}
+
 /// The ruler and the protractor: one at a time lies on the pages, moves with
 /// them, and guides the pen that starts beside it.
 ///
@@ -254,11 +278,39 @@ class RulerController extends ChangeNotifier {
   double get measure =>
       shown == RulerKind.protractor ? protractor.radius / _centimetre : _angle;
 
-  String get measureText => shown != RulerKind.protractor
-      ? '${shortNumber(_angle)}°'
-      : _typedRadius
-      ? 'r ${shortNumber(measure)} cm'
-      : 'r ${measure.toStringAsFixed(1)} cm';
+  /// The side of the squares of the paper, if it has them: also lengths are
+  /// told in squares then, whether the ruler follows the paper or not.
+  double? get square {
+    final lines = linesAt(_center);
+    return lines != null && lines.columns ? lines.step : null;
+  }
+
+  /// [square] in the unit of [measure] for the protractor.
+  double? get squareCentimetres =>
+      square == null ? null : square! / _centimetre;
+
+  /// What is written on it now.
+  List<String> get measureText {
+    final square = this.square;
+    final guide = _guide;
+    if (shown != RulerKind.protractor) {
+      final angle = '${shortNumber(_angle)}°';
+      return [
+        if (guide == null)
+          angle
+        else
+          '$angle  ·  ${guide.measure(square: square)}',
+      ];
+    }
+    if (guide != null) return [guide.measure()];
+    return [
+      if (_typedRadius)
+        'r ${shortNumber(measure)} cm'
+      else
+        'r ${measure.toStringAsFixed(1)} cm',
+      if (square != null) inSquares(protractor.radius, square),
+    ];
+  }
 
   /// Exactly this, as typed.
   void setMeasure(double value) {
@@ -273,34 +325,90 @@ class RulerController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Where the measure is written, on screen; null if it cannot be changed
-  /// now.
-  Rect? get measureBox {
-    if (_guide != null) return null;
+  /// Where the measure is written, on screen; null if nothing is shown.
+  ///
+  /// Out of the way of the pen: along the ruler and inside it; on the
+  /// protractor between its center and its edge, or outside, a little farther
+  /// than the pen can follow it, if it is too small.
+  MeasurePlace? get measurePlace {
     switch (shown) {
       case null:
         return null;
       case RulerKind.ruler:
-        return Rect.fromCenter(
-          center: camera.toScreen(shownRuler.center),
-          width: 76,
-          height: 40,
+        final place = shownRuler;
+        var turn = place.along.direction;
+        // Never upside down.
+        if (cos(turn) < -1e-9) turn += pi;
+        return MeasurePlace(
+          camera.toScreen(place.center),
+          Size(
+            _guide == null ? 84 : 300,
+            min(40, place.halfWidth * 2 * camera.scale - 6),
+          ),
+          turn,
         );
       case RulerKind.protractor:
         final place = shownProtractor;
+        final center = camera.toScreen(place.center);
         final radius = place.radius * camera.scale;
-        if (!hasRoomForMeasure(radius)) return null;
-        return Rect.fromCenter(
-          center: camera.toScreen(place.center) + measureOffset,
-          width: min(112, radius * 1.4),
-          height: 36,
-        );
+        const size = Size(96, 48);
+        // Inside the ticks, and the numbers if there are.
+        final inner = radius - (radius > numbersFrom ? 42 : 22);
+        final room = inner <= size.width / 2
+            ? 0.0
+            : sqrt(inner * inner - size.width * size.width / 4) -
+                  size.height / 2;
+        if (room >= size.height / 2 + 14) {
+          return MeasurePlace(
+            center + Offset(0, min(room, max(radius / 2, 38))),
+            size,
+            0,
+          );
+        }
+        return MeasurePlace(_besideCircle(center, radius, size), size, 0);
     }
   }
 
-  /// On the protractor it is never on the center.
-  static const measureOffset = Offset(0, 28);
-  static bool hasRoomForMeasure(double radius) => radius > 50;
+  /// Where a box of this [size] goes, out of a circle on screen: on the side
+  /// away from the middle of the view, where one draws. If it does not fit
+  /// there, the nearest place around the circle where it does.
+  Offset _besideCircle(Offset center, double radius, Size size) {
+    final view = Offset.zero & camera.viewSize;
+    final out = center - view.center;
+    final way = out.distance < 1 ? -pi / 2 : out.direction;
+    Offset at(double direction) {
+      final to = Offset.fromDirection(direction);
+      // As far as the corners need.
+      final half =
+          (to.dx * size.width).abs() / 2 + (to.dy * size.height).abs() / 2;
+      return center + to * (radius + _outside + 4 + half);
+    }
+
+    for (var turn = 0; turn <= 180; turn += 5) {
+      for (final side in [turn, -turn]) {
+        final place = at(way + side * pi / 180);
+        final box = Rect.fromCenter(
+          center: place,
+          width: size.width,
+          height: size.height,
+        ).inflate(4);
+        if (box.left >= view.left &&
+            box.top >= view.top &&
+            box.right <= view.right &&
+            box.bottom <= view.bottom) {
+          return place;
+        }
+      }
+    }
+    return at(way);
+  }
+
+  /// The protractor has its numbers from this radius on screen.
+  static const numbersFrom = 90.0;
+
+  /// Whether a press at [screen] can be for the measure, to change it.
+  bool measureAt(Offset screen) =>
+      _guide == null && (measurePlace?.contains(screen) ?? false);
 
   /// It was only touched, not moved: it goes back to where it was.
   void tapped() {
@@ -344,13 +452,16 @@ class RulerController extends ChangeNotifier {
   bool takes(PointerDownEvent event, {required bool drawing}) {
     if (shown == null) return false;
     if (event.kind == PointerDeviceKind.touch && _touching) return true;
+    // Also a pen can tap the measure to change it.
+    if (measureAt(event.localPosition)) {
+      return switch (event.kind) {
+        PointerDeviceKind.touch || PointerDeviceKind.stylus => true,
+        PointerDeviceKind.mouse => event.buttons == kPrimaryMouseButton,
+        _ => false,
+      };
+    }
     final depth = _depth(camera.toWorld(event.localPosition));
     if (depth == null || depth < 0) return false;
-    // Also a pen can tap the measure to change it.
-    if (event.kind == PointerDeviceKind.stylus &&
-        (measureBox?.contains(event.localPosition) ?? false)) {
-      return true;
-    }
     return switch (event.kind) {
       PointerDeviceKind.touch => true,
       PointerDeviceKind.mouse =>

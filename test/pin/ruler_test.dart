@@ -38,7 +38,9 @@ void main() {
     expect(line.first, const Offset(50, 20));
     expect(line.last, const Offset(150, 20));
     expect(line.every((p) => p.dy == 20), isTrue);
-    expect(guide.measure, '3.5 cm');
+    expect(guide.measure(), '3.5 cm');
+    expect(guide.measure(square: 20), '3.5 cm  ·  5 s');
+    expect(guide.measure(square: 100), '3.5 cm  ·  1 s');
   });
 
   test('arcs: on the circle, past the half turn, whole at the end', () {
@@ -55,7 +57,7 @@ void main() {
     for (var at = 90.0; at <= 217; at += 8) {
       arc = guide.extend(on(at, 80));
     }
-    expect(guide.measure, '${guide.degrees.round()}°');
+    expect(guide.measure(), '${guide.degrees.round()}°');
     expect(guide.degrees, closeTo(210, 2.1));
     expect(arc.every((p) => (p.distance - 50).abs() < 1e-6), isTrue);
     for (var at = 220.0; at <= 800; at += 8) {
@@ -204,10 +206,91 @@ void main() {
       }
     });
 
+    test('the measure is out of the way of the pen', () {
+      // In the ruler, along it, never upside down.
+      for (final angle in [0.0, 30.0, 90.0, 91.0, 135.0, 179.0]) {
+        ruler.setMeasure(angle);
+        final place = ruler.measurePlace!, body = ruler.ruler;
+        expect(cos(place.turn), greaterThan(-1e-6), reason: '$angle');
+        expect(
+          (sin(place.turn) * body.along.dx - cos(place.turn) * body.along.dy)
+              .abs(),
+          lessThan(1e-6),
+        );
+        expect(place.size.height, lessThan(body.halfWidth * 2 * camera.scale));
+      }
+
+      // In the protractor, off its center; outside if there is no room.
+      ruler
+        ..setSnaps(snaps: false)
+        ..show(RulerKind.protractor);
+      for (final radius in [0.5, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 9.0]) {
+        ruler.setMeasure(radius);
+        final box = ruler.measurePlace!.bounds;
+        final center = camera.toScreen(ruler.protractor.center);
+        final edge = ruler.protractor.radius * camera.scale;
+        final corners = [
+          box.topLeft,
+          box.topRight,
+          box.bottomLeft,
+          box.bottomRight,
+        ].map((corner) => (corner - center).distance);
+        expect(box.inflate(10).contains(center), isFalse);
+        final isInside = corners.every((distance) => distance < edge - 20);
+        final nearest = Offset(
+          center.dx.clamp(box.left, box.right),
+          center.dy.clamp(box.top, box.bottom),
+        );
+        final isOutside = (nearest - center).distance > edge + 28;
+        expect(isInside || isOutside, isTrue, reason: '$radius cm');
+        expect(isInside, radius >= 5, reason: '$radius cm');
+      }
+    });
+
+    test('outside, the measure is on the side away from the middle', () {
+      ruler
+        ..setSnaps(snaps: false)
+        ..show(RulerKind.protractor)
+        ..setMeasure(1);
+      final view = Offset.zero & camera.viewSize;
+      void moveTo(Offset screen) => ruler
+        ..dragStart(touch: false)
+        ..drag(
+          focal: Offset.zero,
+          by: screen - camera.toScreen(ruler.protractor.center),
+          rotation: 0,
+          zoom: 1,
+        )
+        ..dragEnd();
+      for (final (at, right, down) in [
+        (const Offset(700, 200), 1, -1),
+        (const Offset(300, 200), -1, -1),
+        (const Offset(300, 600), -1, 1),
+        (const Offset(700, 600), 1, 1),
+      ]) {
+        moveTo(at);
+        final away = ruler.measurePlace!.center - at;
+        expect(away.dx.sign, right, reason: '$at');
+        expect(away.dy.sign, down, reason: '$at');
+      }
+      // In the corners and along the sides there is less room.
+      for (final at in [
+        const Offset(990, 10),
+        const Offset(5, 795),
+        const Offset(990, 400),
+        const Offset(500, 5),
+        const Offset(500, 400),
+      ]) {
+        moveTo(at);
+        final box = ruler.measurePlace!.bounds;
+        expect(view.expandToInclude(box), view, reason: '$at');
+      }
+    });
+
     test('a typed measure is exact, until it is turned or resized', () {
       Offset middle() => camera.toScreen(ruler.ruler.center);
       ruler.setMeasure(22.5);
-      expect(ruler.measureText, '22.5°');
+      expect(ruler.measureText, ['22.5°']);
       ruler.wheel(middle(), -100);
       expect(ruler.angle, 23);
       ruler.setMeasure(210);
@@ -219,7 +302,7 @@ void main() {
         ..show(RulerKind.protractor)
         ..setMeasure(3.25);
       expect(ruler.protractor.radius, closeTo(3.25 * 72 / 2.54, 1e-9));
-      expect(ruler.measureText, 'r 3.25 cm');
+      expect(ruler.measureText, ['r 3.25 cm', '4.6 s']);
       // Moved it is still so, and on a crossing.
       ruler
         ..dragStart(touch: true)
@@ -526,7 +609,7 @@ void main() {
       }) async {
         final at =
             tester.getTopLeft(find.byType(PinViewport)) +
-            ruler.measureBox!.center;
+            ruler.measurePlace!.center;
         // A double click opens it once.
         await tester.tapAt(at, kind: kind);
         await tester.pump(const Duration(milliseconds: 100));
@@ -547,6 +630,17 @@ void main() {
       expect(ruler.angle, 30);
       expect(count(), drawn, reason: 'the pen did not draw');
       await shot(tester, 'ruler_30');
+      await type('90');
+      pen = await draw([
+        ruler.ruler.center + ruler.ruler.across * ruler.ruler.below,
+        ruler.ruler.center +
+            ruler.ruler.across * ruler.ruler.below +
+            const Offset(0, 90),
+      ]);
+      await shot(tester, 'ruler_90');
+      await pen.cancel();
+      await tester.pumpAndSettle();
+      await type('30');
 
       // Far from it the pen is free.
       place = ruler.ruler;
@@ -569,7 +663,7 @@ void main() {
         for (var at = 0; at <= 90; at += 6)
           center + Offset.fromDirection(-at * pi / 180, radius + 4),
       ], kind: PointerDeviceKind.mouse);
-      expect(ruler.guide!.measure, '90°');
+      expect(ruler.guide!.measure(), '90°');
       await shot(tester, 'protractor');
       await pen.up();
       await tester.pumpAndSettle();
@@ -606,8 +700,21 @@ void main() {
       expect(ruler.isLoose, isFalse);
       expect(ruler.shownProtractor.radius, greaterThan(radius));
 
+      // With the snap on it is asked in squares.
       await type('4', kind: PointerDeviceKind.mouse);
-      expect(ruler.measure, closeTo(4, 1e-9));
+      expect(ruler.protractor.radius, closeTo(4 * lines.step, 1e-6));
+      await shot(tester, 'protractor_small');
+      await tester.tapAt(
+        tester.getTopLeft(find.byType(PinViewport)) +
+            ruler.measurePlace!.center,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('cm'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '3');
+      await tester.tap(find.byTooltip('Done'));
+      await tester.pumpAndSettle();
+      expect(ruler.measure, closeTo(3, 1e-9));
 
       // Put away, the pen is free again.
       await tester.tap(button('Protractor'));

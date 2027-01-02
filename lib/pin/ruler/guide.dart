@@ -1,9 +1,15 @@
 import 'dart:math';
 import 'dart:ui';
 
+import 'package:saber/pin/editor/number_panel.dart';
+
 /// The lines of a paper that guides can lie on: every [step] from [corner],
 /// across the page and, with [columns], down it too.
 typedef PaperLines = ({Offset corner, double step, bool columns});
+
+/// How many squares of side [square] are as long as [length].
+String inSquares(double length, double square) =>
+    '${shortNumber(length / square, decimals: 1)} s';
 
 /// What a pen follows after a press beside the ruler or the protractor.
 /// It covers all the way the pen has gone, as on paper.
@@ -11,8 +17,8 @@ sealed class Guide {
   /// The line so far, from where it began to [pen].
   List<Offset> extend(Offset pen);
 
-  /// How long or how wide it is now.
-  String get measure;
+  /// How long or how wide it is now; also in squares of this side.
+  String measure({double? square});
 
   /// No longer than this between two points of the line.
   static const _piece = 6.0;
@@ -41,9 +47,12 @@ final class LineGuide extends Guide {
   }
 
   @override
-  String get measure {
+  String measure({double? square}) {
     final length = (_to ?? 0) - (_from ?? 0);
-    return '${(length * 2.54 / 72).toStringAsFixed(1)} cm';
+    return [
+      '${(length * 2.54 / 72).toStringAsFixed(1)} cm',
+      if (square != null) inSquares(length, square),
+    ].join('  ·  ');
   }
 }
 
@@ -105,5 +114,5 @@ final class ArcGuide extends Guide {
   }
 
   @override
-  String get measure => '${degrees.round()}°';
+  String measure({double? square}) => '${degrees.round()}°';
 }

@@ -41,10 +41,9 @@ class RulerGestures extends StatelessWidget {
           ))
           ..onDone = ruler.dragEnd
           ..onTap = (position) {
-            final box = ruler.measureBox;
-            if (box == null || !box.contains(position)) return;
+            if (!ruler.measureAt(position)) return;
             ruler.tapped();
-            onMeasureTap?.call(ruler.measureBox ?? box);
+            onMeasureTap?.call(ruler.measurePlace!.bounds);
           },
       ),
     },
@@ -211,14 +210,7 @@ class RulerPainter extends CustomPainter {
         Paint()..color = colors.primary,
       );
     }
-    final guide = ruler.guide;
-    _label(
-      canvas,
-      center,
-      guide == null
-          ? ruler.measureText
-          : '${ruler.measureText}  ·  ${guide.measure}',
-    );
+    _paintMeasure(canvas);
   }
 
   void _paintProtractor(Canvas canvas) {
@@ -254,7 +246,7 @@ class RulerPainter extends CustomPainter {
         center + to * (radius - tall),
         ticks,
       );
-      if (n % 30 == 0 && radius > 90) {
+      if (n % 30 == 0 && radius > RulerController.numbersFrom) {
         _text(canvas, center + to * (radius - 28), '$n', 11);
       }
     }
@@ -288,30 +280,40 @@ class RulerPainter extends CustomPainter {
         ..drawLine(at - arm, at + arm, cross)
         ..drawLine(at - down, at + down, cross);
     }
-    final guide = ruler.guide;
-    if (guide != null || RulerController.hasRoomForMeasure(radius)) {
-      _label(
-        canvas,
-        center + RulerController.measureOffset,
-        guide?.measure ?? ruler.measureText,
-      );
-    }
+    _paintMeasure(canvas);
   }
 
-  void _label(Canvas canvas, Offset center, String text) {
-    final painter = _painter(text, 16, FontWeight.w600);
-    final box = Rect.fromCenter(
-      center: center,
-      width: painter.width + 18,
-      height: painter.height + 8,
+  void _paintMeasure(Canvas canvas) {
+    final place = ruler.measurePlace!;
+    final painter = _painter(ruler.measureText.join('\n'), 15, FontWeight.w600);
+    const around = Size(16, 6);
+    final shrink = min(
+      1.0,
+      min(
+        place.size.width / (painter.width + around.width),
+        place.size.height / (painter.height + around.height),
+      ),
     );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(box, const Radius.circular(14)),
-      Paint()..color = colors.surface,
-    );
+    canvas
+      ..save()
+      ..translate(place.center.dx, place.center.dy)
+      ..rotate(place.turn)
+      ..scale(shrink)
+      ..drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(
+            center: Offset.zero,
+            width: painter.width + around.width,
+            height: painter.height + around.height,
+          ),
+          const Radius.circular(12),
+        ),
+        Paint()..color = colors.surface.withValues(alpha: 0.85),
+      );
     painter
-      ..paint(canvas, center - painter.size.center(Offset.zero))
+      ..paint(canvas, -painter.size.center(Offset.zero))
       ..dispose();
+    canvas.restore();
   }
 
   void _text(Canvas canvas, Offset center, String text, double size) {
@@ -331,6 +333,7 @@ class RulerPainter extends CustomPainter {
             fontWeight: weight,
           ),
         ),
+        textAlign: TextAlign.center,
         textDirection: TextDirection.ltr,
       )..layout();
 

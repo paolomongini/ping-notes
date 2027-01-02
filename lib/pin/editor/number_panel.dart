@@ -11,8 +11,14 @@ String shortNumber(double value, {int decimals = 2}) {
   return text.contains('.') ? text.replaceFirst(RegExp(r'\.?0+$'), '') : text;
 }
 
+/// Another way to give the same number.
+typedef OtherUnit = ({String unit, double size, List<double> usual});
+
 /// A small panel beside [anchor] (on the whole screen) to type a number or
 /// pick one of the [usual] ones. Null if it was left as it was.
+///
+/// With [other] the number can also be given in another unit, as large as
+/// `size` of the first; the answer is always in the first.
 ///
 /// Not a field in the toolbar: on tablets the keyboard would cover it.
 Future<double?> showNumberPanel(
@@ -23,6 +29,8 @@ Future<double?> showNumberPanel(
   required String unit,
   required List<double> usual,
   bool typesAtOnce = true,
+  OtherUnit? other,
+  bool startsWithOther = false,
 }) => showDialog<double>(
   context: context,
   barrierColor: Colors.transparent,
@@ -34,6 +42,8 @@ Future<double?> showNumberPanel(
     unit: unit,
     usual: usual,
     typesAtOnce: typesAtOnce,
+    other: other,
+    startsWithOther: startsWithOther,
   ),
 );
 
@@ -45,6 +55,8 @@ class _NumberPanel extends StatefulWidget {
     required this.unit,
     required this.usual,
     required this.typesAtOnce,
+    required this.other,
+    required this.startsWithOther,
   });
 
   final Rect anchor;
@@ -53,15 +65,42 @@ class _NumberPanel extends StatefulWidget {
   final String unit;
   final List<double> usual;
   final bool typesAtOnce;
+  final OtherUnit? other;
+  final bool startsWithOther;
 
   @override
   State<_NumberPanel> createState() => _NumberPanelState();
 }
 
 class _NumberPanelState extends State<_NumberPanel> {
-  late final _before = shortNumber(widget.value);
+  /// The other unit, while it is used.
+  late OtherUnit? _other = widget.startsWithOther ? widget.other : null;
+  double get _size => _other?.size ?? 1;
+
+  /// As it was, in the unit used now.
+  late String _before = shortNumber(widget.value / _size);
   late final _text = TextEditingController(text: _before)
     ..selection = TextSelection(baseOffset: 0, extentOffset: _before.length);
+
+  double? get _typed {
+    final text = _text.text.trim();
+    if (text == _before) return null;
+    final number = double.tryParse(text.replaceAll(',', '.'));
+    return number == null ? null : number * _size;
+  }
+
+  void _use(OtherUnit? other) {
+    final typed = _typed;
+    setState(() {
+      _other = other;
+      _before = shortNumber(widget.value / _size);
+    });
+    final text = typed == null ? _before : shortNumber(typed / _size);
+    _text.value = TextEditingValue(
+      text: text,
+      selection: TextSelection(baseOffset: 0, extentOffset: text.length),
+    );
+  }
 
   /// The second click of a double one must not close what the first opened.
   var _canClose = false;
@@ -81,13 +120,7 @@ class _NumberPanelState extends State<_NumberPanel> {
   }
 
   /// Takes what was typed, if it is a number.
-  void _done() {
-    final typed = _text.text.trim();
-    Navigator.pop(
-      context,
-      typed == _before ? null : double.tryParse(typed.replaceAll(',', '.')),
-    );
-  }
+  void _done() => Navigator.pop(context, _typed);
 
   @override
   Widget build(BuildContext context) {
@@ -136,7 +169,7 @@ class _NumberPanelState extends State<_NumberPanel> {
                         onSubmitted: (_) => _done(),
                         decoration: InputDecoration(
                           labelText: widget.label,
-                          suffixText: widget.unit,
+                          suffixText: _other?.unit ?? widget.unit,
                           isDense: true,
                           border: const OutlineInputBorder(),
                           suffixIcon: IconButton(
@@ -146,21 +179,43 @@ class _NumberPanelState extends State<_NumberPanel> {
                           ),
                         ),
                       ),
+                      if (widget.other case final other?) ...[
+                        const SizedBox(height: 8),
+                        SegmentedButton<bool>(
+                          showSelectedIcon: false,
+                          style: SegmentedButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          segments: [
+                            ButtonSegment(
+                              value: false,
+                              label: Text(widget.unit),
+                            ),
+                            ButtonSegment(value: true, label: Text(other.unit)),
+                          ],
+                          selected: {_other != null},
+                          onSelectionChanged: (picked) =>
+                              _use(picked.single ? other : null),
+                        ),
+                      ],
                       const SizedBox(height: 8),
                       Wrap(
                         children: [
-                          for (final number in widget.usual)
+                          for (final number in _other?.usual ?? widget.usual)
                             SizedBox(
                               width: 56,
                               child: TextButton(
                                 style: TextButton.styleFrom(
                                   padding: EdgeInsets.zero,
+                                  // Some accent colors are not readable here.
+                                  foregroundColor: colors.onSurface,
                                   backgroundColor:
                                       shortNumber(number) == _before
                                       ? colors.primaryContainer
                                       : null,
                                 ),
-                                onPressed: () => Navigator.pop(context, number),
+                                onPressed: () =>
+                                    Navigator.pop(context, number * _size),
                                 child: Text(shortNumber(number)),
                               ),
                             ),

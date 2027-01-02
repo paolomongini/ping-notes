@@ -210,6 +210,8 @@ class PinToolbar extends StatelessWidget {
   List<Widget> _tools(ColorScheme colors) {
     ButtonStyle selectedStyle(bool selected) => IconButton.styleFrom(
       backgroundColor: selected ? colors.primaryContainer : null,
+      // Some accent colors are not readable on it.
+      foregroundColor: selected ? colors.onPrimaryContainer : null,
     );
     return [
       for (final MapEntry(key: tool, value: (icon, label))
@@ -579,6 +581,7 @@ class _PenSize extends StatelessWidget {
               message: 'Thickness: type it or pick one',
               child: TextButton(
                 style: TextButton.styleFrom(
+                  foregroundColor: ColorScheme.of(context).onSurface,
                   padding: const EdgeInsets.symmetric(horizontal: 4),
                   minimumSize: const Size(0, 44),
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
