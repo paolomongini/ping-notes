@@ -13,6 +13,7 @@ import 'package:ping_notes/pin/app/pin_library.dart';
 import 'package:ping_notes/pin/app/pin_sync.dart';
 import 'package:ping_notes/pin/app/sync_badge.dart';
 import 'package:ping_notes/pin/editor/ink_controller.dart';
+import 'package:ping_notes/pin/editor/laser.dart';
 import 'package:ping_notes/pin/editor/lasso_controller.dart';
 import 'package:ping_notes/pin/editor/lasso_overlay.dart';
 import 'package:ping_notes/pin/editor/markdown_editing.dart';
@@ -124,6 +125,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
   TextSelectionController? _selection;
   MarkdownEditing? _markdown;
   LassoController? _lasso;
+  final _laser = LaserController();
 
   final _pen = PenPresence();
 
@@ -377,6 +379,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
           onPlacePostIt: _placePostIt,
           onGuest: _onGuest,
           lasso: _lasso,
+          laser: _laser,
           camera: _camera,
           ruler: _ruler,
         );
@@ -1439,6 +1442,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
     _searchFocus.dispose();
     _pagesFocus.dispose();
     _input?.dispose();
+    _laser.dispose();
     _selection?.dispose();
     _texts?.dispose();
     _links?.dispose();
@@ -2127,7 +2131,8 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
                             // Not with the pens: there it may be the palm.
                             menuOnLongPress: () =>
                                 !_tools.tool.draws &&
-                                _tools.tool != PinTool.eraser,
+                                _tools.tool != PinTool.eraser &&
+                                _tools.tool != PinTool.laser,
                             buildStrip: (context, strip, scale) =>
                                 SheetStripView(
                                   notebook: handle.notebook,
@@ -2221,6 +2226,13 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
                                         .textTheme
                                         .bodyMedium
                                         ?.fontFamily,
+                                  ),
+                                ),
+                                CustomPaint(
+                                  painter: LaserPainter(
+                                    laser: _laser,
+                                    origin: camera.origin,
+                                    scale: camera.scale,
                                   ),
                                 ),
                                 if (ink != null)

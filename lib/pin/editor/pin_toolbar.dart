@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ping_notes/components/toolbar/color_bar.dart';
 import 'package:ping_notes/pin/editor/number_panel.dart';
@@ -106,6 +107,7 @@ class PinToolbar extends StatelessWidget {
       Icons.sticky_note_2_outlined,
       'Post-it: click where to put it',
     ),
+    PinTool.laser: (Symbols.stylus_laser_pointer, 'Laser pointer'),
     PinTool.hand: (Icons.pan_tool_outlined, 'Hand: move objects, scroll'),
   };
 
@@ -202,6 +204,7 @@ class PinToolbar extends StatelessWidget {
   bool get _showsColors =>
       tools.tool != PinTool.eraser &&
       tools.tool != PinTool.hand &&
+      tools.tool != PinTool.laser &&
       tools.tool != PinTool.write;
 
   /// What the tools leave free: undo and redo, the size, some colors.

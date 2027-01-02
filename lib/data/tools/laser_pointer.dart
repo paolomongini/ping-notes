@@ -86,7 +86,6 @@ class LaserPointer extends Tool {
 
   @visibleForTesting
   static const fadeOutDelay = Duration(seconds: 2);
-  @visibleForTesting
   static Future<void> fadeOutStroke({
     required LaserStroke stroke,
     required List<Duration> strokePointDelays,
@@ -124,7 +123,7 @@ class LaserStroke extends Stroke {
     required super.pressureEnabled,
     required super.options,
     required super.pageIndex,
-    required EditorPage super.page,
+    required super.page,
     required super.toolId,
   });
   @visibleForTesting

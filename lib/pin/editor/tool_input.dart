@@ -1,6 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ping_notes/pin/editor/ink_controller.dart';
+import 'package:ping_notes/pin/editor/laser.dart';
 import 'package:ping_notes/pin/editor/lasso_controller.dart';
 import 'package:ping_notes/pin/editor/markdown_editing.dart';
 import 'package:ping_notes/pin/editor/pin_tools.dart';
@@ -22,6 +23,7 @@ class PinToolInput extends ChangeNotifier implements ViewportInput {
     this.onPlacePostIt,
     this.onGuest,
     this.lasso,
+    this.laser,
     this.camera,
     this.ruler,
   }) {
@@ -39,6 +41,7 @@ class PinToolInput extends ChangeNotifier implements ViewportInput {
   final MarkdownEditing? markdown;
 
   final LassoController? lasso;
+  final LaserController? laser;
 
   /// Where the pages are on screen: the Hand tool takes only the presses on
   /// what is picked, the others scroll.
@@ -69,6 +72,7 @@ class PinToolInput extends ChangeNotifier implements ViewportInput {
 
   bool get _textTool => tools.tool == PinTool.text;
   bool get _lassoTool => tools.tool == PinTool.lasso && lasso != null;
+  bool get _laserTool => tools.tool == PinTool.laser && laser != null;
   bool get _handTool => tools.tool == PinTool.hand && lasso != null;
   bool get _postItTool => tools.tool == PinTool.postIt;
   bool get _writeTool => tools.tool == PinTool.write && markdown != null;
@@ -117,6 +121,8 @@ class PinToolInput extends ChangeNotifier implements ViewportInput {
         ? text
         : _lassoTool
         ? lasso!
+        : _laserTool
+        ? laser!
         : ink;
     if (!target.accepts(event)) return false;
     _target = target;
@@ -150,6 +156,7 @@ class PinToolInput extends ChangeNotifier implements ViewportInput {
   void pointerDown(PointerDownEvent event, PageHit hit, double scale) {
     _slot = hit.slot;
     if (ink.notebook.isGuest(hit.slot.pageId) &&
+        _target is! LaserController &&
         _target is! LassoController &&
         _target is! TextSelectionController) {
       _consumed = true;

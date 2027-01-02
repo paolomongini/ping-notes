@@ -29,6 +29,9 @@ enum PinTool {
   /// Puts a post-it where the page is clicked.
   postIt,
 
+  /// A glowing trail that fades, to show something: writes nothing.
+  laser,
+
   /// Pen and mouse scroll instead of drawing.
   hand;
 
