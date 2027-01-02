@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:saber/data/prefs.dart';
+import 'package:ping_notes/data/prefs.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
 abstract class SentryFilter {
@@ -12,8 +12,8 @@ abstract class SentryFilter {
   /// so users on older versions of Saber still get their data scrubbed.
   @visibleForTesting
   static final replacements = <Pattern, String>{
-    // SaberSyncFile(...)
-    RegExp(r'SaberSyncFile\(.+\)'): 'SaberSyncFile([redacted])',
+    // PingSyncFile(...)
+    RegExp(r'PingSyncFile\(.+\)'): 'PingSyncFile([redacted])',
     // Remote file paths
     RegExp(r'[a-zA-Z0-9]+\.sbe'): 'abef1289.sbe',
     // Local file paths
@@ -40,10 +40,7 @@ abstract class SentryFilter {
   @visibleForTesting
   static Set<String> getSecrets() => _previousSecrets
     ..add(stows.username.value)
-    ..add(stows.ncPassword.value)
-    ..add(stows.encPassword.value)
-    ..add(stows.key.value)
-    ..add(stows.iv.value);
+    ..add(stows.ncPassword.value);
 
   static final _previousSecrets = <String>{};
 

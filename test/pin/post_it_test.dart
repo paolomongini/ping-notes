@@ -7,21 +7,21 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:saber/data/file_manager/file_manager.dart';
-import 'package:saber/data/flavor_config.dart';
-import 'package:saber/data/prefs.dart';
-import 'package:saber/pin/app/notebook_screen.dart';
-import 'package:saber/pin/app/pin_app.dart';
-import 'package:saber/pin/elements/markdown/markdown_element.dart';
-import 'package:saber/pin/elements/stroke/stroke_element.dart';
-import 'package:saber/pin/import/new_notebook.dart';
-import 'package:saber/pin/model/geometry.dart';
-import 'package:saber/pin/model/manifest.dart';
-import 'package:saber/pin/model/page_data.dart';
-import 'package:saber/pin/sheets/sheets_controller.dart';
-import 'package:saber/pin/sidebar/pages_panel.dart';
-import 'package:saber/pin/viewport/page_layout.dart';
-import 'package:saber/pin/viewport/pin_viewport.dart';
+import 'package:ping_notes/data/file_manager/file_manager.dart';
+import 'package:ping_notes/data/flavor_config.dart';
+import 'package:ping_notes/data/prefs.dart';
+import 'package:ping_notes/pin/app/notebook_screen.dart';
+import 'package:ping_notes/pin/app/pin_app.dart';
+import 'package:ping_notes/pin/elements/markdown/markdown_element.dart';
+import 'package:ping_notes/pin/elements/stroke/stroke_element.dart';
+import 'package:ping_notes/pin/import/new_notebook.dart';
+import 'package:ping_notes/pin/model/geometry.dart';
+import 'package:ping_notes/pin/model/manifest.dart';
+import 'package:ping_notes/pin/model/page_data.dart';
+import 'package:ping_notes/pin/sheets/sheets_controller.dart';
+import 'package:ping_notes/pin/sidebar/pages_panel.dart';
+import 'package:ping_notes/pin/viewport/page_layout.dart';
+import 'package:ping_notes/pin/viewport/pin_viewport.dart';
 
 import '../utils/test_mock_channel_handlers.dart';
 
@@ -151,7 +151,7 @@ void main() {
           '/pin_post_it_test_${DateTime.now().microsecondsSinceEpoch}';
       folder = Directory('${FileManager.documentsDirectory}$relative')
         ..createSync(recursive: true);
-      path = '$relative/Quaderno.pin';
+      path = '$relative/Quaderno.ping';
       await createNotebook(
         parent: folder,
         title: 'Quaderno',

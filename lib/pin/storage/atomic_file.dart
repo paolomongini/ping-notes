@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:saber/pin/model/pin_id.dart';
+import 'package:ping_notes/pin/model/pin_id.dart';
 
 /// Suffix of temporary files left behind if the app dies mid-write.
 const tempFileSuffix = '.tmp';

@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:saber/data/editor/page.dart';
-import 'package:saber/data/tools/laser_pointer.dart';
-import 'package:saber/data/tools/pen.dart';
+import 'package:ping_notes/data/editor/page.dart';
+import 'package:ping_notes/data/tools/laser_pointer.dart';
+import 'package:ping_notes/data/tools/pen.dart';
 
 void main() {
   group('Laser fade', () {

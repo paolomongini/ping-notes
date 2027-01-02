@@ -1,11 +1,9 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:saber/components/theming/adaptive_alert_dialog.dart';
-import 'package:saber/data/file_manager/file_manager.dart';
-import 'package:saber/i18n/strings.g.dart';
-import 'package:saber/pages/editor/editor.dart';
-import 'package:saber/pin/app/pin_library.dart';
-import 'package:saber/pin/app/pin_notebook_files.dart';
+import 'package:ping_notes/components/theming/adaptive_alert_dialog.dart';
+import 'package:ping_notes/i18n/strings.g.dart';
+import 'package:ping_notes/pin/app/pin_library.dart';
+import 'package:ping_notes/pin/app/pin_notebook_files.dart';
 
 class DeleteNoteButton extends StatelessWidget {
   const new({
@@ -31,84 +29,46 @@ class DeleteNoteButton extends StatelessWidget {
           ),
         );
       },
-      icon: const Icon(Icons.delete_forever),
+      icon: const Icon(Icons.delete),
     );
   }
 }
 
-class _DeleteNoteDialog extends StatefulWidget {
+class _DeleteNoteDialog extends StatelessWidget {
   const new({required this.filesToDelete, required this.unselectNotes});
 
   final List<String> filesToDelete;
   final void Function() unselectNotes;
 
   @override
-  State<_DeleteNoteDialog> createState() => _DeleteNoteDialogState();
-}
-
-class _DeleteNoteDialogState extends State<_DeleteNoteDialog> {
-  var deleteAllowed = false;
-
-  @override
-  void initState() {
-    super.initState();
-  }
-
-  @override
   Widget build(BuildContext context) {
     return AdaptiveAlertDialog(
-      title: widget.filesToDelete.length < 5
+      title: filesToDelete.length < 5
           ? Text(
-              t.home.deleteNoteDialog.deleteName(
-                f: widget.filesToDelete.join(', '),
-              ),
+              t.home.deleteNoteDialog.deleteName(f: filesToDelete.join(', ')),
             )
-          : Text(
-              t.home.deleteNoteDialog.deleteNotes(
-                n: widget.filesToDelete.length,
-              ),
-            ),
-      content: CheckboxListTile.adaptive(
-        value: deleteAllowed,
-        onChanged: (value) => setState(() => deleteAllowed = value!),
-        controlAffinity: .leading,
-        title: Text(
-          t.home.deleteNoteDialog.confirmDelete(n: widget.filesToDelete.length),
-        ),
-      ),
+          : Text(t.home.deleteNoteDialog.deleteNotes(n: filesToDelete.length)),
+      // Pin: nothing is lost at once, so nothing to tick first.
+      content: const Text('You can restore it from the trash for 30 days.'),
       actions: [
         CupertinoDialogAction(
           onPressed: () => Navigator.of(context).pop(),
           child: Text(t.common.cancel),
         ),
         CupertinoDialogAction(
-          onPressed: deleteAllowed
-              ? () async {
-                  await Future.wait([
-                    for (final String filePath in widget.filesToDelete)
-                      if (PinLibrary.isNotebookPath(filePath))
-                        PinNotebookFiles.guarded(
-                          context,
-                          () => PinNotebookFiles.delete(filePath),
-                        ) // Pin
-                      else
-                        Future.value(
-                          FileManager.doesFileExist(
-                            filePath + Editor.extensionOldJson,
-                          ),
-                        ).then(
-                          (oldExtension) => FileManager.deleteFile(
-                            filePath +
-                                (oldExtension
-                                    ? Editor.extensionOldJson
-                                    : Editor.extension),
-                          ),
-                        ),
-                  ]);
-                  if (context.mounted) Navigator.of(context).pop();
-                  widget.unselectNotes();
-                }
-              : null,
+          onPressed: () async {
+            await PinNotebookFiles.guarded(context, () async {
+              await Future.wait([
+                for (final path in filesToDelete)
+                  if (PinLibrary.isNotebookPath(path))
+                    PinNotebookFiles.delete(path)
+                  else
+                    PinNotebookFiles.deleteNote(path),
+              ]);
+            });
+            if (context.mounted) Navigator.of(context).pop();
+            unselectNotes();
+          },
           isDestructiveAction: true,
           child: Text(t.home.deleteNoteDialog.delete),
         ),

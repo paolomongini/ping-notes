@@ -20,7 +20,7 @@ home:
   create:
     newNote: Nová poznámka
     importNote: Import poznámky
-  welcome: Vítejte v aplikaci Saber
+  welcome: Vítejte v aplikaci Ping Notes
   invalidFormat: Vybrali jste nepodporovaný soubor. Vyberte prosím soubor s příponou .sbn, .sbn2, .sba nebo .pdf.
   noFiles: Žádné poznámky nebyly nalezeny
   noPreviewAvailable: Náhled není k dispozici
@@ -81,7 +81,7 @@ home:
     simpleGrid: Jednoduchá mřížka
 sentry:
   consent:
-    title: Chcete pomoct vylepšit aplikaci Saber?
+    title: Chcete pomoct vylepšit aplikaci Ping Notes?
     description:
       question: Chtěli byste automaticky nahlašovat neočekávané chyby? Pomohlo by mi to s rychlejší identifikací a opravou.
       scope: Hlášení mohou obsahovat informace o chybě a vašem zařízení. Dělal jsem, co bylo v mých silách, abych odfiltroval osobní data, ale i tak mohou některá zůstat.
@@ -106,7 +106,7 @@ settings:
     layoutSize: Rozvržení uživatelského rozhraní
     customAccentColor: Vlastní barevný odstín
     hyperlegibleFont: Lépe čitelný font
-    shouldCheckForUpdates: Automaticky kontrolovat dostupnost aktualizací aplikace Saber
+    shouldCheckForUpdates: Automaticky kontrolovat dostupnost aktualizací aplikace Ping Notes
     shouldAlwaysAlertForUpdates: Rychlejší aktualizace
     allowInsecureConnections: Povolit nezabezpečená připojení
     editorToolbarAlignment: Umístění nabídky editoru
@@ -125,11 +125,11 @@ settings:
     autosave: Automatické ukládání
     shapeRecognitionDelay: Zpoždění rozpoznávání tvarů
     autoStraightenLines: Automaticky narovnávat čáry
-    customDataDir: Vlastní umístění složky aplikace Saber
+    customDataDir: Vlastní umístění složky aplikace Ping Notes
     sentry: Hlášení chyb
   prefDescriptions:
     hyperlegibleFont: Font Atkinson Hyperlegible zvyšuje čitelnost pro čtenáře se slabým zrakem
-    allowInsecureConnections: (Nedoporučuje se) Povolit aplikaci Saber připojovat se k serverům se samopodepsaným/nedůvěryhodným certifikátem
+    allowInsecureConnections: (Nedoporučuje se) Povolit aplikaci Ping Notes připojovat se k serverům se samopodepsaným/nedůvěryhodným certifikátem
     preferGreyscale: Pro elektronické čtečky knih s e-ink displejem
     autoClearWhiteboardOnExit: Bude synchronizováno do dalších zařízení
     disableEraserAfterUse: Po použití gumy automaticky přepnout zpět na pero
@@ -170,7 +170,7 @@ settings:
     title: Chcete resetovat tuto volbu?
     button: Resetovat
   resyncEverything: Znovu synchronizovat všechny poznámky
-  openDataDir: Otevřít složku aplikace Saber
+  openDataDir: Otevřít složku aplikace Ping Notes
   customDataDir:
     cancel: Zrušit
     select: Zvolit
@@ -189,44 +189,20 @@ login:
   title: Přihlášení
   form:
     agreeToPrivacyPolicy(rich): Přihlášením souhlasíte se ${linkToPrivacyPolicy(Zásadami ochrany osobních údajů)}.
-  signup(rich): Ještě nemáte účet? ${linkToSignup(Zaregistrujte se)}!
   notYou(rich): Nejste to vy? ${undoLogin(Zvolit jiný účet)}.
   status:
     loggedOut: Jste odhlášení
     tapToLogin: Klepněte pro přihlášení pomocí Nextcloud účtu
     hi: Zdravím, $u!
-    almostDone: Synchronizace je téměř připravena, pro dokončení přihlášení klepněte sem
     loggedIn: Jste přihlášeni pomocí Nextcloud účtu
   ncLoginStep:
     whereToStoreData: "Zvolte si, kam chcete ukládat svá data:"
-    saberNcServer: Oficiální Nextcloud server aplikace Saber
-    otherNcServer: Jiný Nextcloud server
     serverUrl: URL adresa serveru
-    loginWithSaber: Přihlásit přes aplikaci Saber
     loginWithNextcloud: Přihlásit přes Nextcloud server
     loginFlow:
-      pleaseAuthorize: Autorizujte prosím aplikaci Saber k přístupu na váš Nextcloud účet
+      pleaseAuthorize: Autorizujte prosím aplikaci Ping Notes k přístupu na váš Nextcloud účet
       followPrompts: Následujte prosím kroky v rozhraní Nextcloud serveru
       browserDidntOpen: Neotevřela se přihlašovací stránka? Klepněte zde
-  encLoginStep:
-    enterEncPassword: "Pro ochranu svých dat prosím zadejte heslo pro šifrování:"
-    newToSaber: Poprvé v aplikaci Saber? Stačí zadat nové heslo pro šifrování.
-    encPassword: Heslo pro šifrování
-    encFaqTitle: Často kladené otázky
-    wrongEncPassword: Dešifrování pomocí zadaného hesla pro šifrování selhalo. Zkuste ho prosím zadat znovu.
-    connectionFailed: Při připojování k serveru se něco pokazilo. Zkuste to prosím později.
-    encFaq:
-    - q: Co je to heslo pro šifrování? Proč používat dvě hesla?
-      a: |-
-        Heslo k Nextcloud účtu se používá pro přístup do cloudu. Heslo pro šifrování „zamaskuje“ vaše data dokonce ještě, než dorazí na cloud.
-        I kdyby někdo získal přístup k vašemu Nextcloud účtu, vaše poznámky zůstanou v bezpečí, zašifrované oddělným heslem. To vám přináší druhou úroveň bezpečnosti ochrany vašich dat.
-        Nikdo k vašim poznámkám nemůže přistoupit bez hesla pro šifrování, což ale také znamená, že pokud své heslo pro šifrování zapomenete, ztratíte přístup ke svým datům.
-    - q: Ještě jsem heslo pro šifrování nenastavoval. Kde ho získám?
-      a: |-
-        Zvolte si nové heslo pro šifrování a zadejte ho výše.
-        Aplikace Saber z hesla automaticky vygeneruje šifrovací klíče.
-    - q: Mohu jako heslo pro šifrování použít své heslo od Nextcloud účtu?
-      a: Ano, ale mějte na paměti, že bude pro administrátora Nextcloud serveru či kohokoliv jiného, kdo získá přístup k vašemu Nextcloud účtu, jednodušší získat přístup k vašim poznámkám.
 profile:
   title: Můj profil
   logout: Odhlásit se
@@ -241,25 +217,17 @@ profile:
   - q: Ztratím po odhlášení svoje poznámky?
     a: Nikoliv. Vaše poznámky zůstanou jak na vašem zařízení, tak na serveru. Dokud se opět nepřihlásíte, nebudou synchronizovány se serverem. Před ohlášením se ujistěte, že byla dokončena synchronizace, abyste předešli ztrátě dat (průběh synchronizace uvidíte na domovské obrazovce).
   - q: Jak změním své heslo k Nextcloud účtu?
-    a: Přejděte na webovou stránku vašeho serveru a přihlašte se. Poté přejděte do Nastavení > Zabezpečení > Změnit heslo. Po změně hesla se budete muset odhlásit z aplikace Saber a poté se do ní opětovně přihlásit.
-  - q: Jak změním své heslo pro šifrování?
-    a: |-
-      0. Ujistěte se, že byla dokončena synchronizace (průběh synchronizace uvidíte na domovské obrazovce).
-      1. Odhlašte se z aplikace Saber.
-      2. Přejděte na webovou stránku vašeho serveru a smažte složku „Saber“. Tím ze serveru odstraníte všechny poznámky.
-      3. Opětovně se přihlašte do aplikace Saber. Při přihlašování můžete zvolit nové heslo pro šifrování.
-      4. Nezapomeňte se z aplikace Saber odhlásit a opětovně se do ní přihlásit na ostatních zařízeních.
+    a: Přejděte na webovou stránku vašeho serveru a přihlašte se. Poté přejděte do Nastavení > Zabezpečení > Změnit heslo. Po změně hesla se budete muset odhlásit z aplikace Ping Notes a poté se do ní opětovně přihlásit.
   - q: Jak odstraním svůj účet?
     a: |-
       Klepněte na tlačítko „@:profile.quickLinks.deleteAccount“ umístěné výše a přihlašte se, pokud to bude vyžadováno.
-      Pokud používáte oficiální server od aplikace Saber, bude váš účet odstraněn po uplynutí týdenní ochranné lhůty. Během této lhůty mě můžete kontaktovat pro odvolání zrušení účtu na adilhanney@disroot.org.
       Pokud používáte server třetí strany, nemusí nabízet možnost odstranění účtu: pro více informací se bude třeba obrátit na zásady ochrany osobních údajů daného serveru.
 appInfo:
   licenseNotice: |-
-    Saber  Copyright © 2022-$buildYear  Adil Hanney
+    Ping Notes  Copyright © 2026-$buildYear  Paolo Mongini
+    Based on Saber  Copyright © 2022-$buildYear  Adil Hanney
     Tento program je poskytován bez jakékoliv záruky. Jedná se o software poskytovaný zdarma, který je možné šířit při splnění určitých podmínek.
   debug: LADÍCÍ VERZE
-  sponsorButton: Klepněte sem, pokud mě chcete sponzorovat nebo si přikoupit úložiště
   licenseButton: Klepněte sem pro zobrazení podrobnějších licenčních informací
   privacyPolicyButton: Klepněte sem pro zobrazení zásad ochrany osobních údajů
 update:
@@ -339,8 +307,6 @@ editor:
     backgroundImageFit: Přizpůsobení obrázku na pozadí
     backgroundPattern: Vzor na pozadí
     import: Importovat
-    watchServer: Sledovat aktualizace ze serveru
-    watchServerReadOnly: Během sledování serveru je vypnuto editování
     boxFits:
       fill: Roztáhnout
       cover: Vyplnit
@@ -360,10 +326,9 @@ editor:
     message: "Soubory ve formátu PDF nelze vložit jako obrázek. Případně použijte „@:editor.menu.import > PDF“."
   readOnlyBanner:
     title: Otevřít v režimu pouze pro čtení
-    watchingServer: Aktuálně máte zapnuté sledování změn ze serveru. V tomto módu jsou vypnuté úpravy.
     corrupted: Poznámku se nepodařilo načíst. Buď se ještě stahuje, nebo může být poškozená.
   versionTooNew:
-    title: Tato poznámka byla upravena v novější verzi aplikace Saber
+    title: Tato poznámka byla upravena v novější verzi aplikace Ping Notes
     subtitle: Úpravou této poznámky můžete přijít o některé informace. Přejete tuto skutečnost ignorovat a přesto pokračovat k úpravě poznámky?
     allowEditing: Povolit úpravy
   quill:

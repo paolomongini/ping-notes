@@ -7,12 +7,6 @@ enum ReadOnlyReason {
   /// We disable editing to prevent data loss.
   versionTooNew,
 
-  /// The note is watching changes from a server.
-  ///
-  /// Two-way watching/editing is not supported yet, so we disable editing
-  /// in this mode.
-  watchingServer,
-
   /// The note is blank as a placeholder until real data is loaded.
   ///
   /// Editing is disabled since we're waiting for real data.

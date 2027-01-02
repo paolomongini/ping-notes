@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:saber/components/toolbar/color_bar.dart';
-import 'package:saber/data/prefs.dart';
+import 'package:ping_notes/components/toolbar/color_bar.dart';
+import 'package:ping_notes/data/prefs.dart';
 
 /// Adds [color] to Saber's recent colors, shown by its color bar. Same rules
 /// as Saber's editor (`updateColorBar`), kept here so Saber's files stay

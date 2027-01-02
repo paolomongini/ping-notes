@@ -1,10 +1,10 @@
 import 'dart:typed_data';
 import 'dart:ui';
 
-import 'package:saber/pin/elements/ink_element.dart';
-import 'package:saber/pin/elements/pin_element.dart';
-import 'package:saber/pin/elements/stroke/stroke_element.dart';
-import 'package:saber/pin/text/page_text.dart';
+import 'package:ping_notes/pin/elements/ink_element.dart';
+import 'package:ping_notes/pin/elements/pin_element.dart';
+import 'package:ping_notes/pin/elements/stroke/stroke_element.dart';
+import 'package:ping_notes/pin/text/page_text.dart';
 
 enum TextMarkStyle {
   highlight,

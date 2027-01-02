@@ -77,7 +77,7 @@ class _Translations$home$ko extends Translations$home$en {
 	@override late final _Translations$home$deleteFolder$ko deleteFolder = _Translations$home$deleteFolder$ko._(_root);
 	@override late final _Translations$home$sort$ko sort = _Translations$home$sort$ko._(_root);
 	@override late final _Translations$home$layout$ko layout = _Translations$home$layout$ko._(_root);
-	@override String get welcome => 'Saber에 오신 것을 환영합니다';
+	@override String get welcome => 'Ping Notes에 오신 것을 환영합니다';
 	@override String get invalidFormat => '선택하신 파일은 지원되지 않습니다. sbn, sbn2, sba 또는 pdf 파일을 선택해 주세요.';
 	@override String get noFiles => '파일을 찾을 수 없습니다';
 	@override String get noPreviewAvailable => '미리보기 없음';
@@ -113,7 +113,7 @@ class _Translations$settings$ko extends Translations$settings$en {
 	@override late final _Translations$settings$customDataDir$ko customDataDir = _Translations$settings$customDataDir$ko._(_root);
 	@override String get systemLanguage => '자동';
 	@override String get resyncEverything => '모든 것을 재동기화하세요';
-	@override String get openDataDir => 'Saber 폴더 열기';
+	@override String get openDataDir => 'Ping Notes 폴더 열기';
 	@override String get autosaveDisabled => '절대 안 돼';
 	@override String get shapeRecognitionDisabled => '절대 안 돼';
 	@override List<String> get axisDirections => [
@@ -148,13 +148,7 @@ class _Translations$login$ko extends Translations$login$en {
 	@override late final _Translations$login$form$ko form = _Translations$login$form$ko._(_root);
 	@override late final _Translations$login$status$ko status = _Translations$login$status$ko._(_root);
 	@override late final _Translations$login$ncLoginStep$ko ncLoginStep = _Translations$login$ncLoginStep$ko._(_root);
-	@override late final _Translations$login$encLoginStep$ko encLoginStep = _Translations$login$encLoginStep$ko._(_root);
 	@override String get title => '로그인';
-	@override TextSpan signup({required InlineSpanBuilder linkToSignup}) => TextSpan(children: [
-		const TextSpan(text: '아직 계정이 없으신가요? '),
-		linkToSignup('지금 가입하세요'),
-		const TextSpan(text: '!'),
-	]);
 	@override TextSpan notYou({required InlineSpanBuilder undoLogin}) => TextSpan(children: [
 		const TextSpan(text: '당신이 아니라고요? '),
 		undoLogin('다른 계정 선택'),
@@ -173,7 +167,6 @@ class _Translations$profile$ko extends Translations$profile$en {
 		_Translations$profile$faq$0$ko._(_root),
 		_Translations$profile$faq$1$ko._(_root),
 		_Translations$profile$faq$2$ko._(_root),
-		_Translations$profile$faq$3$ko._(_root),
 	];
 	@override String get title => '내 프로필';
 	@override String get logout => '로그아웃';
@@ -190,9 +183,8 @@ class _Translations$appInfo$ko extends Translations$appInfo$en {
 	final TranslationsKo _root; // ignore: unused_field
 
 	// Translations
-	@override String licenseNotice({required Object buildYear}) => 'Saber 저작권 © 2022-${buildYear} Adil Hanney\n본 프로그램은 어떠한 보증도 제공하지 않습니다. 본 소프트웨어는 자유롭게 배포할 수 있으며 특정 조건 하에 재배포가 가능합니다.';
+	@override String licenseNotice({required Object buildYear}) => 'Ping Notes  Copyright © 2026-${buildYear}  Paolo Mongini\nBased on Saber 저작권 © 2022-${buildYear} Adil Hanney\n본 프로그램은 어떠한 보증도 제공하지 않습니다. 본 소프트웨어는 자유롭게 배포할 수 있으며 특정 조건 하에 재배포가 가능합니다.';
 	@override String get debug => '디버그';
-	@override String get sponsorButton => '여기를 탭하여 저를 후원하거나 더 많은 저장 공간을 구매하세요';
 	@override String get licenseButton => '여기를 탭하여 더 많은 라이선스 정보를 확인하세요';
 	@override String get privacyPolicyButton => '개인정보 처리방침을 보려면 여기를 탭하세요';
 }
@@ -409,7 +401,7 @@ class _Translations$sentry$consent$ko extends Translations$sentry$consent$en {
 	// Translations
 	@override late final _Translations$sentry$consent$description$ko description = _Translations$sentry$consent$description$ko._(_root);
 	@override late final _Translations$sentry$consent$answers$ko answers = _Translations$sentry$consent$answers$ko._(_root);
-	@override String get title => 'Saber를 개선하는 데 도움을 주세요?';
+	@override String get title => 'Ping Notes를 개선하는 데 도움을 주세요?';
 }
 
 // Path: settings.prefCategories
@@ -439,7 +431,7 @@ class _Translations$settings$prefLabels$ko extends Translations$settings$prefLab
 	@override String get layoutSize => '레이아웃 유형';
 	@override String get customAccentColor => '사용자 지정 강조 색상';
 	@override String get hyperlegibleFont => '애트킨슨 하이퍼레지블 폰트';
-	@override String get shouldCheckForUpdates => 'Saber 업데이트 확인하기';
+	@override String get shouldCheckForUpdates => 'Ping Notes 업데이트 확인하기';
 	@override String get shouldAlwaysAlertForUpdates => '더 빠른 업데이트';
 	@override String get allowInsecureConnections => '보안되지 않은 연결 허용';
 	@override String get editorToolbarAlignment => '툴바 위치';
@@ -458,7 +450,7 @@ class _Translations$settings$prefLabels$ko extends Translations$settings$prefLab
 	@override String get autosave => '자동 저장';
 	@override String get shapeRecognitionDelay => '모양 인식 지연';
 	@override String get autoStraightenLines => '자동으로 선 펴기';
-	@override String get customDataDir => '커스텀 세이버 폴더';
+	@override String get customDataDir => '커스텀 Ping Notes 폴더';
 	@override String get sentry => '오류 보고';
 }
 
@@ -472,7 +464,7 @@ class _Translations$settings$prefDescriptions$ko extends Translations$settings$p
 	@override late final _Translations$settings$prefDescriptions$hideFingerDrawing$ko hideFingerDrawing = _Translations$settings$prefDescriptions$hideFingerDrawing$ko._(_root);
 	@override late final _Translations$settings$prefDescriptions$sentry$ko sentry = _Translations$settings$prefDescriptions$sentry$ko._(_root);
 	@override String get hyperlegibleFont => '저시력 사용자를 위한 가독성 향상';
-	@override String get allowInsecureConnections => '(권장하지 않음) Saber가 자체 서명된/신뢰할 수 없는 인증서가 있는 서버에 연결하도록 허용합니다.';
+	@override String get allowInsecureConnections => '(권장하지 않음) Ping Notes가 자체 서명된/신뢰할 수 없는 인증서가 있는 서버에 연결하도록 허용합니다.';
 	@override String get preferGreyscale => '전자 잉크 디스플레이용으로';
 	@override String get autoClearWhiteboardOnExit => '앱을 종료하면 화이트보드를 지웁니다.';
 	@override String get disableEraserAfterUse => '지우개 사용 후 자동으로 펜으로 돌아갑니다.';
@@ -569,7 +561,6 @@ class _Translations$login$status$ko extends Translations$login$status$en {
 	@override String get loggedOut => '로그아웃됨';
 	@override String get tapToLogin => 'Nextcloud로 로그인하려면 탭하세요';
 	@override String hi({required Object u}) => '안녕하세요, ${u}!';
-	@override String get almostDone => '동기화 준비가 거의 완료되었습니다. 로그인하려면 탭하세요.';
 	@override String get loggedIn => 'Nextcloud로 로그인했습니다';
 }
 
@@ -582,31 +573,8 @@ class _Translations$login$ncLoginStep$ko extends Translations$login$ncLoginStep$
 	// Translations
 	@override late final _Translations$login$ncLoginStep$loginFlow$ko loginFlow = _Translations$login$ncLoginStep$loginFlow$ko._(_root);
 	@override String get whereToStoreData => '데이터를 어디에 저장할지 선택하세요:';
-	@override String get saberNcServer => 'Saber의 Nextcloud 서버';
-	@override String get otherNcServer => '다른 Nextcloud 서버';
 	@override String get serverUrl => '서버 URL';
-	@override String get loginWithSaber => 'Saber로 로그인하기';
 	@override String get loginWithNextcloud => 'Nextcloud로 로그인하기';
-}
-
-// Path: login.encLoginStep
-class _Translations$login$encLoginStep$ko extends Translations$login$encLoginStep$en {
-	_Translations$login$encLoginStep$ko._(TranslationsKo root) : this._root = root, super.internal(root);
-
-	final TranslationsKo _root; // ignore: unused_field
-
-	// Translations
-	@override List<dynamic> get encFaq => [
-		_Translations$login$encLoginStep$encFaq$0$ko._(_root),
-		_Translations$login$encLoginStep$encFaq$1$ko._(_root),
-		_Translations$login$encLoginStep$encFaq$2$ko._(_root),
-	];
-	@override String get enterEncPassword => '데이터를 보호하려면 암호화 비밀번호를 입력하십시오:';
-	@override String get newToSaber => 'Saber를 처음 사용하시나요? 새 암호만 입력하세요.';
-	@override String get encPassword => '암호화 비밀번호';
-	@override String get encFaqTitle => '자주 묻는 질문';
-	@override String get wrongEncPassword => '제공된 비밀번호로 복호화에 실패했습니다. 다시 입력해 주세요.';
-	@override String get connectionFailed => '서버에 연결하는 중 문제가 발생했습니다. 나중에 다시 시도해 주세요.';
 }
 
 // Path: profile.quickLinks
@@ -639,7 +607,7 @@ class _Translations$profile$faq$1$ko extends Translations$profile$faq$1$en {
 
 	// Translations
 	@override String get q => 'Nextcloud 비밀번호를 어떻게 변경하나요?';
-	@override String get a => '서버 웹사이트로 이동하여 로그인하세요. 그런 다음 설정(Settings) > 보안(Security) > 비밀번호 변경(Change password)으로 이동합니다. 비밀번호를 변경한 후 Saber에서 로그아웃했다가 다시 로그인해야 합니다.';
+	@override String get a => '서버 웹사이트로 이동하여 로그인하세요. 그런 다음 설정(Settings) > 보안(Security) > 비밀번호 변경(Change password)으로 이동합니다. 비밀번호를 변경한 후 Ping Notes에서 로그아웃했다가 다시 로그인해야 합니다.';
 }
 
 // Path: profile.faq.2
@@ -649,19 +617,8 @@ class _Translations$profile$faq$2$ko extends Translations$profile$faq$2$en {
 	final TranslationsKo _root; // ignore: unused_field
 
 	// Translations
-	@override String get q => '암호화 비밀번호를 변경하려면 어떻게 해야 하나요?';
-	@override String get a => '0. 동기화가 완료되었는지 확인하세요 (홈 화면에서 동기화 진행 상황을 확인하세요).\n1. Saber에서 로그아웃합니다.\n2. 서버 웹사이트로 이동하여 \'Saber\' 폴더를 삭제합니다. 이렇게 하면 서버의 모든 메모가 삭제됩니다.\n3. Saber에 다시 로그인합니다. 로그인할 때 새 암호화를 선택할 수 있습니다.\n4. 다른 기기에서도 Saber에서 로그아웃했다가 다시 로그인하는 것을 잊지 마세요.';
-}
-
-// Path: profile.faq.3
-class _Translations$profile$faq$3$ko extends Translations$profile$faq$3$en {
-	_Translations$profile$faq$3$ko._(TranslationsKo root) : this._root = root, super.internal(root);
-
-	final TranslationsKo _root; // ignore: unused_field
-
-	// Translations
 	@override String get q => '계정을 삭제하려면 어떻게 해야 하나요?';
-	@override String get a => '위의 "${_root.profile.quickLinks.deleteAccount}" 버튼을 탭하고 필요한 경우 로그인하세요.\n공식 Saber 서버를 사용 중인 경우, 1주일의 유예 기간이 지난 후 계정이 삭제됩니다. 이 기간 동안 adilhanney@disroot.org로 연락하여 삭제를 취소할 수 있습니다.\n제3자 서버를 사용하는 경우 계정을 삭제하는 옵션이 없을 수도 있습니다. 자세한 내용은 해당 서버의 개인정보 처리방침을 참조해야 합니다.';
+	@override String get a => '위의 "${_root.profile.quickLinks.deleteAccount}" 버튼을 탭하고 필요한 경우 로그인하세요.\n제3자 서버를 사용하는 경우 계정을 삭제하는 옵션이 없을 수도 있습니다. 자세한 내용은 해당 서버의 개인정보 처리방침을 참조해야 합니다.';
 }
 
 // Path: editor.toolbar
@@ -791,8 +748,6 @@ class _Translations$editor$menu$ko extends Translations$editor$menu$en {
 	@override String get backgroundImageFit => '배경 이미지 맞춤';
 	@override String get backgroundPattern => '배경 패턴';
 	@override String get import => '가져오기';
-	@override String get watchServer => '서버 업데이트를 확인하세요';
-	@override String get watchServerReadOnly => '서버를 시청하는 동안 편집이 비활성화됩니다.';
 }
 
 // Path: editor.photoPdfError
@@ -814,7 +769,6 @@ class _Translations$editor$readOnlyBanner$ko extends Translations$editor$readOnl
 
 	// Translations
 	@override String get title => '읽기 전용 모드';
-	@override String get watchingServer => '현재 서버의 업데이트를 확인 중입니다. 이 모드에서는 편집이 비활성화되어 있습니다.';
 	@override String get corrupted => '노드를 불러오는 데 실패했습니다. 손상되었거나 아직 다운로드 중일 수 있습니다.';
 }
 
@@ -825,7 +779,7 @@ class _Translations$editor$versionTooNew$ko extends Translations$editor$versionT
 	final TranslationsKo _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => '이 메모는 더 새로운 버전의 Saber를 사용하여 편집되었습니다.';
+	@override String get title => '이 메모는 더 새로운 버전의 Ping Notes를 사용하여 편집되었습니다.';
 	@override String get subtitle => '이 노트를 편집하면 일부 정보가 손실될 수 있습니다. 계속하고 싶으신가요?';
 	@override String get allowEditing => '편집 허용';
 }
@@ -916,42 +870,9 @@ class _Translations$login$ncLoginStep$loginFlow$ko extends Translations$login$nc
 	final TranslationsKo _root; // ignore: unused_field
 
 	// Translations
-	@override String get pleaseAuthorize => 'Saber에게 귀하의 Nextcloud 계정에 액세스할 수 있는 권한을 부여해 주세요.';
+	@override String get pleaseAuthorize => 'Ping Notes에게 귀하의 Nextcloud 계정에 액세스할 수 있는 권한을 부여해 주세요.';
 	@override String get followPrompts => 'Nextcloud 인터페이스의 프롬프트를 따르세요';
 	@override String get browserDidntOpen => '로그인 페이지가 열리지 않았나요? 여기를 클릭하세요';
-}
-
-// Path: login.encLoginStep.encFaq.0
-class _Translations$login$encLoginStep$encFaq$0$ko extends Translations$login$encLoginStep$encFaq$0$en {
-	_Translations$login$encLoginStep$encFaq$0$ko._(TranslationsKo root) : this._root = root, super.internal(root);
-
-	final TranslationsKo _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => '암호화 비밀번호란 무엇인가요? 왜 두 개의 비밀번호를 사용해야 하나요?';
-	@override String get a => 'Nextcloud 비밀번호는 클라우드에 접속하는 데 사용됩니다. 암호화 비밀번호는 데이터가 클라우드에 도달하기 전에 데이터를 "난독화"합니다.\n누군가가 Nextcloud 계정에 접근하더라도 별도의 비밀번호로 메모가 안전하게 암호화되어 보호됩니다. 이는 데이터를 보호하기 위한 두 번째 보안 계층을 제공합니다.\n암호화 비밀번호 없이는 서버에서 누구도 귀하의 메모에 접근할 수 없지만, 이는 또한 암호화 비밀번호를 잊어버리면 데이터에 액세스할 수 없다는 것을 의미합니다.';
-}
-
-// Path: login.encLoginStep.encFaq.1
-class _Translations$login$encLoginStep$encFaq$1$ko extends Translations$login$encLoginStep$encFaq$1$en {
-	_Translations$login$encLoginStep$encFaq$1$ko._(TranslationsKo root) : this._root = root, super.internal(root);
-
-	final TranslationsKo _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => '아직 암호화 비밀번호를 설정하지 않았습니다. 어디서 받을 수 있나요?';
-	@override String get a => '새로운 암호화 비밀번호를 선택하고 위에 입력하세요.\nSaber가 이 비밀번호로부터 암호화 키를 자동으로 생성할 것입니다.';
-}
-
-// Path: login.encLoginStep.encFaq.2
-class _Translations$login$encLoginStep$encFaq$2$ko extends Translations$login$encLoginStep$encFaq$2$en {
-	_Translations$login$encLoginStep$encFaq$2$ko._(TranslationsKo root) : this._root = root, super.internal(root);
-
-	final TranslationsKo _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Nextcloud 계정과 동일한 비밀번호를 사용할 수 있나요?';
-	@override String get a => '네, 하지만 서버 관리자나 다른 사람이 귀하의 Nextcloud 계정에 접근할 경우 귀하의 메모에 접근하기가 더 쉬울 수 있다는 점을 염두에 두시기 바랍니다.';
 }
 
 // Path: editor.menu.boxFits

@@ -1,4 +1,4 @@
-const kSaberCardRadius = 8.0;
+const kPingCardRadius = 8.0;
 
-const kSaberBorderWidthInaccessible = 1.0;
-const kSaberBorderWidthAccessible = 2.0;
+const kPingBorderWidthInaccessible = 1.0;
+const kPingBorderWidthAccessible = 2.0;

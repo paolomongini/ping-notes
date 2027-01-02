@@ -69,7 +69,7 @@ class Translations$home$pt extends Translations$home$en {
 	@override late final Translations$home$titles$pt titles = Translations$home$titles$pt.internal(_root);
 	@override late final Translations$home$tooltips$pt tooltips = Translations$home$tooltips$pt.internal(_root);
 	@override late final Translations$home$create$pt create = Translations$home$create$pt.internal(_root);
-	@override String get welcome => 'Bem-vindo(a) ao Saber';
+	@override String get welcome => 'Bem-vindo(a) ao Ping Notes';
 	@override String get invalidFormat => 'O ficheiro que selecionou não é apoiado. Por favor selecione um ficheiro .sbn, .sbn2, .sba ou .pdf.';
 	@override String get noFiles => 'Nenhum ficheiro encontrado';
 	@override String get noPreviewAvailable => 'Nenhuma prévia disponível';
@@ -117,7 +117,7 @@ class Translations$settings$pt extends Translations$settings$en {
 	@override late final Translations$settings$reset$pt reset = Translations$settings$reset$pt.internal(_root);
 	@override late final Translations$settings$customDataDir$pt customDataDir = Translations$settings$customDataDir$pt.internal(_root);
 	@override String get resyncEverything => 'Sincronizar tudo';
-	@override String get openDataDir => 'Abrir pasta Saber';
+	@override String get openDataDir => 'Abrir pasta Ping Notes';
 	@override String get autosaveDisabled => 'Nunca';
 	@override String get shapeRecognitionDisabled => 'Nunca';
 }
@@ -145,14 +145,8 @@ class Translations$login$pt extends Translations$login$en {
 	// Translations
 	@override String get title => 'Login';
 	@override late final Translations$login$form$pt form = Translations$login$form$pt.internal(_root);
-	@override TextSpan signup({required InlineSpanBuilder linkToSignup}) => TextSpan(children: [
-		const TextSpan(text: 'Ainda não tem uma conta? '),
-		linkToSignup('Registe-se agora'),
-		const TextSpan(text: '!'),
-	]);
 	@override late final Translations$login$status$pt status = Translations$login$status$pt.internal(_root);
 	@override late final Translations$login$ncLoginStep$pt ncLoginStep = Translations$login$ncLoginStep$pt.internal(_root);
-	@override late final Translations$login$encLoginStep$pt encLoginStep = Translations$login$encLoginStep$pt.internal(_root);
 	@override TextSpan notYou({required InlineSpanBuilder undoLogin}) => TextSpan(children: [
 		const TextSpan(text: 'Não você? '),
 		undoLogin('Escolher outra conta'),
@@ -174,7 +168,6 @@ class Translations$profile$pt extends Translations$profile$en {
 		Translations$profile$faq$0$pt.internal(_root),
 		Translations$profile$faq$1$pt.internal(_root),
 		Translations$profile$faq$2$pt.internal(_root),
-		Translations$profile$faq$3$pt.internal(_root),
 	];
 	@override String quotaUsage({required Object used, required Object total, required Object percent}) => 'Você está usando ${used} de ${total} (${percent}%)';
 	@override String get connectedTo => 'Conectado a';
@@ -188,9 +181,8 @@ class Translations$appInfo$pt extends Translations$appInfo$en {
 	final TranslationsPt _root; // ignore: unused_field
 
 	// Translations
-	@override String licenseNotice({required Object buildYear}) => 'Saber  Copyright © 2022-${buildYear}  Adil Hanney\nEste programa vem sem absolutamente nenhuma garantia. Este é um software livre e pode redistribuí-lo sob certas condições.';
+	@override String licenseNotice({required Object buildYear}) => 'Ping Notes  Copyright © 2026-${buildYear}  Paolo Mongini\nBased on Saber  Copyright © 2022-${buildYear}  Adil Hanney\nEste programa vem sem absolutamente nenhuma garantia. Este é um software livre e pode redistribuí-lo sob certas condições.';
 	@override String get debug => 'DEBUG';
-	@override String get sponsorButton => 'Toque aqui para me patrocinar ou comprar mais armazenamento';
 	@override String get licenseButton => 'Toque aqui para ver mais informações de licença';
 	@override String get privacyPolicyButton => 'Toque aqui para ver a política de privacidade';
 }
@@ -378,7 +370,7 @@ class Translations$sentry$consent$pt extends Translations$sentry$consent$en {
 	final TranslationsPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Ajudar a melhorar Saber?';
+	@override String get title => 'Ajudar a melhorar Ping Notes?';
 	@override late final Translations$sentry$consent$description$pt description = Translations$sentry$consent$description$pt.internal(_root);
 	@override late final Translations$sentry$consent$answers$pt answers = Translations$sentry$consent$answers$pt.internal(_root);
 }
@@ -410,7 +402,7 @@ class Translations$settings$prefLabels$pt extends Translations$settings$prefLabe
 	@override String get layoutSize => 'Tipo de leiaute';
 	@override String get customAccentColor => 'Cor de destaque personalizada';
 	@override String get hyperlegibleFont => 'Fonte hiperlegível';
-	@override String get shouldCheckForUpdates => 'Verificar automaticamente as atualizações do Saber';
+	@override String get shouldCheckForUpdates => 'Verificar automaticamente as atualizações do Ping Notes';
 	@override String get shouldAlwaysAlertForUpdates => 'Atualizações mais rápidas';
 	@override String get allowInsecureConnections => 'Permitir conexões inseguras';
 	@override String get editorToolbarAlignment => 'Alinhamento da barra de ferramentas do editor';
@@ -429,7 +421,7 @@ class Translations$settings$prefLabels$pt extends Translations$settings$prefLabe
 	@override String get autosave => 'Auto-gravar';
 	@override String get shapeRecognitionDelay => 'Atraso no reconhecimento de formatos';
 	@override String get autoStraightenLines => 'Auto alinhamento de linhas';
-	@override String get customDataDir => 'Pasta Saber personalizada';
+	@override String get customDataDir => 'Pasta Ping Notes personalizada';
 	@override String get sentry => 'Relatório de erro';
 }
 
@@ -441,7 +433,7 @@ class Translations$settings$prefDescriptions$pt extends Translations$settings$pr
 
 	// Translations
 	@override String get hyperlegibleFont => 'Atkinson Hyperlegible aumenta a legibilidade para leitores com baixa visão';
-	@override String get allowInsecureConnections => '(Não recomendado) Permitir que o Saber conecte a servidores com certificados autoassinados/não-confiáveis';
+	@override String get allowInsecureConnections => '(Não recomendado) Permitir que o Ping Notes conecte a servidores com certificados autoassinados/não-confiáveis';
 	@override String get preferGreyscale => 'Para ecrãs e-ink';
 	@override String get autoClearWhiteboardOnExit => 'Ainda será sincronizado com os seus outros dispositivos';
 	@override String get disableEraserAfterUse => 'Voltar automaticamente para a caneta depois de usar a borracha';
@@ -541,7 +533,6 @@ class Translations$login$status$pt extends Translations$login$status$en {
 	@override String get tapToLogin => 'Toque para fazer login com o Nextcloud';
 	@override String get loggedIn => 'Logado com o Nextcloud';
 	@override String hi({required Object u}) => 'Olá, ${u}!';
-	@override String get almostDone => 'Quase pronto para sincronizar, toque para finalizar o login';
 }
 
 // Path: login.ncLoginStep
@@ -553,31 +544,8 @@ class Translations$login$ncLoginStep$pt extends Translations$login$ncLoginStep$e
 	// Translations
 	@override late final Translations$login$ncLoginStep$loginFlow$pt loginFlow = Translations$login$ncLoginStep$loginFlow$pt.internal(_root);
 	@override String get whereToStoreData => 'Escolha onde você deseja armazenar seus dados:';
-	@override String get saberNcServer => 'Servidor Nextcloud do Saber';
-	@override String get otherNcServer => 'Outro servidor Nextcloud';
 	@override String get serverUrl => 'URL do servidor';
-	@override String get loginWithSaber => 'Entrar com Saber';
 	@override String get loginWithNextcloud => 'Fazer login com o Nextcloud';
-}
-
-// Path: login.encLoginStep
-class Translations$login$encLoginStep$pt extends Translations$login$encLoginStep$en {
-	Translations$login$encLoginStep$pt.internal(TranslationsPt root) : this._root = root, super.internal(root);
-
-	final TranslationsPt _root; // ignore: unused_field
-
-	// Translations
-	@override List<dynamic> get encFaq => [
-		Translations$login$encLoginStep$encFaq$0$pt.internal(_root),
-		Translations$login$encLoginStep$encFaq$1$pt.internal(_root),
-		Translations$login$encLoginStep$encFaq$2$pt.internal(_root),
-	];
-	@override String get enterEncPassword => 'Para proteger seus dados, por favor, insira sua senha de criptografia:';
-	@override String get newToSaber => 'Novo no Saber? Basta inserir uma nova senha de criptografia.';
-	@override String get encPassword => 'senha de criptografia';
-	@override String get encFaqTitle => 'Perguntas frequentes';
-	@override String get wrongEncPassword => 'Falha na descriptografia com a senha fornecida. Por favor, tente inseri-la novamente.';
-	@override String get connectionFailed => 'Algo deu errado ao conectar ao servidor. Por favor, tente novamente mais tarde.';
 }
 
 // Path: profile.quickLinks
@@ -610,7 +578,7 @@ class Translations$profile$faq$1$pt extends Translations$profile$faq$1$en {
 
 	// Translations
 	@override String get q => 'Como mudo a minha palavra-passe do Nextcloud?';
-	@override String get a => 'Vá para o website do seu servidor e faça login. Depois vá para Configurações > Segurança > Mudar palavra-passe. Precisará sair da conta e fazer login novamente no Saber depois de mudar a sua palavra-passe.';
+	@override String get a => 'Vá para o website do seu servidor e faça login. Depois vá para Configurações > Segurança > Mudar palavra-passe. Precisará sair da conta e fazer login novamente no Ping Notes depois de mudar a sua palavra-passe.';
 }
 
 // Path: profile.faq.2
@@ -620,18 +588,8 @@ class Translations$profile$faq$2$pt extends Translations$profile$faq$2$en {
 	final TranslationsPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get q => 'Como mudo a minha palavra-passe de criptografia?';
-}
-
-// Path: profile.faq.3
-class Translations$profile$faq$3$pt extends Translations$profile$faq$3$en {
-	Translations$profile$faq$3$pt.internal(TranslationsPt root) : this._root = root, super.internal(root);
-
-	final TranslationsPt _root; // ignore: unused_field
-
-	// Translations
 	@override String get q => 'Como posso apagar a minha conta?';
-	@override String get a => 'Toque no "${_root.profile.quickLinks.deleteAccount}" botão acima e faça login se necessário.\nSe estiver a usar o servidor oficial do Saber, a sua conta será apagada depois de um período de carência de uma semana. Pode entrar em contacto comigo em adilhanney@disroot.org durante este período para cancelar o apagar.\nSe usar um servidor de terceiros, pode ser que não haja uma opção de apagar a sua conta: precisará consultar a política de privacidade do servidor para mais informações.';
+	@override String get a => 'Toque no "${_root.profile.quickLinks.deleteAccount}" botão acima e faça login se necessário.\nSe usar um servidor de terceiros, pode ser que não haja uma opção de apagar a sua conta: precisará consultar a política de privacidade do servidor para mais informações.';
 }
 
 // Path: editor.toolbar
@@ -761,8 +719,6 @@ class Translations$editor$menu$pt extends Translations$editor$menu$en {
 	@override String get lineHeightDescription => 'Também controla o tamanho do texto para notas digitadas';
 	@override String get lineThickness => 'Espessura da linha';
 	@override String get lineThicknessDescription => 'espessura da linha de fundo';
-	@override String get watchServer => 'Fique atento às atualizações no servidor';
-	@override String get watchServerReadOnly => 'A edição está desativada ao assistir ao servidor';
 }
 
 // Path: editor.readOnlyBanner
@@ -773,7 +729,6 @@ class Translations$editor$readOnlyBanner$pt extends Translations$editor$readOnly
 
 	// Translations
 	@override String get title => 'Modo somente leitura';
-	@override String get watchingServer => 'Você está atualmente monitorando atualizações no servidor. A edição está desativada neste modo.';
 	@override String get corrupted => 'Falha ao carregar a nota. Ela pode estar corrompida ou ainda sendo baixada.';
 }
 
@@ -784,7 +739,7 @@ class Translations$editor$versionTooNew$pt extends Translations$editor$versionTo
 	final TranslationsPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Esta nota foi editada usando uma versão mais recente do Saber';
+	@override String get title => 'Esta nota foi editada usando uma versão mais recente do Ping Notes';
 	@override String get subtitle => 'A edição desta nota pode resultar na perda de algumas informações. Deseja ignorar isto e editá-la mesmo assim?';
 	@override String get allowEditing => 'Permitir edição';
 }
@@ -876,42 +831,9 @@ class Translations$login$ncLoginStep$loginFlow$pt extends Translations$login$ncL
 	final TranslationsPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get pleaseAuthorize => 'Por favor, autorize o Saber a acessar sua conta Nextcloud';
+	@override String get pleaseAuthorize => 'Por favor, autorize o Ping Notes a acessar sua conta Nextcloud';
 	@override String get followPrompts => 'Por favor, siga as instruções na interface do Nextcloud';
 	@override String get browserDidntOpen => 'A página de login não abriu? Clique aqui';
-}
-
-// Path: login.encLoginStep.encFaq.0
-class Translations$login$encLoginStep$encFaq$0$pt extends Translations$login$encLoginStep$encFaq$0$en {
-	Translations$login$encLoginStep$encFaq$0$pt.internal(TranslationsPt root) : this._root = root, super.internal(root);
-
-	final TranslationsPt _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'O que é uma senha de criptografia? Por que usar duas senhas?';
-	@override String get a => 'A senha do Nextcloud é usada para acessar a nuvem. A senha de criptografia "scrambles" seus dados antes que eles cheguem à nuvem.\nMesmo que alguém acesse sua conta do Nextcloud, suas anotações permanecerão seguras e criptografadas com uma senha separada. Isso lhe fornece uma segunda camada de segurança para proteger seus dados.\nNinguém pode acessar suas anotações no servidor sem sua senha de criptografia, mas isso também significa que se você esquecer sua senha de criptografia, perderá o acesso aos seus dados.';
-}
-
-// Path: login.encLoginStep.encFaq.1
-class Translations$login$encLoginStep$encFaq$1$pt extends Translations$login$encLoginStep$encFaq$1$en {
-	Translations$login$encLoginStep$encFaq$1$pt.internal(TranslationsPt root) : this._root = root, super.internal(root);
-
-	final TranslationsPt _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Eu ainda não configurei uma senha de criptografia. Onde eu a obtenho?';
-	@override String get a => 'Escolha uma nova senha de criptografia e insira-a acima.\nO Saber gerará suas chaves de criptografia automaticamente a partir desta senha.';
-}
-
-// Path: login.encLoginStep.encFaq.2
-class Translations$login$encLoginStep$encFaq$2$pt extends Translations$login$encLoginStep$encFaq$2$en {
-	Translations$login$encLoginStep$encFaq$2$pt.internal(TranslationsPt root) : this._root = root, super.internal(root);
-
-	final TranslationsPt _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Posso usar a mesma senha da minha conta Nextcloud?';
-	@override String get a => 'Sim, mas tenha em mente que seria mais fácil para o administrador do servidor ou outra pessoa acessar suas anotações se obtiverem acesso à sua conta Nextcloud.';
 }
 
 // Path: editor.menu.boxFits

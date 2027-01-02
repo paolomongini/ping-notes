@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:saber/data/editor/page.dart';
-import 'package:saber/pages/editor/editor.dart';
+import 'package:ping_notes/data/editor/page.dart';
+import 'package:ping_notes/pages/editor/editor.dart';
 
 void main() {
   group('getPageIndexFromScrollPosition', () {

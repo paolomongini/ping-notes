@@ -1,6 +1,6 @@
 rules:
   cache-poisoning:
-    # Risk of cache poisoning is low since it's only me working on Saber.
+    # Risk of cache poisoning is low since it's only me working on it.
     # Disable this rule in favor of faster builds.
     disable: true
   unpinned-uses:

@@ -69,7 +69,7 @@ class _Translations$home$hu extends Translations$home$en {
 	@override late final _Translations$home$titles$hu titles = _Translations$home$titles$hu._(_root);
 	@override late final _Translations$home$tooltips$hu tooltips = _Translations$home$tooltips$hu._(_root);
 	@override late final _Translations$home$create$hu create = _Translations$home$create$hu._(_root);
-	@override String get welcome => 'Üdvözli a Saber';
+	@override String get welcome => 'Üdvözli a Ping Notes';
 	@override String get invalidFormat => 'A kiválasztott fájl nem támogatott. Kérjük, válasszon egy sbn, sbn2, sba vagy pdf fájlt.';
 	@override String get noFiles => 'Nem található fájl';
 	@override String get noPreviewAvailable => 'Nincs elérhető előnézet';
@@ -118,7 +118,7 @@ class _Translations$settings$hu extends Translations$settings$en {
 	];
 	@override late final _Translations$settings$reset$hu reset = _Translations$settings$reset$hu._(_root);
 	@override String get resyncEverything => 'Minden újraszinkronizálása';
-	@override String get openDataDir => 'Saber mappa megnyitása';
+	@override String get openDataDir => 'Ping Notes mappa megnyitása';
 	@override late final _Translations$settings$customDataDir$hu customDataDir = _Translations$settings$customDataDir$hu._(_root);
 	@override String get autosaveDisabled => 'Soha';
 	@override String get shapeRecognitionDisabled => 'Soha';
@@ -147,11 +147,6 @@ class _Translations$login$hu extends Translations$login$en {
 	// Translations
 	@override String get title => 'Bejelentkezés';
 	@override late final _Translations$login$form$hu form = _Translations$login$form$hu._(_root);
-	@override TextSpan signup({required InlineSpanBuilder linkToSignup}) => TextSpan(children: [
-		const TextSpan(text: 'Még nincsen fiókja? '),
-		linkToSignup('Regisztrálás'),
-		const TextSpan(text: '!'),
-	]);
 	@override TextSpan notYou({required InlineSpanBuilder undoLogin}) => TextSpan(children: [
 		const TextSpan(text: 'Nem Ön az? '),
 		undoLogin('Fiókváltás'),
@@ -159,7 +154,6 @@ class _Translations$login$hu extends Translations$login$en {
 	]);
 	@override late final _Translations$login$status$hu status = _Translations$login$status$hu._(_root);
 	@override late final _Translations$login$ncLoginStep$hu ncLoginStep = _Translations$login$ncLoginStep$hu._(_root);
-	@override late final _Translations$login$encLoginStep$hu encLoginStep = _Translations$login$encLoginStep$hu._(_root);
 }
 
 // Path: profile
@@ -179,7 +173,6 @@ class _Translations$profile$hu extends Translations$profile$en {
 		_Translations$profile$faq$0$hu._(_root),
 		_Translations$profile$faq$1$hu._(_root),
 		_Translations$profile$faq$2$hu._(_root),
-		_Translations$profile$faq$3$hu._(_root),
 	];
 	@override String quotaUsageUncapped({required Object used}) => 'Használod a ${used}-t';
 }
@@ -191,9 +184,8 @@ class _Translations$appInfo$hu extends Translations$appInfo$en {
 	final TranslationsHu _root; // ignore: unused_field
 
 	// Translations
-	@override String licenseNotice({required Object buildYear}) => 'Saber Copyright © 2022-${buildYear} Adil Hanney\nEz a program nem tartalmaz semmilyen garanciát. Ez egy szabad szoftver, és bizonyos feltételek mellett szabadon terjeszthető.';
+	@override String licenseNotice({required Object buildYear}) => 'Ping Notes  Copyright © 2026-${buildYear}  Paolo Mongini\nBased on Saber Copyright © 2022-${buildYear} Adil Hanney\nEz a program nem tartalmaz semmilyen garanciát. Ez egy szabad szoftver, és bizonyos feltételek mellett szabadon terjeszthető.';
 	@override String get debug => 'DEBUG';
-	@override String get sponsorButton => 'Ide kattintva támogathat engem vagy vásárolhat több tárhelyet';
 	@override String get licenseButton => 'További licencinformációk megtekintéséhez kattintson ide';
 	@override String get privacyPolicyButton => 'Kattintson ide az adatvédelmi nyilatkozat megtekintéséhez';
 }
@@ -408,7 +400,7 @@ class _Translations$sentry$consent$hu extends Translations$sentry$consent$en {
 	final TranslationsHu _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Segít a Saber fejlesztésében?';
+	@override String get title => 'Segít a Ping Notes fejlesztésében?';
 	@override late final _Translations$sentry$consent$description$hu description = _Translations$sentry$consent$description$hu._(_root);
 	@override late final _Translations$sentry$consent$answers$hu answers = _Translations$sentry$consent$answers$hu._(_root);
 }
@@ -440,7 +432,7 @@ class _Translations$settings$prefLabels$hu extends Translations$settings$prefLab
 	@override String get layoutSize => 'Elrendezési mód';
 	@override String get customAccentColor => 'Egyéni hangsúlyszín';
 	@override String get hyperlegibleFont => 'Atkinson Hyperlegible betűtípus';
-	@override String get shouldCheckForUpdates => 'Automatikusan ellenőrzi a Saber frissítéseket';
+	@override String get shouldCheckForUpdates => 'Automatikusan ellenőrzi a Ping Notes frissítéseket';
 	@override String get shouldAlwaysAlertForUpdates => 'Gyorsabb értesítések a frissítésekről';
 	@override String get allowInsecureConnections => 'Nem biztonságos kapcsolatok engedélyezése';
 	@override String get editorToolbarAlignment => 'A szerkesztő eszköztár igazítása';
@@ -459,7 +451,7 @@ class _Translations$settings$prefLabels$hu extends Translations$settings$prefLab
 	@override String get autosave => 'Automatikus mentés';
 	@override String get shapeRecognitionDelay => 'Alakfelismerés késleltetése';
 	@override String get autoStraightenLines => 'Vonalak automatikus kiegyenesítése';
-	@override String get customDataDir => 'Egyéni Saber mappa';
+	@override String get customDataDir => 'Egyéni Ping Notes mappa';
 	@override String get sentry => 'Hibajelentés';
 }
 
@@ -471,7 +463,7 @@ class _Translations$settings$prefDescriptions$hu extends Translations$settings$p
 
 	// Translations
 	@override String get hyperlegibleFont => 'Az Atkinson Hyperlegible növeli az olvashatóságot a gyengén látók számára';
-	@override String get allowInsecureConnections => '(Nem ajánlott) Engedélyezi, hogy a Saber ön-aláírt vagy nem megbízható tanúsítványokat használó szerverekhez csatlakozzon';
+	@override String get allowInsecureConnections => '(Nem ajánlott) Engedélyezi, hogy a Ping Notes ön-aláírt vagy nem megbízható tanúsítványokat használó szerverekhez csatlakozzon';
 	@override String get preferGreyscale => 'E-tinta kijelzőkhöz';
 	@override String get autoClearWhiteboardOnExit => 'A tábla törlésre kerül, amikor kilép az alkalmazásból';
 	@override String get disableEraserAfterUse => 'Automatikusan visszavált a tollra, miután a radírt használta';
@@ -570,7 +562,6 @@ class _Translations$login$status$hu extends Translations$login$status$en {
 	@override String get loggedOut => 'Kijelentkezve';
 	@override String get tapToLogin => 'Kattintson a Nextclouddal való bejelentkezéshez';
 	@override String hi({required Object u}) => 'Üdv, ${u}!';
-	@override String get almostDone => 'Majdnem készen áll a szinkronizálásra, koppintson a bejelentkezés befejezéséhez';
 	@override String get loggedIn => 'Bejelentkezve a Nextclouddal';
 }
 
@@ -582,32 +573,9 @@ class _Translations$login$ncLoginStep$hu extends Translations$login$ncLoginStep$
 
 	// Translations
 	@override String get whereToStoreData => 'Válassza ki, hol szeretné tárolni az adatait:';
-	@override String get saberNcServer => 'A Saber Nextcloud szervere';
-	@override String get otherNcServer => 'Másik Nextcloud szerver';
 	@override String get serverUrl => 'Szerver URL';
-	@override String get loginWithSaber => 'Bejelentkezés Saber-rel';
 	@override String get loginWithNextcloud => 'Bejelentkezés Nextcloud-dal';
 	@override late final _Translations$login$ncLoginStep$loginFlow$hu loginFlow = _Translations$login$ncLoginStep$loginFlow$hu._(_root);
-}
-
-// Path: login.encLoginStep
-class _Translations$login$encLoginStep$hu extends Translations$login$encLoginStep$en {
-	_Translations$login$encLoginStep$hu._(TranslationsHu root) : this._root = root, super.internal(root);
-
-	final TranslationsHu _root; // ignore: unused_field
-
-	// Translations
-	@override String get enterEncPassword => 'Az adatai védelme érdekében kérjük, adja meg a titkosítási jelszavát:';
-	@override String get newToSaber => 'Először használja a Saber-t? Adjon meg egy új titkosítási jelszót.';
-	@override String get encPassword => 'Titkosítási jelszó';
-	@override String get encFaqTitle => 'Gyakran ismételt kérdések';
-	@override String get wrongEncPassword => 'A megadott jelszóval a visszafejtés nem sikerült. Kérjük, próbálja meg újra megadni.';
-	@override String get connectionFailed => 'Hiba történt a szerverhez való csatlakozás során. Kérjük, próbálja újra később.';
-	@override List<dynamic> get encFaq => [
-		_Translations$login$encLoginStep$encFaq$0$hu._(_root),
-		_Translations$login$encLoginStep$encFaq$1$hu._(_root),
-		_Translations$login$encLoginStep$encFaq$2$hu._(_root),
-	];
 }
 
 // Path: profile.quickLinks
@@ -640,7 +608,7 @@ class _Translations$profile$faq$1$hu extends Translations$profile$faq$1$en {
 
 	// Translations
 	@override String get q => 'Hogyan változtatom meg a Nextcloud jelszavamat?';
-	@override String get a => 'Nyissa meg a szerver weboldalát, és jelentkezzen be. Ezután menjen a Beállítások > Biztonság > Jelszó módosítása menüpontra. A jelszó módosítása után ki kell jelentkeznie a Saberből, majd újra be kell jelentkeznie.';
+	@override String get a => 'Nyissa meg a szerver weboldalát, és jelentkezzen be. Ezután menjen a Beállítások > Biztonság > Jelszó módosítása menüpontra. A jelszó módosítása után ki kell jelentkeznie a Ping Notes, majd újra be kell jelentkeznie.';
 }
 
 // Path: profile.faq.2
@@ -650,19 +618,8 @@ class _Translations$profile$faq$2$hu extends Translations$profile$faq$2$en {
 	final TranslationsHu _root; // ignore: unused_field
 
 	// Translations
-	@override String get q => 'Hogyan változtatom meg a titkosítási jelszavamat?';
-	@override String get a => '0. Győződjön meg arról, hogy a szinkronizálás befejeződött (a szinkronizálás állapotát a kezdőképernyőn láthatja).\n1. Jelentkezzen ki a Saberből.\n2. Nyissa meg a szerver weboldalát, és törölje a „Saber” mappát. Ez minden jegyzetét törli a szerverről.\n3. Jelentkezzen be újra a Saberbe. Bejelentkezéskor új titkosítási jelszót választhat.\n4. Ne felejtkezzen el kijelentkezni, majd újra bejelentkezni a Saberbe a többi eszközén is.';
-}
-
-// Path: profile.faq.3
-class _Translations$profile$faq$3$hu extends Translations$profile$faq$3$en {
-	_Translations$profile$faq$3$hu._(TranslationsHu root) : this._root = root, super.internal(root);
-
-	final TranslationsHu _root; // ignore: unused_field
-
-	// Translations
 	@override String get q => 'Hogyan törölhetem a fiókomat?';
-	@override String get a => 'Koppintson a fenti „${_root.profile.quickLinks.deleteAccount}” gombra, és szükség esetén jelentkezzen be.\nHa a hivatalos Saber szervert használja, a fiókja 1 hetes türelmi idő után törlésre kerül. Ebben az időszakban a törlés visszavonásához vegye fel a kapcsolatot a következő e-mail címen: adilhanney@disroot.org.\nHa harmadik féltől származó szervert használ, előfordulhat, hogy nincs lehetőség a fiók törlésére: további információért tekintse meg a szerver adatvédelmi szabályzatát.';
+	@override String get a => 'Koppintson a fenti „${_root.profile.quickLinks.deleteAccount}” gombra, és szükség esetén jelentkezzen be.\nHa harmadik féltől származó szervert használ, előfordulhat, hogy nincs lehetőség a fiók törlésére: további információért tekintse meg a szerver adatvédelmi szabályzatát.';
 }
 
 // Path: editor.toolbar
@@ -790,8 +747,6 @@ class _Translations$editor$menu$hu extends Translations$editor$menu$en {
 	@override String get backgroundImageFit => 'Háttérkép illesztése';
 	@override String get backgroundPattern => 'Háttérminta';
 	@override String get import => 'Importálás';
-	@override String get watchServer => 'Frissítések figyelése a szerveren';
-	@override String get watchServerReadOnly => 'A szerver figyelése közben a szerkesztés le van tiltva';
 	@override late final _Translations$editor$menu$boxFits$hu boxFits = _Translations$editor$menu$boxFits$hu._(_root);
 	@override late final _Translations$editor$menu$bgPatterns$hu bgPatterns = _Translations$editor$menu$bgPatterns$hu._(_root);
 }
@@ -815,7 +770,6 @@ class _Translations$editor$readOnlyBanner$hu extends Translations$editor$readOnl
 
 	// Translations
 	@override String get title => 'Csak olvasható mód';
-	@override String get watchingServer => 'Jelenleg a szerver frissítéseit figyeli. Ebben a módban a szerkesztés le van tiltva.';
 	@override String get corrupted => 'Nem sikerült betölteni a jegyzetet. Lehet, hogy sérült, vagy még letöltés alatt áll.';
 }
 
@@ -826,7 +780,7 @@ class _Translations$editor$versionTooNew$hu extends Translations$editor$versionT
 	final TranslationsHu _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Ez a jegyzet a Saber egy újabb verziójával lett szerkesztve';
+	@override String get title => 'Ez a jegyzet a Ping Notes egy újabb verziójával lett szerkesztve';
 	@override String get subtitle => 'A jegyzet szerkesztése bizonyos információk elvesztését eredményezheti. Szeretné ezt figyelmen kívül hagyni, és mégis szerkeszteni?';
 	@override String get allowEditing => 'Szerkesztés engedélyezése';
 }
@@ -918,42 +872,9 @@ class _Translations$login$ncLoginStep$loginFlow$hu extends Translations$login$nc
 	final TranslationsHu _root; // ignore: unused_field
 
 	// Translations
-	@override String get pleaseAuthorize => 'Kérjük, engedélyezze a Saber számára a Nextcloud-fiókjához való hozzáférést';
+	@override String get pleaseAuthorize => 'Kérjük, engedélyezze a Ping Notes számára a Nextcloud-fiókjához való hozzáférést';
 	@override String get followPrompts => 'Kérjük, kövesse a Nextcloud felületén megjelenő utasításokat';
 	@override String get browserDidntOpen => 'Nem nyílt meg a bejelentkezési oldal? Kattintson ide';
-}
-
-// Path: login.encLoginStep.encFaq.0
-class _Translations$login$encLoginStep$encFaq$0$hu extends Translations$login$encLoginStep$encFaq$0$en {
-	_Translations$login$encLoginStep$encFaq$0$hu._(TranslationsHu root) : this._root = root, super.internal(root);
-
-	final TranslationsHu _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Mi az a titkosítási jelszó? Miért van szükség két jelszóra?';
-	@override String get a => 'A Nextcloud jelszó a felhőhöz való hozzáféréshez szükséges. A titkosítási jelszó már azelőtt „összekeveri” az adatait, hogy azok a felhőbe kerülnének.\nMég ha valaki hozzá is fér a Nextcloud-fiókjához, a jegyzetei továbbra is biztonságban maradnak, mivel külön titkosítási jelszó védi őket. Ez egy második védelmi réteget biztosít az adatai számára.\nA szerveren senki sem férhet hozzá a jegyzeteihez a titkosítási jelszó nélkül, de ez azt is jelenti, hogy ha elfelejti a titkosítási jelszavát, elveszíti a hozzáférést az adataihoz.';
-}
-
-// Path: login.encLoginStep.encFaq.1
-class _Translations$login$encLoginStep$encFaq$1$hu extends Translations$login$encLoginStep$encFaq$1$en {
-	_Translations$login$encLoginStep$encFaq$1$hu._(TranslationsHu root) : this._root = root, super.internal(root);
-
-	final TranslationsHu _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Még nem állítottam be titkosítási jelszót. Hol szerezhetem meg?';
-	@override String get a => 'Válasszon egy új titkosítási jelszót, és adja meg fent.\nA Saber automatikusan létrehozza a titkosítási kulcsokat ebből a jelszóból.';
-}
-
-// Path: login.encLoginStep.encFaq.2
-class _Translations$login$encLoginStep$encFaq$2$hu extends Translations$login$encLoginStep$encFaq$2$en {
-	_Translations$login$encLoginStep$encFaq$2$hu._(TranslationsHu root) : this._root = root, super.internal(root);
-
-	final TranslationsHu _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Használhatom ugyanazt a jelszót, mint a Nextcloud-fiókomhoz?';
-	@override String get a => 'Igen, de fontos figyelembe venni, hogy így a szerver adminisztrátora vagy más személy könnyebben hozzáférhet a jegyzeteihez, ha hozzájut a Nextcloud-fiókjához.';
 }
 
 // Path: editor.menu.boxFits

@@ -4,21 +4,21 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:pdfrx/pdfrx.dart';
-import 'package:saber/data/file_manager/file_manager.dart';
-import 'package:saber/data/prefs.dart';
-import 'package:saber/pin/elements/ink_element.dart';
-import 'package:saber/pin/elements/pin_element.dart';
-import 'package:saber/pin/elements/standard_elements.dart';
-import 'package:saber/pin/elements/stroke/stroke_render.dart';
-import 'package:saber/pin/model/page_data.dart';
-import 'package:saber/pin/paper/paper.dart';
-import 'package:saber/pin/storage/atomic_file.dart';
-import 'package:saber/pin/storage/notebook_directory.dart';
+import 'package:ping_notes/data/file_manager/file_manager.dart';
+import 'package:ping_notes/data/prefs.dart';
+import 'package:ping_notes/pin/elements/ink_element.dart';
+import 'package:ping_notes/pin/elements/pin_element.dart';
+import 'package:ping_notes/pin/elements/standard_elements.dart';
+import 'package:ping_notes/pin/elements/stroke/stroke_render.dart';
+import 'package:ping_notes/pin/model/page_data.dart';
+import 'package:ping_notes/pin/paper/paper.dart';
+import 'package:ping_notes/pin/storage/atomic_file.dart';
+import 'package:ping_notes/pin/storage/notebook_directory.dart';
 
-/// How Pin notebooks appear in Saber's home screens (Recent, Browse).
+/// How Pin notebooks appear in the home screens (Recent, Browse).
 ///
-/// Saber identifies notes by paths relative to its documents folder; a Pin
-/// notebook is identified by its folder path, ending in `.pin`.
+/// The app identifies notes by paths relative to its documents folder; a Pin
+/// notebook is identified by its folder path, ending in `.ping`.
 abstract final class PinLibrary {
   /// Name of the preview image inside a notebook folder. It is derived data
   /// (not in the manifest) and is rebuilt whenever it is missing.
@@ -27,26 +27,38 @@ abstract final class PinLibrary {
   /// Width of the preview in pixels.
   static const thumbnailWidth = 360;
 
-  static bool isNotebookPath(String path) =>
-      path.endsWith(NotebookDirectory.extension);
+  static bool isNotebookPath(String path) => NotebookDirectory.isNotebook(path);
 
-  /// The title shown on a card: the folder name without `.pin`.
+  /// The title shown on a card: the folder name without `.ping`.
   static String displayName(String path) => p.basenameWithoutExtension(path);
+
+  /// Where the folders of the notebooks are, if not in the library itself:
+  /// there, a notebook is then a file.
+  static String? workDirectory;
+
+  /// The folder that has those of the notebooks, each at its library path.
+  static String get notebooksDirectory =>
+      p.normalize(workDirectory ?? FileManager.documentsDirectory);
+
+  /// A notebook's preview.
+  static File thumbnailFile(String notebookPath) => workDirectory == null
+      ? FileManager.getFile(thumbnailPath(notebookPath))
+      : File('$workDirectory${thumbnailPath(notebookPath)}');
 
   /// Path (relative to the documents folder) of a notebook's preview.
   static String thumbnailPath(String notebookPath) =>
       '$notebookPath/$thumbnailName';
 
-  /// Relative path of an absolute notebook folder.
+  /// Library path of an absolute notebook folder.
   static String relativePath(Directory root) =>
-      saberPath(root.path, from: FileManager.documentsDirectory);
+      libraryPath(root.path, from: notebooksDirectory);
 
-  /// [path] relative to [from], in Saber's form: a leading `/` and `/`
+  /// [path] relative to [from], as the app writes it: a leading `/` and `/`
   /// separators on every platform (Windows paths use `\`).
-  static String saberPath(String path, {required String from}) =>
+  static String libraryPath(String path, {required String from}) =>
       '/${p.split(p.relative(path, from: from)).join('/')}';
 
-  /// Puts a notebook at the top of Saber's "Recent" list.
+  /// Puts a notebook at the top of the "Recent" list.
   static void markRecentlyOpened(String notebookPath) {
     final recents = stows.recentFiles;
     recents.value
@@ -59,7 +71,7 @@ abstract final class PinLibrary {
   }
 
   /// Renders the first page of [notebook] to its preview image and tells
-  /// Saber's cards to reload it. Failures are logged, never thrown: a
+  /// The cards to reload it. Failures are logged, never thrown: a
   /// missing preview only shows "no preview".
   static Future<void> updateThumbnail(NotebookDirectory notebook) async {
     try {
@@ -77,7 +89,7 @@ abstract final class PinLibrary {
         File(p.join(notebook.root.path, thumbnailName)),
         png,
       );
-      // Saber's cards listen here to reload their preview.
+      // The cards listen here to reload their preview.
       FileManager.fileWriteStream.add(
         FileOperation(FileOperationType.write, relativePath(notebook.root)),
       );

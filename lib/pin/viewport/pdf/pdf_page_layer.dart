@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:saber/pin/model/geometry.dart';
-import 'package:saber/pin/viewport/pdf/tile_cache.dart';
-import 'package:saber/pin/viewport/pdf/tile_grid.dart';
+import 'package:ping_notes/pin/model/geometry.dart';
+import 'package:ping_notes/pin/viewport/pdf/tile_cache.dart';
+import 'package:ping_notes/pin/viewport/pdf/tile_grid.dart';
 
 /// Draws one PDF page sharply at any zoom.
 ///

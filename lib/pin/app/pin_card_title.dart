@@ -1,12 +1,13 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:saber/pin/app/pin_library.dart';
+import 'package:ping_notes/pin/app/conflict_mark.dart';
+import 'package:ping_notes/pin/app/pin_library.dart';
 
 /// Title of a home-screen card, with a label saying whether it is a Pin
 /// notebook or a Saber note, since both live side by side.
 class PinCardTitle extends StatelessWidget {
   const new({super.key, required this.filePath});
 
-  /// Saber-style path: a note without extension, or a `.pin` folder.
+  /// Library path: a note without extension, or a `.ping` folder.
   final String filePath;
 
   @override
@@ -41,6 +42,7 @@ class PinCardTitle extends StatelessWidget {
             ),
           ),
         ),
+        if (isPin) ConflictMark(path: filePath),
       ],
     );
   }

@@ -1,12 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:perfect_freehand/perfect_freehand.dart';
-import 'package:saber/data/prefs.dart';
-import 'package:saber/data/tools/highlighter.dart';
-import 'package:saber/data/tools/pen.dart';
-import 'package:saber/data/tools/pencil.dart';
-import 'package:saber/pin/editor/recent_colors.dart';
-import 'package:saber/pin/editor/shapes.dart';
-import 'package:saber/pin/elements/text_mark/text_mark_element.dart';
+import 'package:ping_notes/data/prefs.dart';
+import 'package:ping_notes/data/tools/highlighter.dart';
+import 'package:ping_notes/data/tools/pen.dart';
+import 'package:ping_notes/data/tools/pencil.dart';
+import 'package:ping_notes/pin/editor/recent_colors.dart';
+import 'package:ping_notes/pin/editor/shapes.dart';
+import 'package:ping_notes/pin/elements/text_mark/text_mark_element.dart';
 import 'package:sbn/tool_id.dart';
 
 enum PinTool {
@@ -29,6 +29,9 @@ enum PinTool {
   /// Puts a post-it where the page is clicked.
   postIt,
 
+  /// A glowing trail that fades, to show something: writes nothing.
+  laser,
+
   /// Pen and mouse scroll instead of drawing.
   hand;
 
@@ -42,7 +45,7 @@ enum PinTool {
 /// Saber's pen sizes are in units of a 1000-wide page; Pin pages are in
 /// points (A4 is 595 wide). Converting keeps a pen as thick relative to the
 /// page as it is in Saber.
-const saberUnitsToPoints = 595.2756 / 1000;
+const penUnitsToPoints = 595.2756 / 1000;
 
 /// The current tool and the settings of each pen. Pens are Saber's own
 /// objects, and changes are saved in Saber's preferences, so Pin and Saber

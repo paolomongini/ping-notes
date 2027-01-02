@@ -2,11 +2,11 @@ import 'dart:ui';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:saber/data/prefs.dart';
-import 'package:saber/pin/search/notebook_search.dart';
-import 'package:saber/pin/search/text_matcher.dart';
-import 'package:saber/pin/viewport/page_layout.dart';
-import 'package:saber/pin/viewport/viewport_camera.dart';
+import 'package:ping_notes/data/prefs.dart';
+import 'package:ping_notes/pin/search/notebook_search.dart';
+import 'package:ping_notes/pin/search/text_matcher.dart';
+import 'package:ping_notes/pin/viewport/page_layout.dart';
+import 'package:ping_notes/pin/viewport/viewport_camera.dart';
 
 /// The search options the user last chose (shared by Ctrl+F and the search
 /// from Home).

@@ -3,14 +3,17 @@ import 'dart:io';
 
 import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
-import 'package:saber/pin/elements/pin_element.dart';
-import 'package:saber/pin/elements/standard_elements.dart';
-import 'package:saber/pin/model/manifest_repair.dart';
-import 'package:saber/pin/model/open_notebook.dart';
-import 'package:saber/pin/model/outline.dart';
-import 'package:saber/pin/model/page_data.dart';
-import 'package:saber/pin/storage/notebook_directory.dart';
-import 'package:saber/pin/storage/notebook_saver.dart';
+import 'package:ping_notes/pin/elements/pin_element.dart';
+import 'package:ping_notes/pin/elements/standard_elements.dart';
+import 'package:ping_notes/pin/history/notebook_history.dart';
+import 'package:ping_notes/pin/merge/versions_beside.dart';
+import 'package:ping_notes/pin/model/manifest.dart';
+import 'package:ping_notes/pin/model/manifest_repair.dart';
+import 'package:ping_notes/pin/model/open_notebook.dart';
+import 'package:ping_notes/pin/model/outline.dart';
+import 'package:ping_notes/pin/model/page_data.dart';
+import 'package:ping_notes/pin/storage/notebook_directory.dart';
+import 'package:ping_notes/pin/storage/notebook_saver.dart';
 
 /// A notebook opened through the [NotebookStore]: its model, where it lives
 /// on disk, and the saver keeping them in step.
@@ -21,6 +24,9 @@ class NotebookSession {
   final OpenNotebook notebook;
   final NotebookSaver saver;
   final ElementRegistry _registry;
+
+  /// The versions of the pages in doubt, shared by the panes.
+  late final versions = VersionsBeside(notebook, directory);
 
   /// A page for reading only (search, export): the model's copy if loaded
   /// (it may hold unsaved changes), otherwise read from disk without
@@ -33,6 +39,17 @@ class NotebookSession {
     return directory.readPage(pageId, entry, _registry);
   }
 
+  /// A page as it is in one of its files.
+  Future<PageData> readPageFile(String pageId, String file) =>
+      directory.readPage(pageId, PageEntry(file: file), _registry);
+
+  /// Each says whether something is being done on the notebook that must not
+  /// be disturbed: a pen down, a text being written.
+  final busyChecks = <bool Function()>{};
+  bool get isBusy => busyChecks.any((check) => check());
+
+  /// How many have it open.
+  int get users => _users;
   var _users = 0;
 
   /// Incremented by every release that brings [_users] to zero. Only the
@@ -45,10 +62,9 @@ class NotebookSession {
 /// Every [NotebookStore.open] returns a new handle; call [close] exactly once
 /// when done. The notebook stays open while any handle is open.
 class NotebookHandle {
-  new _(this._store, this._key, this.session);
+  new _(this.session, this._release);
 
-  final NotebookStore _store;
-  final String _key;
+  final Future<void> Function() _release;
   final NotebookSession session;
   var _closed = false;
 
@@ -60,20 +76,35 @@ class NotebookHandle {
   Future<void> close() {
     if (_closed) return Future.value();
     _closed = true;
-    return _store._release(_key);
+    return _release();
   }
 }
 
 /// Keeps exactly one [OpenNotebook] per notebook folder, however many panes
 /// show it, so two panes never hold diverging copies.
 class NotebookStore {
-  new({this.registry, this.saveDelay = const Duration(seconds: 2)});
+  new({
+    this.registry,
+    this.saveDelay = const Duration(seconds: 2),
+    this.now = DateTime.now,
+  });
 
   static final log = Logger('NotebookStore');
 
   /// Element types to read; defaults to [standardElements].
   final ElementRegistry? registry;
   final Duration saveDelay;
+
+  /// The clock, for tests.
+  final DateTime Function() now;
+
+  /// Called with the folder of a notebook after every save of something
+  /// written here.
+  void Function(Directory root)? onSaved;
+
+  /// Called when nobody has the notebook in that folder open any more, and all
+  /// of it is saved.
+  final onClosed = <void Function(Directory root)>[];
 
   final _sessions = <String, Future<NotebookSession>>{};
 
@@ -83,7 +114,7 @@ class NotebookStore {
   /// A notebook from a newer Pin opens read-only.
   Future<NotebookHandle> open(Directory root) async {
     final key = p.canonicalize(root.path);
-    final future = _sessions.putIfAbsent(key, () => _load(key));
+    final future = _sessions.putIfAbsent(key, () => _load(root));
     final NotebookSession session;
     try {
       session = await future;
@@ -93,7 +124,37 @@ class NotebookStore {
       rethrow;
     }
     session._users++;
-    return NotebookHandle._(this, key, session);
+    return NotebookHandle._(session, () => _release(key));
+  }
+
+  /// Opens the notebook in [root] as it was at [point], read-only. The
+  /// present stays open too, as long as the handle.
+  Future<NotebookHandle> openPast(Directory root, HistoryPoint point) =>
+      _openReadOnly(root, (present) => present.directory.history.read(point));
+
+  Future<NotebookHandle> _openReadOnly(
+    Directory root,
+    Future<Manifest> Function(NotebookSession present) read,
+  ) async {
+    final present = await open(root);
+    final directory = present.session.directory;
+    final history = directory.history..viewers += 1;
+    try {
+      // A cleanup already going on may be deleting this very point.
+      await present.session.saver.idle;
+      final (manifest, _) = repairManifest(await read(present.session));
+      final past = _session(directory, manifest, readOnly: true);
+      return NotebookHandle._(past, () async {
+        history.viewers--;
+        await present.close();
+        past.saver.dispose();
+        past.notebook.dispose();
+      });
+    } catch (_) {
+      history.viewers--;
+      await present.close();
+      rethrow;
+    }
   }
 
   /// The session of the notebook in [root] if it is open (or opening),
@@ -112,12 +173,16 @@ class NotebookStore {
   bool isOpen(Directory root) =>
       _sessions.containsKey(p.canonicalize(root.path));
 
-  Future<NotebookSession> _load(String key) async {
-    final directory = NotebookDirectory(Directory(key));
+  Future<NotebookSession> _load(Directory root) async {
+    // As it is written, and not as the key: on Windows that is in small
+    // letters, and files are named after the folder.
+    final directory = NotebookDirectory(
+      Directory(p.normalize(p.absolute(root.path))),
+    );
     final original = await directory.readManifest();
     final readOnly = original.isNewerFormat;
 
-    // Repair before anything else: cleanup below deletes page files the
+    // Repair before anything else: the cleanup deletes page files the
     // manifest does not reference, so pages in no chapter must be recovered
     // into one first.
     final (manifest, repairs) = repairManifest(original);
@@ -129,10 +194,21 @@ class NotebookStore {
         await directory.commit(manifest, previous: original);
       }
       // Leftovers of an interrupted save.
-      final deleted = await directory.deleteUnreferencedPageFiles([manifest]);
+      final deleted = await directory.deleteTemporaryFiles();
       if (deleted.isNotEmpty) log.info('Cleaned up $deleted');
     }
+    final session = _session(directory, manifest, readOnly: readOnly);
+    // Nobody waits for it: with a long history it takes a moment.
+    unawaited(session.saver.tidy());
+    return session;
+  }
 
+  /// [manifest] of the notebook in [directory], in memory.
+  NotebookSession _session(
+    NotebookDirectory directory,
+    Manifest manifest, {
+    required bool readOnly,
+  }) {
     final registry = this.registry ?? standardElements;
     late final NotebookSaver saver;
     final notebook = OpenNotebook(
@@ -154,7 +230,10 @@ class NotebookStore {
       notebook: notebook,
       directory: directory,
       committed: manifest,
+      registry: registry,
       delay: saveDelay,
+      now: now,
+      onSaved: () => onSaved?.call(directory.root),
     );
     return NotebookSession._(directory, notebook, saver, registry);
   }
@@ -179,6 +258,9 @@ class NotebookStore {
       _sessions.remove(key);
       session.saver.dispose();
       session.notebook.dispose();
+      for (final each in onClosed.toList()) {
+        each(session.directory.root);
+      }
     }
   }
 

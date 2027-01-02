@@ -1,14 +1,15 @@
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:saber/pin/editor/ink_controller.dart';
-import 'package:saber/pin/editor/lasso_controller.dart';
-import 'package:saber/pin/editor/markdown_editing.dart';
-import 'package:saber/pin/editor/pin_tools.dart';
-import 'package:saber/pin/editor/text_selection_controller.dart';
-import 'package:saber/pin/ruler/ruler_controller.dart';
-import 'package:saber/pin/viewport/page_layout.dart';
-import 'package:saber/pin/viewport/pin_viewport.dart';
-import 'package:saber/pin/viewport/viewport_camera.dart';
+import 'package:ping_notes/pin/editor/ink_controller.dart';
+import 'package:ping_notes/pin/editor/laser.dart';
+import 'package:ping_notes/pin/editor/lasso_controller.dart';
+import 'package:ping_notes/pin/editor/markdown_editing.dart';
+import 'package:ping_notes/pin/editor/pin_tools.dart';
+import 'package:ping_notes/pin/editor/text_selection_controller.dart';
+import 'package:ping_notes/pin/ruler/ruler_controller.dart';
+import 'package:ping_notes/pin/viewport/page_layout.dart';
+import 'package:ping_notes/pin/viewport/pin_viewport.dart';
+import 'package:ping_notes/pin/viewport/viewport_camera.dart';
 
 /// Sends each pointer to the input of the current tool: the Text tool
 /// selects, the others draw or erase. The back of the pen and its side
@@ -20,7 +21,9 @@ class PinToolInput extends ChangeNotifier implements ViewportInput {
     required this.text,
     this.markdown,
     this.onPlacePostIt,
+    this.onGuest,
     this.lasso,
+    this.laser,
     this.camera,
     this.ruler,
   }) {
@@ -38,6 +41,7 @@ class PinToolInput extends ChangeNotifier implements ViewportInput {
   final MarkdownEditing? markdown;
 
   final LassoController? lasso;
+  final LaserController? laser;
 
   /// Where the pages are on screen: the Hand tool takes only the presses on
   /// what is picked, the others scroll.
@@ -49,6 +53,9 @@ class PinToolInput extends ChangeNotifier implements ViewportInput {
   bool movesRuler(PointerDownEvent event) =>
       !InkController.wantsEraser(event) &&
       (ruler?.takes(event, drawing: tools.tool.draws) ?? false);
+
+  /// A tool that writes was used on a page only to read.
+  final VoidCallback? onGuest;
 
   /// A click with the Post-it tool.
   final void Function(PageHit hit)? onPlacePostIt;
@@ -65,6 +72,7 @@ class PinToolInput extends ChangeNotifier implements ViewportInput {
 
   bool get _textTool => tools.tool == PinTool.text;
   bool get _lassoTool => tools.tool == PinTool.lasso && lasso != null;
+  bool get _laserTool => tools.tool == PinTool.laser && laser != null;
   bool get _handTool => tools.tool == PinTool.hand && lasso != null;
   bool get _postItTool => tools.tool == PinTool.postIt;
   bool get _writeTool => tools.tool == PinTool.write && markdown != null;
@@ -113,6 +121,8 @@ class PinToolInput extends ChangeNotifier implements ViewportInput {
         ? text
         : _lassoTool
         ? lasso!
+        : _laserTool
+        ? laser!
         : ink;
     if (!target.accepts(event)) return false;
     _target = target;
@@ -123,7 +133,7 @@ class PinToolInput extends ChangeNotifier implements ViewportInput {
   /// what is picked.
   bool _onPicked(PointerDownEvent event) {
     final lasso = this.lasso!, camera = this.camera;
-    if (camera == null || lasso.notebook.readOnly) return false;
+    if (camera == null || !lasso.canChangePicked) return false;
     if (event.kind == PointerDeviceKind.mouse &&
         event.buttons != kPrimaryMouseButton) {
       return false;
@@ -145,6 +155,16 @@ class PinToolInput extends ChangeNotifier implements ViewportInput {
   @override
   void pointerDown(PointerDownEvent event, PageHit hit, double scale) {
     _slot = hit.slot;
+    if (ink.notebook.isGuest(hit.slot.pageId) &&
+        _target is! LaserController &&
+        _target is! LassoController &&
+        _target is! TextSelectionController) {
+      _consumed = true;
+      if (markdown?.tryCopy(hit.slot.pageId, event.position) ?? false) return;
+      markdown?.stop();
+      onGuest?.call();
+      return;
+    }
     if (_placesPostIt) {
       _placing = (hit: hit, position: event.position);
       return;

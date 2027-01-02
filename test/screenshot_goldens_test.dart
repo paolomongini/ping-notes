@@ -4,19 +4,19 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golden_screenshot/golden_screenshot.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:saber/components/canvas/pencil_shader.dart';
-import 'package:saber/components/home/syncing_button.dart';
-import 'package:saber/components/settings/nextcloud_profile.dart';
-import 'package:saber/components/theming/saber_theme.dart';
-import 'package:saber/data/file_manager/file_manager.dart';
-import 'package:saber/data/flavor_config.dart';
-import 'package:saber/data/locales.dart';
-import 'package:saber/data/prefs.dart';
-import 'package:saber/data/sentry/sentry_init.dart';
-import 'package:saber/i18n/strings.g.dart';
-import 'package:saber/pages/editor/editor.dart';
-import 'package:saber/pages/home/home.dart';
-import 'package:saber/pages/user/login.dart';
+import 'package:ping_notes/components/canvas/pencil_shader.dart';
+import 'package:ping_notes/components/home/syncing_button.dart';
+import 'package:ping_notes/components/settings/nextcloud_profile.dart';
+import 'package:ping_notes/components/theming/ping_theme.dart';
+import 'package:ping_notes/data/file_manager/file_manager.dart';
+import 'package:ping_notes/data/flavor_config.dart';
+import 'package:ping_notes/data/locales.dart';
+import 'package:ping_notes/data/prefs.dart';
+import 'package:ping_notes/data/sentry/sentry_init.dart';
+import 'package:ping_notes/i18n/strings.g.dart';
+import 'package:ping_notes/pages/editor/editor.dart';
+import 'package:ping_notes/pages/home/home.dart';
+import 'package:ping_notes/pages/user/login.dart';
 import 'package:yaru/yaru.dart';
 
 import 'utils/test_mock_channel_handlers.dart';
@@ -78,17 +78,17 @@ void main() {
     });
 
     const seedColor = YaruColors.blue;
-    final materialTheme = SaberTheme.createThemeFromSeed(
+    final materialTheme = PingTheme.createThemeFromSeed(
       seedColor,
       .light,
       .android,
     );
-    final cupertinoTheme = SaberTheme.createThemeFromSeed(
+    final cupertinoTheme = PingTheme.createThemeFromSeed(
       seedColor,
       .light,
       .iOS,
     );
-    final yaruTheme = SaberTheme.createThemeFromSeed(seedColor, .light, .linux);
+    final yaruTheme = PingTheme.createThemeFromSeed(seedColor, .light, .linux);
 
     _screenshot(
       materialTheme: materialTheme,
@@ -184,7 +184,7 @@ void _screenshot({
           theme: theme,
           device: device,
           frameColors: frameColors,
-          title: 'Saber',
+          title: 'Ping Notes',
           home: TranslationProvider(child: child),
         );
         await tester.pumpWidget(widget);

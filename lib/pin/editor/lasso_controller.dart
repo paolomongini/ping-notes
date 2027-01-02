@@ -5,17 +5,17 @@ import 'dart:typed_data';
 
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:saber/data/tools/select.dart';
-import 'package:saber/pin/elements/image/image_element.dart';
-import 'package:saber/pin/elements/ink_element.dart';
-import 'package:saber/pin/elements/pin_element.dart';
-import 'package:saber/pin/elements/placed_element.dart';
-import 'package:saber/pin/elements/standard_elements.dart';
-import 'package:saber/pin/images/image_clipboard.dart';
-import 'package:saber/pin/model/open_notebook.dart';
-import 'package:saber/pin/model/pin_id.dart';
-import 'package:saber/pin/viewport/page_layout.dart';
-import 'package:saber/pin/viewport/pin_viewport.dart';
+import 'package:ping_notes/data/tools/select.dart';
+import 'package:ping_notes/pin/elements/image/image_element.dart';
+import 'package:ping_notes/pin/elements/ink_element.dart';
+import 'package:ping_notes/pin/elements/pin_element.dart';
+import 'package:ping_notes/pin/elements/placed_element.dart';
+import 'package:ping_notes/pin/elements/standard_elements.dart';
+import 'package:ping_notes/pin/images/image_clipboard.dart';
+import 'package:ping_notes/pin/model/open_notebook.dart';
+import 'package:ping_notes/pin/model/pin_id.dart';
+import 'package:ping_notes/pin/viewport/page_layout.dart';
+import 'package:ping_notes/pin/viewport/pin_viewport.dart';
 
 /// Elements of one page picked with the lasso.
 typedef LassoSelection = ({String pageId, Set<String> ids});
@@ -113,6 +113,12 @@ class LassoController extends ChangeNotifier implements ViewportInput {
   var _disposed = false;
 
   bool get isBusy => _mode != null;
+
+  /// Not on a page only to read: there it can only be copied.
+  bool get canChangePicked {
+    final selection = _selection;
+    return selection != null && notebook.canChange(selection.pageId);
+  }
 
   @override
   void dispose() {
@@ -243,13 +249,11 @@ class LassoController extends ChangeNotifier implements ViewportInput {
   };
 
   @override
-  bool accepts(PointerDownEvent event) =>
-      !notebook.readOnly &&
-      switch (event.kind) {
-        PointerDeviceKind.stylus => true,
-        PointerDeviceKind.mouse => event.buttons == kPrimaryMouseButton,
-        _ => false,
-      };
+  bool accepts(PointerDownEvent event) => switch (event.kind) {
+    PointerDeviceKind.stylus => true,
+    PointerDeviceKind.mouse => event.buttons == kPrimaryMouseButton,
+    _ => false,
+  };
 
   @override
   void pointerDown(PointerDownEvent event, PageHit hit, double scale) {
@@ -290,6 +294,9 @@ class LassoController extends ChangeNotifier implements ViewportInput {
     switch (_mode!) {
       case _Mode.loop:
         _loop.add(pagePoint);
+      case _Mode.move || _Mode.resize when !canChangePicked:
+        // Only to pick and copy.
+        return;
       case _Mode.move:
         // A finger is never still: it may be a tap or a long press.
         final slop = event.kind == PointerDeviceKind.touch ? 8 : 3;
@@ -454,11 +461,7 @@ class LassoController extends ChangeNotifier implements ViewportInput {
 
   // ---- Commands ----
 
-  bool get _canChange =>
-      _selection != null &&
-      _mode == null &&
-      _live == null &&
-      !notebook.readOnly;
+  bool get _canChange => canChangePicked && _mode == null && _live == null;
 
   void delete() {
     final selection = _selection;
@@ -563,7 +566,7 @@ class LassoController extends ChangeNotifier implements ViewportInput {
   }
 
   bool _canAddTo(String pageId) =>
-      !notebook.readOnly &&
+      notebook.canChange(pageId) &&
       _mode == null &&
       _live == null &&
       notebook.loadedPage(pageId) != null;

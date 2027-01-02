@@ -6,16 +6,16 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
-import 'package:saber/pin/model/geometry.dart';
-import 'package:saber/pin/model/manifest.dart';
-import 'package:saber/pin/model/open_notebook.dart';
-import 'package:saber/pin/model/outline.dart';
-import 'package:saber/pin/model/page_data.dart';
-import 'package:saber/pin/storage/notebook_directory.dart';
-import 'package:saber/pin/storage/notebook_store.dart';
-import 'package:saber/pin/viewport/page_layout.dart';
-import 'package:saber/pin/viewport/pin_viewport.dart';
-import 'package:saber/pin/viewport/viewport_camera.dart';
+import 'package:ping_notes/pin/model/geometry.dart';
+import 'package:ping_notes/pin/model/manifest.dart';
+import 'package:ping_notes/pin/model/open_notebook.dart';
+import 'package:ping_notes/pin/model/outline.dart';
+import 'package:ping_notes/pin/model/page_data.dart';
+import 'package:ping_notes/pin/storage/notebook_directory.dart';
+import 'package:ping_notes/pin/storage/notebook_store.dart';
+import 'package:ping_notes/pin/viewport/page_layout.dart';
+import 'package:ping_notes/pin/viewport/pin_viewport.dart';
+import 'package:ping_notes/pin/viewport/viewport_camera.dart';
 
 PageSize sizeOf(int i) => switch (i) {
   _ when i % 7 == 6 => PageSize.a4Landscape,
@@ -281,7 +281,7 @@ void main() {
     tearDown(() => temp.deleteSync(recursive: true));
 
     test('saved with each page and known without loading it', () async {
-      final root = Directory(p.join(temp.path, 'x.pin'));
+      final root = Directory(p.join(temp.path, 'x.ping'));
       await NotebookDirectory.create(root, title: 'x');
       final store = NotebookStore();
       var handle = await store.open(root);
@@ -366,7 +366,7 @@ void main() {
     test('the saver records sizes of pages read, not only edited', () async {
       final temp = Directory.systemTemp.createTempSync('pin_size_backfill_');
       addTearDown(() => temp.deleteSync(recursive: true));
-      final root = Directory(p.join(temp.path, 'x.pin'));
+      final root = Directory(p.join(temp.path, 'x.ping'));
       await NotebookDirectory.create(root, title: 'x');
       // Simulate a notebook written before sizes were stored.
       final manifestFile = File(p.join(root.path, 'manifest.json'));

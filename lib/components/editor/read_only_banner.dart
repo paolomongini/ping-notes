@@ -1,6 +1,6 @@
 import 'package:collapsible/collapsible.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:saber/i18n/strings.g.dart';
+import 'package:ping_notes/i18n/strings.g.dart';
 import 'package:sbn/read_only_reason.dart';
 
 /// A banner that tells the user why the note is read-only.
@@ -29,7 +29,6 @@ class _ReadOnlyBannerState extends State<ReadOnlyBanner> {
     null => _lastSubtitle,
     .placeholder => _lastSubtitle,
     .versionTooNew => t.editor.versionTooNew.title,
-    .watchingServer => t.editor.readOnlyBanner.watchingServer,
     .corrupted => t.editor.readOnlyBanner.corrupted,
   };
 

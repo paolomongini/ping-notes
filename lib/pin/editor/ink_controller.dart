@@ -4,27 +4,27 @@ import 'dart:typed_data';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:perfect_freehand/perfect_freehand.dart';
-import 'package:saber/components/canvas/_stroke.dart';
-import 'package:saber/data/prefs.dart';
-import 'package:saber/data/tools/eraser.dart';
-import 'package:saber/data/tools/highlighter.dart';
-import 'package:saber/pin/editor/pin_tools.dart';
-import 'package:saber/pin/editor/shapes.dart';
-import 'package:saber/pin/elements/ink_element.dart';
-import 'package:saber/pin/elements/pin_element.dart';
-import 'package:saber/pin/elements/stroke/stroke_element.dart';
-import 'package:saber/pin/elements/stroke/stroke_render.dart';
-import 'package:saber/pin/elements/text_mark/text_mark_element.dart';
-import 'package:saber/pin/model/geometry.dart';
-import 'package:saber/pin/model/open_notebook.dart';
-import 'package:saber/pin/model/page_data.dart';
-import 'package:saber/pin/model/pin_id.dart';
-import 'package:saber/pin/ruler/guide.dart';
-import 'package:saber/pin/ruler/ruler_controller.dart';
-import 'package:saber/pin/text/page_text.dart';
-import 'package:saber/pin/text/pdf_text_cache.dart';
-import 'package:saber/pin/viewport/page_layout.dart';
-import 'package:saber/pin/viewport/pin_viewport.dart';
+import 'package:ping_notes/components/canvas/_stroke.dart';
+import 'package:ping_notes/data/prefs.dart';
+import 'package:ping_notes/data/tools/eraser.dart';
+import 'package:ping_notes/data/tools/highlighter.dart';
+import 'package:ping_notes/pin/editor/pin_tools.dart';
+import 'package:ping_notes/pin/editor/shapes.dart';
+import 'package:ping_notes/pin/elements/ink_element.dart';
+import 'package:ping_notes/pin/elements/pin_element.dart';
+import 'package:ping_notes/pin/elements/stroke/stroke_element.dart';
+import 'package:ping_notes/pin/elements/stroke/stroke_render.dart';
+import 'package:ping_notes/pin/elements/text_mark/text_mark_element.dart';
+import 'package:ping_notes/pin/model/geometry.dart';
+import 'package:ping_notes/pin/model/open_notebook.dart';
+import 'package:ping_notes/pin/model/page_data.dart';
+import 'package:ping_notes/pin/model/pin_id.dart';
+import 'package:ping_notes/pin/ruler/guide.dart';
+import 'package:ping_notes/pin/ruler/ruler_controller.dart';
+import 'package:ping_notes/pin/text/page_text.dart';
+import 'package:ping_notes/pin/text/pdf_text_cache.dart';
+import 'package:ping_notes/pin/viewport/page_layout.dart';
+import 'package:ping_notes/pin/viewport/pin_viewport.dart';
 import 'package:sbn/has_size.dart';
 import 'package:sbn/tool_id.dart';
 
@@ -155,7 +155,7 @@ class InkController extends ChangeNotifier implements ViewportInput {
       texts.of(background.asset, background.page, size).ignore();
     }
     var options = pen.options.copyWith(
-      size: pen.options.size * saberUnitsToPoints,
+      size: pen.options.size * penUnitsToPoints,
       isComplete: false,
     );
     final guide = _guide = followsRuler
@@ -452,7 +452,7 @@ class InkController extends ChangeNotifier implements ViewportInput {
       if (_erasing.contains(element.id)) continue;
       for (final stroke in element.inkStrokes) {
         if (!stroke.isExact) {
-          byStroke[StrokeRender.saberStroke(stroke)] = element.id;
+          byStroke[StrokeRender.penStroke(stroke)] = element.id;
         } else if (stroke.hits(point, eraser.size, 0)) {
           hits.add(element.id);
         }

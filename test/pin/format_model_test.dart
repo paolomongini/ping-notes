@@ -2,15 +2,15 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:saber/pin/elements/image/image_element.dart';
-import 'package:saber/pin/elements/markdown/markdown_element.dart';
-import 'package:saber/pin/elements/pin_element.dart';
-import 'package:saber/pin/elements/standard_elements.dart';
-import 'package:saber/pin/elements/stroke/stroke_element.dart';
-import 'package:saber/pin/model/geometry.dart';
-import 'package:saber/pin/model/manifest.dart';
-import 'package:saber/pin/model/page_data.dart';
-import 'package:saber/pin/model/pin_id.dart';
+import 'package:ping_notes/pin/elements/image/image_element.dart';
+import 'package:ping_notes/pin/elements/markdown/markdown_element.dart';
+import 'package:ping_notes/pin/elements/pin_element.dart';
+import 'package:ping_notes/pin/elements/standard_elements.dart';
+import 'package:ping_notes/pin/elements/stroke/stroke_element.dart';
+import 'package:ping_notes/pin/model/geometry.dart';
+import 'package:ping_notes/pin/model/manifest.dart';
+import 'package:ping_notes/pin/model/page_data.dart';
+import 'package:ping_notes/pin/model/pin_id.dart';
 
 /// JSON as it comes back from disk (no Dart-side typed lists or objects).
 Json roundTripJson(Json json) => jsonDecode(jsonEncode(json)) as Json;
@@ -405,16 +405,27 @@ void main() {
     });
 
     test('conflict flag round-trips', () {
+      final conflict = PageConflict(
+        base: 'pg_b.0.json',
+        versions: [
+          PageVersion(
+            file: 'pg_b.2.json',
+            device: 'iPad',
+            time: DateTime.utc(2027, 1, 2, 3),
+          ),
+        ],
+        doubts: {'el_1', PageConflict.pageItself},
+      );
       final manifest = sampleManifest();
       final withConflict = manifest.copyWith(
         pages: {
           ...manifest.pages,
-          'pg_b': const PageEntry(file: 'pg_b.1.json', conflict: true),
+          'pg_b': PageEntry(file: 'pg_b.1.json', conflict: conflict),
         },
       );
       final back = Manifest.decode(withConflict.encode());
-      expect(back.pages['pg_b']!.conflict, isTrue);
-      expect(back.pages['pg_a']!.conflict, isFalse);
+      expect(back.pages['pg_b']!.conflict, conflict);
+      expect(back.pages['pg_a']!.conflict, isNull);
     });
 
     test('a newer format is detected', () {

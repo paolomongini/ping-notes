@@ -89,12 +89,12 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "com.adilhanney" "\0"
+            VALUE "CompanyName", "Paolo Mongini" "\0"
             VALUE "FileDescription", "Ping Notes" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "saber" "\0"
-            VALUE "LegalCopyright", "Saber  Copyright (C) 2022  Adil Hanney." "\0"
-            VALUE "OriginalFilename", "saber.exe" "\0"
+            VALUE "InternalName", "ping-notes" "\0"
+            VALUE "LegalCopyright", "Ping Notes  Copyright (C) 2026  Paolo Mongini. Based on Saber  Copyright (C) 2022  Adil Hanney." "\0"
+            VALUE "OriginalFilename", "ping-notes.exe" "\0"
             VALUE "ProductName", "Ping Notes" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END

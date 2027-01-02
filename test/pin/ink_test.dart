@@ -1,17 +1,17 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:saber/data/flavor_config.dart';
-import 'package:saber/pin/editor/ink_controller.dart';
-import 'package:saber/pin/editor/pin_tools.dart';
-import 'package:saber/pin/elements/stroke/stroke_element.dart';
-import 'package:saber/pin/model/geometry.dart';
-import 'package:saber/pin/model/manifest.dart';
-import 'package:saber/pin/model/open_notebook.dart';
-import 'package:saber/pin/model/outline.dart';
-import 'package:saber/pin/model/page_data.dart';
-import 'package:saber/pin/viewport/pin_viewport.dart';
-import 'package:saber/pin/viewport/viewport_camera.dart';
+import 'package:ping_notes/data/flavor_config.dart';
+import 'package:ping_notes/pin/editor/ink_controller.dart';
+import 'package:ping_notes/pin/editor/pin_tools.dart';
+import 'package:ping_notes/pin/elements/stroke/stroke_element.dart';
+import 'package:ping_notes/pin/model/geometry.dart';
+import 'package:ping_notes/pin/model/manifest.dart';
+import 'package:ping_notes/pin/model/open_notebook.dart';
+import 'package:ping_notes/pin/model/outline.dart';
+import 'package:ping_notes/pin/model/page_data.dart';
+import 'package:ping_notes/pin/viewport/pin_viewport.dart';
+import 'package:ping_notes/pin/viewport/viewport_camera.dart';
 
 void main() {
   FlavorConfig.setup();
@@ -174,7 +174,7 @@ void main() {
     await drag(tester);
     final stroke = strokes().single;
     expect(stroke.color, 0xffb91c1c);
-    expect(stroke.size, closeTo(10 * saberUnitsToPoints, 1e-9));
+    expect(stroke.size, closeTo(10 * penUnitsToPoints, 1e-9));
   });
 
   testWidgets('fingers scroll and never draw', (tester) async {

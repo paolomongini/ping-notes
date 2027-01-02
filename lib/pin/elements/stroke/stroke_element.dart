@@ -3,10 +3,10 @@ import 'dart:math';
 import 'dart:typed_data';
 import 'dart:ui';
 
-import 'package:saber/pin/elements/ink_element.dart';
-import 'package:saber/pin/elements/pin_element.dart';
-import 'package:saber/pin/elements/placed_element.dart';
-import 'package:saber/pin/model/geometry.dart';
+import 'package:ping_notes/pin/elements/ink_element.dart';
+import 'package:ping_notes/pin/elements/pin_element.dart';
+import 'package:ping_notes/pin/elements/placed_element.dart';
+import 'package:ping_notes/pin/model/geometry.dart';
 
 /// A geometric shape drawn with the shape pen, kept as a shape (not points)
 /// so it stays exact when scaled.

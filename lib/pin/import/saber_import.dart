@@ -3,19 +3,19 @@ import 'dart:typed_data';
 
 import 'package:bson/bson.dart';
 import 'package:fixnum/fixnum.dart';
-import 'package:saber/data/editor/editor_core_info.dart';
-import 'package:saber/pin/elements/image/image_element.dart';
-import 'package:saber/pin/elements/markdown/markdown_element.dart';
-import 'package:saber/pin/elements/pin_element.dart';
-import 'package:saber/pin/elements/stroke/stroke_element.dart';
-import 'package:saber/pin/import/new_notebook.dart';
-import 'package:saber/pin/import/quill_to_markdown.dart';
-import 'package:saber/pin/model/geometry.dart';
-import 'package:saber/pin/model/page_data.dart';
-import 'package:saber/pin/model/pin_id.dart';
-import 'package:saber/pin/paper/paper.dart';
-import 'package:saber/pin/paper/text_grid.dart';
-import 'package:saber/pin/storage/notebook_directory.dart';
+import 'package:ping_notes/data/editor/editor_core_info.dart';
+import 'package:ping_notes/pin/elements/image/image_element.dart';
+import 'package:ping_notes/pin/elements/markdown/markdown_element.dart';
+import 'package:ping_notes/pin/elements/pin_element.dart';
+import 'package:ping_notes/pin/elements/stroke/stroke_element.dart';
+import 'package:ping_notes/pin/import/new_notebook.dart';
+import 'package:ping_notes/pin/import/quill_to_markdown.dart';
+import 'package:ping_notes/pin/model/geometry.dart';
+import 'package:ping_notes/pin/model/page_data.dart';
+import 'package:ping_notes/pin/model/pin_id.dart';
+import 'package:ping_notes/pin/paper/paper.dart';
+import 'package:ping_notes/pin/paper/text_grid.dart';
+import 'package:ping_notes/pin/storage/notebook_directory.dart';
 
 /// What an import kept and what it could not.
 final class SaberImportReport {
@@ -288,8 +288,8 @@ class SaberConverter {
   };
 }
 
-/// Imports a loaded Saber note as a new notebook `<parent>/<title>.pin`
-/// (or `<title> (2).pin`, … if that exists). The original is not touched,
+/// Imports a loaded Saber note as a new notebook `<parent>/<title>.ping`
+/// (or `<title> (2).ping`, … if that exists). The original is not touched,
 /// and an interrupted import leaves nothing behind (see [createNotebook]).
 Future<(NotebookDirectory, SaberImportReport)> importSaberNote({
   required EditorCoreInfo note,

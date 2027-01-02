@@ -2,23 +2,23 @@ import 'dart:async';
 
 import 'package:animations/animations.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:saber/components/canvas/_stroke.dart';
-import 'package:saber/components/canvas/inner_canvas.dart';
-import 'package:saber/components/canvas/invert_widget.dart';
-import 'package:saber/components/home/sync_indicator.dart';
-import 'package:saber/data/constants.dart';
-import 'package:saber/data/extensions/color_extensions.dart';
-import 'package:saber/data/file_manager/file_manager.dart';
-import 'package:saber/data/is_this_a_test.dart';
-import 'package:saber/data/prefs.dart';
-import 'package:saber/data/routes.dart';
-import 'package:saber/i18n/strings.g.dart';
-import 'package:saber/pages/editor/editor.dart';
-import 'package:saber/pin/app/notebook_paper.dart';
-import 'package:saber/pin/app/notebook_screen.dart';
-import 'package:saber/pin/app/pin_app.dart';
-import 'package:saber/pin/app/pin_card_title.dart';
-import 'package:saber/pin/app/pin_library.dart';
+import 'package:ping_notes/components/canvas/_stroke.dart';
+import 'package:ping_notes/components/canvas/inner_canvas.dart';
+import 'package:ping_notes/components/canvas/invert_widget.dart';
+import 'package:ping_notes/data/constants.dart';
+import 'package:ping_notes/data/extensions/color_extensions.dart';
+import 'package:ping_notes/data/file_manager/file_manager.dart';
+import 'package:ping_notes/data/is_this_a_test.dart';
+import 'package:ping_notes/data/prefs.dart';
+import 'package:ping_notes/data/routes.dart';
+import 'package:ping_notes/i18n/strings.g.dart';
+import 'package:ping_notes/pages/editor/editor.dart';
+import 'package:ping_notes/pin/app/notebook_paper.dart';
+import 'package:ping_notes/pin/app/notebook_screen.dart';
+import 'package:ping_notes/pin/app/pin_app.dart';
+import 'package:ping_notes/pin/app/pin_card_title.dart';
+import 'package:ping_notes/pin/app/pin_library.dart';
+import 'package:ping_notes/pin/app/sync_badge.dart';
 
 class PreviewCard extends StatefulWidget {
   new({
@@ -55,12 +55,10 @@ class _PreviewCardState extends State<PreviewCard> {
   void didChangeDependencies() {
     super.didChangeDependencies();
 
-    final imageFile = FileManager.getFile(
-      // Pin: notebooks keep their preview inside the notebook folder.
-      PinLibrary.isNotebookPath(widget.filePath)
-          ? PinLibrary.thumbnailPath(widget.filePath)
-          : '${widget.filePath}${Editor.extension}.p',
-    );
+    // Pin: notebooks keep their preview inside the notebook folder.
+    final imageFile = PinLibrary.isNotebookPath(widget.filePath)
+        ? PinLibrary.thumbnailFile(widget.filePath)
+        : FileManager.getFile('${widget.filePath}${Editor.extension}.p');
     if (isThisATest) {
       // Avoid FileImages in tests
       thumbnail.image = imageFile.existsSync()
@@ -69,6 +67,13 @@ class _PreviewCardState extends State<PreviewCard> {
     } else {
       thumbnail.image = FileImage(imageFile);
     }
+  }
+
+  @override
+  void didUpdateWidget(PreviewCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Ping: what unselects all the cards may leave them where they are.
+    expanded.value = widget.selected;
   }
 
   StreamSubscription? fileWriteSubscription;
@@ -109,8 +114,8 @@ class _PreviewCardState extends State<PreviewCard> {
     final invert = theme.brightness == .dark && stows.editorAutoInvert.value;
 
     final borderWidth = MediaQuery.highContrastOf(context)
-        ? kSaberBorderWidthAccessible
-        : kSaberBorderWidthInaccessible;
+        ? kPingBorderWidthAccessible
+        : kPingBorderWidthInaccessible;
 
     final Widget card = MouseRegion(
       cursor: SystemMouseCursors.click,
@@ -136,7 +141,7 @@ class _PreviewCardState extends State<PreviewCard> {
               child: Stack(
                 children: [
                   Positioned.fill(
-                    top: kSaberCardRadius,
+                    top: kPingCardRadius,
                     left: borderWidth,
                     right: borderWidth,
                     child: ColoredBox(
@@ -163,11 +168,9 @@ class _PreviewCardState extends State<PreviewCard> {
                           ),
                           child: ClipRRect(
                             borderRadius: .only(
-                              topLeft: .circular(
-                                kSaberCardRadius - borderWidth,
-                              ),
+                              topLeft: .circular(kPingCardRadius - borderWidth),
                               topRight: .circular(
-                                kSaberCardRadius - borderWidth,
+                                kPingCardRadius - borderWidth,
                               ),
                             ),
                             child: InvertWidget(
@@ -184,6 +187,11 @@ class _PreviewCardState extends State<PreviewCard> {
                         ),
                       ),
                     ),
+                  ),
+                  Positioned(
+                    top: 8,
+                    right: 8,
+                    child: SyncCardMark(path: widget.filePath), // Pin
                   ),
                   Positioned.fill(
                     left: -1,
@@ -221,7 +229,6 @@ class _PreviewCardState extends State<PreviewCard> {
                       ),
                     ),
                   ),
-                  SyncIndicator(filePath: widget.filePath),
                 ],
               ),
             ),
@@ -248,7 +255,7 @@ class _PreviewCardState extends State<PreviewCard> {
                   : colorScheme.onSurface.withValues(alpha: 0.12),
               width: borderWidth,
             ),
-            borderRadius: const .all(.circular(kSaberCardRadius)),
+            borderRadius: const .all(.circular(kPingCardRadius)),
           ),
           closedElevation: 0,
           closedBuilder: (context, action) => card,

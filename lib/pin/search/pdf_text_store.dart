@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:pdfrx/pdfrx.dart';
-import 'package:saber/pin/storage/atomic_file.dart';
+import 'package:ping_notes/pin/storage/atomic_file.dart';
 
 /// Reads the text of every page of a PDF (as one string per page).
 typedef PdfPagesReader = Future<List<String>> Function(File pdf);

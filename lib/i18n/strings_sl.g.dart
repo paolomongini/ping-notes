@@ -69,7 +69,7 @@ class _Translations$home$sl extends Translations$home$en {
 	@override late final _Translations$home$titles$sl titles = _Translations$home$titles$sl._(_root);
 	@override late final _Translations$home$tooltips$sl tooltips = _Translations$home$tooltips$sl._(_root);
 	@override late final _Translations$home$create$sl create = _Translations$home$create$sl._(_root);
-	@override String get welcome => 'Dobrodošli v Saber';
+	@override String get welcome => 'Dobrodošli v Ping Notes';
 	@override String get invalidFormat => 'Izbrana datoteka ni podprta. Prosim, izberi datoteko sbn, sbn2, sba ali pdf.';
 	@override String get noFiles => 'Ni najdenih datotek';
 	@override String get noPreviewAvailable => 'Predogled ni na voljo';
@@ -118,7 +118,7 @@ class _Translations$settings$sl extends Translations$settings$en {
 	];
 	@override late final _Translations$settings$reset$sl reset = _Translations$settings$reset$sl._(_root);
 	@override String get resyncEverything => 'Ponovno sinhroniziraj vse';
-	@override String get openDataDir => 'Odpri mapo Saber';
+	@override String get openDataDir => 'Odpri mapo Ping Notes';
 	@override late final _Translations$settings$customDataDir$sl customDataDir = _Translations$settings$customDataDir$sl._(_root);
 	@override String get autosaveDisabled => 'Nikoli';
 	@override String get shapeRecognitionDisabled => 'Nikoli';
@@ -147,11 +147,6 @@ class _Translations$login$sl extends Translations$login$en {
 	// Translations
 	@override String get title => 'Prijava';
 	@override late final _Translations$login$form$sl form = _Translations$login$form$sl._(_root);
-	@override TextSpan signup({required InlineSpanBuilder linkToSignup}) => TextSpan(children: [
-		const TextSpan(text: 'Še nimaš računa? '),
-		linkToSignup('Prijavi se zdaj'),
-		const TextSpan(text: '!'),
-	]);
 	@override TextSpan notYou({required InlineSpanBuilder undoLogin}) => TextSpan(children: [
 		const TextSpan(text: 'Nisi ti? '),
 		undoLogin('Izberi drug račun'),
@@ -159,7 +154,6 @@ class _Translations$login$sl extends Translations$login$en {
 	]);
 	@override late final _Translations$login$status$sl status = _Translations$login$status$sl._(_root);
 	@override late final _Translations$login$ncLoginStep$sl ncLoginStep = _Translations$login$ncLoginStep$sl._(_root);
-	@override late final _Translations$login$encLoginStep$sl encLoginStep = _Translations$login$encLoginStep$sl._(_root);
 }
 
 // Path: profile
@@ -179,7 +173,6 @@ class _Translations$profile$sl extends Translations$profile$en {
 		_Translations$profile$faq$0$sl._(_root),
 		_Translations$profile$faq$1$sl._(_root),
 		_Translations$profile$faq$2$sl._(_root),
-		_Translations$profile$faq$3$sl._(_root),
 	];
 	@override String quotaUsageUncapped({required Object used}) => 'Uporabljate ${used}';
 }
@@ -191,9 +184,8 @@ class _Translations$appInfo$sl extends Translations$appInfo$en {
 	final TranslationsSl _root; // ignore: unused_field
 
 	// Translations
-	@override String licenseNotice({required Object buildYear}) => 'Saber  Avtorske pravice © 2022-${buildYear}  Adil Hanney\nTa program je brez kakršnegakoli jamstva. To je prosta programska oprema in vabljeni ste, da jo razširjate pod določenimi pogoji.';
+	@override String licenseNotice({required Object buildYear}) => 'Ping Notes  Copyright © 2026-${buildYear}  Paolo Mongini\nBased on Saber  Avtorske pravice © 2022-${buildYear}  Adil Hanney\nTa program je brez kakršnegakoli jamstva. To je prosta programska oprema in vabljeni ste, da jo razširjate pod določenimi pogoji.';
 	@override String get debug => 'RAZROŠČEVANJE';
-	@override String get sponsorButton => 'Dotakni se tukaj, da me sponzoriraš ali kupiš več prostora za shranjevanje';
 	@override String get licenseButton => 'Dotakni se tukaj za več informacij o licenci';
 	@override String get privacyPolicyButton => 'Dotakni se tukaj za ogled politike zasebnosti';
 }
@@ -408,7 +400,7 @@ class _Translations$sentry$consent$sl extends Translations$sentry$consent$en {
 	final TranslationsSl _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Ali želiš pomagati izboljšati Saber?';
+	@override String get title => 'Ali želiš pomagati izboljšati Ping Notes?';
 	@override late final _Translations$sentry$consent$description$sl description = _Translations$sentry$consent$description$sl._(_root);
 	@override late final _Translations$sentry$consent$answers$sl answers = _Translations$sentry$consent$answers$sl._(_root);
 }
@@ -440,7 +432,7 @@ class _Translations$settings$prefLabels$sl extends Translations$settings$prefLab
 	@override String get layoutSize => 'Vrsta postavitve';
 	@override String get customAccentColor => 'Barva poudarka po meri';
 	@override String get hyperlegibleFont => 'Pisava Atkinson Hyperlegible';
-	@override String get shouldCheckForUpdates => 'Preveri posodobitve za Saber';
+	@override String get shouldCheckForUpdates => 'Preveri posodobitve za Ping Notes';
 	@override String get shouldAlwaysAlertForUpdates => 'Hitrejše posodobitve';
 	@override String get allowInsecureConnections => 'Dovoli nezavarovane povezave';
 	@override String get editorToolbarAlignment => 'Položaj orodne vrstice';
@@ -459,7 +451,7 @@ class _Translations$settings$prefLabels$sl extends Translations$settings$prefLab
 	@override String get autosave => 'Samodejno shranjevanje';
 	@override String get shapeRecognitionDelay => 'Zakasnitev prepoznave oblik';
 	@override String get autoStraightenLines => 'Samodejno poravnaj črte';
-	@override String get customDataDir => 'Mapa Saber po meri';
+	@override String get customDataDir => 'Mapa Ping Notes po meri';
 	@override String get sentry => 'Poročanje o napakah';
 }
 
@@ -471,7 +463,7 @@ class _Translations$settings$prefDescriptions$sl extends Translations$settings$p
 
 	// Translations
 	@override String get hyperlegibleFont => 'Poveča čitljivost za uporabnike s slabšim vidom';
-	@override String get allowInsecureConnections => '(Ni priporočljivo) Dovoli Saberju povezovanje s strežniki s samopodpisanimi/nezaupanja vrednimi potrdili';
+	@override String get allowInsecureConnections => '(Ni priporočljivo) Dovoli Ping Notes povezovanje s strežniki s samopodpisanimi/nezaupanja vrednimi potrdili';
 	@override String get preferGreyscale => 'Za zaslone e-ink';
 	@override String get autoClearWhiteboardOnExit => 'Počisti tablo, ko zapustiš aplikacijo';
 	@override String get disableEraserAfterUse => 'Po uporabi radirke samodejno preklopi nazaj na pero';
@@ -570,7 +562,6 @@ class _Translations$login$status$sl extends Translations$login$status$en {
 	@override String get loggedOut => 'Odjavljen';
 	@override String get tapToLogin => 'Dotakni se za prijavo z Nextcloudom';
 	@override String hi({required Object u}) => 'Živjo, ${u}!';
-	@override String get almostDone => 'Skoraj pripravljeno za sinhronizacijo, dotakni se za dokončanje prijave';
 	@override String get loggedIn => 'Prijavljen z Nextcloudom';
 }
 
@@ -582,32 +573,9 @@ class _Translations$login$ncLoginStep$sl extends Translations$login$ncLoginStep$
 
 	// Translations
 	@override String get whereToStoreData => 'Izberi, kje želiš shraniti svoje podatke:';
-	@override String get saberNcServer => 'Saberjev Nextcloud strežnik';
-	@override String get otherNcServer => 'Drug Nextcloud strežnik';
 	@override String get serverUrl => 'URL strežnika';
-	@override String get loginWithSaber => 'Prijava v Saber';
 	@override String get loginWithNextcloud => 'Prijava v Nextcloud';
 	@override late final _Translations$login$ncLoginStep$loginFlow$sl loginFlow = _Translations$login$ncLoginStep$loginFlow$sl._(_root);
-}
-
-// Path: login.encLoginStep
-class _Translations$login$encLoginStep$sl extends Translations$login$encLoginStep$en {
-	_Translations$login$encLoginStep$sl._(TranslationsSl root) : this._root = root, super.internal(root);
-
-	final TranslationsSl _root; // ignore: unused_field
-
-	// Translations
-	@override String get enterEncPassword => 'Za zaščito tvojih podatkov vnesi geslo za šifriranje:';
-	@override String get newToSaber => 'Si nov v Saberju? Samo vnesi novo geslo za šifriranje.';
-	@override String get encPassword => 'Geslo za šifriranje';
-	@override String get encFaqTitle => 'Pogosta vprašanja';
-	@override String get wrongEncPassword => 'Dešifriranje s podanim geslom ni uspelo. Prosim, poskusi znova vnesti geslo.';
-	@override String get connectionFailed => 'Pri povezovanju s strežnikom je prišlo do napake. Prosim, poskusi znova pozneje.';
-	@override List<dynamic> get encFaq => [
-		_Translations$login$encLoginStep$encFaq$0$sl._(_root),
-		_Translations$login$encLoginStep$encFaq$1$sl._(_root),
-		_Translations$login$encLoginStep$encFaq$2$sl._(_root),
-	];
 }
 
 // Path: profile.quickLinks
@@ -640,7 +608,7 @@ class _Translations$profile$faq$1$sl extends Translations$profile$faq$1$en {
 
 	// Translations
 	@override String get q => 'Kako spremenim geslo za Nextcloud?';
-	@override String get a => 'Pojdi na spletno stran tvojega strežnika in se prijavi. Nato pojdi na Nastavitve > Varnost > Spremeni geslo. Po spremembi gesla se boš moral odjaviti in znova prijaviti v Saber.';
+	@override String get a => 'Pojdi na spletno stran tvojega strežnika in se prijavi. Nato pojdi na Nastavitve > Varnost > Spremeni geslo. Po spremembi gesla se boš moral odjaviti in znova prijaviti v Ping Notes.';
 }
 
 // Path: profile.faq.2
@@ -650,19 +618,8 @@ class _Translations$profile$faq$2$sl extends Translations$profile$faq$2$en {
 	final TranslationsSl _root; // ignore: unused_field
 
 	// Translations
-	@override String get q => 'Kako spremenim geslo za šifriranje?';
-	@override String get a => '0. Prepričaj se, da je sinhronizacija končana (glej napredek sinhronizacije na domačem zaslonu).\n1. Odjavi se iz Saberja.\n2. Pojdi na spletno stran tvojega strežnika in izbriši mapo \'Saber\'. S tem boš izbrisal vse svoje zapiske s strežnika.\n3. Znova se prijavi v Saber. Pri prijavi lahko izbereš novo geslo za šifriranje.\n4. Ne pozabi se odjaviti in znova prijaviti v Saber tudi na drugih napravah.';
-}
-
-// Path: profile.faq.3
-class _Translations$profile$faq$3$sl extends Translations$profile$faq$3$en {
-	_Translations$profile$faq$3$sl._(TranslationsSl root) : this._root = root, super.internal(root);
-
-	final TranslationsSl _root; // ignore: unused_field
-
-	// Translations
 	@override String get q => 'Kako lahko izbrišem svoj račun?';
-	@override String get a => 'Dotakni se gumba "${_root.profile.quickLinks.deleteAccount}" zgoraj in se po potrebi prijavi.\nČe uporabljaš uradni strežnik Saber, bo tvoj račun izbrisan po 1 tednu odloga. V tem času me lahko kontaktiraš na adilhanney@disroot.org, da prekličeš izbris.\nČe uporabljaš strežnik drugega ponudnika, morda ni možnosti za izbris tvojega računa: za več informacij preberi politiko zasebnosti strežnika.';
+	@override String get a => 'Dotakni se gumba "${_root.profile.quickLinks.deleteAccount}" zgoraj in se po potrebi prijavi.\nČe uporabljaš strežnik drugega ponudnika, morda ni možnosti za izbris tvojega računa: za več informacij preberi politiko zasebnosti strežnika.';
 }
 
 // Path: editor.toolbar
@@ -790,8 +747,6 @@ class _Translations$editor$menu$sl extends Translations$editor$menu$en {
 	@override String get backgroundImageFit => 'Prilagoditev slike ozadja';
 	@override String get backgroundPattern => 'Vzorec ozadja';
 	@override String get import => 'Uvozi';
-	@override String get watchServer => 'Spremljaj posodobitve na strežniku';
-	@override String get watchServerReadOnly => 'Urejanje je onemogočeno med spremljanjem strežnika';
 	@override late final _Translations$editor$menu$boxFits$sl boxFits = _Translations$editor$menu$boxFits$sl._(_root);
 	@override late final _Translations$editor$menu$bgPatterns$sl bgPatterns = _Translations$editor$menu$bgPatterns$sl._(_root);
 }
@@ -815,7 +770,6 @@ class _Translations$editor$readOnlyBanner$sl extends Translations$editor$readOnl
 
 	// Translations
 	@override String get title => 'Način samo za branje';
-	@override String get watchingServer => 'Trenutno spremljaš posodobitve na strežniku. Urejanje v tem načinu je onemogočeno.';
 	@override String get corrupted => 'Nalaganje zapiska ni uspelo. Morda je poškodovan ali pa se še vedno prenaša.';
 }
 
@@ -826,7 +780,7 @@ class _Translations$editor$versionTooNew$sl extends Translations$editor$versionT
 	final TranslationsSl _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Ta zapisek je bil urejen z novejšo različico Saberja';
+	@override String get title => 'Ta zapisek je bil urejen z novejšo različico Ping Notes';
 	@override String get subtitle => 'Urejanje tega zapiska lahko povzroči izgubo nekaterih informacij. Ali želiš to prezreti in vseeno urejati?';
 	@override String get allowEditing => 'Dovoli urejanje';
 }
@@ -918,42 +872,9 @@ class _Translations$login$ncLoginStep$loginFlow$sl extends Translations$login$nc
 	final TranslationsSl _root; // ignore: unused_field
 
 	// Translations
-	@override String get pleaseAuthorize => 'Prosim, pooblasti Saber za dostop do tvojega Nextcloud računa';
+	@override String get pleaseAuthorize => 'Prosim, pooblasti Ping Notes za dostop do tvojega Nextcloud računa';
 	@override String get followPrompts => 'Prosim, sledi navodilom v vmesniku Nextcloud';
 	@override String get browserDidntOpen => 'Prijavna stran se ni odprla? Klikni tukaj';
-}
-
-// Path: login.encLoginStep.encFaq.0
-class _Translations$login$encLoginStep$encFaq$0$sl extends Translations$login$encLoginStep$encFaq$0$en {
-	_Translations$login$encLoginStep$encFaq$0$sl._(TranslationsSl root) : this._root = root, super.internal(root);
-
-	final TranslationsSl _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Kaj je geslo za šifriranje? Zakaj uporabljati dve gesli?';
-	@override String get a => 'Nextcloud geslo se uporablja za dostop do oblaka. Geslo za šifriranje "premeša" tvoje podatke, preden sploh dosežejo oblak.\nTudi če nekdo pridobi dostop do tvojega Nextcloud računa, tvoji zapiski ostanejo varni in šifrirani z ločenim geslom. To ti zagotavlja drugo raven varnosti za zaščito tvojih podatkov.\nNihče ne more dostopati do tvojih zapiskov na strežniku brez tvojega gesla za šifriranje, vendar to tudi pomeni, da če pozabiš geslo za šifriranje, boš izgubil dostop do svojih podatkov.';
-}
-
-// Path: login.encLoginStep.encFaq.1
-class _Translations$login$encLoginStep$encFaq$1$sl extends Translations$login$encLoginStep$encFaq$1$en {
-	_Translations$login$encLoginStep$encFaq$1$sl._(TranslationsSl root) : this._root = root, super.internal(root);
-
-	final TranslationsSl _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Še nisem nastavil gesla za šifriranje. Kje ga dobim?';
-	@override String get a => 'Izberi novo geslo za šifriranje in ga vnesi zgoraj.\nSaber bo iz tega gesla samodejno ustvaril tvoje šifrirne ključe.';
-}
-
-// Path: login.encLoginStep.encFaq.2
-class _Translations$login$encLoginStep$encFaq$2$sl extends Translations$login$encLoginStep$encFaq$2$en {
-	_Translations$login$encLoginStep$encFaq$2$sl._(TranslationsSl root) : this._root = root, super.internal(root);
-
-	final TranslationsSl _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Ali lahko uporabim isto geslo kot za moj Nextcloud račun?';
-	@override String get a => 'Da, vendar imej v mislih, da bi bilo skrbniku strežnika ali komu drugemu lažje dostopati do tvojih zapiskov, če pridobijo dostop do tvojega Nextcloud računa.';
 }
 
 // Path: editor.menu.boxFits

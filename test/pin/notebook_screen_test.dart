@@ -6,28 +6,28 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:pdfrx/pdfrx.dart';
-import 'package:saber/data/file_manager/file_manager.dart';
-import 'package:saber/data/flavor_config.dart';
-import 'package:saber/data/prefs.dart';
-import 'package:saber/pin/app/notebook_screen.dart';
-import 'package:saber/pin/app/pin_app.dart';
-import 'package:saber/pin/editor/pin_toolbar.dart';
-import 'package:saber/pin/editor/text_selection_controller.dart';
-import 'package:saber/pin/editor/text_selection_overlay.dart';
-import 'package:saber/pin/elements/markdown/markdown_element.dart';
-import 'package:saber/pin/elements/markdown/md_view.dart';
-import 'package:saber/pin/elements/text_mark/text_mark_element.dart';
-import 'package:saber/pin/import/new_notebook.dart';
-import 'package:saber/pin/import/pdf_import.dart';
-import 'package:saber/pin/model/geometry.dart';
-import 'package:saber/pin/model/page_data.dart';
-import 'package:saber/pin/model/pin_id.dart';
-import 'package:saber/pin/search/search_ui.dart';
-import 'package:saber/pin/text/page_text.dart';
-import 'package:saber/pin/viewport/page_layout.dart';
-import 'package:saber/pin/viewport/pin_page_view.dart';
-import 'package:saber/pin/viewport/pin_viewport.dart';
-import 'package:saber/pin/viewport/viewport_camera.dart';
+import 'package:ping_notes/data/file_manager/file_manager.dart';
+import 'package:ping_notes/data/flavor_config.dart';
+import 'package:ping_notes/data/prefs.dart';
+import 'package:ping_notes/pin/app/notebook_screen.dart';
+import 'package:ping_notes/pin/app/pin_app.dart';
+import 'package:ping_notes/pin/editor/pin_toolbar.dart';
+import 'package:ping_notes/pin/editor/text_selection_controller.dart';
+import 'package:ping_notes/pin/editor/text_selection_overlay.dart';
+import 'package:ping_notes/pin/elements/markdown/markdown_element.dart';
+import 'package:ping_notes/pin/elements/markdown/md_view.dart';
+import 'package:ping_notes/pin/elements/text_mark/text_mark_element.dart';
+import 'package:ping_notes/pin/import/new_notebook.dart';
+import 'package:ping_notes/pin/import/pdf_import.dart';
+import 'package:ping_notes/pin/model/geometry.dart';
+import 'package:ping_notes/pin/model/page_data.dart';
+import 'package:ping_notes/pin/model/pin_id.dart';
+import 'package:ping_notes/pin/search/search_ui.dart';
+import 'package:ping_notes/pin/text/page_text.dart';
+import 'package:ping_notes/pin/viewport/page_layout.dart';
+import 'package:ping_notes/pin/viewport/pin_page_view.dart';
+import 'package:ping_notes/pin/viewport/pin_viewport.dart';
+import 'package:ping_notes/pin/viewport/viewport_camera.dart';
 
 import '../utils/test_mock_channel_handlers.dart';
 
@@ -111,7 +111,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        home: PinNotebookScreen(path: '$relativeFolder/Quaderno.pin'),
+        home: PinNotebookScreen(path: '$relativeFolder/Quaderno.ping'),
       ),
     );
     // Opening reads files: let real I/O run, then build.
@@ -239,7 +239,9 @@ void main() {
       }
 
       await tester.pumpWidget(
-        MaterialApp(home: PinNotebookScreen(path: '$relativeFolder/Testo.pin')),
+        MaterialApp(
+          home: PinNotebookScreen(path: '$relativeFolder/Testo.ping'),
+        ),
       );
       await settle(() => find.byType(PinPageView).evaluate().isNotEmpty);
       await pickTextTool(tester);
@@ -268,7 +270,7 @@ void main() {
       // Close, then let the save (a timer, then real file writes) finish.
       await tester.pumpWidget(const SizedBox());
       String saved() =>
-          Directory(p.join(folder.path, 'Testo.pin', 'pages'))
+          Directory(p.join(folder.path, 'Testo.ping', 'pages'))
               .listSync()
               .whereType<File>()
               .map((f) => f.readAsStringSync())
@@ -315,7 +317,7 @@ void main() {
     }
 
     await tester.pumpWidget(
-      MaterialApp(home: PinNotebookScreen(path: '$relativeFolder/Cerca.pin')),
+      MaterialApp(home: PinNotebookScreen(path: '$relativeFolder/Cerca.ping')),
     );
     await settle(() => find.byType(PinPageView).evaluate().isNotEmpty);
 
@@ -368,7 +370,7 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       MaterialApp(
-        home: PinNotebookScreen(path: '$relativeFolder/Quaderno.pin'),
+        home: PinNotebookScreen(path: '$relativeFolder/Quaderno.ping'),
       ),
     );
     for (
@@ -556,7 +558,7 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       MaterialApp(
-        home: PinNotebookScreen(path: '$relativeFolder/Quaderno.pin'),
+        home: PinNotebookScreen(path: '$relativeFolder/Quaderno.ping'),
       ),
     );
     Future<void> settle([int rounds = 10]) async {
@@ -798,7 +800,7 @@ void main() {
               selection: selection,
               selectedMark: picked,
               camera: camera,
-              canEdit: false,
+              canEdit: (_) => false,
               onCopy: () {},
               onMark: marks.add,
               onDelete: () {},

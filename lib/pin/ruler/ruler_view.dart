@@ -2,8 +2,8 @@ import 'dart:math';
 
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:saber/pin/ruler/ruler_controller.dart';
-import 'package:saber/pin/viewport/viewport_camera.dart';
+import 'package:ping_notes/pin/ruler/ruler_controller.dart';
+import 'package:ping_notes/pin/viewport/viewport_camera.dart';
 
 /// Around the pages ([child]): the presses on the ruler move it, before
 /// scrolling or anything else can take them.

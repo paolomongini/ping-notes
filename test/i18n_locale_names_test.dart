@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:saber/data/locales.dart';
-import 'package:saber/i18n/strings.g.dart';
+import 'package:ping_notes/data/locales.dart';
+import 'package:ping_notes/i18n/strings.g.dart';
 
 void main() {
   test('Test that all supported languages have a localised name', () {

@@ -4,17 +4,17 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:saber/pin/elements/markdown/markdown_element.dart';
-import 'package:saber/pin/elements/pin_element.dart';
-import 'package:saber/pin/elements/standard_elements.dart';
-import 'package:saber/pin/model/geometry.dart';
-import 'package:saber/pin/model/manifest.dart';
-import 'package:saber/pin/model/manifest_repair.dart';
-import 'package:saber/pin/model/open_notebook.dart';
-import 'package:saber/pin/model/outline.dart';
-import 'package:saber/pin/model/page_data.dart';
-import 'package:saber/pin/storage/notebook_directory.dart';
-import 'package:saber/pin/storage/notebook_store.dart';
+import 'package:ping_notes/pin/elements/markdown/markdown_element.dart';
+import 'package:ping_notes/pin/elements/pin_element.dart';
+import 'package:ping_notes/pin/elements/standard_elements.dart';
+import 'package:ping_notes/pin/model/geometry.dart';
+import 'package:ping_notes/pin/model/manifest.dart';
+import 'package:ping_notes/pin/model/manifest_repair.dart';
+import 'package:ping_notes/pin/model/open_notebook.dart';
+import 'package:ping_notes/pin/model/outline.dart';
+import 'package:ping_notes/pin/model/page_data.dart';
+import 'package:ping_notes/pin/storage/notebook_directory.dart';
+import 'package:ping_notes/pin/storage/notebook_store.dart';
 
 const _a6 = PageSize(297.6, 419.5);
 
@@ -68,7 +68,7 @@ void main() {
 
   setUp(() async {
     temp = Directory.systemTemp.createTempSync('pin_attach_test_');
-    root = Directory(p.join(temp.path, 'Analisi.pin'));
+    root = Directory(p.join(temp.path, 'Analisi.ping'));
     await NotebookDirectory.create(root, title: 'Analisi');
   });
 
@@ -122,19 +122,22 @@ void main() {
     await handle.close();
   });
 
-  test('a notebook of format 1 opens and is saved as 2', () async {
-    final old = manifestJson()
-      ..['format'] = 1
-      ..remove('attachments');
-    manifestFile().writeAsStringSync(jsonEncode(old));
-    final handle = await NotebookStore().open(root);
-    expect(handle.notebook.readOnly, isFalse);
-    expect(handle.notebook.outline.attachments, isEmpty);
-    await build(handle.notebook);
-    await handle.close();
-    expect(manifestJson()['format'], 2);
-    expect((manifestJson()['pages']! as Json).keys, hasLength(5));
-  });
+  test(
+    'a notebook of format 1 opens and is saved as the current one',
+    () async {
+      final old = manifestJson()
+        ..['format'] = 1
+        ..remove('attachments');
+      manifestFile().writeAsStringSync(jsonEncode(old));
+      final handle = await NotebookStore().open(root);
+      expect(handle.notebook.readOnly, isFalse);
+      expect(handle.notebook.outline.attachments, isEmpty);
+      await build(handle.notebook);
+      await handle.close();
+      expect(manifestJson()['format'], Manifest.currentFormat);
+      expect((manifestJson()['pages']! as Json).keys, hasLength(5));
+    },
+  );
 
   test('unreadable attachments never lose the pages', () async {
     final handle = await NotebookStore().open(root);

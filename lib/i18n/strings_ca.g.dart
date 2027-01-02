@@ -69,7 +69,7 @@ class _Translations$home$ca extends Translations$home$en {
 	@override late final _Translations$home$titles$ca titles = _Translations$home$titles$ca._(_root);
 	@override late final _Translations$home$tooltips$ca tooltips = _Translations$home$tooltips$ca._(_root);
 	@override late final _Translations$home$create$ca create = _Translations$home$create$ca._(_root);
-	@override String get welcome => 'Benvingut/d@ a Saber';
+	@override String get welcome => 'Benvingut/d@ a Ping Notes';
 	@override String get invalidFormat => 'L\'arxiu seleccionat no és compatible. Seleccioneu un arxiu en format sbn, sbn2, sba o PDF';
 	@override String get noFiles => 'Cap arxiu trobat';
 	@override String get noPreviewAvailable => 'Previsualització no disponible';
@@ -119,7 +119,7 @@ class _Translations$settings$ca extends Translations$settings$en {
 	];
 	@override String get systemLanguage => 'Automàtic';
 	@override String get resyncEverything => 'Resincronitza tot';
-	@override String get openDataDir => 'Obre la carpeta Saber';
+	@override String get openDataDir => 'Obre la carpeta Ping Notes';
 	@override String get autosaveDisabled => 'Né jamais';
 	@override String get shapeRecognitionDisabled => 'Né jamais';
 }
@@ -148,13 +148,7 @@ class _Translations$login$ca extends Translations$login$en {
 	@override late final _Translations$login$form$ca form = _Translations$login$form$ca._(_root);
 	@override late final _Translations$login$status$ca status = _Translations$login$status$ca._(_root);
 	@override late final _Translations$login$ncLoginStep$ca ncLoginStep = _Translations$login$ncLoginStep$ca._(_root);
-	@override late final _Translations$login$encLoginStep$ca encLoginStep = _Translations$login$encLoginStep$ca._(_root);
 	@override String get title => 'Inloguin';
-	@override TextSpan signup({required InlineSpanBuilder linkToSignup}) => TextSpan(children: [
-		const TextSpan(text: 'No tens aún? '),
-		linkToSignup('Registra\'t-te ara'),
-		const TextSpan(text: '.'),
-	]);
 	@override TextSpan notYou({required InlineSpanBuilder undoLogin}) => TextSpan(children: [
 		const TextSpan(text: 'No tu? '),
 		undoLogin('Elegir otra cuenta'),
@@ -188,9 +182,8 @@ class _Translations$appInfo$ca extends Translations$appInfo$en {
 	final TranslationsCa _root; // ignore: unused_field
 
 	// Translations
-	@override String licenseNotice({required Object buildYear}) => 'Saber  Copyright © 2022-${buildYear}  Adil Hanney\nAquest programa no compta amb cap garantia. És programari lliure, i estàs en el teu dret de distribuir-ho sota certes condicions.';
+	@override String licenseNotice({required Object buildYear}) => 'Ping Notes  Copyright © 2026-${buildYear}  Paolo Mongini\nBased on Saber  Copyright © 2022-${buildYear}  Adil Hanney\nAquest programa no compta amb cap garantia. És programari lliure, i estàs en el teu dret de distribuir-ho sota certes condicions.';
 	@override String get debug => 'DEBUG';
-	@override String get sponsorButton => 'Prem aquí per a mostrar-me el teu suport o ampliar l\'emmagatzematge';
 	@override String get licenseButton => 'Prem aquí per a més informació sobre la llicència';
 	@override String get privacyPolicyButton => 'Prem aquí per a consultar la política de privacitat';
 }
@@ -405,7 +398,7 @@ class _Translations$sentry$consent$ca extends Translations$sentry$consent$en {
 	final TranslationsCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Vols ajudar a millorar Saber?';
+	@override String get title => 'Vols ajudar a millorar Ping Notes?';
 	@override late final _Translations$sentry$consent$description$ca description = _Translations$sentry$consent$description$ca._(_root);
 	@override late final _Translations$sentry$consent$answers$ca answers = _Translations$sentry$consent$answers$ca._(_root);
 }
@@ -433,7 +426,7 @@ class _Translations$settings$prefLabels$ca extends Translations$settings$prefLab
 	// Translations
 	@override String get locale => 'Llengua';
 	@override String get layoutSize => 'Format';
-	@override String get shouldCheckForUpdates => 'Comprova si hi ha actualitzacions disponibles per Saber';
+	@override String get shouldCheckForUpdates => 'Comprova si hi ha actualitzacions disponibles per Ping Notes';
 	@override String get shouldAlwaysAlertForUpdates => 'Actualitzacions més ràpides';
 	@override String get allowInsecureConnections => 'Permet connexions no segures';
 	@override String get appTheme => 'tema de l\'aplicació';
@@ -456,7 +449,7 @@ class _Translations$settings$prefLabels$ca extends Translations$settings$prefLab
 	@override String get autosave => 'Auto-guardat';
 	@override String get shapeRecognitionDelay => 'Retard de reconnaissance de forme';
 	@override String get autoStraightenLines => 'Rectificar líneas automáticamente';
-	@override String get customDataDir => 'Pàrador custom Saber';
+	@override String get customDataDir => 'Pàrador custom Ping Notes';
 	@override String get sentry => 'Informar errores';
 }
 
@@ -470,7 +463,7 @@ class _Translations$settings$prefDescriptions$ca extends Translations$settings$p
 	@override late final _Translations$settings$prefDescriptions$hideFingerDrawing$ca hideFingerDrawing = _Translations$settings$prefDescriptions$hideFingerDrawing$ca._(_root);
 	@override late final _Translations$settings$prefDescriptions$sentry$ca sentry = _Translations$settings$prefDescriptions$sentry$ca._(_root);
 	@override String get hyperlegibleFont => 'Increxeix la legibilitat per als usuaris amb baixa visió';
-	@override String get allowInsecureConnections => '(No recomanhat) Permitir a Saber conectar a serveis amb certs autogenerades/no fiables';
+	@override String get allowInsecureConnections => '(No recomanhat) Permitir a Ping Notes conectar a serveis amb certs autogenerades/no fiables';
 	@override String get preferGreyscale => 'Per a dispositius e-ink';
 	@override String get autoClearWhiteboardOnExit => 'Borra la llista blanca després de sortir de l\'aplicació';
 	@override String get disableEraserAfterUse => 'Automàticament torna al bolífer després de utilitzar l\'efaçador';
@@ -567,7 +560,6 @@ class _Translations$login$status$ca extends Translations$login$status$en {
 	@override String get loggedOut => 'Desconnectat';
 	@override String get tapToLogin => 'Toca per iniciar la sessió amb Nextcloud';
 	@override String hi({required Object u}) => 'Hola, ${u}!';
-	@override String get almostDone => 'Pràcticament preparat per a sincronització, toca per finalitzar la connexió';
 	@override String get loggedIn => 'Ingessat amb Nextcloud';
 }
 
@@ -580,31 +572,8 @@ class _Translations$login$ncLoginStep$ca extends Translations$login$ncLoginStep$
 	// Translations
 	@override late final _Translations$login$ncLoginStep$loginFlow$ca loginFlow = _Translations$login$ncLoginStep$loginFlow$ca._(_root);
 	@override String get whereToStoreData => 'Escollreu on où voleu guardar els teus dades:';
-	@override String get saberNcServer => 'Serveur Nextcloud de Saber';
-	@override String get otherNcServer => 'Un servidor Nextcloud';
 	@override String get serverUrl => 'URL del servidor';
-	@override String get loginWithSaber => 'Inglesar amb Saber';
 	@override String get loginWithNextcloud => 'Inglesar amb Nextcloud';
-}
-
-// Path: login.encLoginStep
-class _Translations$login$encLoginStep$ca extends Translations$login$encLoginStep$en {
-	_Translations$login$encLoginStep$ca._(TranslationsCa root) : this._root = root, super.internal(root);
-
-	final TranslationsCa _root; // ignore: unused_field
-
-	// Translations
-	@override List<dynamic> get encFaq => [
-		_Translations$login$encLoginStep$encFaq$0$ca._(_root),
-		_Translations$login$encLoginStep$encFaq$1$ca._(_root),
-		_Translations$login$encLoginStep$encFaq$2$ca._(_root),
-	];
-	@override String get enterEncPassword => 'Per protegere i tuoi dati, inserisci la tua password di crittografia:';
-	@override String get newToSaber => 'Nou en Saber? Simplement ingresa una nova contrasenya de cifratura.';
-	@override String get encPassword => 'contraseña de cifrado';
-	@override String get encFaqTitle => 'Preguntes freqüents';
-	@override String get wrongEncPassword => 'Descodificació fallada amb la contrasenya proporcionada. Si us plau, intenteu introduir-la de nou.';
-	@override String get connectionFailed => 'Vaixament va tenir lloc connectar-se al servidor. Si us plau, intenteu de nou més tard.';
 }
 
 // Path: profile.quickLinks
@@ -748,7 +717,6 @@ class _Translations$editor$menu$ca extends Translations$editor$menu$en {
 	@override String get lineThicknessDescription => 'Gruix de la línia del fons';
 	@override String get backgroundPattern => 'Patró de fons';
 	@override String get import => 'Importa';
-	@override String get watchServer => 'Cerca actualitzacions disponibles al servidor';
 	@override late final _Translations$editor$menu$boxFits$ca boxFits = _Translations$editor$menu$boxFits$ca._(_root);
 	@override late final _Translations$editor$menu$bgPatterns$ca bgPatterns = _Translations$editor$menu$bgPatterns$ca._(_root);
 	@override String clearPage({required Object page, required Object totalPages}) => 'Borrar pàgina ${page}/${totalPages}';
@@ -756,7 +724,6 @@ class _Translations$editor$menu$ca extends Translations$editor$menu$en {
 	@override String get lineHeight => 'altura de línea';
 	@override String get lineHeightDescription => 'També controla el màxim de text per a les notes tapates.';
 	@override String get backgroundImageFit => 'imatge de fons ajustat';
-	@override String get watchServerReadOnly => 'L\'edició està desactivada mentre siva el servidor';
 }
 
 // Path: editor.photoPdfError
@@ -778,7 +745,6 @@ class _Translations$editor$readOnlyBanner$ca extends Translations$editor$readOnl
 
 	// Translations
 	@override String get title => 'Mode de Lectura';
-	@override String get watchingServer => 'Actualmente se están buscando actualizaciones en el servidor. La edición está deshabilitada en este modo.';
 	@override String get corrupted => 'Fallida la descàrre de la nota. Podria estar corrompuda o encara en descàrre.';
 }
 
@@ -789,7 +755,7 @@ class _Translations$editor$versionTooNew$ca extends Translations$editor$versionT
 	final TranslationsCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Aquesta nota va ser editada des d\'una versió més recent de Saber';
+	@override String get title => 'Aquesta nota va ser editada des d\'una versió més recent de Ping Notes';
 	@override String get allowEditing => 'Habilitar edició';
 	@override String get subtitle => 'L\'édition de cette note peut entraîner la perte d\'informations. Voulez-vous ignorer cela et éditer quand même ?';
 }
@@ -881,42 +847,9 @@ class _Translations$login$ncLoginStep$loginFlow$ca extends Translations$login$nc
 	final TranslationsCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get pleaseAuthorize => 'Permeta a Saber accedir a la teva compte de Nextcloud';
+	@override String get pleaseAuthorize => 'Permeta a Ping Notes accedir a la teva compte de Nextcloud';
 	@override String get followPrompts => 'Si us plauseguda les instruccions a l\'interfície de Nextcloud';
 	@override String get browserDidntOpen => 'La pàgina de connexió no s\'ha obert? Clic aquí';
-}
-
-// Path: login.encLoginStep.encFaq.0
-class _Translations$login$encLoginStep$encFaq$0$ca extends Translations$login$encLoginStep$encFaq$0$en {
-	_Translations$login$encLoginStep$encFaq$0$ca._(TranslationsCa root) : this._root = root, super.internal(root);
-
-	final TranslationsCa _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Què és una contrasenya de cifratge? Per què utilitzar dues contrasenyes?';
-	@override String get a => 'La contrasenya de Nextcloud es la que se utiliza para acceder a la nube. La contrasenya de cifrado "scrambles" tus datos antes de que lleguen a la nube.\nIncluso si alguien obtiene acceso a tu cuenta de Nextcloud, tus notas seguirán a salvo y cifradas con una contraseña separada. Esto te proporciona una segunda capa de seguridad para proteger tus datos.\nNadie puede acceder a tus notas en el servidor sin tu contraseña de cifrado, pero esto también significa que si olvidas tu contraseña de cifrado, perderás el acceso a tus datos.';
-}
-
-// Path: login.encLoginStep.encFaq.1
-class _Translations$login$encLoginStep$encFaq$1$ca extends Translations$login$encLoginStep$encFaq$1$en {
-	_Translations$login$encLoginStep$encFaq$1$ca._(TranslationsCa root) : this._root = root, super.internal(root);
-
-	final TranslationsCa _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'No he menet altrepass de cifratge fins ara. On l\'obtenc?';
-	@override String get a => 'Escoll un nou contrasen de cifratge i introduïu-lo a la sota.\nSaber generarà les teves clau de cifratge automàticament a partir d\'aquest contrasen.';
-}
-
-// Path: login.encLoginStep.encFaq.2
-class _Translations$login$encLoginStep$encFaq$2$ca extends Translations$login$encLoginStep$encFaq$2$en {
-	_Translations$login$encLoginStep$encFaq$2$ca._(TranslationsCa root) : this._root = root, super.internal(root);
-
-	final TranslationsCa _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Pucso el mate de la teva compte de Nextcloud?';
-	@override String get a => 'Sí, pero ten en cuenta que sería más fácil para el administrador del servidor o alguien más acceder a tus notas si obtienen acceso a tu cuenta de Nextcloud.';
 }
 
 // Path: editor.menu.boxFits

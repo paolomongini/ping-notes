@@ -11,12 +11,12 @@ import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meta/meta.dart';
 import 'package:pdfrx/pdfrx.dart';
-import 'package:saber/components/canvas/_asset_cache.dart';
-import 'package:saber/components/canvas/canvas_image.dart';
-import 'package:saber/components/canvas/invert_widget.dart';
-import 'package:saber/data/file_manager/file_manager.dart';
-import 'package:saber/data/prefs.dart';
-import 'package:saber/pages/editor/editor.dart';
+import 'package:ping_notes/components/canvas/_asset_cache.dart';
+import 'package:ping_notes/components/canvas/canvas_image.dart';
+import 'package:ping_notes/components/canvas/invert_widget.dart';
+import 'package:ping_notes/data/file_manager/file_manager.dart';
+import 'package:ping_notes/data/prefs.dart';
+import 'package:ping_notes/pages/editor/editor.dart';
 
 part 'pdf_editor_image.dart';
 part 'png_editor_image.dart';

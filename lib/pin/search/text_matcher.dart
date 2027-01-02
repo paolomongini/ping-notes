@@ -1,4 +1,4 @@
-import 'package:saber/pin/text/folded_text.dart';
+import 'package:ping_notes/pin/text/folded_text.dart';
 
 /// Search options, as in VS Code: Aa, ab, .*
 final class SearchOptions {

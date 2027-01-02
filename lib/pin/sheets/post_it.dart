@@ -3,14 +3,14 @@ import 'dart:math';
 
 import 'package:flex_color_picker/flex_color_picker.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:saber/data/prefs.dart';
-import 'package:saber/pin/model/geometry.dart';
-import 'package:saber/pin/model/open_notebook.dart';
-import 'package:saber/pin/model/page_data.dart';
-import 'package:saber/pin/model/pin_id.dart';
-import 'package:saber/pin/paper/paper_dialog.dart';
-import 'package:saber/pin/sheets/sheets_controller.dart';
-import 'package:saber/pin/viewport/page_layout.dart';
+import 'package:ping_notes/data/prefs.dart';
+import 'package:ping_notes/pin/model/geometry.dart';
+import 'package:ping_notes/pin/model/open_notebook.dart';
+import 'package:ping_notes/pin/model/page_data.dart';
+import 'package:ping_notes/pin/model/pin_id.dart';
+import 'package:ping_notes/pin/paper/paper_dialog.dart';
+import 'package:ping_notes/pin/sheets/sheets_controller.dart';
+import 'package:ping_notes/pin/viewport/page_layout.dart';
 
 /// The paper colors offered for post-its.
 const postItColors = <(Color, String)>[

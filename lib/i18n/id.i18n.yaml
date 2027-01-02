@@ -20,7 +20,7 @@ home:
   create:
     newNote: Catatan baru
     importNote: Impor catatan
-  welcome: Selamat datang di Saber
+  welcome: Selamat datang di Ping Notes
   invalidFormat: File yang kamu pilih tidak didukung. Pilih file sbn, sbn2, sba, atau pdf.
   noFiles: Tidak ada file
   noPreviewAvailable: Pratinjau tidak tersedia
@@ -81,7 +81,7 @@ home:
     simpleGrid: Grid sederhana
 sentry:
   consent:
-    title: Bantu tingkatkan Saber?
+    title: Bantu tingkatkan Ping Notes?
     description:
       question: Mau melaporkan error tak terduga secara otomatis? Ini membantu saya menemukan dan memperbaiki masalah lebih cepat.
       scope: Laporan bisa berisi informasi tentang error dan perangkatmu. Saya sudah berusaha semaksimal mungkin menyaring data pribadi, tetapi mungkin masih ada yang tersisa.
@@ -106,7 +106,7 @@ settings:
     layoutSize: Jenis tata letak
     customAccentColor: Warna aksen kustom
     hyperlegibleFont: Font Atkinson Hyperlegible
-    shouldCheckForUpdates: Periksa pembaruan Saber
+    shouldCheckForUpdates: Periksa pembaruan Ping Notes
     shouldAlwaysAlertForUpdates: Pembaruan lebih cepat
     allowInsecureConnections: Izinkan koneksi tidak aman
     editorToolbarAlignment: Posisi toolbar
@@ -125,11 +125,11 @@ settings:
     autosave: Simpan otomatis
     shapeRecognitionDelay: Jeda pengenalan bentuk
     autoStraightenLines: Luruskan garis otomatis
-    customDataDir: Folder Saber kustom
+    customDataDir: Folder Ping Notes kustom
     sentry: Pelaporan error
   prefDescriptions:
     hyperlegibleFont: Meningkatkan keterbacaan bagi pengguna dengan penglihatan rendah
-    allowInsecureConnections: (Tidak disarankan) Izinkan Saber terhubung ke server dengan sertifikat yang ditandatangani sendiri/tidak tepercaya
+    allowInsecureConnections: (Tidak disarankan) Izinkan Ping Notes terhubung ke server dengan sertifikat yang ditandatangani sendiri/tidak tepercaya
     preferGreyscale: Untuk layar e-ink
     autoClearWhiteboardOnExit: Mengosongkan papan tulis setelah kamu keluar dari aplikasi
     disableEraserAfterUse: Otomatis kembali ke pena setelah memakai penghapus
@@ -170,7 +170,7 @@ settings:
     title: Atur ulang pengaturan ini?
     button: Atur ulang
   resyncEverything: Sinkronkan ulang semuanya
-  openDataDir: Buka folder Saber
+  openDataDir: Buka folder Ping Notes
   customDataDir:
     cancel: Batal
     select: Pilih
@@ -189,44 +189,20 @@ login:
   title: Masuk
   form:
     agreeToPrivacyPolicy(rich): Dengan masuk, kamu menyetujui ${linkToPrivacyPolicy(Kebijakan Privasi)}.
-  signup(rich): Belum punya akun? ${linkToSignup(Daftar sekarang)}!
   notYou(rich): Bukan kamu? ${undoLogin(Pilih akun lain)}.
   status:
     loggedOut: Belum masuk
     tapToLogin: Ketuk untuk masuk dengan Nextcloud
     hi: Hai, $u!
-    almostDone: Hampir siap untuk sinkronisasi, ketuk untuk menyelesaikan proses masuk
     loggedIn: Sudah masuk dengan Nextcloud
   ncLoginStep:
     whereToStoreData: "Pilih tempat menyimpan datamu:"
-    saberNcServer: Server Nextcloud milik Saber
-    otherNcServer: Server Nextcloud lain
     serverUrl: URL server
-    loginWithSaber: Masuk dengan Saber
     loginWithNextcloud: Masuk dengan Nextcloud
     loginFlow:
-      pleaseAuthorize: Izinkan Saber mengakses akun Nextcloud-mu
+      pleaseAuthorize: Izinkan Ping Notes mengakses akun Nextcloud-mu
       followPrompts: Ikuti petunjuk yang muncul di antarmuka Nextcloud
       browserDidntOpen: Halaman masuk tidak terbuka? Klik di sini
-  encLoginStep:
-    enterEncPassword: "Untuk melindungi datamu, masukkan kata sandi enkripsi:"
-    newToSaber: Baru di Saber? Cukup masukkan kata sandi enkripsi baru.
-    encPassword: Kata sandi enkripsi
-    encFaqTitle: Pertanyaan yang sering diajukan
-    wrongEncPassword: Dekripsi gagal dengan kata sandi tersebut. Coba masukkan lagi.
-    connectionFailed: Terjadi masalah saat menghubungkan ke server. Coba lagi nanti.
-    encFaq:
-    - q: Apa itu kata sandi enkripsi? Kenapa harus pakai dua kata sandi?
-      a: |-
-        Kata sandi Nextcloud dipakai untuk mengakses cloud. Kata sandi enkripsi "mengacak" datamu sebelum sampai ke cloud.
-        Bahkan kalau ada yang berhasil masuk ke akun Nextcloud-mu, catatanmu tetap aman karena dienkripsi dengan kata sandi yang terpisah. Ini memberimu lapisan keamanan kedua untuk melindungi datamu.
-        Tidak ada yang bisa mengakses catatanmu di server tanpa kata sandi enkripsi, tetapi ini juga berarti kalau kamu lupa kata sandi enkripsi, kamu akan kehilangan akses ke datamu.
-    - q: Saya belum mengatur kata sandi enkripsi. Dari mana saya mendapatkannya?
-      a: |-
-        Pilih kata sandi enkripsi baru, lalu masukkan di atas.
-        Saber akan membuat kunci enkripsimu secara otomatis dari kata sandi tersebut.
-    - q: Bolehkah memakai kata sandi yang sama dengan akun Nextcloud saya?
-      a: Boleh, tetapi ingat bahwa administrator server atau orang lain akan lebih mudah mengakses catatanmu kalau mereka berhasil masuk ke akun Nextcloud-mu.
 profile:
   title: Profil saya
   logout: Keluar
@@ -241,25 +217,17 @@ profile:
   - q: Apakah catatan saya akan hilang kalau saya keluar?
     a: Tidak. Catatanmu tetap ada di perangkat maupun di server. Catatan tidak akan disinkronkan dengan server sampai kamu masuk lagi. Pastikan sinkronisasi sudah selesai sebelum keluar supaya tidak ada data yang hilang (lihat progres sinkronisasi di layar beranda).
   - q: Bagaimana cara mengganti kata sandi Nextcloud?
-    a: Buka situs web server dan masuk. Lalu buka Pengaturan > Keamanan > Ubah kata sandi. Setelah mengganti kata sandi, kamu perlu keluar lalu masuk kembali ke Saber.
-  - q: Bagaimana cara mengganti kata sandi enkripsi?
-    a: |-
-      0. Pastikan sinkronisasi sudah selesai (lihat progres sinkronisasi di layar beranda).
-      1. Keluar dari Saber.
-      2. Buka situs web server dan hapus folder 'Saber'. Ini akan menghapus semua catatanmu dari server.
-      3. Masuk lagi ke Saber. Kamu bisa memilih kata sandi enkripsi baru saat masuk.
-      4. Jangan lupa keluar dan masuk lagi ke Saber di perangkat lainmu juga.
+    a: Buka situs web server dan masuk. Lalu buka Pengaturan > Keamanan > Ubah kata sandi. Setelah mengganti kata sandi, kamu perlu keluar lalu masuk kembali ke Ping Notes.
   - q: Bagaimana cara menghapus akun saya?
     a: |-
       Ketuk tombol "@:profile.quickLinks.deleteAccount" di atas, lalu masuk jika diminta.
-      Jika kamu memakai server resmi Saber, akunmu akan dihapus setelah masa tenggang 1 minggu. Selama masa ini, kamu bisa menghubungi saya di adilhanney@disroot.org untuk membatalkan penghapusan.
       Jika kamu memakai server pihak ketiga, mungkin tidak ada opsi untuk menghapus akun: kamu perlu membaca kebijakan privasi server tersebut untuk informasi lebih lanjut.
 appInfo:
   licenseNotice: |-
-    Saber  Copyright © 2022-$buildYear  Adil Hanney
+    Ping Notes  Copyright © 2026-$buildYear  Paolo Mongini
+    Based on Saber  Copyright © 2022-$buildYear  Adil Hanney
     Program ini sama sekali tanpa garansi. Ini adalah perangkat lunak bebas, dan kamu dipersilakan untuk membagikannya kembali dengan ketentuan tertentu.
   debug: DEBUG
-  sponsorButton: Ketuk di sini untuk mendukung saya atau membeli penyimpanan tambahan
   licenseButton: Ketuk di sini untuk melihat informasi lisensi lainnya
   privacyPolicyButton: Ketuk di sini untuk melihat kebijakan privasi
 update:
@@ -339,8 +307,6 @@ editor:
     backgroundImageFit: Penyesuaian gambar latar
     backgroundPattern: Pola latar belakang
     import: Impor
-    watchServer: Pantau pembaruan di server
-    watchServerReadOnly: Pengeditan dinonaktifkan selama memantau server
     boxFits:
       fill: Regangkan
       cover: Penuhi
@@ -360,10 +326,9 @@ editor:
     message(OUTDATED): "File PDF tidak dapat ditambahkan sebagai gambar. Gunakan \"@:editor.menu.import > PDF\" untuk itu."
   readOnlyBanner:
     title: Mode baca saja
-    watchingServer: Saat ini kamu sedang memantau pembaruan di server. Pengeditan dinonaktifkan di mode ini.
     corrupted: Gagal memuat catatan. Mungkin file-nya rusak atau masih diunduh.
   versionTooNew:
-    title: Catatan ini diedit menggunakan Saber versi yang lebih baru
+    title: Catatan ini diedit menggunakan Ping Notes versi yang lebih baru
     subtitle: Mengedit catatan ini dapat menyebabkan sebagian informasi hilang. Abaikan peringatan ini dan tetap edit?
     allowEditing: Izinkan pengeditan
   quill:

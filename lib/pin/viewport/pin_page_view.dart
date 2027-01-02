@@ -3,25 +3,28 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:saber/pin/editor/markdown_editing.dart';
-import 'package:saber/pin/elements/image/image_element.dart';
-import 'package:saber/pin/elements/ink_element.dart';
-import 'package:saber/pin/elements/markdown/markdown_element.dart';
-import 'package:saber/pin/elements/markdown/md_view.dart';
-import 'package:saber/pin/elements/pin_element.dart';
-import 'package:saber/pin/elements/stroke/stroke_element.dart';
-import 'package:saber/pin/elements/stroke/stroke_render.dart';
-import 'package:saber/pin/model/geometry.dart';
-import 'package:saber/pin/model/manifest.dart';
-import 'package:saber/pin/model/open_notebook.dart';
-import 'package:saber/pin/model/page_data.dart';
-import 'package:saber/pin/paper/paper.dart';
-import 'package:saber/pin/paper/text_grid.dart';
-import 'package:saber/pin/sheets/post_it.dart';
-import 'package:saber/pin/viewport/page_layout.dart';
-import 'package:saber/pin/viewport/pdf/pdf_page_layer.dart';
-import 'package:saber/pin/viewport/pdf/tile_cache.dart';
-import 'package:saber/pin/viewport/pin_viewport.dart';
+import 'package:ping_notes/pin/editor/markdown_editing.dart';
+import 'package:ping_notes/pin/elements/image/image_element.dart';
+import 'package:ping_notes/pin/elements/ink_element.dart';
+import 'package:ping_notes/pin/elements/markdown/markdown_element.dart';
+import 'package:ping_notes/pin/elements/markdown/md_view.dart';
+import 'package:ping_notes/pin/elements/pin_element.dart';
+import 'package:ping_notes/pin/elements/placed_element.dart';
+import 'package:ping_notes/pin/elements/stroke/stroke_element.dart';
+import 'package:ping_notes/pin/elements/stroke/stroke_render.dart';
+import 'package:ping_notes/pin/merge/conflict_bar.dart';
+import 'package:ping_notes/pin/merge/page_marks.dart';
+import 'package:ping_notes/pin/model/geometry.dart';
+import 'package:ping_notes/pin/model/manifest.dart';
+import 'package:ping_notes/pin/model/open_notebook.dart';
+import 'package:ping_notes/pin/model/page_data.dart';
+import 'package:ping_notes/pin/paper/paper.dart';
+import 'package:ping_notes/pin/paper/text_grid.dart';
+import 'package:ping_notes/pin/sheets/post_it.dart';
+import 'package:ping_notes/pin/viewport/page_layout.dart';
+import 'package:ping_notes/pin/viewport/pdf/pdf_page_layer.dart';
+import 'package:ping_notes/pin/viewport/pdf/tile_cache.dart';
+import 'package:ping_notes/pin/viewport/pin_viewport.dart';
 
 /// Draws one page of a notebook: paper, PDF background, images, text, ink
 /// and the conflict tint. Loads the page if needed and redraws when it
@@ -37,7 +40,11 @@ class PinPageView extends StatefulWidget {
     this.markdown,
     this.writingGuides,
     this.only,
+    this.marks,
   });
+
+  /// What two devices changed, to color it.
+  final MarkSource? marks;
 
   /// Draws only these elements, without paper: they are being moved.
   final Set<String>? only;
@@ -58,9 +65,6 @@ class PinPageView extends StatefulWidget {
   /// Maps an asset name to its file on disk.
   final String Function(String asset) assetPath;
 
-  /// Yellow veil on pages created by a sync conflict (not in exports).
-  static const conflictTint = Color(0x40FFD600);
-
   @override
   State<PinPageView> createState() => _PinPageViewState();
 }
@@ -79,6 +83,7 @@ class _PinPageViewState extends State<PinPageView> {
     ]);
     widget.markdown?.removeListener(_onMarkdownChanged);
     widget.writingGuides?.removeListener(_onGuidesChanged);
+    widget.marks?.removeListener(_onMarksChanged);
     _pencilShader?.dispose();
     super.dispose();
   }
@@ -88,10 +93,12 @@ class _PinPageViewState extends State<PinPageView> {
     super.initState();
     widget.markdown?.addListener(_onMarkdownChanged);
     widget.writingGuides?.addListener(_onGuidesChanged);
+    widget.marks?.addListener(_onMarksChanged);
     _load();
   }
 
   void _onGuidesChanged() => setState(() {});
+  void _onMarksChanged() => setState(() {});
 
   /// Rebuild only when this page's text is (or was) being written.
   String? _editedHere;
@@ -115,6 +122,10 @@ class _PinPageViewState extends State<PinPageView> {
     if (oldWidget.writingGuides != widget.writingGuides) {
       oldWidget.writingGuides?.removeListener(_onGuidesChanged);
       widget.writingGuides?.addListener(_onGuidesChanged);
+    }
+    if (oldWidget.marks != widget.marks) {
+      oldWidget.marks?.removeListener(_onMarksChanged);
+      widget.marks?.addListener(_onMarksChanged);
     }
     if (oldWidget.markdown != widget.markdown) {
       oldWidget.markdown?.removeListener(_onMarkdownChanged);
@@ -154,9 +165,6 @@ class _PinPageViewState extends State<PinPageView> {
             children: page == null ? const [] : _elements(page, const {}),
           );
         }
-        final conflict = widget.notebook.outline.conflicts.contains(
-          widget.info.pageId,
-        );
         final postIt = widget.info.slot.postIt;
         return DecoratedBox(
           decoration: BoxDecoration(
@@ -194,9 +202,7 @@ class _PinPageViewState extends State<PinPageView> {
                       page: page?.size ?? const PageSize(1, 1),
                       settings: widget.notebook.outline.settings,
                       opacity: postIt?.opacity ?? 1,
-                      stick: widget.notebook.outline.stickOf(
-                        widget.info.pageId,
-                      ),
+                      stick: widget.notebook.stickOf(widget.info.pageId),
                     )
                     case final paper?)
                   // Apart from the ink: writing does not draw it again.
@@ -221,7 +227,8 @@ class _PinPageViewState extends State<PinPageView> {
                       size: 48 * widget.info.scale.clamp(0.3, 3),
                     ),
                   ),
-                if (conflict) const ColoredBox(color: PinPageView.conflictTint),
+                if (_marks?.page ?? false)
+                  ColoredBox(color: doubtColor.withValues(alpha: 0.2)),
               ],
             ),
           ),
@@ -351,7 +358,39 @@ class _PinPageViewState extends State<PinPageView> {
             pencilShader: _pencilShader,
           ),
         ),
+      ..._elementMarks(page, toScreen),
     ];
+  }
+
+  PageMarks? get _marks => widget.marks?.of(widget.info.pageId);
+
+  static BoxDecoration _markBox(MarkKind kind) => BoxDecoration(
+    color: markColor(kind).withValues(alpha: kind == .doubt ? 0.28 : 0.12),
+    border: Border.all(color: markColor(kind)),
+    borderRadius: BorderRadius.circular(2),
+  );
+
+  /// Around the strokes, images… marked. A text has its own.
+  Iterable<Widget> _elementMarks(PageData page, double toScreen) sync* {
+    final marks = _marks?.elements;
+    if (marks == null || marks.isEmpty || widget.only != null) return;
+    for (final element in page.elements) {
+      final kind = marks[element.id];
+      if (kind == null) continue;
+      if (element case final PlacedElement placed
+          when element is! MarkdownElement) {
+        final box = placed.boundsWith(0).inflate(4);
+        yield Positioned.fromRect(
+          rect: Rect.fromLTRB(
+            box.left * toScreen,
+            box.top * toScreen,
+            box.right * toScreen,
+            box.bottom * toScreen,
+          ),
+          child: IgnorePointer(child: DecoratedBox(decoration: _markBox(kind))),
+        );
+      }
+    }
   }
 
   TextGrid get _grid => TextGrid.of(widget.notebook.outline.settings);
@@ -359,7 +398,7 @@ class _PinPageViewState extends State<PinPageView> {
     page.size,
     page.background,
     _grid,
-    stick: widget.notebook.outline.stickOf(page.id),
+    stick: widget.notebook.stickOf(page.id),
   );
 
   /// A Markdown element, formatted. `flow` text fills the page inside the
@@ -419,7 +458,10 @@ class _PinPageViewState extends State<PinPageView> {
                           width: 0.75,
                         ),
                       )
-                    : null,
+                    : switch (_marks?.elements[element.id]) {
+                        final kind? when !editing => _markBox(kind),
+                        _ => null,
+                      },
                 constraints: editing && element.layout == MarkdownLayout.free
                     ? const BoxConstraints(minHeight: 18)
                     : null,
@@ -427,6 +469,15 @@ class _PinPageViewState extends State<PinPageView> {
                   document: document,
                   metrics: _grid.metricsOf(element),
                   hitMap: markdown?.hitMapFor(element.id),
+                  marks: [
+                    for (final (:range, :kind)
+                        in _marks?.lines[element.id] ?? const <LineMark>[])
+                      (
+                        range: range,
+                        color: markColor(kind)
+                            .withValues(alpha: kind == .doubt ? 0.42 : 0.16),
+                      ),
+                  ],
                   active: editing
                       ? (
                           range: markdown.activeRange,

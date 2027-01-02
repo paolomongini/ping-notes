@@ -1,8 +1,8 @@
 import 'dart:math';
 import 'dart:ui';
 
-import 'package:saber/pin/elements/pin_element.dart';
-import 'package:saber/pin/model/geometry.dart';
+import 'package:ping_notes/pin/elements/pin_element.dart';
+import 'package:ping_notes/pin/model/geometry.dart';
 
 /// Grows by [scale] around [anchor], then moves by [shift] (page points).
 final class PlacedTransform {

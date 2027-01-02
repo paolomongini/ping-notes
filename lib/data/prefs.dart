@@ -5,16 +5,17 @@ import 'package:flutter/foundation.dart';
 import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:perfect_freehand/perfect_freehand.dart';
-import 'package:saber/components/home/home_layout_button.dart';
-import 'package:saber/components/home/sort_button.dart';
-import 'package:saber/components/navbar/responsive_navbar.dart';
-import 'package:saber/data/codecs/base64_codec.dart';
-import 'package:saber/data/flavor_config.dart';
-import 'package:saber/data/quota.dart';
-import 'package:saber/data/sentry/sentry_consent.dart';
-import 'package:saber/data/tools/highlighter.dart';
-import 'package:saber/data/tools/pen.dart';
-import 'package:saber/pin/editor/tap_gestures.dart';
+import 'package:ping_notes/components/home/home_layout_button.dart';
+import 'package:ping_notes/components/home/sort_button.dart';
+import 'package:ping_notes/components/navbar/responsive_navbar.dart';
+import 'package:ping_notes/data/codecs/base64_codec.dart';
+import 'package:ping_notes/data/flavor_config.dart';
+import 'package:ping_notes/data/quota.dart';
+import 'package:ping_notes/data/sentry/sentry_consent.dart';
+import 'package:ping_notes/data/tools/highlighter.dart';
+import 'package:ping_notes/data/tools/pen.dart';
+import 'package:ping_notes/pin/editor/tap_gestures.dart';
+import 'package:ping_notes/pin/sync/sync_mode.dart';
 import 'package:sbn/canvas_background_pattern.dart';
 import 'package:sbn/tool_id.dart';
 import 'package:stow/stow.dart';
@@ -63,22 +64,12 @@ class Stows {
   /// the password used to login to Nextcloud
   final ncPassword = SecureStow('ncPassword', '', volatile: !_isOnMainIsolate);
 
-  /// the password used to encrypt/decrypt notes
-  final encPassword = SecureStow(
-    'encPassword',
-    '',
-    volatile: !_isOnMainIsolate,
-  );
-
-  /// Whether the user is logged in and has provided both passwords.
+  /// Whether the user is logged in.
   /// Please ensure that the relevant Prefs are loaded before using this.
   bool get loggedIn =>
+      url.value.isNotEmpty &&
       username.value.isNotEmpty &&
-      ncPassword.value.isNotEmpty &&
-      encPassword.value.isNotEmpty;
-
-  final key = SecureStow('key', '', volatile: !_isOnMainIsolate);
-  final iv = SecureStow('iv', '', volatile: !_isOnMainIsolate);
+      ncPassword.value.isNotEmpty;
 
   final pfp = PlainStow<Uint8List?>(
     'pfp',
@@ -86,12 +77,6 @@ class Stows {
     codec: const Base64StowCodec(),
     volatile: !_isOnMainIsolate,
   );
-  final syncInBackground = PlainStow(
-    'syncInBackground',
-    true,
-    volatile: !_isOnMainIsolate,
-  );
-
   final appTheme = PlainStow(
     'appTheme',
     ThemeMode.system,
@@ -351,28 +336,19 @@ class Stows {
     volatile: !_isOnMainIsolate,
   );
 
-  /// File paths that have been deleted locally
-  final fileSyncAlreadyDeleted = PlainStow(
-    'fileSyncAlreadyDeleted',
-    <String>{},
+  /// Ping: when the open notebooks are synchronized.
+  final pinSyncMode = PlainStow(
+    'pinSyncMode',
+    SyncMode.live,
+    codec: const EnumCodec(SyncMode.values),
     volatile: !_isOnMainIsolate,
   );
 
-  /// File paths that are known to be corrupted on Nextcloud
-  final fileSyncCorruptFiles = PlainStow(
-    'fileSyncCorruptFiles',
-    <String>{},
-    volatile: !_isOnMainIsolate,
-  );
-
-  /// Set when we want to resync everything.
-  /// Files on the server older than this date will be
-  /// reuploaded with the local version.
-  /// By default, we resync everything uploaded before v0.18.4, since uploads before then resulted in 0B files.
-  final fileSyncResyncEverythingDate = PlainStow(
-    'fileSyncResyncEverythingDate',
-    DateTime.parse('2023-12-10T10:06:31.000Z'),
-    codec: const DateTimeCodec(),
+  /// Ping: nothing is synchronized until then, in milliseconds since the
+  /// epoch. 0: it is not paused; -1: until the user says so.
+  final pinSyncPausedUntil = PlainStow(
+    'pinSyncPausedUntil',
+    0,
     volatile: !_isOnMainIsolate,
   );
 

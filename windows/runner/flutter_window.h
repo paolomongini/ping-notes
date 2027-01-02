@@ -3,8 +3,12 @@
 
 #include <flutter/dart_project.h>
 #include <flutter/flutter_view_controller.h>
+#include <flutter/encodable_value.h>
+#include <flutter/method_channel.h>
 
 #include <memory>
+#include <string>
+#include <vector>
 
 #include "win32_window.h"
 
@@ -15,6 +19,10 @@ class FlutterWindow : public Win32Window {
   explicit FlutterWindow(const flutter::DartProject& project);
   virtual ~FlutterWindow();
 
+  // If the app is already open, gives it the files in |arguments|, shows it and
+  // returns true: two of them on the same notebooks would lose what is written.
+  static bool GiveToOpenApp(const std::vector<std::string>& arguments);
+
  protected:
   // Win32Window:
   bool OnCreate() override;
@@ -23,6 +31,9 @@ class FlutterWindow : public Win32Window {
                          LPARAM const lparam) noexcept override;
 
  private:
+  // Tells Dart which files were clicked while the app is open.
+  std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> open_files_;
+
   // The project to run.
   flutter::DartProject project_;
 

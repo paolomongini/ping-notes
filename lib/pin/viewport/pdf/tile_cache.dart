@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
-import 'package:saber/pin/viewport/pdf/tile_grid.dart';
+import 'package:ping_notes/pin/viewport/pdf/tile_grid.dart';
 
 /// Rasterizes one tile: the [pixelRect] part of the page rendered at
 /// [fullSize] pixels. Returns null if cancelled or impossible.

@@ -1,8 +1,8 @@
 import 'dart:math';
 import 'dart:ui';
 
-import 'package:saber/pin/model/geometry.dart';
-import 'package:saber/pin/model/manifest.dart';
+import 'package:ping_notes/pin/model/geometry.dart';
+import 'package:ping_notes/pin/model/manifest.dart';
 
 /// Where one page sits in the world (in PDF points).
 final class PageSlot {
@@ -11,6 +11,7 @@ final class PageSlot {
     required this.pageId,
     required this.rect,
     this.isSheet = false,
+    this.isVersion = false,
     this.postIt,
   });
 
@@ -23,11 +24,15 @@ final class PageSlot {
   /// Whether it is an open sheet at the side of another page.
   final bool isSheet;
 
+  /// Whether it is a version of the page in doubt at its left, or a post-it
+  /// on one: only to read.
+  final bool isVersion;
+
   /// How it is fastened, if it is a post-it on another page (not lifted).
   final Attachment? postIt;
 
   /// Whether it is fastened to another page.
-  bool get isAttached => isSheet || postIt != null;
+  bool get isAttached => !isVersion && (isSheet || postIt != null);
 }
 
 /// The sticky side of a post-it: all that is left when it is lifted.
@@ -126,7 +131,8 @@ final class SheetStrip {
 /// Post-its lie above everything, and may stick out of their page. Sheets
 /// hang at the sides of the pages, one below the other, and never cover
 /// anything. A closed one keeps its height, so opening and closing
-/// moves nothing.
+/// moves nothing. At the right of everything are the versions of a page in
+/// doubt, one beside the other.
 ///
 /// Finding the visible pages is a binary search, so the cost does not grow
 /// with the number of pages in the notebook.
@@ -141,6 +147,8 @@ class ContinuousLayout {
     bool Function(String pageId)? isLifted,
     ({String pageId, Offset at})? moving,
     Rect? boundsWhileMoving,
+    List<String> Function(String pageId)? versionsOf,
+    List<Attachment> Function(String pageId)? notesOnVersion,
   }) {
     final width = pages.fold<double>(0, (w, p) => max(w, p.size.width));
     column = Rect.fromLTWH(0, 0, width + 2 * padding, 0);
@@ -250,6 +258,58 @@ class ContinuousLayout {
       return bottom;
     }
 
+    Rect? versions;
+
+    /// Puts the versions of page [pageId] at its right; returns where they
+    /// end.
+    double compare(int index, String pageId, Rect rect) {
+      final ids = versionsOf?.call(pageId) ?? const [];
+      if (ids.isEmpty || sizeOf == null) return rect.bottom;
+      final shown = _versions[index] = <PageSlot>[];
+      void add(String id, Rect rect, [Attachment? postIt]) {
+        shown.add(
+          PageSlot(
+            index: index,
+            pageId: id,
+            rect: rect,
+            isVersion: true,
+            postIt: postIt,
+          ),
+        );
+        for (final child in notesOnVersion?.call(id) ?? const <Attachment>[]) {
+          final size = sizeOf(child.pageId);
+          final note = PostItStrip.place(
+            Offset(child.x, child.y),
+            Size(size.width, size.height),
+            child.stick,
+            mother: rect,
+          );
+          add(child.pageId, note, child);
+        }
+      }
+
+      var x = [
+        rect.right + stripGap + stripWidth,
+        for (final sheet in _sheets[index] ?? const <PageSlot>[])
+          sheet.rect.right,
+      ].reduce(max);
+      var end = rect.bottom;
+      for (final id in ids) {
+        final size = sizeOf(id);
+        final version = Rect.fromLTWH(
+          x + versionGap,
+          rect.top,
+          size.width,
+          size.height,
+        );
+        add(id, version);
+        versions = versions?.expandToInclude(version) ?? version;
+        x = version.right;
+        end = max(end, version.bottom);
+      }
+      return end;
+    }
+
     for (final (index, page) in pages.indexed) {
       final rect = Rect.fromLTWH(
         padding + (width - page.size.width) / 2,
@@ -264,6 +324,7 @@ class ContinuousLayout {
       final end = [
         rect.bottom,
         for (final side in SheetSide.values) hang(index, page.id, rect, side),
+        compare(index, page.id, rect),
       ].reduce(max);
       _ends.add(end);
       y = end + gap;
@@ -279,6 +340,9 @@ class ContinuousLayout {
     if (stuck case final stuck?) {
       everything = everything.expandToInclude(stuck.inflate(8));
     }
+    if (versions case final versions?) {
+      everything = everything.expandToInclude(versions.inflate(padding));
+    }
     // The view must not jump under a post-it being dragged.
     bounds = boundsWhileMoving ?? everything;
     _byId = {
@@ -287,6 +351,8 @@ class ContinuousLayout {
         for (final sheet in sheets) sheet.pageId: sheet,
       for (final notes in [..._notes.values, _movingNotes])
         for (final note in notes) note.pageId: note,
+      for (final versions in _versions.values)
+        for (final version in versions) version.pageId: version,
     };
   }
 
@@ -297,6 +363,9 @@ class ContinuousLayout {
 
   /// Between a sheet and the one below it.
   static const sheetGap = 6.0;
+
+  /// At the left of each version of a page in doubt.
+  static const versionGap = 32.0;
 
   /// Space between pages, in points.
   final double gap;
@@ -325,13 +394,19 @@ class ContinuousLayout {
   final _movingNotes = <PageSlot>[];
   final _movingStrips = <PostItStrip>[];
 
+  /// The versions beside the pages in doubt, each followed by its post-its.
+  final _versions = <int, List<PageSlot>>{};
+
+  bool get hasVersions => _versions.isNotEmpty;
+
   /// How far, at most, a post-it goes above or below its page.
   var _reach = 0.0;
 
   /// Everything there is to see, padding included.
   late final Rect bounds;
 
-  /// [bounds] without what sticks out of the pages and the sheets.
+  /// [bounds] without the versions, and what sticks out of the pages and the
+  /// sheets.
   late final Rect fitted;
 
   /// Left and right of the numbered pages alone, padding included.
@@ -407,6 +482,9 @@ class ContinuousLayout {
       for (final sheet in _sheets[i] ?? const <PageSlot>[]) {
         if (sheet.rect.overlaps(world)) result.add(sheet);
       }
+      for (final version in _versions[i] ?? const <PageSlot>[]) {
+        if (version.rect.overlaps(world)) result.add(version);
+      }
     }
     for (final i in _pagesReaching(world)) {
       for (final note in _notes[i] ?? const <PageSlot>[]) {
@@ -420,10 +498,17 @@ class ContinuousLayout {
   }
 
   /// The post-it in front, or the page or open sheet, under [world]; or else
-  /// [nearestPage].
-  PageSlot? nearest(Offset world) {
+  /// [nearestPage]. A version too, unless [canChange] asks for a place to
+  /// write on.
+  PageSlot? nearest(Offset world, {bool canChange = false}) {
     for (final note in _movingNotes.reversed) {
       if (note.rect.contains(world)) return note;
+    }
+    if (!canChange) {
+      final versions = _versions[_firstEndingBelow(world.dy)];
+      for (final version in (versions ?? const <PageSlot>[]).reversed) {
+        if (version.rect.contains(world)) return version;
+      }
     }
     return _under(world) ?? nearestPage(world);
   }

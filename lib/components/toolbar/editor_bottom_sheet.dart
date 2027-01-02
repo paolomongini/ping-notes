@@ -1,15 +1,14 @@
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:saber/components/canvas/canvas_background_preview.dart';
-import 'package:saber/components/canvas/canvas_image_dialog.dart';
-import 'package:saber/components/canvas/inner_canvas.dart';
-import 'package:saber/data/editor/editor_core_info.dart';
-import 'package:saber/data/editor/page.dart';
-import 'package:saber/data/extensions/list_extensions.dart';
-import 'package:saber/data/prefs.dart';
-import 'package:saber/i18n/extensions/box_fit_localized.dart';
-import 'package:saber/i18n/extensions/canvas_background_pattern_localized.dart';
-import 'package:saber/i18n/strings.g.dart';
+import 'package:ping_notes/components/canvas/canvas_background_preview.dart';
+import 'package:ping_notes/components/canvas/canvas_image_dialog.dart';
+import 'package:ping_notes/components/canvas/inner_canvas.dart';
+import 'package:ping_notes/data/editor/editor_core_info.dart';
+import 'package:ping_notes/data/editor/page.dart';
+import 'package:ping_notes/data/extensions/list_extensions.dart';
+import 'package:ping_notes/i18n/extensions/box_fit_localized.dart';
+import 'package:ping_notes/i18n/extensions/canvas_background_pattern_localized.dart';
+import 'package:ping_notes/i18n/strings.g.dart';
 import 'package:sbn/canvas_background_pattern.dart';
 
 class EditorBottomSheet extends StatefulWidget {
@@ -29,8 +28,6 @@ class EditorBottomSheet extends StatefulWidget {
     required this.pickPhotos,
     required this.importPdf,
     required this.canRasterPdf,
-    required this.getIsWatchingServer,
-    required this.setIsWatchingServer,
   });
 
   final bool invert;
@@ -47,8 +44,6 @@ class EditorBottomSheet extends StatefulWidget {
   final Future<int> Function() pickPhotos;
   final Future<bool> Function() importPdf;
   final bool canRasterPdf;
-  final bool Function() getIsWatchingServer;
-  final void Function(bool) setIsWatchingServer;
 
   @override
   State<EditorBottomSheet> createState() => _EditorBottomSheetState();
@@ -317,24 +312,6 @@ class _EditorBottomSheetState extends State<EditorBottomSheet> {
               ],
             ),
             const SizedBox(height: 16),
-            if (stows.loggedIn) ...[
-              StatefulBuilder(
-                builder: (context, setState) {
-                  final isWatchingServer = widget.getIsWatchingServer();
-                  return CheckboxListTile.adaptive(
-                    value: isWatchingServer,
-                    title: Text(t.editor.menu.watchServer),
-                    subtitle: isWatchingServer
-                        ? Text(t.editor.menu.watchServerReadOnly)
-                        : null,
-                    onChanged: (value) => setState(() {
-                      widget.setIsWatchingServer(value!);
-                    }),
-                  );
-                },
-              ),
-              const SizedBox(height: 16),
-            ],
           ],
         ),
       ),

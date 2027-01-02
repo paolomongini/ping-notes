@@ -7,29 +7,29 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:pdfrx/pdfrx.dart';
-import 'package:saber/data/file_manager/file_manager.dart';
-import 'package:saber/data/flavor_config.dart';
-import 'package:saber/data/prefs.dart';
-import 'package:saber/pin/app/notebook_screen.dart';
-import 'package:saber/pin/app/pin_app.dart';
-import 'package:saber/pin/elements/markdown/markdown_element.dart';
-import 'package:saber/pin/elements/markdown/md_view.dart';
-import 'package:saber/pin/import/new_notebook.dart';
-import 'package:saber/pin/import/pdf_import.dart';
-import 'package:saber/pin/model/geometry.dart';
-import 'package:saber/pin/model/manifest.dart';
-import 'package:saber/pin/model/open_notebook.dart';
-import 'package:saber/pin/model/outline.dart';
-import 'package:saber/pin/model/page_data.dart';
-import 'package:saber/pin/sidebar/notebook_sidebar.dart';
-import 'package:saber/pin/sidebar/outline_index.dart';
-import 'package:saber/pin/sidebar/outline_rows.dart';
-import 'package:saber/pin/sidebar/page_commands.dart';
-import 'package:saber/pin/sidebar/pages_panel.dart';
-import 'package:saber/pin/sidebar/view_position.dart';
-import 'package:saber/pin/viewport/pin_page_view.dart';
-import 'package:saber/pin/viewport/pin_viewport.dart';
-import 'package:saber/pin/viewport/viewport_camera.dart';
+import 'package:ping_notes/data/file_manager/file_manager.dart';
+import 'package:ping_notes/data/flavor_config.dart';
+import 'package:ping_notes/data/prefs.dart';
+import 'package:ping_notes/pin/app/notebook_screen.dart';
+import 'package:ping_notes/pin/app/pin_app.dart';
+import 'package:ping_notes/pin/elements/markdown/markdown_element.dart';
+import 'package:ping_notes/pin/elements/markdown/md_view.dart';
+import 'package:ping_notes/pin/import/new_notebook.dart';
+import 'package:ping_notes/pin/import/pdf_import.dart';
+import 'package:ping_notes/pin/model/geometry.dart';
+import 'package:ping_notes/pin/model/manifest.dart';
+import 'package:ping_notes/pin/model/open_notebook.dart';
+import 'package:ping_notes/pin/model/outline.dart';
+import 'package:ping_notes/pin/model/page_data.dart';
+import 'package:ping_notes/pin/sidebar/notebook_sidebar.dart';
+import 'package:ping_notes/pin/sidebar/outline_index.dart';
+import 'package:ping_notes/pin/sidebar/outline_rows.dart';
+import 'package:ping_notes/pin/sidebar/page_commands.dart';
+import 'package:ping_notes/pin/sidebar/pages_panel.dart';
+import 'package:ping_notes/pin/sidebar/view_position.dart';
+import 'package:ping_notes/pin/viewport/pin_page_view.dart';
+import 'package:ping_notes/pin/viewport/pin_viewport.dart';
+import 'package:ping_notes/pin/viewport/viewport_camera.dart';
 
 import '../utils/test_mock_channel_handlers.dart';
 
@@ -384,7 +384,7 @@ void main() {
           '/pin_sidebar_test_${DateTime.now().microsecondsSinceEpoch}';
       folder = Directory('${FileManager.documentsDirectory}$relative')
         ..createSync(recursive: true);
-      path = '$relative/Quaderno.pin';
+      path = '$relative/Quaderno.ping';
       await createNotebook(
         parent: folder,
         title: 'Quaderno',
@@ -620,7 +620,7 @@ void main() {
             title: 'Libro',
           );
         });
-        path = path.replaceFirst('Quaderno.pin', 'Libro.pin');
+        path = path.replaceFirst('Quaderno.ping', 'Libro.ping');
         await open(tester);
         await tester.tap(find.byTooltip('Sidebar'));
         await settle(

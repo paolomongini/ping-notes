@@ -1,8 +1,8 @@
 import 'dart:ui';
 
-import 'package:saber/pin/elements/pin_element.dart';
-import 'package:saber/pin/elements/placed_element.dart';
-import 'package:saber/pin/model/geometry.dart';
+import 'package:ping_notes/pin/elements/pin_element.dart';
+import 'package:ping_notes/pin/elements/placed_element.dart';
+import 'package:ping_notes/pin/model/geometry.dart';
 
 enum MarkdownLayout {
   /// The page's main text: page width minus margins, continues onto the

@@ -3,21 +3,21 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
-import 'package:saber/data/file_manager/file_manager.dart';
-import 'package:saber/data/flavor_config.dart';
-import 'package:saber/data/prefs.dart';
-import 'package:saber/pin/app/notebook_screen.dart';
-import 'package:saber/pin/elements/markdown/markdown_element.dart';
-import 'package:saber/pin/import/new_notebook.dart';
-import 'package:saber/pin/model/geometry.dart';
-import 'package:saber/pin/model/manifest.dart';
-import 'package:saber/pin/model/page_data.dart';
-import 'package:saber/pin/model/pin_id.dart';
-import 'package:saber/pin/search/library_search.dart';
-import 'package:saber/pin/search/library_search_screen.dart';
-import 'package:saber/pin/search/pdf_text_store.dart';
-import 'package:saber/pin/search/text_matcher.dart';
-import 'package:saber/pin/storage/notebook_store.dart';
+import 'package:ping_notes/data/file_manager/file_manager.dart';
+import 'package:ping_notes/data/flavor_config.dart';
+import 'package:ping_notes/data/prefs.dart';
+import 'package:ping_notes/pin/app/notebook_screen.dart';
+import 'package:ping_notes/pin/elements/markdown/markdown_element.dart';
+import 'package:ping_notes/pin/import/new_notebook.dart';
+import 'package:ping_notes/pin/model/geometry.dart';
+import 'package:ping_notes/pin/model/manifest.dart';
+import 'package:ping_notes/pin/model/page_data.dart';
+import 'package:ping_notes/pin/model/pin_id.dart';
+import 'package:ping_notes/pin/search/library_search.dart';
+import 'package:ping_notes/pin/search/library_search_screen.dart';
+import 'package:ping_notes/pin/search/pdf_text_store.dart';
+import 'package:ping_notes/pin/search/text_matcher.dart';
+import 'package:ping_notes/pin/storage/notebook_store.dart';
 
 import '../utils/test_mock_channel_handlers.dart';
 
@@ -137,7 +137,7 @@ void main() {
       final results = await run('derivata');
       expect(results.map((r) => r.title), ['Analisi', 'Meccanica']);
       final mechanics = results[1];
-      expect(mechanics.path, '/Scuola/Fisica/Meccanica.pin');
+      expect(mechanics.path, '/Scuola/Fisica/Meccanica.ping');
       expect(mechanics.hits.map((h) => h.pageNumber), [1, 2]); // PDF, Markdown
       final snippet = mechanics.hits.first.snippet!;
       expect(snippet.match, 'derivata');
@@ -158,7 +158,7 @@ void main() {
   });
 
   test('sheets are searched after their page, with its number', () async {
-    final root = Directory(p.join(documents.path, 'Scuola', 'Senza PDF.pin'));
+    final root = Directory(p.join(documents.path, 'Scuola', 'Senza PDF.ping'));
     final notebooks = NotebookStore();
     final handle = await notebooks.open(root);
     final first = handle.notebook.outline.pageIds.first;

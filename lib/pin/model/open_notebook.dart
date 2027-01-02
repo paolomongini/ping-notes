@@ -1,13 +1,30 @@
 import 'package:flutter/foundation.dart';
-import 'package:saber/pin/elements/pin_element.dart';
-import 'package:saber/pin/model/edit_history.dart';
-import 'package:saber/pin/model/geometry.dart';
-import 'package:saber/pin/model/manifest.dart';
-import 'package:saber/pin/model/outline.dart';
-import 'package:saber/pin/model/page_data.dart';
-import 'package:saber/pin/model/pin_id.dart';
+import 'package:ping_notes/pin/elements/pin_element.dart';
+import 'package:ping_notes/pin/merge/notebook_merge.dart';
+import 'package:ping_notes/pin/merge/page_merge.dart';
+import 'package:ping_notes/pin/merge/three_way.dart';
+import 'package:ping_notes/pin/model/edit_history.dart';
+import 'package:ping_notes/pin/model/geometry.dart';
+import 'package:ping_notes/pin/model/manifest.dart';
+import 'package:ping_notes/pin/model/outline.dart';
+import 'package:ping_notes/pin/model/page_data.dart';
+import 'package:ping_notes/pin/model/pin_id.dart';
 
 typedef PageLoader = Future<PageData> Function(String pageId);
+
+/// Pages shown with a notebook that are not in it, only to read: the versions
+/// of its pages in doubt.
+abstract interface class GuestPages {
+  bool contains(String pageId);
+
+  /// Before it is read, if it can be guessed.
+  PageSize? sizeOf(String pageId);
+
+  /// Its sticky side, if it is a post-it.
+  StickSide? stickOf(String pageId);
+
+  Future<PageData> read(String pageId);
+}
 
 /// The in-memory state of one open notebook, shared by every pane that
 /// shows it.
@@ -35,6 +52,19 @@ class OpenNotebook extends ChangeNotifier {
   final bool readOnly;
 
   final EditHistory history;
+
+  /// Guests are read like the other pages, but never changed nor saved.
+  GuestPages? guests;
+  final _guestPages = <String, PageData>{};
+
+  bool isGuest(String pageId) => guests?.contains(pageId) ?? false;
+
+  /// Whether what is on [pageId] can be changed.
+  bool canChange(String pageId) => !readOnly && !isGuest(pageId);
+
+  /// The sticky side of a post-it; null for the other pages.
+  StickSide? stickOf(String pageId) =>
+      guests?.stickOf(pageId) ?? _outline.stickOf(pageId);
 
   NotebookOutline _outline;
   NotebookOutline get outline => _outline;
@@ -84,15 +114,19 @@ class OpenNotebook extends ChangeNotifier {
   /// The size of [pageId] without loading it: the loaded page's size, else
   /// the size recorded in the manifest, else A4 portrait.
   PageSize pageSize(String pageId) =>
-      _pages[pageId]?.size ?? _knownPageSizes[pageId] ?? PageSize.a4Portrait;
+      _pages[pageId]?.size ??
+      _knownPageSizes[pageId] ??
+      guests?.sizeOf(pageId) ??
+      PageSize.a4Portrait;
 
   /// The page if it is loaded, otherwise null.
-  PageData? loadedPage(String pageId) => _pages[pageId];
+  PageData? loadedPage(String pageId) => _pages[pageId] ?? _guestPages[pageId];
 
   /// Loads [pageId] if needed. Concurrent calls share one load.
   Future<PageData> page(String pageId) async {
-    final loaded = _pages[pageId];
+    final loaded = loadedPage(pageId);
     if (loaded != null) return loaded;
+    if (isGuest(pageId)) return _guest(pageId);
     if (!_outline.containsPage(pageId)) {
       throw ArgumentError.value(pageId, 'pageId', 'not in this notebook');
     }
@@ -119,11 +153,31 @@ class OpenNotebook extends ChangeNotifier {
     }
   }
 
+  Future<PageData> _guest(String pageId) async {
+    final future = _loading[pageId] ??= guests!.read(pageId);
+    try {
+      final page = await future;
+      if (_disposed) throw StateError('The notebook was closed');
+      return _guestPages.putIfAbsent(pageId, () {
+        final resized = pageSize(pageId) != page.size;
+        _knownPageSizes[pageId] = page.size;
+        _notifier(pageId).value = page;
+        if (resized) {
+          _layoutVersion++;
+          notifyListeners();
+        }
+        return page;
+      });
+    } finally {
+      _loading.remove(pageId);
+    }
+  }
+
   /// Notifies when [pageId] is loaded, changed or deleted (value null).
   ValueListenable<PageData?> watchPage(String pageId) => _notifier(pageId);
 
-  ValueNotifier<PageData?> _notifier(String pageId) =>
-      _pageNotifiers.putIfAbsent(pageId, () => ValueNotifier(_pages[pageId]));
+  ValueNotifier<PageData?> _notifier(String pageId) => _pageNotifiers
+      .putIfAbsent(pageId, () => ValueNotifier(loadedPage(pageId)));
 
   // ---- Page content ----
 
@@ -476,14 +530,21 @@ class OpenNotebook extends ChangeNotifier {
     return newIds;
   }
 
-  /// Marks or clears the yellow "conflict" flag of a page.
-  void setConflict(String pageId, {required bool conflict}) {
+  /// The page is as the user wants it: nothing is in doubt any more. With
+  /// [page], its content becomes that one, in the same undo step.
+  void resolveConflict(String pageId, {PageData? page}) {
     _requireWritable();
-    final conflicts = {..._outline.conflicts};
-    conflict ? conflicts.add(pageId) : conflicts.remove(pageId);
-    _setOutline(
-      conflict ? 'Mark conflict' : 'Conflict resolved',
-      _outline.copyWith(conflicts: conflicts),
+    if (!_outline.conflicts.containsKey(pageId)) return;
+    _apply(
+      NotebookEdit(
+        label: 'Conflict resolved',
+        outlineBefore: _outline,
+        outlineAfter: _outline.copyWith(
+          conflicts: {..._outline.conflicts}..remove(pageId),
+        ),
+        pagesBefore: {if (page != null) pageId: _requireLoaded(pageId)},
+        pagesAfter: {pageId: ?page},
+      ),
     );
   }
 
@@ -600,6 +661,48 @@ class OpenNotebook extends ChangeNotifier {
     );
   }
 
+  // ---- History ----
+
+  /// Replaces the structure, and the [pages] given (null: the page goes), in
+  /// one undo step. Used to bring back a past state.
+  ///
+  /// [unreadable] are pages being replaced whose present content cannot be
+  /// read; any other must be loaded. Undo does not bring back the ones that
+  /// go: with no content they could not be saved.
+  void replaceWith(
+    String label, {
+    required NotebookOutline outline,
+    required Map<String, PageData?> pages,
+    Set<String> unreadable = const {},
+  }) {
+    _requireWritable();
+    final lost = {
+      for (final MapEntry(key: id, value: page) in pages.entries)
+        if (page == null && unreadable.contains(id)) id,
+    };
+    _apply(
+      NotebookEdit(
+        label: label,
+        outlineBefore: lost.isEmpty
+            ? _outline
+            : _withoutPages(
+                _outline.removeItems(
+                  (item) => item is PageRef && lost.contains(item.pageId),
+                ),
+                lost,
+              ),
+        outlineAfter: outline,
+        pagesBefore: {
+          for (final id in pages.keys)
+            id: _outline.containsPage(id) && !unreadable.contains(id)
+                ? _requireLoaded(id)
+                : null,
+        },
+        pagesAfter: pages,
+      ),
+    );
+  }
+
   // ---- Undo / redo ----
 
   /// Returns false if there was nothing to undo.
@@ -607,7 +710,7 @@ class OpenNotebook extends ChangeNotifier {
     _requireWritable();
     final edit = history.takeUndo();
     if (edit == null) return false;
-    _apply(edit.inverse, record: false);
+    _apply(_overOutside(edit.inverse), record: false);
     return true;
   }
 
@@ -616,8 +719,75 @@ class OpenNotebook extends ChangeNotifier {
     _requireWritable();
     final edit = history.takeRedo();
     if (edit == null) return false;
-    _apply(edit, record: false);
+    _apply(_overOutside(edit), record: false);
     return true;
+  }
+
+  // ---- Changes from outside ----
+
+  /// Takes in what another device changed: the merged [outline] and the
+  /// [pages] that are different now (null: deleted). Not an undo step, and
+  /// undoing what was done here leaves it there.
+  void applyOutside({
+    required NotebookOutline outline,
+    required Map<String, PageData?> pages,
+  }) {
+    _requireWritable();
+    history.seal();
+    _apply(
+      NotebookEdit(
+        label: 'Other device',
+        outlineBefore: _outline,
+        outlineAfter: outline,
+        pagesBefore: {for (final id in pages.keys) id: _pages[id]},
+        pagesAfter: pages,
+      ),
+      record: false,
+    );
+  }
+
+  /// An undo or redo [edit] puts back whole pages and the whole structure. If
+  /// they are no longer as the edit left them, because something came from
+  /// outside, only what the edit itself changed is put back.
+  NotebookEdit _overOutside(NotebookEdit edit) {
+    final wasOutline = edit.outlineBefore, toOutline = edit.outlineAfter;
+    final touched = {
+      for (final MapEntry(key: id, value: page) in edit.pagesBefore.entries)
+        if (!identical(page, _pages[id])) id,
+    };
+    if (touched.isEmpty &&
+        (wasOutline == null || identical(wasOutline, _outline))) {
+      return edit;
+    }
+    final outline = wasOutline == null || toOutline == null
+        ? _outline
+        : mergeOutlines(
+            wasOutline,
+            _outline,
+            toOutline,
+            changed: (side, id) => side == Side.ours
+                ? touched.contains(id)
+                : !identical(edit.pagesBefore[id], edit.pagesAfter[id]),
+          );
+    final pages = <String, PageData?>{};
+    for (final MapEntry(key: id, value: to) in edit.pagesAfter.entries) {
+      final was = edit.pagesBefore[id], now = _pages[id];
+      if (!outline.containsPage(id)) {
+        if (now != null) pages[id] = null;
+      } else if (now == null || to == null || !touched.contains(id)) {
+        // Deleted by one and changed by the other stays, as changed.
+        if (to ?? now case final page?) pages[id] = page;
+      } else {
+        pages[id] = mergePages(was, now, to, prefer: Side.ours).page;
+      }
+    }
+    return NotebookEdit(
+      label: edit.label,
+      outlineBefore: _outline,
+      outlineAfter: outline,
+      pagesBefore: {for (final id in pages.keys) id: _pages[id]},
+      pagesAfter: pages,
+    );
   }
 
   // ---- Internals ----
@@ -672,7 +842,8 @@ class OpenNotebook extends ChangeNotifier {
           for (final b in outline.bookmarks)
             if (!ids.contains(b.pageId)) b,
         ],
-        conflicts: outline.conflicts.difference(ids),
+        conflicts: {...outline.conflicts}
+          ..removeWhere((id, _) => ids.contains(id)),
         attachments: {
           for (final MapEntry(key: mother, value: children)
               in outline.attachments.entries)
@@ -727,8 +898,11 @@ class OpenNotebook extends ChangeNotifier {
     if (readOnly) throw StateError('Notebook is read-only');
   }
 
+  var _disposed = false;
+
   @override
   void dispose() {
+    _disposed = true;
     for (final notifier in _pageNotifiers.values) {
       notifier.dispose();
     }

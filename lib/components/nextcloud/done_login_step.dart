@@ -1,17 +1,17 @@
 import 'dart:math';
 
+import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:saber/components/misc/faq.dart';
-import 'package:saber/data/extensions/string_extensions.dart';
-import 'package:saber/data/nextcloud/nextcloud_client_extension.dart';
-import 'package:saber/data/prefs.dart';
-import 'package:saber/data/quota.dart';
-import 'package:saber/i18n/strings.g.dart';
+import 'package:ping_notes/components/misc/faq.dart';
+import 'package:ping_notes/data/prefs.dart';
+import 'package:ping_notes/data/quota.dart';
+import 'package:ping_notes/i18n/strings.g.dart';
+import 'package:ping_notes/pin/app/pin_sync.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-class DoneLoginStep extends StatelessWidget {
+class DoneLoginStep extends HookWidget {
   const new({super.key, required this.recheckCurrentStep});
 
   final void Function() recheckCurrentStep;
@@ -24,11 +24,8 @@ class DoneLoginStep extends StatelessWidget {
     stows.url.value = '';
     stows.username.value = '';
     stows.ncPassword.value = '';
-    stows.encPassword.value = '';
     stows.pfp.value = null;
     stows.lastStorageQuota.value = null;
-    stows.key.value = '';
-    stows.iv.value = '';
     recheckCurrentStep();
   }
 
@@ -41,12 +38,9 @@ class DoneLoginStep extends StatelessWidget {
     final horizontalPadding = screenWidth > width
         ? (screenWidth - width) / 2
         : 16.0;
-    final quota = stows.lastStorageQuota.value;
-    final serverName =
-        stows.url.value.ifNotEmpty ?? t.login.ncLoginStep.saberNcServer;
-    late final serverUri = stows.url.value.isEmpty
-        ? NextcloudClientExtension.defaultNextcloudUri
-        : Uri.parse(stows.url.value);
+    useListenable(pinSync); // Pin
+    final quota = useValueListenable(stows.lastStorageQuota);
+    final serverUri = stows.url.value;
     return MediaQuery.removeViewPadding(
       context: context,
       child: ListView(
@@ -70,14 +64,7 @@ class DoneLoginStep extends StatelessWidget {
           Row(
             children: [
               if (stows.pfp.value == null)
-                if (stows.url.value.isEmpty)
-                  SvgPicture.asset(
-                    'assets/images/saber-logo.svg',
-                    width: 32,
-                    height: 32,
-                  )
-                else
-                  const Icon(Icons.account_circle, size: 32)
+                const Icon(Icons.account_circle, size: 32)
               else
                 Image.memory(stows.pfp.value!, width: 32, height: 32),
               const SizedBox(width: 16),
@@ -97,11 +84,21 @@ class DoneLoginStep extends StatelessWidget {
             minHeight: 32,
             borderRadius: _elevatedButtonBorderRadiusOf(context),
           ),
+          // Pin
+          if (pinSync.status != SyncStatus.off) ...[
+            const SizedBox(height: 8),
+            Text(
+              pinSync.message ?? 'All your notebooks are synced.',
+              style: pinSync.status == SyncStatus.waiting
+                  ? TextStyle(color: ColorScheme.of(context).error)
+                  : null,
+            ),
+          ],
           const SizedBox(height: 4),
           ElevatedButton(onPressed: _logout, child: Text(t.profile.logout)),
           const SizedBox(height: 32),
           Text(t.profile.connectedTo, style: const TextStyle(height: 0.8)),
-          Text(serverName, style: textTheme.headlineSmall),
+          Text(serverUri, style: textTheme.headlineSmall),
           const SizedBox(height: 4),
           Row(
             children: [
@@ -110,7 +107,7 @@ class DoneLoginStep extends StatelessWidget {
                 child: ElevatedButton(
                   onPressed: () {
                     log.info('Opening URL: $serverUri');
-                    launchUrl(serverUri);
+                    launchUrl(Uri.parse(serverUri));
                   },
                   child: Text(t.profile.quickLinks.serverHomepage),
                 ),

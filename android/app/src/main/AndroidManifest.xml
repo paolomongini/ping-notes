@@ -85,6 +85,23 @@
                 <data android:mimeType="application/zip" />
             </intent-filter>
 
+            <!-- Support opening .ping files. Most apps do not know what they
+                 are, and do not say their name here: MainActivity looks at it. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+
+                <data android:scheme="content" />
+                <data android:mimeType="application/vnd.pingnotes.notebook+zip" />
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+
+                <data android:mimeType="application/vnd.pingnotes.notebook+zip" />
+            </intent-filter>
+
             <!-- Support opening pdf files -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
@@ -129,7 +146,7 @@
 
        <provider
            android:name="com.superlist.super_native_extensions.DataProvider"
-           android:authorities="com.adilhanney.saber.SuperClipboardDataProvider"
+           android:authorities="io.github.paolomongini.pingnotes.SuperClipboardDataProvider"
            android:exported="true"
            android:grantUriPermissions="true" >
        </provider>

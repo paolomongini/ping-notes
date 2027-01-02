@@ -1,11 +1,8 @@
-import 'dart:io';
-
 import 'package:material_ui/material_ui.dart';
-import 'package:path/path.dart' as p;
-import 'package:saber/data/file_manager/file_manager.dart';
-import 'package:saber/pin/app/pin_app.dart';
-import 'package:saber/pin/app/pin_library.dart';
-import 'package:saber/pin/paper/paper_dialog.dart';
+import 'package:ping_notes/pin/app/pin_app.dart';
+import 'package:ping_notes/pin/app/pin_library.dart';
+import 'package:ping_notes/pin/app/pin_notebook_files.dart';
+import 'package:ping_notes/pin/paper/paper_dialog.dart';
 
 /// Chooses the text size and the paper of the notebook at [path] (relative
 /// to the documents folder) without opening it on screen.
@@ -15,9 +12,7 @@ Future<void> editNotebookPaper(BuildContext context, String path) async {
       messenger.showSnackBar(SnackBar(content: Text(message)));
   try {
     final handle = await pinNotebookStore.open(
-      Directory(
-        p.join(FileManager.documentsDirectory, path.replaceFirst('/', '')),
-      ),
+      PinNotebookFiles.directoryOf(path),
     );
     try {
       if (handle.notebook.readOnly) {

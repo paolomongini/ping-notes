@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+
+Name=Ping Notes
+Comment=Notebooks with handwriting, Markdown and PDFs on the same page
+Categories=Office;WordProcessor;
+
+Icon=io.github.paolomongini.pingnotes
+Exec=ping-notes %F
+MimeType=application/vnd.pingnotes.notebook+zip;application/sbn;application/sbn2;application/sba
+Terminal=false
+StartupWMClass=io.github.paolomongini.pingnotes

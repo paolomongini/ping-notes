@@ -51,7 +51,7 @@ fi
 
 buildName=$(grep -oP "(?<=buildName = ').*(?=')" lib/data/version.dart)
 IMAGE_NAME="ghcr.io/saber-notes/saber_test_env:$buildName"
-CONTAINER_NAME="saber_test_container"
+CONTAINER_NAME="ping_notes_test_container"
 
 # Remove image and container by running `./test.sh --clean`
 if [[ "$1" == "--clean" ]]; then

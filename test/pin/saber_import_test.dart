@@ -4,19 +4,19 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:saber/components/canvas/image/editor_image.dart';
-import 'package:saber/data/editor/editor_core_info.dart';
-import 'package:saber/data/file_manager/file_manager.dart';
-import 'package:saber/data/flavor_config.dart';
-import 'package:saber/data/tools/stroke_properties.dart';
-import 'package:saber/pin/elements/image/image_element.dart';
-import 'package:saber/pin/elements/markdown/markdown_element.dart';
-import 'package:saber/pin/elements/stroke/stroke_element.dart';
-import 'package:saber/pin/import/new_notebook.dart';
-import 'package:saber/pin/import/saber_import.dart';
-import 'package:saber/pin/model/page_data.dart';
-import 'package:saber/pin/storage/notebook_directory.dart';
-import 'package:saber/pin/storage/notebook_store.dart';
+import 'package:ping_notes/components/canvas/image/editor_image.dart';
+import 'package:ping_notes/data/editor/editor_core_info.dart';
+import 'package:ping_notes/data/file_manager/file_manager.dart';
+import 'package:ping_notes/data/flavor_config.dart';
+import 'package:ping_notes/data/tools/stroke_properties.dart';
+import 'package:ping_notes/pin/elements/image/image_element.dart';
+import 'package:ping_notes/pin/elements/markdown/markdown_element.dart';
+import 'package:ping_notes/pin/elements/stroke/stroke_element.dart';
+import 'package:ping_notes/pin/import/new_notebook.dart';
+import 'package:ping_notes/pin/import/saber_import.dart';
+import 'package:ping_notes/pin/model/page_data.dart';
+import 'package:ping_notes/pin/storage/notebook_directory.dart';
+import 'package:ping_notes/pin/storage/notebook_store.dart';
 
 import '../utils/test_mock_channel_handlers.dart';
 
@@ -130,7 +130,7 @@ void main() {
 
     setUp(() async {
       staging = await NotebookDirectory.prepare(
-        Directory(p.join(temp.path, 'x.pin')),
+        Directory(p.join(temp.path, 'x.ping')),
       );
       converter = SaberConverter(
         notebook: staging,
@@ -372,8 +372,8 @@ void main() {
         title: 'Penne',
         parent: temp,
       );
-      expect(p.basename(first.root.path), 'Penne.pin');
-      expect(p.basename(second.root.path), 'Penne (2).pin');
+      expect(p.basename(first.root.path), 'Penne.ping');
+      expect(p.basename(second.root.path), 'Penne (2).ping');
     });
 
     test('titles that are not valid folder names still import', () async {
@@ -384,7 +384,7 @@ void main() {
         parent: temp,
       );
       expect(notebook.root.parent.path, temp.path);
-      expect(p.basename(notebook.root.path), 'Fisica 1_2_ onde_.pin');
+      expect(p.basename(notebook.root.path), 'Fisica 1_2_ onde_.ping');
       expect((await notebook.readManifest()).title, 'Fisica 1/2: onde?');
     });
 

@@ -6,7 +6,7 @@
 #   ./dev.sh check    format check + analyze + all tests (required before merging into pin)
 #   ./dev.sh probe    pen/tablet probe: what Flutter reports for each device
 #   ./dev.sh demo [N] viewport demo with N pages (default 1000)
-#   ./dev.sh build    release build -> build/linux/x64/release/bundle/saber
+#   ./dev.sh build    release build -> build/linux/x64/release/bundle/ping-notes
 #   ./dev.sh <args>   any other flutter command, e.g. ./dev.sh pub get
 set -e
 cd "$(dirname "$0")"

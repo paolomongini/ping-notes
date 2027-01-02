@@ -1,9 +1,9 @@
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
-import 'package:saber/pin/editor/lasso_controller.dart';
-import 'package:saber/pin/viewport/page_layout.dart';
-import 'package:saber/pin/viewport/viewport_camera.dart';
+import 'package:ping_notes/pin/editor/lasso_controller.dart';
+import 'package:ping_notes/pin/viewport/page_layout.dart';
+import 'package:ping_notes/pin/viewport/viewport_camera.dart';
 
 /// What the lasso shows above the pages: the elements being moved, the loop
 /// and the frame around what is picked. In screen coordinates.
@@ -94,6 +94,7 @@ class _LassoPainter extends CustomPainter {
     canvas
       ..drawRect(frame, Paint()..color = color.withValues(alpha: 0.05))
       ..drawPath(_dashed(Path()..addRect(frame)), line);
+    if (!lasso.canChangePicked) return;
     for (final each in LassoController.corners) {
       final corner = camera
           .rectToScreen(LassoController.cornerOf(box, camera.scale, each))
@@ -139,6 +140,7 @@ class LassoMenu extends StatelessWidget {
   );
 
   Widget? _menu(BuildContext context) {
+    final canChange = lasso.canChangePicked;
     final box = lasso.worldBounds;
     if (box == null || lasso.isBusy || lasso.live != null) return null;
     final frame = camera.rectToScreen(box);
@@ -162,10 +164,13 @@ class LassoMenu extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             for (final (icon, label, action) in [
-              (Icons.control_point_duplicate, 'Duplicate', lasso.duplicate),
+              if (canChange)
+                (Icons.control_point_duplicate, 'Duplicate', lasso.duplicate),
               (Icons.copy, 'Copy (Ctrl+C)', lasso.copy),
-              (Icons.cut, 'Cut (Ctrl+X)', lasso.cut),
-              (Icons.delete_outline, 'Delete (Del)', lasso.delete),
+              if (canChange) ...[
+                (Icons.cut, 'Cut (Ctrl+X)', lasso.cut),
+                (Icons.delete_outline, 'Delete (Del)', lasso.delete),
+              ],
             ])
               IconButton(
                 tooltip: label,

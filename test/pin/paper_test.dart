@@ -7,23 +7,23 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:saber/components/home/preview_card.dart';
-import 'package:saber/data/file_manager/file_manager.dart';
-import 'package:saber/data/flavor_config.dart';
-import 'package:saber/data/prefs.dart';
-import 'package:saber/pin/app/notebook_screen.dart';
-import 'package:saber/pin/app/pin_app.dart';
-import 'package:saber/pin/elements/markdown/markdown_element.dart';
-import 'package:saber/pin/elements/pin_element.dart';
-import 'package:saber/pin/import/new_notebook.dart';
-import 'package:saber/pin/model/geometry.dart';
-import 'package:saber/pin/model/page_data.dart';
-import 'package:saber/pin/paper/paper.dart';
-import 'package:saber/pin/paper/paper_dialog.dart';
-import 'package:saber/pin/paper/text_grid.dart';
-import 'package:saber/pin/sheets/post_it.dart';
-import 'package:saber/pin/sidebar/page_commands.dart';
-import 'package:saber/pin/viewport/pin_viewport.dart';
+import 'package:ping_notes/components/home/preview_card.dart';
+import 'package:ping_notes/data/file_manager/file_manager.dart';
+import 'package:ping_notes/data/flavor_config.dart';
+import 'package:ping_notes/data/prefs.dart';
+import 'package:ping_notes/pin/app/notebook_screen.dart';
+import 'package:ping_notes/pin/app/pin_app.dart';
+import 'package:ping_notes/pin/elements/markdown/markdown_element.dart';
+import 'package:ping_notes/pin/elements/pin_element.dart';
+import 'package:ping_notes/pin/import/new_notebook.dart';
+import 'package:ping_notes/pin/model/geometry.dart';
+import 'package:ping_notes/pin/model/page_data.dart';
+import 'package:ping_notes/pin/paper/paper.dart';
+import 'package:ping_notes/pin/paper/paper_dialog.dart';
+import 'package:ping_notes/pin/paper/text_grid.dart';
+import 'package:ping_notes/pin/sheets/post_it.dart';
+import 'package:ping_notes/pin/sidebar/page_commands.dart';
+import 'package:ping_notes/pin/viewport/pin_viewport.dart';
 import 'package:sbn/canvas_background_pattern.dart';
 
 import '../utils/test_mock_channel_handlers.dart';
@@ -154,7 +154,7 @@ void main() {
           '/pin_paper_test_${DateTime.now().microsecondsSinceEpoch}';
       folder = Directory('${FileManager.documentsDirectory}$relative')
         ..createSync(recursive: true);
-      path = '$relative/Notes.pin';
+      path = '$relative/Notes.ping';
       await createNotebook(
         parent: folder,
         title: 'Notes',

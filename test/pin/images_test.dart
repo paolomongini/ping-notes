@@ -7,21 +7,21 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:material_ui/material_ui.dart';
-import 'package:saber/data/file_manager/file_manager.dart';
-import 'package:saber/data/flavor_config.dart';
-import 'package:saber/data/prefs.dart';
-import 'package:saber/pin/app/notebook_screen.dart';
-import 'package:saber/pin/app/pin_app.dart';
-import 'package:saber/pin/editor/lasso_overlay.dart';
-import 'package:saber/pin/elements/image/image_element.dart';
-import 'package:saber/pin/images/image_clipboard.dart';
-import 'package:saber/pin/images/image_preparation.dart';
-import 'package:saber/pin/images/insert_images.dart';
-import 'package:saber/pin/import/new_notebook.dart';
-import 'package:saber/pin/model/geometry.dart';
-import 'package:saber/pin/model/page_data.dart';
-import 'package:saber/pin/sheets/post_it.dart';
-import 'package:saber/pin/viewport/pin_viewport.dart';
+import 'package:ping_notes/data/file_manager/file_manager.dart';
+import 'package:ping_notes/data/flavor_config.dart';
+import 'package:ping_notes/data/prefs.dart';
+import 'package:ping_notes/pin/app/notebook_screen.dart';
+import 'package:ping_notes/pin/app/pin_app.dart';
+import 'package:ping_notes/pin/editor/lasso_overlay.dart';
+import 'package:ping_notes/pin/elements/image/image_element.dart';
+import 'package:ping_notes/pin/images/image_clipboard.dart';
+import 'package:ping_notes/pin/images/image_preparation.dart';
+import 'package:ping_notes/pin/images/insert_images.dart';
+import 'package:ping_notes/pin/import/new_notebook.dart';
+import 'package:ping_notes/pin/model/geometry.dart';
+import 'package:ping_notes/pin/model/page_data.dart';
+import 'package:ping_notes/pin/sheets/post_it.dart';
+import 'package:ping_notes/pin/viewport/pin_viewport.dart';
 
 import '../utils/test_mock_channel_handlers.dart';
 
@@ -176,7 +176,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           key: ValueKey(title),
-          home: PinNotebookScreen(path: '$relative/$title.pin'),
+          home: PinNotebookScreen(path: '$relative/$title.ping'),
         ),
       );
       await settle(
@@ -231,7 +231,7 @@ void main() {
       expect(find.byTooltip('Duplicate'), findsOneWidget, reason: 'picked');
       final asset = images(tester, 'pg_One').single.asset;
       expect(
-        File('${folder.path}/One.pin/assets/$asset').readAsBytesSync(),
+        File('${folder.path}/One.ping/assets/$asset').readAsBytesSync(),
         _png(200, 100),
       );
       final lasso = tester.widget<LassoMenu>(find.byType(LassoMenu)).lasso;
@@ -390,7 +390,10 @@ void main() {
       await control(tester, LogicalKeyboardKey.keyV);
       await settle(tester, () => images(tester, 'pg_Two').isNotEmpty);
       expect(images(tester, 'pg_Two').single.asset, asset);
-      expect(File('${folder.path}/Two.pin/assets/$asset').existsSync(), isTrue);
+      expect(
+        File('${folder.path}/Two.ping/assets/$asset').existsSync(),
+        isTrue,
+      );
       await close(tester);
 
       await open(tester, 'One');

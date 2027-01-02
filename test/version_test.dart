@@ -4,10 +4,10 @@ library;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:saber/components/settings/update_manager.dart';
-import 'package:saber/data/locales.dart';
-import 'package:saber/data/saber_version.dart';
-import 'package:saber/data/version.dart';
+import 'package:ping_notes/components/settings/update_manager.dart';
+import 'package:ping_notes/data/locales.dart';
+import 'package:ping_notes/data/ping_version.dart';
+import 'package:ping_notes/data/version.dart';
 
 const dummyChangelog = 'Release_notes_will_be_added_here';
 
@@ -46,7 +46,9 @@ void main() {
       reason: 'Dummy text found in Android changelog',
     );
 
-    final flatpakMetadata = File('flatpak/com.adilhanney.saber.metainfo.xml');
+    final flatpakMetadata = File(
+      'flatpak/io.github.paolomongini.pingnotes.metainfo.xml',
+    );
     expect(flatpakMetadata.existsSync(), true);
     final flatpakMetadataContents = await flatpakMetadata.readAsString();
     expect(
@@ -57,7 +59,9 @@ void main() {
   });
 
   test('Check that metainfo <release> tags are in the right place', () async {
-    final flatpakMetadata = File('flatpak/com.adilhanney.saber.metainfo.xml');
+    final flatpakMetadata = File(
+      'flatpak/io.github.paolomongini.pingnotes.metainfo.xml',
+    );
     expect(flatpakMetadata.existsSync(), true);
     final flatpakMetadataContents = await flatpakMetadata.readAsString();
 
@@ -82,8 +86,8 @@ void main() {
   });
 
   test('Test that buildNumber parses to buildName', () {
-    final fromNumber = SaberVersion.fromNumber(buildNumber);
-    final fromName = SaberVersion.fromName(buildName);
+    final fromNumber = PingVersion.fromNumber(buildNumber);
+    final fromName = PingVersion.fromName(buildName);
 
     expect(
       fromNumber.buildNumberWithoutRevision,
@@ -123,9 +127,9 @@ void main() {
     }
   });
 
-  group('SaberVersion class', () {
+  group('PingVersion class', () {
     test('getters', () {
-      final version = SaberVersion.fromNumber(127018);
+      final version = PingVersion.fromNumber(127018);
       expect(version.buildName, '1.27.1');
       expect(version.buildNameWithCommas, '1,27,1');
       expect(version.buildNumber, 127018);
@@ -133,35 +137,35 @@ void main() {
       expect(version.copyWith(revision: 5).buildNumber, 127015);
     });
     test('Equality', () {
-      final version = SaberVersion.fromNumber(127018);
+      final version = PingVersion.fromNumber(127018);
 
-      final sameVersion = SaberVersion.fromNumber(127018);
+      final sameVersion = PingVersion.fromNumber(127018);
       expect(version == sameVersion, true);
-      final sameVersionRevised = SaberVersion.fromNumber(127019);
+      final sameVersionRevised = PingVersion.fromNumber(127019);
       expect(version == sameVersionRevised, true);
 
-      final previousVersion = SaberVersion.fromNumber(127000);
+      final previousVersion = PingVersion.fromNumber(127000);
       expect(version == previousVersion, false);
-      final nextVersion = SaberVersion.fromNumber(127020);
+      final nextVersion = PingVersion.fromNumber(127020);
       expect(version == nextVersion, false);
     });
     test('Object overrides', () {
-      final version = SaberVersion.fromNumber(127018);
+      final version = PingVersion.fromNumber(127018);
       expect(version.toString(), '1.27.1');
       expect(version.hashCode, Object.hash(1, 27, 1));
     });
     test('bumpMajor', () {
-      final version = SaberVersion.fromNumber(127018);
+      final version = PingVersion.fromNumber(127018);
       final bumped = version.bumpMajor();
       expect(bumped.buildName, '2.0.0');
     });
     test('bumpMinor', () {
-      final version = SaberVersion.fromNumber(127018);
+      final version = PingVersion.fromNumber(127018);
       final bumped = version.bumpMinor();
       expect(bumped.buildName, '1.28.0');
     });
     test('bumpPatch', () {
-      final version = SaberVersion.fromNumber(127018);
+      final version = PingVersion.fromNumber(127018);
       final bumped = version.bumpPatch();
       expect(bumped.buildName, '1.27.2');
     });

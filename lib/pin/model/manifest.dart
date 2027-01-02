@@ -1,9 +1,9 @@
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
-
-import 'package:saber/pin/elements/pin_element.dart';
-import 'package:saber/pin/model/geometry.dart';
+import 'package:flutter/foundation.dart';
+import 'package:ping_notes/pin/elements/pin_element.dart';
+import 'package:ping_notes/pin/model/geometry.dart';
 
 /// An entry in a chapter: a page or a nested chapter.
 sealed class ChapterItem {
@@ -79,11 +79,119 @@ final class Chapter extends ChapterItem {
   }
 }
 
+/// One of the versions of a page in doubt, as a device saved it.
+final class PageVersion {
+  const new({
+    required this.file,
+    required this.device,
+    required this.time,
+    this.attached = const {},
+    this.attachments = const {},
+  });
+
+  /// File name inside `pages/`, or compressed in the history.
+  final String file;
+
+  /// The name of the device, shown to the user.
+  final String device;
+  final DateTime time;
+
+  /// What was fastened to the page then: the files of those pages, by id, and
+  /// how each is fastened, by mother.
+  final Map<String, String> attached;
+  final Map<String, List<Attachment>> attachments;
+
+  Json toJson() => {
+    'file': file,
+    'device': device,
+    'time': time.toUtc().toIso8601String(),
+    if (attached.isNotEmpty) ...{
+      'attached': attached,
+      'attachments': Attachment.allToJson(attachments),
+    },
+  };
+
+  static PageVersion? tryParse(Object? json) {
+    if (json is! Json) return null;
+    final file = json['file'], time = json['time'], device = json['device'];
+    if (file is! String) return null;
+    return PageVersion(
+      file: file,
+      device: device is String ? device : '?',
+      time:
+          (time is String ? DateTime.tryParse(time) : null)?.toUtc() ??
+          DateTime.utc(1970),
+      attached: {
+        if (json['attached'] case final Json attached)
+          for (final MapEntry(:key, :value) in attached.entries)
+            if (value is String) key: value,
+      },
+      attachments: Attachment.parseAll(json['attachments']),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) => other is PageVersion && other.file == file;
+
+  @override
+  int get hashCode => file.hashCode;
+}
+
+/// Two devices changed the same things of a page: what is in doubt, and the
+/// versions to choose from.
+final class PageConflict {
+  new({
+    this.base,
+    List<PageVersion> versions = const [],
+    Set<String> doubts = const {},
+  }) : versions = List.unmodifiable(versions),
+       doubts = Set.unmodifiable(doubts);
+
+  /// In [doubts], stands for the page itself: its paper, its size.
+  static const pageItself = 'page';
+
+  /// The file of the last version both had, if there are two [versions] and
+  /// it is known.
+  final String? base;
+  final List<PageVersion> versions;
+
+  /// The elements of the merged page that are in doubt.
+  final Set<String> doubts;
+
+  Iterable<String> get files => [
+    ?base,
+    for (final version in versions) ...[
+      version.file,
+      ...version.attached.values,
+    ],
+  ];
+
+  Json toJson() => {
+    'base': ?base,
+    'versions': [for (final version in versions) version.toJson()],
+    'doubts': doubts.toList()..sort(),
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is PageConflict &&
+      other.base == base &&
+      listEquals(other.versions, versions) &&
+      setEquals(other.doubts, doubts);
+
+  @override
+  int get hashCode => Object.hash(
+    base,
+    Object.hashAll(versions),
+    Object.hashAllUnordered(doubts),
+  );
+}
+
 /// Where the current version of a page is stored.
 final class PageEntry {
   const new({
     required this.file,
-    this.conflict = false,
+    this.conflict,
     this.size,
     this.extra = const {},
   });
@@ -95,19 +203,23 @@ final class PageEntry {
   /// reading its file. Null in manifests written before it was added.
   final PageSize? size;
 
-  /// Set on the copy created when two devices changed the same page.
-  /// Shown with a yellow background until the user resolves it.
-  final bool conflict;
+  /// Set when two devices changed the same things of the page, until the
+  /// user decides.
+  final PageConflict? conflict;
 
   /// Unknown fields, written back unchanged.
   final Json extra;
 
-  static const _keys = {'file', 'conflict', 'size'};
+  static const _keys = {..._keysWithoutSize, 'size'};
+
+  /// Every file the page needs, the versions in doubt included.
+  Iterable<String> get files => [file, ...?conflict?.files];
 
   Json toJson() => {
     ...extra,
     'file': file,
-    'conflict': conflict,
+    'conflict': conflict != null,
+    ...?conflict?.toJson(),
     if (size != null) 'size': size!.toJson(),
   };
 
@@ -122,13 +234,35 @@ final class PageEntry {
     }
     return PageEntry(
       file: json['file']! as String,
-      conflict: json['conflict'] as bool? ?? false,
+      conflict: json['conflict'] == true
+          ? PageConflict(
+              base: switch (json['base']) {
+                final String file => file,
+                _ => null,
+              },
+              versions: [
+                if (json['versions'] case final List<Object?> versions)
+                  for (final version in versions)
+                    ?PageVersion.tryParse(version),
+              ],
+              doubts: {
+                if (json['doubts'] case final List<Object?> doubts)
+                  ...doubts.whereType<String>(),
+              },
+            )
+          : null,
       size: size,
       extra: extraFields(json, size == null ? _keysWithoutSize : _keys),
     );
   }
 
-  static const _keysWithoutSize = {'file', 'conflict'};
+  static const _keysWithoutSize = {
+    'file',
+    'conflict',
+    'base',
+    'versions',
+    'doubts',
+  };
 }
 
 final class Bookmark {
@@ -344,6 +478,7 @@ final class Manifest {
     required this.title,
     this.revision = 0,
     this.parentRevisionHash,
+    this.savedAt,
     List<Chapter> chapters = const [],
     Map<String, PageEntry> pages = const {},
     List<Bookmark> bookmarks = const [],
@@ -358,7 +493,9 @@ final class Manifest {
   ///
   /// 2 added [attachments]. A notebook of format 1 has none and is read as
   /// it is; the next save writes it as 2.
-  static const currentFormat = 2;
+  /// 3 added [savedAt], the versions of pages in doubt and the `history` folder: an older Pin would delete
+  /// the page files that only the history uses, so it opens it read-only.
+  static const currentFormat = 3;
 
   final int format;
   final String id;
@@ -369,6 +506,9 @@ final class Manifest {
 
   /// Used by sync to find the common ancestor of two versions.
   final String? parentRevisionHash;
+
+  /// When it was committed (UTC). Null in notebooks from before format 3.
+  final DateTime? savedAt;
 
   final List<Chapter> chapters;
   final Map<String, PageEntry> pages;
@@ -399,11 +539,17 @@ final class Manifest {
     'title',
     'revision',
     'parentRevisionHash',
+    'savedAt',
     'chapters',
     'pages',
     'bookmarks',
     'attachments',
     'settings',
+  };
+
+  /// Every page file this state needs.
+  Set<String> get pageFiles => {
+    for (final entry in pages.values) ...entry.files,
   };
 
   /// Page ids in reading order across all chapters. The pages fastened to
@@ -461,6 +607,7 @@ final class Manifest {
     'title': title,
     'revision': revision,
     'parentRevisionHash': parentRevisionHash,
+    'savedAt': ?savedAt?.toUtc().toIso8601String(),
     'chapters': [for (final chapter in chapters) chapter.toChapterJson()],
     'pages': {
       for (final MapEntry(:key, :value) in pages.entries) key: value.toJson(),
@@ -476,6 +623,10 @@ final class Manifest {
     title: json['title']! as String,
     revision: json['revision'] as int? ?? 0,
     parentRevisionHash: json['parentRevisionHash'] as String?,
+    savedAt: switch (json['savedAt']) {
+      final String time => DateTime.tryParse(time)?.toUtc(),
+      _ => null,
+    },
     chapters: [
       for (final chapter in json['chapters'] as List? ?? const [])
         Chapter.fromJson(chapter as Json),
@@ -505,6 +656,7 @@ final class Manifest {
   }
 
   Manifest copyWith({
+    String? id,
     String? title,
     int? revision,
     List<Chapter>? chapters,
@@ -513,10 +665,11 @@ final class Manifest {
     Map<String, List<Attachment>>? attachments,
   }) => Manifest(
     format: format,
-    id: id,
+    id: id ?? this.id,
     title: title ?? this.title,
     revision: revision ?? this.revision,
     parentRevisionHash: parentRevisionHash,
+    savedAt: savedAt,
     chapters: chapters ?? this.chapters,
     pages: pages ?? this.pages,
     bookmarks: bookmarks ?? this.bookmarks,

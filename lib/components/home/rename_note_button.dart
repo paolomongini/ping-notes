@@ -2,13 +2,14 @@ import 'dart:io';
 
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:saber/components/theming/adaptive_alert_dialog.dart';
-import 'package:saber/components/theming/adaptive_text_field.dart';
-import 'package:saber/data/file_manager/file_manager.dart';
-import 'package:saber/i18n/strings.g.dart';
-import 'package:saber/pages/editor/editor.dart';
-import 'package:saber/pin/app/pin_library.dart';
-import 'package:saber/pin/app/pin_notebook_files.dart';
+import 'package:ping_notes/components/theming/adaptive_alert_dialog.dart';
+import 'package:ping_notes/components/theming/adaptive_text_field.dart';
+import 'package:ping_notes/data/file_manager/file_manager.dart';
+import 'package:ping_notes/i18n/strings.g.dart';
+import 'package:ping_notes/pages/editor/editor.dart';
+import 'package:ping_notes/pin/app/pin_library.dart';
+import 'package:ping_notes/pin/app/pin_notebook_files.dart';
+import 'package:ping_notes/pin/storage/notebook_directory.dart';
 
 class RenameNoteButton extends StatelessWidget {
   const new({
@@ -79,10 +80,14 @@ class _RenameNoteDialogState extends State<_RenameNoteDialog> {
     // Pin: a notebook is a folder; another notebook may already use the
     // folder name this name turns into (it may also be this notebook).
     if (PinLibrary.isNotebookPath(widget.existingPath)) {
-      final folder =
-          '$parentFolder${PinNotebookFiles.folderNameFor(noteName)}.pin';
-      return folder != widget.existingPath &&
-          PinNotebookFiles.directoryOf(folder).existsSync();
+      final name = PinNotebookFiles.folderNameFor(noteName);
+      return const [NotebookDirectory.extension, NotebookDirectory.oldExtension]
+          .map((extension) => '$parentFolder$name$extension')
+          .any(
+            (folder) =>
+                folder != widget.existingPath &&
+                PinNotebookFiles.directoryOf(folder).existsSync(),
+          );
     }
     final file = File(parentFolder + noteName);
     return file.existsSync();

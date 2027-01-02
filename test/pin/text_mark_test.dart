@@ -3,22 +3,22 @@ import 'dart:ui';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:saber/data/flavor_config.dart';
-import 'package:saber/data/tools/stroke_properties.dart';
-import 'package:saber/pin/editor/ink_controller.dart';
-import 'package:saber/pin/editor/pin_tools.dart';
-import 'package:saber/pin/elements/pin_element.dart';
-import 'package:saber/pin/elements/standard_elements.dart';
-import 'package:saber/pin/elements/stroke/stroke_element.dart';
-import 'package:saber/pin/elements/stroke/stroke_render.dart';
-import 'package:saber/pin/elements/text_mark/text_mark_element.dart';
-import 'package:saber/pin/model/geometry.dart';
-import 'package:saber/pin/model/manifest.dart';
-import 'package:saber/pin/model/open_notebook.dart';
-import 'package:saber/pin/model/outline.dart';
-import 'package:saber/pin/model/page_data.dart';
-import 'package:saber/pin/text/page_text.dart';
-import 'package:saber/pin/viewport/page_layout.dart';
+import 'package:ping_notes/data/flavor_config.dart';
+import 'package:ping_notes/data/tools/stroke_properties.dart';
+import 'package:ping_notes/pin/editor/ink_controller.dart';
+import 'package:ping_notes/pin/editor/pin_tools.dart';
+import 'package:ping_notes/pin/elements/pin_element.dart';
+import 'package:ping_notes/pin/elements/standard_elements.dart';
+import 'package:ping_notes/pin/elements/stroke/stroke_element.dart';
+import 'package:ping_notes/pin/elements/stroke/stroke_render.dart';
+import 'package:ping_notes/pin/elements/text_mark/text_mark_element.dart';
+import 'package:ping_notes/pin/model/geometry.dart';
+import 'package:ping_notes/pin/model/manifest.dart';
+import 'package:ping_notes/pin/model/open_notebook.dart';
+import 'package:ping_notes/pin/model/outline.dart';
+import 'package:ping_notes/pin/model/page_data.dart';
+import 'package:ping_notes/pin/text/page_text.dart';
+import 'package:ping_notes/pin/viewport/page_layout.dart';
 
 import 'text_selection_test.dart' show FakeTexts, sample;
 
@@ -109,7 +109,7 @@ void main() {
       for (final (i, stroke) in element.inkStrokes.indexed) {
         expect(stroke.tool, 'Highlighter');
         expect(stroke.pressure, isFalse);
-        final saber = StrokeRender.saberStroke(stroke);
+        final saber = StrokeRender.penStroke(stroke);
         final bounds = saber.highQualityPath.getBounds();
         final rect = element.rects[i];
         expect(bounds.top, closeTo(rect.top, 1));
@@ -130,7 +130,7 @@ void main() {
 
     test('a box narrower than the line height still draws', () {
       final element = mark(rects: const [Rect.fromLTRB(50, 100, 54, 112)]);
-      final bounds = StrokeRender.saberStroke(element.inkStrokes.single)
+      final bounds = StrokeRender.penStroke(element.inkStrokes.single)
           .highQualityPath
           .getBounds();
       expect(bounds.isFinite, isTrue);

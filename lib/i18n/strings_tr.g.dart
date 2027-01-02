@@ -69,7 +69,7 @@ class _Translations$home$tr extends Translations$home$en {
 	@override late final _Translations$home$titles$tr titles = _Translations$home$titles$tr._(_root);
 	@override late final _Translations$home$tooltips$tr tooltips = _Translations$home$tooltips$tr._(_root);
 	@override late final _Translations$home$create$tr create = _Translations$home$create$tr._(_root);
-	@override String get welcome => 'Saber\'a hoş geldiniz';
+	@override String get welcome => 'Ping Notes\'a hoş geldiniz';
 	@override String get invalidFormat => 'Seçtiğiniz dosya desteklenmiyor. Lütfen bir .sbn, .sbn2, .sba veya .pdf dosyası seçin.';
 	@override String get noFiles => 'Dosya yok';
 	@override String get noPreviewAvailable => 'Önizleme mevcut değil';
@@ -118,7 +118,7 @@ class _Translations$settings$tr extends Translations$settings$en {
 	];
 	@override late final _Translations$settings$reset$tr reset = _Translations$settings$reset$tr._(_root);
 	@override String get resyncEverything => 'Her şeyi yeniden senkronize et';
-	@override String get openDataDir => 'Saber klasörünü aç';
+	@override String get openDataDir => 'Ping Notes klasörünü aç';
 	@override late final _Translations$settings$customDataDir$tr customDataDir = _Translations$settings$customDataDir$tr._(_root);
 	@override String get autosaveDisabled => 'Asla';
 	@override String get shapeRecognitionDisabled => 'Asla';
@@ -147,11 +147,6 @@ class _Translations$login$tr extends Translations$login$en {
 	// Translations
 	@override String get title => 'Giriş yap';
 	@override late final _Translations$login$form$tr form = _Translations$login$form$tr._(_root);
-	@override TextSpan signup({required InlineSpanBuilder linkToSignup}) => TextSpan(children: [
-		const TextSpan(text: 'Henüz hesabınız yok mu? '),
-		linkToSignup('Hesap oluşturmak için tıklayın'),
-		const TextSpan(text: '!'),
-	]);
 	@override TextSpan notYou({required InlineSpanBuilder undoLogin}) => TextSpan(children: [
 		const TextSpan(text: 'Siz değil misiniz? '),
 		undoLogin('Başka bir hesap seçin'),
@@ -159,7 +154,6 @@ class _Translations$login$tr extends Translations$login$en {
 	]);
 	@override late final _Translations$login$status$tr status = _Translations$login$status$tr._(_root);
 	@override late final _Translations$login$ncLoginStep$tr ncLoginStep = _Translations$login$ncLoginStep$tr._(_root);
-	@override late final _Translations$login$encLoginStep$tr encLoginStep = _Translations$login$encLoginStep$tr._(_root);
 }
 
 // Path: profile
@@ -180,7 +174,6 @@ class _Translations$profile$tr extends Translations$profile$en {
 		_Translations$profile$faq$0$tr._(_root),
 		_Translations$profile$faq$1$tr._(_root),
 		_Translations$profile$faq$2$tr._(_root),
-		_Translations$profile$faq$3$tr._(_root),
 	];
 }
 
@@ -191,9 +184,8 @@ class _Translations$appInfo$tr extends Translations$appInfo$en {
 	final TranslationsTr _root; // ignore: unused_field
 
 	// Translations
-	@override String licenseNotice({required Object buildYear}) => 'Saber  Copyright © 2022-${buildYear}  Adil Hanney\nBu program hiçbir şeyi garanti etmez ve güvence vermez.\nBu program özgür (free) bir yazılımdır ve belli koşullar sağlandığında yeniden dağıtıma müsaittir.';
+	@override String licenseNotice({required Object buildYear}) => 'Ping Notes  Copyright © 2026-${buildYear}  Paolo Mongini\nBased on Saber  Copyright © 2022-${buildYear}  Adil Hanney\nBu program hiçbir şeyi garanti etmez ve güvence vermez.\nBu program özgür (free) bir yazılımdır ve belli koşullar sağlandığında yeniden dağıtıma müsaittir.';
 	@override String get debug => 'DEBUG';
-	@override String get sponsorButton => 'Beni sponsorlamak veya daha fazla alan satın almak için buraya tıkla';
 	@override String get licenseButton => 'Lisans bilgisinin detaylarını görmek için buraya tıkla';
 	@override String get privacyPolicyButton => 'Gizlilik Politikasını görmek için buraya tıkla';
 }
@@ -408,7 +400,7 @@ class _Translations$sentry$consent$tr extends Translations$sentry$consent$en {
 	final TranslationsTr _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Saber\'i iyileştirmeye yardım et?';
+	@override String get title => 'Ping Notes\'i iyileştirmeye yardım et?';
 	@override late final _Translations$sentry$consent$description$tr description = _Translations$sentry$consent$description$tr._(_root);
 	@override late final _Translations$sentry$consent$answers$tr answers = _Translations$sentry$consent$answers$tr._(_root);
 }
@@ -440,7 +432,7 @@ class _Translations$settings$prefLabels$tr extends Translations$settings$prefLab
 	@override String get layoutSize => 'Yerleşim tipi';
 	@override String get customAccentColor => 'Farklı ana renk';
 	@override String get hyperlegibleFont => 'Hyperlegible font';
-	@override String get shouldCheckForUpdates => 'Otomatik olarak Saber güncellemelerini kontrol et';
+	@override String get shouldCheckForUpdates => 'Otomatik olarak Ping Notes güncellemelerini kontrol et';
 	@override String get shouldAlwaysAlertForUpdates => 'Hızlı güncellemeler';
 	@override String get allowInsecureConnections => 'Güvensiz bağlantılara izin ver';
 	@override String get editorToolbarAlignment => 'Editör araç çubuğunun yerleşimi';
@@ -459,7 +451,7 @@ class _Translations$settings$prefLabels$tr extends Translations$settings$prefLab
 	@override String get autosave => 'Otomatik kayıt';
 	@override String get shapeRecognitionDelay => 'Şekil tanıma gecikmesi';
 	@override String get autoStraightenLines => 'Çizgileri otomatik düzleştir';
-	@override String get customDataDir => 'Özel Saber klasörü';
+	@override String get customDataDir => 'Özel Ping Notes klasörü';
 	@override String get sentry => 'Hata raporlama';
 }
 
@@ -471,7 +463,7 @@ class _Translations$settings$prefDescriptions$tr extends Translations$settings$p
 
 	// Translations
 	@override String get hyperlegibleFont => 'Atkinson Hyperlegible, görme sorunu yaşayanların okumasını kolaylaştıran bir fonttur';
-	@override String get allowInsecureConnections => '(Önerilmez) Saber\'ın kendinden imzalı/güvensiz sertifika kullanan sunuculara bağlanmasına izin verir';
+	@override String get allowInsecureConnections => '(Önerilmez) Ping Notes\'ın kendinden imzalı/güvensiz sertifika kullanan sunuculara bağlanmasına izin verir';
 	@override String get preferGreyscale => 'E-mürekkep ekranlar için';
 	@override String get autoClearWhiteboardOnExit => 'Diğer cihazlarınıza senkronize edilmeye devam edecek';
 	@override String get disableEraserAfterUse => 'Silgiyi kullandıktan sonra otomatik olarak kaleme geçer';
@@ -570,7 +562,6 @@ class _Translations$login$status$tr extends Translations$login$status$en {
 	@override String get loggedOut => 'Çıkış yapıldı';
 	@override String get tapToLogin => 'Nextcloud oturumu açmak için tıklayın';
 	@override String hi({required Object u}) => 'Merhaba, ${u}!';
-	@override String get almostDone => 'Senkronizasyona hazırız, giriş yapmayı tamamlamak için tıklayın';
 	@override String get loggedIn => 'Nextcloud\'a giriş yapıldı';
 }
 
@@ -582,32 +573,9 @@ class _Translations$login$ncLoginStep$tr extends Translations$login$ncLoginStep$
 
 	// Translations
 	@override String get whereToStoreData => 'Verilerinizi nerede saklamak istediğinizi seçin:';
-	@override String get saberNcServer => 'Saber\'ın resmi Nextcloud sunucus';
-	@override String get otherNcServer => 'Diğer Nextcloud sunucusu';
 	@override String get serverUrl => 'Sunucu URL\'i';
-	@override String get loginWithSaber => 'Saber ile giriş yap';
 	@override String get loginWithNextcloud => 'Nextcloud ile giriş yap';
 	@override late final _Translations$login$ncLoginStep$loginFlow$tr loginFlow = _Translations$login$ncLoginStep$loginFlow$tr._(_root);
-}
-
-// Path: login.encLoginStep
-class _Translations$login$encLoginStep$tr extends Translations$login$encLoginStep$en {
-	_Translations$login$encLoginStep$tr._(TranslationsTr root) : this._root = root, super.internal(root);
-
-	final TranslationsTr _root; // ignore: unused_field
-
-	// Translations
-	@override String get enterEncPassword => 'Verilerinizi korumak için lütfen şifreleme parolanızı girin:';
-	@override String get newToSaber => 'Saber\'da ilk seferiniz mi? Yeni bir şifreleme parolası girin.';
-	@override String get encPassword => 'Şifreleme parolası';
-	@override String get encFaqTitle => 'Sıkça sorulan sorular';
-	@override String get wrongEncPassword => 'Verilen parola ile şifre çözülemedi. Lütfen parolayı tekrar girin.';
-	@override String get connectionFailed => 'Sunucuya bağlanılamadı. Lütfen daha sonra tekrar deneyin.';
-	@override List<dynamic> get encFaq => [
-		_Translations$login$encLoginStep$encFaq$0$tr._(_root),
-		_Translations$login$encLoginStep$encFaq$1$tr._(_root),
-		_Translations$login$encLoginStep$encFaq$2$tr._(_root),
-	];
 }
 
 // Path: profile.quickLinks
@@ -640,7 +608,7 @@ class _Translations$profile$faq$1$tr extends Translations$profile$faq$1$en {
 
 	// Translations
 	@override String get q => 'Nextcloud parolamı nasıl değiştirebilirim?';
-	@override String get a => 'Sunucu websitesine gidin ve hesabınıza giriş yapın. Arayüzde Ayarlar > Güvenlik > Parola değiştir yolunu takip edin. Parolanızı değiştirdikten sonra Saber\'dan çıkış yapıp tekrardan giriş yapmanız gerekecek.';
+	@override String get a => 'Sunucu websitesine gidin ve hesabınıza giriş yapın. Arayüzde Ayarlar > Güvenlik > Parola değiştir yolunu takip edin. Parolanızı değiştirdikten sonra Ping Notes\'dan çıkış yapıp tekrardan giriş yapmanız gerekecek.';
 }
 
 // Path: profile.faq.2
@@ -650,19 +618,8 @@ class _Translations$profile$faq$2$tr extends Translations$profile$faq$2$en {
 	final TranslationsTr _root; // ignore: unused_field
 
 	// Translations
-	@override String get q => 'Şifreleme parolamı nasıl değiştirebilirim?';
-	@override String get a => '"1. Saber\'dan çıkış yap. Veri kaybı yaşamamak için çıkış yapmadan önce senkronizasyonun tamamlandığından emin olun (ana sayfada senkronizasyon ilerlemesini görebilirsiniz)."\n2. Sunucu websitesine gidin ve \'Saber\' klasörünü silin. Bu sunucudaki tüm notları silecek.\n"3. Saber\'a giriş yap. Tekrar giriş yaparken yeni şifreleme parolanızı belirleyebilirsiniz.\n4. Diğer cihazlarınızda da Saber\'dan çıkış yapıp tekrar giriş yapmayı unutmayın.';
-}
-
-// Path: profile.faq.3
-class _Translations$profile$faq$3$tr extends Translations$profile$faq$3$en {
-	_Translations$profile$faq$3$tr._(TranslationsTr root) : this._root = root, super.internal(root);
-
-	final TranslationsTr _root; // ignore: unused_field
-
-	// Translations
 	@override String get q => 'Hesabımı nasıl silebilirim?';
-	@override String get a => 'Üstte yer alan "${_root.profile.quickLinks.deleteAccount}" butonuna tıklayın, gerekirse giriş yapın.\nEğer resmi Saber sunucusunu kullanıyorsanız hesabınız 1 haftalık bekleme süresinden sonra silinecek. adilhanney@disroot.org adresinden benimle iletişime geçerek silinme talebini iptal edebilirsiniz.\nEğer üçüncü parti bir sunucu kullanıyorsanız hesabınızı silme seçeneği sunulmuyor olabilir: daha fazla bilgi için ilgili sunucunun gizlilik politikasını inceleyin.';
+	@override String get a => 'Üstte yer alan "${_root.profile.quickLinks.deleteAccount}" butonuna tıklayın, gerekirse giriş yapın.\nEğer üçüncü parti bir sunucu kullanıyorsanız hesabınızı silme seçeneği sunulmuyor olabilir: daha fazla bilgi için ilgili sunucunun gizlilik politikasını inceleyin.';
 }
 
 // Path: editor.toolbar
@@ -790,8 +747,6 @@ class _Translations$editor$menu$tr extends Translations$editor$menu$en {
 	@override String get backgroundImageFit => 'Arkaplan görüntüsünü sığdır';
 	@override String get backgroundPattern => 'Arkaplan deseni';
 	@override String get import => 'İçe aktar';
-	@override String get watchServer => 'Sunucudaki değişiklikleri izle';
-	@override String get watchServerReadOnly => 'Sunucu izlenirken düzenleme yapılamaz';
 	@override late final _Translations$editor$menu$boxFits$tr boxFits = _Translations$editor$menu$boxFits$tr._(_root);
 	@override late final _Translations$editor$menu$bgPatterns$tr bgPatterns = _Translations$editor$menu$bgPatterns$tr._(_root);
 }
@@ -815,7 +770,6 @@ class _Translations$editor$readOnlyBanner$tr extends Translations$editor$readOnl
 
 	// Translations
 	@override String get title => 'Yalnızca okunabilir mod';
-	@override String get watchingServer => 'Şu an sunucudaki güncellemeler için bekliyorsunuz. Bu modda düzenleme devre dışıdır.';
 	@override String get corrupted => 'Not açılamadı. Bozulmuş veya hala indirilmekte olabilir.';
 }
 
@@ -826,7 +780,7 @@ class _Translations$editor$versionTooNew$tr extends Translations$editor$versionT
 	final TranslationsTr _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Bu not Saber\'ın yeni bir versiyonunda düzenlenmiş';
+	@override String get title => 'Bu not Ping Notes\'ın yeni bir versiyonunda düzenlenmiş';
 	@override String get subtitle => 'Bu notu düzenlemek veri kaybına sebep olabilir. Bunu görmezden gelerek düzenlemek ister misiniz?';
 	@override String get allowEditing => 'Düzenlemeye izin ver';
 }
@@ -918,42 +872,9 @@ class _Translations$login$ncLoginStep$loginFlow$tr extends Translations$login$nc
 	final TranslationsTr _root; // ignore: unused_field
 
 	// Translations
-	@override String get pleaseAuthorize => 'Lütfen Saber\'ın Nextcloud hesabınıza erişmesine izin verin';
+	@override String get pleaseAuthorize => 'Lütfen Ping Notes\'ın Nextcloud hesabınıza erişmesine izin verin';
 	@override String get followPrompts => 'Lütfen Nextcloud arayüzündeki aşamaları takip edin';
 	@override String get browserDidntOpen => 'Giriş sayfası açılmadıysa buraya tıklayın';
-}
-
-// Path: login.encLoginStep.encFaq.0
-class _Translations$login$encLoginStep$encFaq$0$tr extends Translations$login$encLoginStep$encFaq$0$en {
-	_Translations$login$encLoginStep$encFaq$0$tr._(TranslationsTr root) : this._root = root, super.internal(root);
-
-	final TranslationsTr _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Şifreleme parolası nedir? Neden iki parola kullanıyorum?';
-	@override String get a => 'Nextcloud parolası bulutta oturum açmak için kullanılıyor. Şifreleme parolası ise verilerinizi buluta aktarmadan önce gizlemek için kullanılıyor.\nEğer birisi Nextcloud hesabınızı ele geçirseydi bile notlarınız güvenli ve şifreli kalmaya devam edecekti. Böylece ikinci bir güvenlik katmanı sağlamış oluyoruz.\nBuluttaki verilerinize, şifreleme parolası olmayan kimse erişemez; dolayısıyla bu parolayı kaybetmeniz durumunda siz de erişemezsiniz.';
-}
-
-// Path: login.encLoginStep.encFaq.1
-class _Translations$login$encLoginStep$encFaq$1$tr extends Translations$login$encLoginStep$encFaq$1$en {
-	_Translations$login$encLoginStep$encFaq$1$tr._(TranslationsTr root) : this._root = root, super.internal(root);
-
-	final TranslationsTr _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Henüz bir şifreleme parolası belirlemedim. Nereden alacağım?';
-	@override String get a => 'Yeni bir şifreleme parolası belirleyip yukarıya yazın.\nSaber şifreleme anahtarını bu parolayı kullanarak üretecek.';
-}
-
-// Path: login.encLoginStep.encFaq.2
-class _Translations$login$encLoginStep$encFaq$2$tr extends Translations$login$encLoginStep$encFaq$2$en {
-	_Translations$login$encLoginStep$encFaq$2$tr._(TranslationsTr root) : this._root = root, super.internal(root);
-
-	final TranslationsTr _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Nextcloud parolamla şifreleme parolam aynı olabilir mi?';
-	@override String get a => 'Evet fakat unutmayın ki bu durumda Nextcloud parolanıza sahip herhangi birisi notlarınıza da erişebilir.';
 }
 
 // Path: editor.menu.boxFits

@@ -1,13 +1,14 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:saber/components/home/sentry_consent_dialog.dart';
-import 'package:saber/components/navbar/responsive_navbar.dart';
-import 'package:saber/components/settings/update_manager.dart';
-import 'package:saber/components/theming/dynamic_material_app.dart';
-import 'package:saber/pages/home/browse.dart';
-import 'package:saber/pages/home/recent_notes.dart';
-import 'package:saber/pages/home/settings.dart';
-import 'package:saber/pages/home/whiteboard.dart';
+import 'package:ping_notes/components/home/sentry_consent_dialog.dart';
+import 'package:ping_notes/components/navbar/responsive_navbar.dart';
+import 'package:ping_notes/components/settings/update_manager.dart';
+import 'package:ping_notes/components/theming/dynamic_material_app.dart';
+import 'package:ping_notes/pages/home/browse.dart';
+import 'package:ping_notes/pages/home/recent_notes.dart';
+import 'package:ping_notes/pages/home/settings.dart';
+import 'package:ping_notes/pages/home/whiteboard.dart';
+import 'package:ping_notes/pin/app/vanished_notice.dart';
 
 class HomePage extends StatefulWidget {
   const new({super.key, required this.subpage, required this.path});
@@ -74,7 +75,12 @@ class _HomePageState extends State<HomePage> {
 
     return ResponsiveNavbar(
       selectedIndex: HomePage.subpages.indexOf(widget.subpage),
-      body: body,
+      body: Column(
+        children: [
+          const VanishedNotice(), // Pin
+          Expanded(child: body),
+        ],
+      ),
     );
   }
 

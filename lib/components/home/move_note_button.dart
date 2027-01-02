@@ -1,12 +1,13 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:saber/components/home/grid_folders.dart';
-import 'package:saber/components/theming/adaptive_alert_dialog.dart';
-import 'package:saber/data/file_manager/file_manager.dart';
-import 'package:saber/i18n/strings.g.dart';
-import 'package:saber/pages/editor/editor.dart';
-import 'package:saber/pin/app/pin_library.dart';
-import 'package:saber/pin/app/pin_notebook_files.dart';
+import 'package:ping_notes/components/home/grid_folders.dart';
+import 'package:ping_notes/components/theming/adaptive_alert_dialog.dart';
+import 'package:ping_notes/data/file_manager/file_manager.dart';
+import 'package:ping_notes/i18n/strings.g.dart';
+import 'package:ping_notes/pages/editor/editor.dart';
+import 'package:ping_notes/pin/app/pin_library.dart';
+import 'package:ping_notes/pin/app/pin_notebook_files.dart';
+import 'package:ping_notes/pin/storage/notebook_directory.dart';
 
 class MoveNoteButton extends StatelessWidget {
   const new({
@@ -108,10 +109,13 @@ class _MoveNoteDialogState extends State<_MoveNoteDialog> {
     for (int i = 0; i < widget.filesToMove.length; ++i) {
       if (PinLibrary.isNotebookPath(widget.filesToMove[i])) {
         // Pin: the name the notebook will really get.
-        final name =
-            '${PinNotebookFiles.nameAfterMove(widget.filesToMove[i], currentFolder)}.pin';
-        newFileNames.add(name);
-        if (name != originalFileNames[i]) changedFileNames.add(name);
+        final path = widget.filesToMove[i];
+        final name = PinNotebookFiles.nameAfterMove(path, currentFolder);
+        final folderName = '$name${NotebookDirectory.extension}';
+        newFileNames.add(folderName);
+        if (name != PinLibrary.displayName(path)) {
+          changedFileNames.add(folderName);
+        }
         continue;
       }
       final oldExtension = oldExtensions[i];
@@ -207,7 +211,11 @@ class _MoveNoteDialogState extends State<_MoveNoteDialog> {
                     },
                     renameFolder: (String oldName, String newName) async {
                       final oldPath = '$currentFolder$oldName';
-                      await FileManager.renameDirectory(oldPath, newName);
+                      // Pin: if it is not done, it says why.
+                      await PinNotebookFiles.guarded(
+                        context,
+                        () => FileManager.renameDirectory(oldPath, newName),
+                      );
                       findChildrenOfCurrentFolder();
                     },
                     isFolderEmpty: (String folderName) async {
@@ -219,7 +227,11 @@ class _MoveNoteDialogState extends State<_MoveNoteDialog> {
                     },
                     deleteFolder: (String folderName) async {
                       final folderPath = '$currentFolder$folderName';
-                      await FileManager.deleteDirectory(folderPath);
+                      // Pin: if it is not done, it says why.
+                      await PinNotebookFiles.guarded(
+                        context,
+                        () => FileManager.deleteDirectory(folderPath),
+                      );
                       findChildrenOfCurrentFolder();
                     },
                     folders: [

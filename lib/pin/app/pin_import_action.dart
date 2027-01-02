@@ -4,18 +4,19 @@ import 'package:file_picker/file_picker.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
-import 'package:saber/data/editor/editor_core_info.dart';
-import 'package:saber/data/file_manager/file_manager.dart';
-import 'package:saber/pin/app/pin_app.dart';
-import 'package:saber/pin/app/pin_library.dart';
-import 'package:saber/pin/import/new_notebook.dart';
-import 'package:saber/pin/import/pdf_import.dart';
-import 'package:saber/pin/import/saber_import.dart';
-import 'package:saber/pin/model/geometry.dart';
-import 'package:saber/pin/model/page_data.dart';
-import 'package:saber/pin/model/pin_id.dart';
-import 'package:saber/pin/paper/paper_dialog.dart';
-import 'package:saber/pin/storage/notebook_directory.dart';
+import 'package:ping_notes/data/editor/editor_core_info.dart';
+import 'package:ping_notes/data/file_manager/file_manager.dart';
+import 'package:ping_notes/pin/app/pin_app.dart';
+import 'package:ping_notes/pin/app/pin_library.dart';
+import 'package:ping_notes/pin/app/pin_notebook_files.dart';
+import 'package:ping_notes/pin/import/new_notebook.dart';
+import 'package:ping_notes/pin/import/pdf_import.dart';
+import 'package:ping_notes/pin/import/saber_import.dart';
+import 'package:ping_notes/pin/model/geometry.dart';
+import 'package:ping_notes/pin/model/page_data.dart';
+import 'package:ping_notes/pin/model/pin_id.dart';
+import 'package:ping_notes/pin/paper/paper_dialog.dart';
+import 'package:ping_notes/pin/storage/notebook_directory.dart';
 
 /// Lets the user pick a PDF or a Saber note and imports it as a new Pin
 /// notebook in the folder [path] (relative to the documents folder), then
@@ -26,9 +27,7 @@ Future<void> pinImportFromPicker(BuildContext context, String? path) async {
   if (filePath == null || !context.mounted) return;
 
   final folder = path ?? '/';
-  final parent = Directory(
-    p.join(FileManager.documentsDirectory, folder.replaceFirst('/', '')),
-  );
+  final parent = PinNotebookFiles.directoryOf(folder);
   final messenger = ScaffoldMessenger.of(context);
   final lower = filePath.toLowerCase();
 
@@ -53,14 +52,14 @@ Future<void> pinImportFromPicker(BuildContext context, String? path) async {
       // (and its assets) into the library. The picked file is never touched.
       final docs = FileManager.documentsDirectory;
       final inLibrary = p.isWithin(docs, filePath) && !lower.endsWith('.sba');
-      final String? saberPath = inLibrary
-          ? PinLibrary.saberPath(p.withoutExtension(filePath), from: docs)
+      final String? libraryPath = inLibrary
+          ? PinLibrary.libraryPath(p.withoutExtension(filePath), from: docs)
           : await FileManager.importFile(filePath, '$folder/');
-      if (saberPath == null) return;
-      final note = await EditorCoreInfo.loadFromFilePath(saberPath);
+      if (libraryPath == null) return;
+      final note = await EditorCoreInfo.loadFromFilePath(libraryPath);
       final (imported, report) = await importSaberNote(
         note: note,
-        title: p.basename(saberPath),
+        title: p.basename(libraryPath),
         parent: parent,
       );
       notebook = imported;
@@ -100,9 +99,7 @@ Future<void> pinImportFromPicker(BuildContext context, String? path) async {
 /// and opens it, ready to write or draw.
 Future<void> pinCreateNotebook(BuildContext context, String? path) async {
   final folder = path ?? '/';
-  final parent = Directory(
-    p.join(FileManager.documentsDirectory, folder.replaceFirst('/', '')),
-  );
+  final parent = PinNotebookFiles.directoryOf(folder);
   final messenger = ScaffoldMessenger.of(context);
   try {
     final notebook = await createNotebook(

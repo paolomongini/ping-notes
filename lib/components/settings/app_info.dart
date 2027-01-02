@@ -1,27 +1,25 @@
-import 'dart:io';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:saber/data/flavor_config.dart';
-import 'package:saber/data/is_this_a_test.dart';
-import 'package:saber/data/prefs.dart';
-import 'package:saber/data/version.dart';
-import 'package:saber/i18n/strings.g.dart';
+import 'package:ping_notes/data/flavor_config.dart';
+import 'package:ping_notes/data/is_this_a_test.dart';
+import 'package:ping_notes/data/prefs.dart';
+import 'package:ping_notes/data/version.dart';
+import 'package:ping_notes/i18n/strings.g.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class const AppInfo({super.key}) extends StatelessWidget {
-  static final Uri sponsorUrl = Uri.parse(
-    'https://github.com/sponsors/adil192',
+  static final Uri saberUrl = Uri.parse(
+    'https://github.com/saber-notes/saber#readme',
   );
   static final Uri privacyPolicyUrl = Uri.parse(
-    'https://saber.adil.hanney.org/privacy-policy/',
+    'https://github.com/paolomongini/ping-notes/blob/pin/privacy_policy.md',
   );
   static final Uri licenseUrl = Uri.parse(
-    'https://github.com/saber-notes/saber/blob/main/LICENSE.md',
+    'https://github.com/paolomongini/ping-notes/blob/pin/LICENSE.md',
   );
   static final Uri releasesUrl = Uri.parse(
-    'https://github.com/saber-notes/saber/releases',
+    'https://github.com/paolomongini/ping-notes/releases',
   );
 
   static String get info => [
@@ -54,15 +52,13 @@ class const AppInfo({super.key}) extends StatelessWidget {
     applicationLegalese: t.appInfo.licenseNotice(buildYear: buildYear),
     children: [
       const SizedBox(height: 10),
-      if (!Platform.isIOS && !Platform.isMacOS)
-        // Apple rejected the app for having donations not through the App Store
-        TextButton(
-          onPressed: () => launchUrl(sponsorUrl),
-          child: SizedBox(
-            width: double.infinity,
-            child: Text(t.appInfo.sponsorButton),
-          ),
+      TextButton(
+        onPressed: () => launchUrl(saberUrl),
+        child: const SizedBox(
+          width: double.infinity,
+          child: Text('Ping Notes is a fork of Saber. Tap here to see it'),
         ),
+      ),
       TextButton(
         onPressed: () => launchUrl(licenseUrl),
         child: SizedBox(

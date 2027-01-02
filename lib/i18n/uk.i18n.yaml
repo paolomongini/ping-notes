@@ -20,7 +20,7 @@ home:
   create:
     newNote: Нова нотатка
     importNote: Імпортувати нотатку
-  welcome: Вітаємо в Saber
+  welcome: Вітаємо в Ping Notes
   invalidFormat: Файл який ви обрали не підтримується. Будь ласка оберіть файл типу sbn, sbn2, sba або pdf.
   noFiles: Файлів не знайдено
   noPreviewAvailable: Попередній перегляд недоступний
@@ -91,7 +91,7 @@ sentry:
       yes(OUTDATED): Так
       no(OUTDATED): Ні
       later(OUTDATED): Запитайте мене пізніше
-    title(OUTDATED): Допоможіть покращити Saber?
+    title(OUTDATED): Допоможіть покращити Ping Notes?
 settings:
   prefCategories:
     general(OUTDATED): Загальне
@@ -106,7 +106,7 @@ settings:
     layoutSize(OUTDATED): Тип макета
     customAccentColor(OUTDATED): Кольоровий акцент
     hyperlegibleFont(OUTDATED): шрифт Atkinson Hyperlegible
-    shouldCheckForUpdates(OUTDATED): Перевірити оновлення Saber
+    shouldCheckForUpdates(OUTDATED): Перевірити оновлення Ping Notes
     shouldAlwaysAlertForUpdates(OUTDATED): Швидші оновлення
     allowInsecureConnections(OUTDATED): Дозволити незахоплені з'єднання
     editorToolbarAlignment(OUTDATED): Позиція панелі інструментів
@@ -125,7 +125,7 @@ settings:
     autosave(OUTDATED): Автозбереження
     shapeRecognitionDelay(OUTDATED): Затримка розпізнавання форми
     autoStraightenLines(OUTDATED): Автоматично вирівнювати лінії
-    customDataDir(OUTDATED): Кастомна папка Saber
+    customDataDir(OUTDATED): Кастомна папка Ping Notes
     sentry(OUTDATED): Повідомлення про помилку
   prefDescriptions:
     hideFingerDrawing:
@@ -138,7 +138,7 @@ settings:
       activeUntilRestart(OUTDATED): Активно до перезапуску програми
       inactiveUntilRestart(OUTDATED): Неактивно до перезапуску програми
     hyperlegibleFont(OUTDATED): Покращує читабельність для користувачів з низьким зором
-    allowInsecureConnections(OUTDATED): (Не рекомендовано) Дозволити Saber підключатися до серверів з самопідписаними/недовіреними сертифікатами
+    allowInsecureConnections(OUTDATED): (Не рекомендовано) Дозволити Ping Notes підключатися до серверів з самопідписаними/недовіреними сертифікатами
     preferGreyscale(OUTDATED): Для е-чманітерів
     autoClearWhiteboardOnExit(OUTDATED): Очищує дошку після виходу з програми
     disableEraserAfterUse(OUTDATED): Автоматично повертається до ручки після використання гумки.
@@ -171,7 +171,7 @@ settings:
     unsupported(OUTDATED): Ця функція наразі доступна лише розробникам. Використання її може призвести до втрати даних.
   systemLanguage(OUTDATED): Авто
   resyncEverything(OUTDATED): Пересинхронізувати все
-  openDataDir(OUTDATED): Відкрити папку Saber
+  openDataDir(OUTDATED): Відкрити папку Ping Notes
   autosaveDisabled(OUTDATED): Ніколи
   shapeRecognitionDisabled(OUTDATED): Ніколи
   axisDirections(OUTDATED):
@@ -192,40 +192,16 @@ login:
     loggedOut(OUTDATED): Вийшов з системи
     tapToLogin(OUTDATED): Натисніть для входу через Nextcloud
     hi(OUTDATED): Привіт, $u!
-    almostDone(OUTDATED): Майже готово до синхронізації, натисніть, щоб завершити вхід
     loggedIn(OUTDATED): Увійшов через Nextcloud
   ncLoginStep:
     loginFlow:
-      pleaseAuthorize(OUTDATED): Будь ласка, авторизуйте Saber для доступу до вашого облікового запису Nextcloud
+      pleaseAuthorize(OUTDATED): Будь ласка, авторизуйте Ping Notes для доступу до вашого облікового запису Nextcloud
       followPrompts(OUTDATED): Будь ласка, дотримуйтесь інструкцій у інтерфейсі Nextcloud
       browserDidntOpen(OUTDATED): Сторінка входу не відкрилася? Натисніть сюди
     whereToStoreData(OUTDATED): "Оберіть, де ви хочете зберігати ваші дані:"
-    saberNcServer(OUTDATED): Сервер Nextcloud Saber
-    otherNcServer(OUTDATED): Інший сервер Nextcloud
     serverUrl(OUTDATED): URL сервера
-    loginWithSaber(OUTDATED): Увійти через Saber
     loginWithNextcloud(OUTDATED): Увійти через Nextcloud
-  encLoginStep:
-    encFaq:
-    - q(OUTDATED): Що таке пароль шифрування? Чому використовувати два паролі?
-      a(OUTDATED): |-
-        Пароль Nextcloud використовується для доступу до хмари. Пароль шифрування "scrambles" заплутує ваші дані ще до того, як вони потраплять у хмару.
-        Навіть якщо хтось отримає доступ до вашого облікового запису Nextcloud, ваші нотатки залишаться в безпеці та зашифровані окремим паролем. Це забезпечує вам другий рівень безпеки для захисту ваших даних.
-        Ніхто не може отримати доступ до ваших нотаток на сервері без вашого пароля шифрування, але це також означає, що якщо ви забудете свій пароль шифрування, ви втратите доступ до ваших даних.
-    - q(OUTDATED): Я ще не встановлював пароль шифрування. Де я його отримаю?
-      a(OUTDATED): |-
-        Оберіть новий пароль шифрування та введіть його вище.
-        Saber автоматично згенерує ваші ключі шифрування з цього пароля.
-    - q(OUTDATED): Чи можу я використовувати той самий пароль для свого облікового запису Nextcloud?
-      a(OUTDATED): Так, але пам'ятайте, що буде легше для адміністратора сервера або когось іншого отримати доступ до ваших нотаток, якщо вони отримають доступ до вашого облікового запису Nextcloud.
-    enterEncPassword(OUTDATED): "Для захисту ваших даних, будь ласка, введіть ваш пароль шифрування:"
-    newToSaber(OUTDATED): Нова у Saber? Просто введіть новий пароль шифрування.
-    encPassword(OUTDATED): Пароль шифрування
-    encFaqTitle(OUTDATED): Часті запитання
-    wrongEncPassword(OUTDATED): Дешифрування не вдалося з наданим паролем. Будь ласка, спробуйте ввести його ще раз.
-    connectionFailed(OUTDATED): Щось пішло не так при підключенні до сервера. Будь ласка, спробуйте пізніше.
   title(OUTDATED): Увійти
-  signup(rich,OUTDATED): Тисні немає ще? ${linkToSignup(Зареєструватися зараз)}!
   notYou(rich,OUTDATED): Не ти? ${undoLogin(Вибрати інший обліковий запис)}.
 profile:
   quickLinks:
@@ -235,18 +211,10 @@ profile:
   - q(OUTDATED): Чи втрачу я свої нотатки, якщо вийду з системи?
     a(OUTDATED): Ваші нотатки залишаться як на вашому пристрої, так і на сервері. Вони не будуть синхронізовані з сервером доти, доки ви не увійдете знову. Переконайтеся, що синхронізація завершена перед виходом (подивіться на прогрес синхронізації на головному екрані), щоб не втратити жодних даних.
   - q(OUTDATED): Як змінити пароль у Nextcloud?
-    a(OUTDATED): Перейдіть на вебсайт вашого сервера та увійдіть. Потім перейдіть до Налаштування > Безпека > Змінити пароль. Вам потрібно буде вийти та увійти назад до Saber після зміни пароля.
-  - q(OUTDATED): Як змінити пароль шифрування?
-    a(OUTDATED): |-
-      0. Переконайтеся, що синхронізація завершена (подивіться на прогрес синхронізації на головному екрані).
-      1. Вийдіть з облікового запису Saber.
-      2. Перейдіть на вебсайт вашого сервера та видаліть папку 'Saber'. Це видалить усі ваші нотатки з сервера.
-      3. Увійдіть назад у Saber. Ви можете вибрати новий пароль шифрування при вході.
-      4. Не забудьте вийти та увійти назад у Saber на інших пристроях також.
+    a(OUTDATED): Перейдіть на вебсайт вашого сервера та увійдіть. Потім перейдіть до Налаштування > Безпека > Змінити пароль. Вам потрібно буде вийти та увійти назад до Ping Notes після зміни пароля.
   - q(OUTDATED): Як я можу видалити свій обліковий запис?
     a(OUTDATED): |-
       Натисніть на кнопку "@:profile.quickLinks.deleteAccount" вище та увійдіть у систему, якщо потрібно.
-      Якщо ви використовуєте офіційний сервер Saber, ваш обліковий запис буде видалено після 1 тижневого періоду графіка. Ви можете зв'язатися зі мною за адресою adilhanney@disroot.org протягом цього періоду, щоб скасувати видалення.
       Якщо ви використовуєте сторонній сервер, у вас може не бути опції видалення вашого облікового запису: вам потрібно буде ознайомитися з політикою конфіденційності сервера для отримання додаткової інформації.
   title(OUTDATED): Мій профіль
   logout(OUTDATED): Вийти
@@ -256,10 +224,10 @@ profile:
   quotaUsageUncapped(OUTDATED): Ви використовуєте $used
 appInfo:
   licenseNotice(OUTDATED): |-
-    Saber Авторські права © 2022-$buildYear Adil Hanney
+    Ping Notes  Copyright © 2026-$buildYear  Paolo Mongini
+    Based on Saber Авторські права © 2022-$buildYear Adil Hanney
     Ця програма не має жодної гарантії. Це безкоштовне програмне забезпечення, і ви маєте право поширювати його за певних умов.
   debug(OUTDATED): ВІДЛАДКА
-  sponsorButton(OUTDATED): Натисніть сюди, щоб мене спонсорувати або купити більше сховища
   licenseButton(OUTDATED): Натисніть сюди, щоб переглянути більше інформації про ліцензію
   privacyPolicyButton(OUTDATED): Натисніть сюди, щоб переглянути політику конфіденційності
 update:
@@ -353,17 +321,14 @@ editor:
     backgroundImageFit(OUTDATED): Фон зображення підходить
     backgroundPattern(OUTDATED): Фонова візерунок
     import(OUTDATED): Імпорт
-    watchServer(OUTDATED): Слідкуйте за оновленнями на сервері
-    watchServerReadOnly(OUTDATED): Редагування вимкнено під час перегляду сервера
   photoPdfError:
     title(OUTDATED): Помилка
     message(OUTDATED): "Файли PDF не можна додавати як зображення. Для цього використовуйте \"@:editor.menu.import > PDF\"."
   readOnlyBanner:
     title(OUTDATED): Режим лише читання
-    watchingServer(OUTDATED): Ви наразі стежите за оновленнями на сервері. Редагування вимкнено в цьому режимі.
     corrupted(OUTDATED): Не вдалося завантажити нотатку. Вона може бути пошкоджена або все ще завантажується.
   versionTooNew:
-    title(OUTDATED): Ця нота була відредагована за допомогою новішої версії Saber
+    title(OUTDATED): Ця нота була відредагована за допомогою новішої версії Ping Notes
     subtitle(OUTDATED): Редагування цієї нотатки може призвести до втрати деякої інформації. Ви хочете проігнорувати це та редагувати все одно?
     allowEditing(OUTDATED): Дозволити редагування
   quill:

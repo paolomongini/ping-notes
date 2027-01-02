@@ -69,7 +69,7 @@ class _Translations$home$ru extends Translations$home$en {
 	@override late final _Translations$home$titles$ru titles = _Translations$home$titles$ru._(_root);
 	@override late final _Translations$home$tooltips$ru tooltips = _Translations$home$tooltips$ru._(_root);
 	@override late final _Translations$home$create$ru create = _Translations$home$create$ru._(_root);
-	@override String get welcome => 'Приветствуем в Saber';
+	@override String get welcome => 'Приветствуем в Ping Notes';
 	@override String get invalidFormat => 'Выбранный вами файл не поддерживается. Выберите файл .sbn, .sbn2, .sba или .pdf.';
 	@override String get noFiles => 'Файлов ещё нет';
 	@override String get noPreviewAvailable => 'Предварительный просмотр недоступен';
@@ -118,7 +118,7 @@ class _Translations$settings$ru extends Translations$settings$en {
 	];
 	@override late final _Translations$settings$reset$ru reset = _Translations$settings$reset$ru._(_root);
 	@override String get resyncEverything => 'Повторная синхронизация всего';
-	@override String get openDataDir => 'Открыть папку Saber';
+	@override String get openDataDir => 'Открыть папку Ping Notes';
 	@override late final _Translations$settings$customDataDir$ru customDataDir = _Translations$settings$customDataDir$ru._(_root);
 	@override String get autosaveDisabled => 'Никогда';
 	@override String get shapeRecognitionDisabled => 'Никогда';
@@ -147,11 +147,6 @@ class _Translations$login$ru extends Translations$login$en {
 	// Translations
 	@override String get title => 'Авторизация';
 	@override late final _Translations$login$form$ru form = _Translations$login$form$ru._(_root);
-	@override TextSpan signup({required InlineSpanBuilder linkToSignup}) => TextSpan(children: [
-		const TextSpan(text: 'У вас нет учётной записи? '),
-		linkToSignup('Зарегистрируйтесь сейчас'),
-		const TextSpan(text: '!'),
-	]);
 	@override TextSpan notYou({required InlineSpanBuilder undoLogin}) => TextSpan(children: [
 		const TextSpan(text: 'Не вы? '),
 		undoLogin('Выбрать другую учётную запись'),
@@ -159,7 +154,6 @@ class _Translations$login$ru extends Translations$login$en {
 	]);
 	@override late final _Translations$login$status$ru status = _Translations$login$status$ru._(_root);
 	@override late final _Translations$login$ncLoginStep$ru ncLoginStep = _Translations$login$ncLoginStep$ru._(_root);
-	@override late final _Translations$login$encLoginStep$ru encLoginStep = _Translations$login$encLoginStep$ru._(_root);
 }
 
 // Path: profile
@@ -179,7 +173,6 @@ class _Translations$profile$ru extends Translations$profile$en {
 		_Translations$profile$faq$0$ru._(_root),
 		_Translations$profile$faq$1$ru._(_root),
 		_Translations$profile$faq$2$ru._(_root),
-		_Translations$profile$faq$3$ru._(_root),
 	];
 	@override String quotaUsageUncapped({required Object used}) => 'Вы используете ${used}';
 }
@@ -191,9 +184,8 @@ class _Translations$appInfo$ru extends Translations$appInfo$en {
 	final TranslationsRu _root; // ignore: unused_field
 
 	// Translations
-	@override String licenseNotice({required Object buildYear}) => 'Saber  Copyright © 2022-${buildYear}  Adil Hanney\nЭта программа поставляется без каких-либо гарантий. Это бесплатное программное обеспечение, и вы можете распространять его при определенных условиях.';
+	@override String licenseNotice({required Object buildYear}) => 'Ping Notes  Copyright © 2026-${buildYear}  Paolo Mongini\nBased on Saber  Copyright © 2022-${buildYear}  Adil Hanney\nЭта программа поставляется без каких-либо гарантий. Это бесплатное программное обеспечение, и вы можете распространять его при определенных условиях.';
 	@override String get debug => 'ОТЛАДКА';
-	@override String get sponsorButton => 'Проспонсируйте меня или купите дополнительное пространство';
 	@override String get licenseButton => 'Просмотрите дополнительную информацию о лицензии';
 	@override String get privacyPolicyButton => 'Просмотр политики конфиденциальности';
 }
@@ -408,7 +400,7 @@ class _Translations$sentry$consent$ru extends Translations$sentry$consent$en {
 	final TranslationsRu _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Поможете улучшить Saber?';
+	@override String get title => 'Поможете улучшить Ping Notes?';
 	@override late final _Translations$sentry$consent$description$ru description = _Translations$sentry$consent$description$ru._(_root);
 	@override late final _Translations$sentry$consent$answers$ru answers = _Translations$sentry$consent$answers$ru._(_root);
 }
@@ -440,7 +432,7 @@ class _Translations$settings$prefLabels$ru extends Translations$settings$prefLab
 	@override String get layoutSize => 'Размер макета';
 	@override String get customAccentColor => 'Свой цвет акцента';
 	@override String get hyperlegibleFont => 'Гипер разборчивый шрифт';
-	@override String get shouldCheckForUpdates => 'Автоматически проверять обновления Saber';
+	@override String get shouldCheckForUpdates => 'Автоматически проверять обновления Ping Notes';
 	@override String get shouldAlwaysAlertForUpdates => 'Быстрые обновления';
 	@override String get allowInsecureConnections => 'Разрешить небезопасные соединения';
 	@override String get editorToolbarAlignment => 'Панель инструментов редактора';
@@ -459,7 +451,7 @@ class _Translations$settings$prefLabels$ru extends Translations$settings$prefLab
 	@override String get autosave => 'Автосохранение';
 	@override String get shapeRecognitionDelay => 'Задержка распознавания формы';
 	@override String get autoStraightenLines => 'Автоматическое выпрямление линий';
-	@override String get customDataDir => 'Свой каталог Saber';
+	@override String get customDataDir => 'Свой каталог Ping Notes';
 	@override String get sentry => 'Сообщить об ошибке';
 }
 
@@ -471,7 +463,7 @@ class _Translations$settings$prefDescriptions$ru extends Translations$settings$p
 
 	// Translations
 	@override String get hyperlegibleFont => 'Шрифт Atkinson Hyperlegible повышает разборчивость для читателей с плохим зрением';
-	@override String get allowInsecureConnections => '(Не рекомендуется) Разрешить Saber подключаться к серверам с самоподписанными/ненадёжными сертификатами.';
+	@override String get allowInsecureConnections => '(Не рекомендуется) Разрешить Ping Notes подключаться к серверам с самоподписанными/ненадёжными сертификатами.';
 	@override String get preferGreyscale => 'Для e-ink экранов';
 	@override String get autoClearWhiteboardOnExit => 'Это будет синхронизировано с другими вашими устройствами';
 	@override String get disableEraserAfterUse => 'Автоматически переключается на перо после использования ластика';
@@ -570,7 +562,6 @@ class _Translations$login$status$ru extends Translations$login$status$en {
 	@override String get loggedOut => 'Не авторизован';
 	@override String get tapToLogin => 'Нажми для авторизации в Nextcloud';
 	@override String hi({required Object u}) => 'Привет, ${u}!';
-	@override String get almostDone => 'Синхронизация почти готова, нажмите, чтобы завершить вход в систему';
 	@override String get loggedIn => 'Авторизован в Nextcloud';
 }
 
@@ -582,32 +573,9 @@ class _Translations$login$ncLoginStep$ru extends Translations$login$ncLoginStep$
 
 	// Translations
 	@override String get whereToStoreData => 'Выберите, где вы хотите хранить свои данные:';
-	@override String get saberNcServer => 'Saber Nextcloud сервер';
-	@override String get otherNcServer => 'Другой Nextcloud сервер';
 	@override String get serverUrl => 'URL-адрес сервера';
-	@override String get loginWithSaber => 'Войти с помощью Saber';
 	@override String get loginWithNextcloud => 'Войти с помощью Nextcloud';
 	@override late final _Translations$login$ncLoginStep$loginFlow$ru loginFlow = _Translations$login$ncLoginStep$loginFlow$ru._(_root);
-}
-
-// Path: login.encLoginStep
-class _Translations$login$encLoginStep$ru extends Translations$login$encLoginStep$en {
-	_Translations$login$encLoginStep$ru._(TranslationsRu root) : this._root = root, super.internal(root);
-
-	final TranslationsRu _root; // ignore: unused_field
-
-	// Translations
-	@override String get enterEncPassword => 'Чтобы защитить ваши данные, введите пароль шифрования:';
-	@override String get newToSaber => 'Новичок в Saber? Просто введите новый пароль для шифрования.';
-	@override String get encPassword => 'Пароль шифрования';
-	@override String get encFaqTitle => 'Часто задаваемые вопросы';
-	@override String get wrongEncPassword => 'Не удалось расшифровать указанным паролем. Пожалуйста, попробуйте ввести его еще раз.';
-	@override String get connectionFailed => 'При подключении к серверу произошла ошибка. Пожалуйста, повторите попытку позже.';
-	@override List<dynamic> get encFaq => [
-		_Translations$login$encLoginStep$encFaq$0$ru._(_root),
-		_Translations$login$encLoginStep$encFaq$1$ru._(_root),
-		_Translations$login$encLoginStep$encFaq$2$ru._(_root),
-	];
 }
 
 // Path: profile.quickLinks
@@ -640,7 +608,7 @@ class _Translations$profile$faq$1$ru extends Translations$profile$faq$1$en {
 
 	// Translations
 	@override String get q => 'Как изменить свой пароль Nextcloud?';
-	@override String get a => 'Перейдите на веб-сайт своего сервера и войдите в систему. Затем перейдите в «Параметры пользователя» > «Безопасность» > «Пароль». Вам нужно будет выйти и снова войти в Saber после смены пароля.';
+	@override String get a => 'Перейдите на веб-сайт своего сервера и войдите в систему. Затем перейдите в «Параметры пользователя» > «Безопасность» > «Пароль». Вам нужно будет выйти и снова войти в Ping Notes после смены пароля.';
 }
 
 // Path: profile.faq.2
@@ -650,19 +618,8 @@ class _Translations$profile$faq$2$ru extends Translations$profile$faq$2$en {
 	final TranslationsRu _root; // ignore: unused_field
 
 	// Translations
-	@override String get q => 'Как изменить свой пароль шифрования?';
-	@override String get a => '1. Выйдите из Saber. Перед выходом убедитесь, что синхронизация завершена, чтобы не потерять данные (см. синхронизацию на главном экране).\n2. Перейдите на веб-сайт своего сервера и удалите папку «Saber». Это приведет к удалению всех ваших заметок с сервера.\n3. Снова войдите в Saber. Вы можете создать новый пароль шифрования при входе в систему.\n4. Не забудьте выйти и снова войти в Saber на других своих устройствах.';
-}
-
-// Path: profile.faq.3
-class _Translations$profile$faq$3$ru extends Translations$profile$faq$3$en {
-	_Translations$profile$faq$3$ru._(TranslationsRu root) : this._root = root, super.internal(root);
-
-	final TranslationsRu _root; // ignore: unused_field
-
-	// Translations
 	@override String get q => 'Как я могу удалить свою учётную запись?';
-	@override String get a => 'Нажмите кнопку "${_root.profile.quickLinks.deleteAccount}" выше и войдите в систему, если необходимо.\nЕсли вы используете официальный сервер Saber, ваша учётная запись будет удалена по истечении 1-недельного льготного периода. Вы можете связаться со мной по адресу adilhanney@disroot.org в течение этого периода, чтобы отменить удаление.\nЕсли вы используете сторонний сервер, то у вас может не быть возможности удалить свою учётную запись. Вам нужно будет ознакомиться с политикой конфиденциальности сервера, для получения дополнительной информации.';
+	@override String get a => 'Нажмите кнопку "${_root.profile.quickLinks.deleteAccount}" выше и войдите в систему, если необходимо.\nЕсли вы используете сторонний сервер, то у вас может не быть возможности удалить свою учётную запись. Вам нужно будет ознакомиться с политикой конфиденциальности сервера, для получения дополнительной информации.';
 }
 
 // Path: editor.toolbar
@@ -790,8 +747,6 @@ class _Translations$editor$menu$ru extends Translations$editor$menu$en {
 	@override String get backgroundImageFit => 'Фоновое изображение';
 	@override String get backgroundPattern => 'Фоновый шаблон';
 	@override String get import => 'Импорт';
-	@override String get watchServer => 'Следить за обновлениями на сервере';
-	@override String get watchServerReadOnly => 'Редактирование невозможно во время слежки за сервером';
 	@override late final _Translations$editor$menu$boxFits$ru boxFits = _Translations$editor$menu$boxFits$ru._(_root);
 	@override late final _Translations$editor$menu$bgPatterns$ru bgPatterns = _Translations$editor$menu$bgPatterns$ru._(_root);
 }
@@ -815,7 +770,6 @@ class _Translations$editor$readOnlyBanner$ru extends Translations$editor$readOnl
 
 	// Translations
 	@override String get title => 'Режим «Только чтение»';
-	@override String get watchingServer => 'В данный момент вы следите за обновлениями на сервере. В этом режиме редактирование отключено.';
 	@override String get corrupted => 'Не удалось загрузить заметку. Возможно, она повреждена или все еще загружается.';
 }
 
@@ -826,7 +780,7 @@ class _Translations$editor$versionTooNew$ru extends Translations$editor$versionT
 	final TranslationsRu _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Эта заметка была отредактирована в более новой версии Saber.';
+	@override String get title => 'Эта заметка была отредактирована в более новой версии Ping Notes.';
 	@override String get subtitle => 'Редактирование этой заметки может привести к потере некоторой информации. Вы хотите проигнорировать это и начать редактирование?';
 	@override String get allowEditing => 'Разрешить редактирование';
 }
@@ -918,42 +872,9 @@ class _Translations$login$ncLoginStep$loginFlow$ru extends Translations$login$nc
 	final TranslationsRu _root; // ignore: unused_field
 
 	// Translations
-	@override String get pleaseAuthorize => 'Пожалуйста, авторизуйте Saber для доступа к вашей учётной записи Nextcloud';
+	@override String get pleaseAuthorize => 'Пожалуйста, авторизуйте Ping Notes для доступа к вашей учётной записи Nextcloud';
 	@override String get followPrompts => 'Пожалуйста, следуйте инструкциям в интерфейсе Nextcloud';
 	@override String get browserDidntOpen => 'Страница входа в систему не открылась? Нажмите сюда';
-}
-
-// Path: login.encLoginStep.encFaq.0
-class _Translations$login$encLoginStep$encFaq$0$ru extends Translations$login$encLoginStep$encFaq$0$en {
-	_Translations$login$encLoginStep$encFaq$0$ru._(TranslationsRu root) : this._root = root, super.internal(root);
-
-	final TranslationsRu _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Что такое пароль шифрования? Зачем использовать два пароля?';
-	@override String get a => 'Пароль Nextcloud используется для доступа к облаку. Пароль шифрования "зашифровывает" ваши данные еще до того, как они попадут в облако.\nДаже если кто-то получит доступ к вашей учётной записи Nextcloud, ваши заметки останутся в безопасности и будут зашифрованы с помощью отдельного пароля. Это обеспечивает второй уровень безопасности для защиты ваших данных.\nНикто не сможет получить доступ к вашим заметкам на сервере без вашего пароля шифрования, но это также означает, что если вы забудете свой пароль шифрования, вы потеряете доступ к своим данным.';
-}
-
-// Path: login.encLoginStep.encFaq.1
-class _Translations$login$encLoginStep$encFaq$1$ru extends Translations$login$encLoginStep$encFaq$1$en {
-	_Translations$login$encLoginStep$encFaq$1$ru._(TranslationsRu root) : this._root = root, super.internal(root);
-
-	final TranslationsRu _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Я еще не установил пароль для шифрования. Где я могу его получить?';
-	@override String get a => 'Придумайте новый пароль для шифрования и введите его выше.\nSaber автоматически сгенерирует ваши ключи шифрования на основе этого пароля.';
-}
-
-// Path: login.encLoginStep.encFaq.2
-class _Translations$login$encLoginStep$encFaq$2$ru extends Translations$login$encLoginStep$encFaq$2$en {
-	_Translations$login$encLoginStep$encFaq$2$ru._(TranslationsRu root) : this._root = root, super.internal(root);
-
-	final TranslationsRu _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Могу ли я использовать тот же пароль, что и для моей учётной записи Nextcloud?';
-	@override String get a => 'Да, но имейте в виду, что администратору сервера или кому-либо ещё будет проще получить доступ к вашим заметкам, если они получат доступ к вашей учётной записи Nextcloud.';
 }
 
 // Path: editor.menu.boxFits

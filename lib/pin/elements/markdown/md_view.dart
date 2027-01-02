@@ -2,12 +2,13 @@ import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:collection/collection.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:saber/pin/elements/markdown/markdown_element.dart';
-import 'package:saber/pin/elements/markdown/md_parser.dart';
-import 'package:saber/pin/model/geometry.dart';
+import 'package:ping_notes/pin/elements/markdown/markdown_element.dart';
+import 'package:ping_notes/pin/elements/markdown/md_parser.dart';
+import 'package:ping_notes/pin/model/geometry.dart';
 
 final _documents = Expando<MdDocument>('markdown document');
 
@@ -683,7 +684,11 @@ class MarkdownView extends StatelessWidget {
     this.metrics = MdMetrics.free,
     this.hitMap,
     this.active,
+    this.marks = const [],
   });
+
+  /// Lines with a color behind them; they need a [hitMap].
+  final List<({MdRange range, Color color})> marks;
 
   final MdDocument document;
   final MdMetrics metrics;
@@ -787,12 +792,50 @@ class MarkdownView extends StatelessWidget {
         child: hitMap == null
             ? column
             : CustomPaint(
+                painter: marks.isEmpty ? null : _MarksPainter(hitMap, marks),
                 foregroundPainter: _SelectionPainter(hitMap),
                 child: column,
               ),
       ),
     );
   }
+}
+
+/// Colors whole lines, with a bar at their right: on colored paper a light
+/// tint alone would look like another.
+class _MarksPainter extends CustomPainter {
+  const new(this.hitMap, this.marks);
+
+  final MdHitMap hitMap;
+  final List<({MdRange range, Color color})> marks;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final root = MdHitMap._boxOf(hitMap.rootKey);
+    if (root == null) return;
+    for (final (:range, :color) in marks) {
+      // The pieces of a line (bold, links…) share its height.
+      final rows = <(double, double)>{
+        for (final rect in hitMap._selectedRects(range, root))
+          (rect.top.roundToDouble(), rect.bottom.roundToDouble()),
+      };
+      for (final (top, bottom) in rows) {
+        canvas
+          ..drawRect(
+            Rect.fromLTRB(-3, top, size.width + 3, bottom),
+            Paint()..color = color,
+          )
+          ..drawRect(
+            Rect.fromLTRB(size.width, top, size.width + 3, bottom),
+            Paint()..color = color.withValues(alpha: 1),
+          );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_MarksPainter old) =>
+      old.hitMap != hitMap || !listEquals(old.marks, marks);
 }
 
 /// One block, formatted.

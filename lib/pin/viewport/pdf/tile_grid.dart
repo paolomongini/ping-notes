@@ -1,7 +1,7 @@
 import 'dart:math';
 import 'dart:ui';
 
-import 'package:saber/pin/model/geometry.dart';
+import 'package:ping_notes/pin/model/geometry.dart';
 
 /// Rasterized PDF pages are cut into square tiles of this many pixels.
 const tileSizePx = 512;
