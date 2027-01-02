@@ -245,7 +245,38 @@ void main() {
     }
     expect(find.byType(MarkdownView), findsOneWidget);
     expect(tester.takeException(), isNull);
+
+    // The badge: a tick, arrows from the first change until it is sent.
+    Future<void> shows(String message) async {
+      for (
+        var i = 0;
+        i < 400 && find.byTooltip(message).evaluate().isEmpty;
+        i++
+      ) {
+        await turns(10);
+      }
+      expect(find.byTooltip(message), findsOneWidget);
+    }
+
+    await shows('Connected');
+    final session = (await pinNotebookStore.sessionIfOpen(at('/Open.pin')))!;
+    session.notebook.addElements(session.notebook.outline.pageIds.first, [
+      text('el_y', 'from here'),
+    ]);
+    await tester.pump();
+    expect(find.byTooltip('Syncing'), findsOneWidget);
+    await shows('Connected');
+    server.refuses = 507;
+    session.notebook.addElements(session.notebook.outline.pageIds.first, [
+      text('el_z', 'not sent'),
+    ]);
+    await shows('There is no space on the server.');
+    server.refuses = null;
+    // It tries again by itself, after 10 s and then 20.
+    await shows('Connected');
     logOut();
+    await tester.pump();
+    expect(find.byTooltip('Connected'), findsNothing);
     await tester.pumpWidget(const SizedBox());
     await turns(5);
     await tester.pump(const Duration(minutes: 6));

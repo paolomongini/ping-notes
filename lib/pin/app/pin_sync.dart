@@ -62,8 +62,21 @@ class PinSync extends ChangeNotifier with WidgetsBindingObserver {
   String? get message => _message;
   String? _message;
 
+  /// Whether the server was seen to have everything since the login.
+  var _checked = false;
+
+  /// Notebooks with something that the server has not, by folder.
+  final _pending = <String>{};
+  final _sending = <String>{};
+
+  /// Whether something written in [notebook] is not on the server yet.
+  bool isPending(Directory notebook) => _pending.contains(notebook.path);
+
   /// How far the pass going on is.
   String? _progress;
+
+  /// What goes on in a moment is not worth showing.
+  Timer? _shown;
 
   void _set(SyncStatus status, [String? message]) {
     if (_status == status && _message == message) return;
@@ -105,9 +118,11 @@ class PinSync extends ChangeNotifier with WidgetsBindingObserver {
     _library?.stop();
     _library = null;
     _retry = null;
+    _checked = false;
+    _pending.clear();
     _next?.cancel();
     _next = null;
-    _set(stows.loggedIn ? SyncStatus.idle : SyncStatus.off);
+    _set(stows.loggedIn ? SyncStatus.working : SyncStatus.off, 'Syncing…');
     if (stows.loggedIn) soon(const Duration(milliseconds: 500));
   }
 
@@ -122,7 +137,9 @@ class PinSync extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Asked by the user: now, whatever went wrong before.
   void now() {
+    if (!stows.loggedIn) return;
     _retry = null;
+    _set(SyncStatus.working, 'Syncing…');
     soon();
   }
 
@@ -145,12 +162,7 @@ class PinSync extends ChangeNotifier with WidgetsBindingObserver {
     if (_paused > 0) return;
     LibrarySync? library;
     _progress = 'Syncing…';
-    // What goes on in a moment is not worth showing.
-    final shown = Timer(const Duration(milliseconds: 400), () {
-      if (library != null && identical(library, _library)) {
-        _set(SyncStatus.working, _progress);
-      }
-    });
+    if (!_checked) _set(SyncStatus.working, _progress);
     try {
       library = await _current();
       await library.pass();
@@ -163,8 +175,17 @@ class PinSync extends ChangeNotifier with WidgetsBindingObserver {
         );
         if (!(_next?.isActive ?? false)) soon(_every);
       } else {
-        _set(SyncStatus.idle);
-        if (library.isWaiting) soon(_afterSave);
+        _checked = true;
+        if (library.isWaiting) {
+          soon(_afterSave);
+        } else {
+          _pending.removeWhere(
+            (path) => !_saved.containsKey(path) && !_sending.contains(path),
+          );
+        }
+        _status = SyncStatus.idle;
+        _message = null;
+        notifyListeners();
       }
     } on SyncStoppedException {
       // Another account.
@@ -181,7 +202,8 @@ class PinSync extends ChangeNotifier with WidgetsBindingObserver {
       _next = Timer(wait, () => unawaited(run()));
       _set(SyncStatus.waiting, messageFor(e));
     } finally {
-      shown.cancel();
+      _shown?.cancel();
+      _shown = null;
     }
   }
 
@@ -216,6 +238,14 @@ class PinSync extends ChangeNotifier with WidgetsBindingObserver {
       store: pinNotebookStore,
       deletions: deletions,
       onPlaced: _onPlaced,
+      onWork: () {
+        if (_running == null) return;
+        _shown ??= Timer(const Duration(milliseconds: 400), () {
+          if (_status == SyncStatus.idle) {
+            _set(SyncStatus.working, _progress);
+          }
+        });
+      },
       onProgress: (done, total) {
         _progress = 'Syncing: $done of $total notebooks';
         if (_status == SyncStatus.working) _set(_status, _progress);
@@ -259,7 +289,9 @@ class PinSync extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Only that notebook, without looking for anything else.
   void _onSaved(Directory root) {
-    if (!stows.loggedIn || _saved.containsKey(root.path)) return;
+    if (!stows.loggedIn) return;
+    if (_pending.add(root.path)) notifyListeners();
+    if (_saved.containsKey(root.path)) return;
     _saved[root.path] = Timer(_afterSave, () {
       _saved.remove(root.path);
       unawaited(_send(root));
@@ -269,12 +301,21 @@ class PinSync extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> _send(Directory root) async {
     final library = _library;
     if (library == null || _status == SyncStatus.waiting) return;
+    _sending.add(root.path);
     try {
       await library.exchange(root);
+      if (library.isWaiting || library.problems.isNotEmpty) {
+        soon(_afterSave);
+      } else if (!_saved.containsKey(root.path)) {
+        _pending.remove(root.path);
+        notifyListeners();
+      }
     } on Object catch (e) {
       // The next pass says what is wrong.
       log.fine('Not sent: $e');
       soon();
+    } finally {
+      _sending.remove(root.path);
     }
   }
 

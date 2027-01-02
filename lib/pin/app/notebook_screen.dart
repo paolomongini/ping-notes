@@ -12,6 +12,7 @@ import 'package:ping_notes/data/prefs.dart';
 import 'package:ping_notes/pin/app/pin_app.dart';
 import 'package:ping_notes/pin/app/pin_library.dart';
 import 'package:ping_notes/pin/app/pin_sync.dart';
+import 'package:ping_notes/pin/app/sync_badge.dart';
 import 'package:ping_notes/pin/editor/ink_controller.dart';
 import 'package:ping_notes/pin/editor/lasso_controller.dart';
 import 'package:ping_notes/pin/editor/lasso_overlay.dart';
@@ -2052,7 +2053,12 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
               icon: const Icon(Icons.open_in_full),
               onPressed: handle == null ? null : _openFull,
             ),
-          if (!widget.preview && widget.past == null)
+          if (!widget.preview && widget.past == null) ...[
+            if (handle != null)
+              SyncBadge(
+                notebook: handle.notebook,
+                root: handle.session.directory.root,
+              ),
             IconButton(
               tooltip: 'History',
               icon: const Icon(Icons.history),
@@ -2060,6 +2066,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
                   ? null
                   : () => unawaited(_openHistory()),
             ),
+          ],
           IconButton(
             tooltip: 'Search (Ctrl+F)',
             icon: const Icon(Icons.search),

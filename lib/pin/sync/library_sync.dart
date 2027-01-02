@@ -26,6 +26,7 @@ class LibrarySync {
     required this.deletions,
     this.onPlaced,
     this.onProgress,
+    this.onWork,
   }) : _readable = ReadableCopy(sync.remote);
 
   static final log = Logger('LibrarySync');
@@ -41,6 +42,9 @@ class LibrarySync {
 
   /// Called during a pass: how many notebooks are done, of how many.
   final void Function(int done, int total)? onProgress;
+
+  /// Called when there is something to exchange, not only to look.
+  final void Function()? onWork;
 
   final ReadableCopy _readable;
 
@@ -154,6 +158,7 @@ class LibrarySync {
           _gone[id] = there[id]!;
           return;
         }
+        onWork?.call();
         final made = await sync.fetch(id, library, isStopped: () => _stopped);
         if (made != null) onPlaced?.call(null, made.root);
       });
@@ -173,6 +178,7 @@ class LibrarySync {
     if (!root.existsSync()) return;
     if (tag != null && await _isSettled(root, tag)) return;
     _settled.remove(key);
+    onWork?.call();
 
     final folder = _folderOf(root);
     final handle = await store.open(root);
