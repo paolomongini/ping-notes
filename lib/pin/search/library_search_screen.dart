@@ -249,7 +249,7 @@ class _LibrarySearchScreenState extends State<LibrarySearchScreen> {
     );
   }
 
-  /// "Scuola › Fisica" for `/Scuola/Fisica/Analisi.pin`.
+  /// "Scuola › Fisica" for `/Scuola/Fisica/Analisi.ping`.
   static String _place(String path) {
     final folders = p.posix
         .split(p.posix.dirname(path))

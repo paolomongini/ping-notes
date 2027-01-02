@@ -42,7 +42,7 @@ class NotebookReadOnlyException implements Exception {
       '${Manifest.currentFormat}';
 }
 
-/// A notebook on disk: a `<name>.pin/` folder.
+/// A notebook on disk: a `<name>.ping/` folder.
 ///
 /// ```text
 /// manifest.json            the commit: the only file ever replaced
@@ -53,7 +53,16 @@ class NotebookReadOnlyException implements Exception {
 class NotebookDirectory {
   new(this.root);
 
-  static const extension = '.pin';
+  static const extension = '.ping';
+
+  /// What the folders ended with before. Such notebooks are still opened,
+  /// wherever they come from.
+  static const oldExtension = '.pin';
+
+  /// Whether a folder called [path] is a notebook.
+  static bool isNotebook(String path) =>
+      path.endsWith(extension) || path.endsWith(oldExtension);
+
   static const manifestName = 'manifest.json';
   static const pagesDirName = 'pages';
   static const assetsDirName = 'assets';

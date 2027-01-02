@@ -111,7 +111,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        home: PinNotebookScreen(path: '$relativeFolder/Quaderno.pin'),
+        home: PinNotebookScreen(path: '$relativeFolder/Quaderno.ping'),
       ),
     );
     // Opening reads files: let real I/O run, then build.
@@ -239,7 +239,9 @@ void main() {
       }
 
       await tester.pumpWidget(
-        MaterialApp(home: PinNotebookScreen(path: '$relativeFolder/Testo.pin')),
+        MaterialApp(
+          home: PinNotebookScreen(path: '$relativeFolder/Testo.ping'),
+        ),
       );
       await settle(() => find.byType(PinPageView).evaluate().isNotEmpty);
       await pickTextTool(tester);
@@ -268,7 +270,7 @@ void main() {
       // Close, then let the save (a timer, then real file writes) finish.
       await tester.pumpWidget(const SizedBox());
       String saved() =>
-          Directory(p.join(folder.path, 'Testo.pin', 'pages'))
+          Directory(p.join(folder.path, 'Testo.ping', 'pages'))
               .listSync()
               .whereType<File>()
               .map((f) => f.readAsStringSync())
@@ -315,7 +317,7 @@ void main() {
     }
 
     await tester.pumpWidget(
-      MaterialApp(home: PinNotebookScreen(path: '$relativeFolder/Cerca.pin')),
+      MaterialApp(home: PinNotebookScreen(path: '$relativeFolder/Cerca.ping')),
     );
     await settle(() => find.byType(PinPageView).evaluate().isNotEmpty);
 
@@ -368,7 +370,7 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       MaterialApp(
-        home: PinNotebookScreen(path: '$relativeFolder/Quaderno.pin'),
+        home: PinNotebookScreen(path: '$relativeFolder/Quaderno.ping'),
       ),
     );
     for (
@@ -556,7 +558,7 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       MaterialApp(
-        home: PinNotebookScreen(path: '$relativeFolder/Quaderno.pin'),
+        home: PinNotebookScreen(path: '$relativeFolder/Quaderno.ping'),
       ),
     );
     Future<void> settle([int rounds = 10]) async {

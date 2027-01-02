@@ -48,7 +48,7 @@ class Device {
 
   Future<void> create() async => open(
     await NotebookDirectory.create(
-      Directory(p.join(library.path, 'Notes.pin')),
+      Directory(p.join(library.path, 'Notes.ping')),
       title: 'Notes',
     ),
   );
@@ -138,7 +138,7 @@ void main() {
     expect(
       p.equals(
         made.root.path,
-        p.join(linux.library.path, 'School', 'Maths', 'Notes.pin'),
+        p.join(linux.library.path, 'School', 'Maths', 'Notes.ping'),
       ),
       isTrue,
     );

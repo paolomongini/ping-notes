@@ -50,7 +50,7 @@ final class LibraryHit {
 final class NotebookResults {
   new({required this.path, required this.title});
 
-  /// Library path (`/folder/Name.pin`).
+  /// Library path (`/folder/Name.ping`).
   final String path;
   final String title;
   final hits = <LibraryHit>[];

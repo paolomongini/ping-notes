@@ -69,7 +69,7 @@ void main() {
       final a = sync('a'), b = sync('b');
       final store = NotebookStore();
       final made = await NotebookDirectory.create(
-        Directory(p.join(temp.path, 'Notes.pin')),
+        Directory(p.join(temp.path, 'Notes.ping')),
         title: 'Notes',
       );
       final here = await store.open(made.root);
@@ -119,7 +119,7 @@ void main() {
           NotebookSync(remote: remote, server: 'me', device: device);
       final store = NotebookStore();
       final made = await NotebookDirectory.create(
-        Directory(p.join(temp.path, 'Notes.pin')),
+        Directory(p.join(temp.path, 'Notes.ping')),
         title: 'Notes',
       );
       final here = await store.open(made.root);

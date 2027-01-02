@@ -8,7 +8,7 @@ import 'package:ping_notes/pin/model/page_data.dart';
 import 'package:ping_notes/pin/model/pin_id.dart';
 import 'package:ping_notes/pin/storage/notebook_directory.dart';
 
-/// Creates a notebook `<parent>/<title>.pin` (or `<title> (2).pin`, …) with
+/// Creates a notebook `<parent>/<title>.ping` (or `<title> (2).ping`, …) with
 /// one chapter holding the pages [build] returns.
 ///
 /// [build] receives a staging notebook to store assets in. Everything is
@@ -57,15 +57,16 @@ Future<NotebookDirectory> createNotebook({
   }
 }
 
-/// `<parent>/<title>.pin`, or `<title> (2).pin`, … if taken.
+/// `<parent>/<title>.ping`, or `<title> (2).ping`, … if taken, also by one
+/// with the old extension.
 Directory uniqueNotebookFolder(Directory parent, String title) {
   final base = safeFolderName(title);
   for (var n = 1; ; n++) {
     final name = n == 1 ? base : '$base ($n)';
-    final dir = Directory(
-      p.join(parent.path, '$name${NotebookDirectory.extension}'),
-    );
-    if (!dir.existsSync()) return dir;
+    final path = p.join(parent.path, name);
+    final dir = Directory('$path${NotebookDirectory.extension}');
+    final old = Directory('$path${NotebookDirectory.oldExtension}');
+    if (!dir.existsSync() && !old.existsSync()) return dir;
   }
 }
 
@@ -85,7 +86,7 @@ String safeFolderName(String title) {
   ).hasMatch(name)) {
     name = '${name}_';
   }
-  // Leave room for " (99).pin" within 255 bytes.
+  // Leave room for " (99).ping" within 255 bytes.
   while (utf8.encode(name).length > 200) {
     name = String.fromCharCodes(name.runes.take(name.runes.length - 1));
   }

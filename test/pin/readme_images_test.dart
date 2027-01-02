@@ -594,7 +594,7 @@ void main() {
       final relative = '/pin_readme_${DateTime.now().microsecondsSinceEpoch}';
       folder = Directory('${FileManager.documentsDirectory}$relative')
         ..createSync(recursive: true);
-      path = '$relative/Science notes.pin';
+      path = '$relative/Science notes.ping';
       await createNotebook(
         parent: folder,
         title: 'Science notes',
@@ -1024,7 +1024,7 @@ $$\lambda = \frac{v}{f} = \frac{340}{680} = 0.5\,\text{m}$$
           title: 'Waves',
         ),
       );
-      await open(tester, p.join(p.dirname(path), 'Waves.pin'));
+      await open(tester, p.join(p.dirname(path), 'Waves.ping'));
       await tester.loadAssets();
       await settle(
         tester,
@@ -1092,7 +1092,7 @@ An animal cell, copied from the book and pasted on the page.'''),
           },
         ),
       );
-      await open(tester, p.join(p.dirname(path), 'My notes.pin'));
+      await open(tester, p.join(p.dirname(path), 'My notes.ping'));
       final view = tester.state<PinViewportState>(find.byType(PinViewport));
       final notebook = view.widget.notebook;
       await settle(tester, () => notebook.loadedPage('pg_squares') != null);

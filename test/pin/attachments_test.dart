@@ -68,7 +68,7 @@ void main() {
 
   setUp(() async {
     temp = Directory.systemTemp.createTempSync('pin_attach_test_');
-    root = Directory(p.join(temp.path, 'Analisi.pin'));
+    root = Directory(p.join(temp.path, 'Analisi.ping'));
     await NotebookDirectory.create(root, title: 'Analisi');
   });
 

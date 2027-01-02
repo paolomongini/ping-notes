@@ -38,7 +38,7 @@ void main() {
 
   setUp(() async {
     temp = Directory.systemTemp.createTempSync('pin_store_test_');
-    root = Directory(p.join(temp.path, 'Analisi.pin'));
+    root = Directory(p.join(temp.path, 'Analisi.ping'));
     await NotebookDirectory.create(root, title: 'Analisi');
     store = NotebookStore(saveDelay: const Duration(milliseconds: 20));
   });
@@ -86,7 +86,7 @@ void main() {
 
   test('the same folder opens as one shared notebook', () async {
     final a = await store.open(root);
-    final b = await store.open(Directory('${root.path}/../Analisi.pin/'));
+    final b = await store.open(Directory('${root.path}/../Analisi.ping/'));
     final both = await Future.wait([store.open(root), store.open(root)]);
     expect(identical(a.notebook, b.notebook), isTrue);
     expect(identical(both[0].notebook, a.notebook), isTrue);
@@ -377,7 +377,7 @@ void main() {
   });
 
   test('flushAll saves every notebook even if one fails', () async {
-    final otherRoot = Directory(p.join(temp.path, 'Altro.pin'));
+    final otherRoot = Directory(p.join(temp.path, 'Altro.ping'));
     await NotebookDirectory.create(otherRoot, title: 'More');
     final slowStore = NotebookStore(saveDelay: const Duration(hours: 1));
     final broken = await slowStore.open(root);

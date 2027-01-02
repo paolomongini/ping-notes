@@ -21,13 +21,13 @@ class NotebookInUseException implements Exception {
 }
 
 /// Delete, rename and move for Pin notebooks, used by the note actions
-/// in Recent and Browse. Paths are library paths (`/folder/Name.pin`).
+/// in Recent and Browse. Paths are library paths (`/folder/Name.ping`).
 abstract final class PinNotebookFiles {
   static Directory directoryOf(String path) => Directory(
     p.join(FileManager.documentsDirectory, path.replaceFirst('/', '')),
   );
 
-  /// The folder name [rename] would use for [name] (without `.pin`).
+  /// The folder name [rename] would use for [name] (without `.ping`).
   static String folderNameFor(String name) => safeFolderName(name);
 
   /// Waits briefly for a notebook that is still closing (e.g. just left,
@@ -86,7 +86,7 @@ abstract final class PinNotebookFiles {
     return path;
   }
 
-  /// Renames the notebook to [newName] (without `.pin`): its folder and its
+  /// Renames the notebook to [newName] (without `.ping`): its folder and its
   /// title. Returns the new path.
   static Future<String> rename(String path, String newName) =>
       pinSync.hold(directoryOf(path), () => _rename(path, newName));
@@ -95,7 +95,7 @@ abstract final class PinNotebookFiles {
     await _requireClosed(path);
     final folderName = folderNameFor(newName);
     var target = path;
-    if ('$folderName${NotebookDirectory.extension}' != p.posix.basename(path)) {
+    if (folderName != PinLibrary.displayName(path)) {
       target = await _moveFolder(path, p.posix.dirname(path), folderName);
     }
     await _setTitle(target, newName);
@@ -131,7 +131,7 @@ abstract final class PinNotebookFiles {
   }
 
   /// The name [move] would give the notebook in [folder] (with " (2)" etc.
-  /// when needed), without `.pin`. For the Move dialog's preview.
+  /// when needed), without `.ping`. For the Move dialog's preview.
   static String nameAfterMove(String path, String folder) {
     final normalized = _normalizeFolder(folder);
     if (p.posix.dirname(path) == normalized) {

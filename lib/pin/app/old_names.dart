@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
+import 'package:ping_notes/pin/storage/library_folder.dart';
+import 'package:ping_notes/pin/storage/notebook_directory.dart';
 
 /// What the app was called before, and where its files are found under that
 /// name. Notes and settings must survive the new one.
@@ -48,6 +50,52 @@ abstract final class OldNames {
       return true;
     }
   }
+
+  /// Notebooks were folders ending in `.pin`: gives those in [library] the
+  /// extension of now. One that cannot be renamed, or whose name is taken,
+  /// stays as it is and is opened all the same.
+  ///
+  /// To be called before any notebook is open. Never throws.
+  static Future<void> renameNotebooks(Directory library) async {
+    try {
+      for (final notebook in await notebooksUnder(library)) {
+        if (!notebook.path.endsWith(NotebookDirectory.oldExtension)) continue;
+        final target = Directory(_withNewExtension(notebook.path));
+        if (target.existsSync()) continue;
+        try {
+          notebook.renameSync(target.path);
+        } on FileSystemException catch (e) {
+          _log.warning('${notebook.path} keeps its old extension', e);
+        }
+      }
+    } on Object catch (e, st) {
+      _log.severe('The notebooks keep their old extension: $e', e, st);
+    }
+  }
+
+  /// [recents], library paths, with the notebooks of [library] where
+  /// [renameNotebooks] put them, now or a time it was interrupted.
+  static List<String> recentsAfterRename(
+    List<String> recents,
+    Directory library,
+  ) {
+    bool exists(String path) =>
+        Directory(p.join(library.path, path.replaceFirst('/', '')))
+            .existsSync();
+    return {
+      for (final path in recents)
+        if (path.endsWith(NotebookDirectory.oldExtension) &&
+            !exists(path) &&
+            exists(_withNewExtension(path)))
+          _withNewExtension(path)
+        else
+          path,
+    }.toList();
+  }
+
+  static String _withNewExtension(String path) =>
+      '${path.substring(0, path.length - NotebookDirectory.oldExtension.length)}'
+      '${NotebookDirectory.extension}';
 
   /// On Linux the settings are in a folder named after the app's id. Copies
   /// the old ones in [support], the first time. The old ones stay: they may

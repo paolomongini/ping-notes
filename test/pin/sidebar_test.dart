@@ -384,7 +384,7 @@ void main() {
           '/pin_sidebar_test_${DateTime.now().microsecondsSinceEpoch}';
       folder = Directory('${FileManager.documentsDirectory}$relative')
         ..createSync(recursive: true);
-      path = '$relative/Quaderno.pin';
+      path = '$relative/Quaderno.ping';
       await createNotebook(
         parent: folder,
         title: 'Quaderno',
@@ -620,7 +620,7 @@ void main() {
             title: 'Libro',
           );
         });
-        path = path.replaceFirst('Quaderno.pin', 'Libro.pin');
+        path = path.replaceFirst('Quaderno.ping', 'Libro.ping');
         await open(tester);
         await tester.tap(find.byTooltip('Sidebar'));
         await settle(

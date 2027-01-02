@@ -41,7 +41,7 @@ void main() {
 
     setUp(() async {
       temp = Directory.systemTemp.createTempSync('pin_conflict_test_');
-      root = Directory(p.join(temp.path, 'Demo.pin'));
+      root = Directory(p.join(temp.path, 'Demo.ping'));
       await makeConflictedNotebook(root, title: 'Demo');
       store = NotebookStore();
       handle = await store.open(root);
@@ -259,7 +259,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
-    final name = '/pin_conflict_${DateTime.now().microsecondsSinceEpoch}.pin';
+    final name = '/pin_conflict_${DateTime.now().microsecondsSinceEpoch}.ping';
     late Directory root;
     await tester.runAsync(() async {
       await FileManager.init(shouldWatchRootDirectory: false);

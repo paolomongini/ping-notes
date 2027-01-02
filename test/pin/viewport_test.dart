@@ -281,7 +281,7 @@ void main() {
     tearDown(() => temp.deleteSync(recursive: true));
 
     test('saved with each page and known without loading it', () async {
-      final root = Directory(p.join(temp.path, 'x.pin'));
+      final root = Directory(p.join(temp.path, 'x.ping'));
       await NotebookDirectory.create(root, title: 'x');
       final store = NotebookStore();
       var handle = await store.open(root);
@@ -366,7 +366,7 @@ void main() {
     test('the saver records sizes of pages read, not only edited', () async {
       final temp = Directory.systemTemp.createTempSync('pin_size_backfill_');
       addTearDown(() => temp.deleteSync(recursive: true));
-      final root = Directory(p.join(temp.path, 'x.pin'));
+      final root = Directory(p.join(temp.path, 'x.ping'));
       await NotebookDirectory.create(root, title: 'x');
       // Simulate a notebook written before sizes were stored.
       final manifestFile = File(p.join(root.path, 'manifest.json'));

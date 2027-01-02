@@ -65,7 +65,7 @@ void main() {
       final (json, assets) = note.toJson();
       final converter = SaberConverter(
         notebook: await NotebookDirectory.prepare(
-          Directory(p.join(temp.path, 'x.pin')),
+          Directory(p.join(temp.path, 'x.ping')),
         ),
         assetBytes: assets.getBytes,
       );

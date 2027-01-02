@@ -47,7 +47,7 @@ void main() {
 
     setUp(() async {
       temp = Directory.systemTemp.createTempSync('pin_history_test_');
-      root = Directory(p.join(temp.path, 'Analisi.pin'));
+      root = Directory(p.join(temp.path, 'Analisi.ping'));
       directory = await NotebookDirectory.create(root, title: 'Analisi');
       now = DateTime.now().toUtc().add(const Duration(days: 2));
       store = NotebookStore(
@@ -459,7 +459,7 @@ void main() {
       ),
     );
 
-    final name = '/pin_history_${DateTime.now().microsecondsSinceEpoch}.pin';
+    final name = '/pin_history_${DateTime.now().microsecondsSinceEpoch}.ping';
     late Directory root;
     late String pageId;
     await tester.runAsync(() async {

@@ -79,7 +79,7 @@ void main() {
     final relative = '/pin_text_test_${DateTime.now().microsecondsSinceEpoch}';
     folder = Directory('${FileManager.documentsDirectory}$relative')
       ..createSync(recursive: true);
-    path = '$relative/Testo.pin';
+    path = '$relative/Testo.ping';
     await createNotebook(
       parent: folder,
       title: 'Testo',

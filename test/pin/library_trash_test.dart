@@ -26,30 +26,30 @@ void main() {
       (await NotebookDirectory(at(path)).readManifest()).id;
 
   test('a notebook goes and comes back, also where a new one is', () async {
-    final id = await create('A/B/N.pin');
-    expect(await trash.put(at('A/B/N.pin')), isTrue);
-    expect(at('A/B/N.pin').existsSync(), isFalse);
-    final other = await create('A/B/N.pin');
+    final id = await create('A/B/N.ping');
+    expect(await trash.put(at('A/B/N.ping')), isTrue);
+    expect(at('A/B/N.ping').existsSync(), isFalse);
+    final other = await create('A/B/N.ping');
     final trashed = (await trash.list()).single;
-    expect(trashed.name, 'N.pin');
+    expect(trashed.name, 'N.ping');
     expect(trashed.folder, 'A/B');
     final back = await trash.restore(trashed);
-    expect(back.path, at('A/B/N (2).pin').path);
-    expect(await idOf('A/B/N (2).pin'), id);
-    expect(await idOf('A/B/N.pin'), other);
+    expect(back.path, at('A/B/N (2).ping').path);
+    expect(await idOf('A/B/N (2).ping'), id);
+    expect(await idOf('A/B/N.ping'), other);
     expect(await trash.list(), isEmpty);
-    expect(file('A/B/N (2).pin/local/trash.json').existsSync(), isFalse);
+    expect(file('A/B/N (2).ping/local/trash.json').existsSync(), isFalse);
   });
 
   test('its folder went away, or is not known', () async {
-    await create('A/N.pin');
-    await create('M.pin');
+    await create('A/N.ping');
+    await create('M.ping');
     final time = DateTime.utc(2027);
-    await trash.put(at('A/N.pin'), now: time);
+    await trash.put(at('A/N.ping'), now: time);
     await at('A').delete();
-    await trash.put(at('M.pin'), now: time);
+    await trash.put(at('M.ping'), now: time);
     for (final each in await trash.list()) {
-      if (each.name == 'M.pin') {
+      if (each.name == 'M.ping') {
         File(p.join(each.directory.path, 'local', 'trash.json'))
             .writeAsStringSync('{"fol');
       }
@@ -57,8 +57,8 @@ void main() {
     for (final each in await trash.list()) {
       await trash.restore(each);
     }
-    expect(at('A/N.pin').existsSync(), isTrue);
-    expect(at('M.pin').existsSync(), isTrue);
+    expect(at('A/N.ping').existsSync(), isTrue);
+    expect(at('M.ping').existsSync(), isTrue);
   });
 
   test('a Saber note with its pictures', () async {
@@ -83,14 +83,14 @@ void main() {
   });
 
   test('two at the same moment; not one in use; 30 days', () async {
-    await create('A/N.pin');
-    await create('B/N.pin');
-    await create('Used.pin');
+    await create('A/N.ping');
+    await create('B/N.ping');
+    await create('Used.ping');
     final time = DateTime.utc(2027);
-    await trash.put(at('A/N.pin'), now: time);
-    await trash.put(at('B/N.pin'), now: time);
-    expect(await trash.put(at('Used.pin'), isFree: () => false), isFalse);
-    expect(at('Used.pin').existsSync(), isTrue);
+    await trash.put(at('A/N.ping'), now: time);
+    await trash.put(at('B/N.ping'), now: time);
+    expect(await trash.put(at('Used.ping'), isFree: () => false), isFalse);
+    expect(at('Used.ping').existsSync(), isTrue);
     await trash.expire(now: time.add(const Duration(days: 30)));
     expect(await trash.list(), hasLength(2));
     await trash.expire(now: time.add(const Duration(days: 30, minutes: 1)));

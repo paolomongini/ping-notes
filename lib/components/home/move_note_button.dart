@@ -7,6 +7,7 @@ import 'package:ping_notes/i18n/strings.g.dart';
 import 'package:ping_notes/pages/editor/editor.dart';
 import 'package:ping_notes/pin/app/pin_library.dart';
 import 'package:ping_notes/pin/app/pin_notebook_files.dart';
+import 'package:ping_notes/pin/storage/notebook_directory.dart';
 
 class MoveNoteButton extends StatelessWidget {
   const new({
@@ -108,10 +109,13 @@ class _MoveNoteDialogState extends State<_MoveNoteDialog> {
     for (int i = 0; i < widget.filesToMove.length; ++i) {
       if (PinLibrary.isNotebookPath(widget.filesToMove[i])) {
         // Pin: the name the notebook will really get.
-        final name =
-            '${PinNotebookFiles.nameAfterMove(widget.filesToMove[i], currentFolder)}.pin';
-        newFileNames.add(name);
-        if (name != originalFileNames[i]) changedFileNames.add(name);
+        final path = widget.filesToMove[i];
+        final name = PinNotebookFiles.nameAfterMove(path, currentFolder);
+        final folderName = '$name${NotebookDirectory.extension}';
+        newFileNames.add(folderName);
+        if (name != PinLibrary.displayName(path)) {
+          changedFileNames.add(folderName);
+        }
         continue;
       }
       final oldExtension = oldExtensions[i];

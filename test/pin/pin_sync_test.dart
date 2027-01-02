@@ -131,7 +131,7 @@ void main() {
       const MaterialApp(home: Scaffold(body: SyncingButton())),
     );
     await tester.runAsync(() async {
-      await NotebookDirectory.create(at('/Notes.pin'), title: 'Notes');
+      await NotebookDirectory.create(at('/Notes.ping'), title: 'Notes');
       logIn();
       await pinSync.run();
     });
@@ -152,7 +152,7 @@ void main() {
     server.refuses = null;
 
     await tester.runAsync(() async {
-      await PinNotebookFiles.delete('/Notes.pin');
+      await PinNotebookFiles.delete('/Notes.ping');
       await pinSync.run();
       await pinSync.run();
     });
@@ -160,7 +160,7 @@ void main() {
       (file) => file.key.endsWith('head.json'),
     );
     expect((jsonDecode(utf8.decode(head.value)) as Map)['deleted'], isTrue);
-    expect(at('/Notes.pin').existsSync(), isFalse);
+    expect(at('/Notes.ping').existsSync(), isFalse);
     expect(pinSync.status, SyncStatus.idle);
     logOut();
     server.files.clear();
@@ -175,7 +175,7 @@ void main() {
     final before = FileManager.documentsDirectory;
     await tester.runAsync(() async {
       for (var i = 0; i < 5; i++) {
-        await NotebookDirectory.create(at('/S/N$i.pin'), title: 'N$i');
+        await NotebookDirectory.create(at('/S/N$i.ping'), title: 'N$i');
       }
       logIn();
       await pinSync.run();
@@ -208,7 +208,7 @@ void main() {
     late String id;
     await tester.runAsync(() async {
       final made = await NotebookDirectory.create(
-        at('/Open.pin'),
+        at('/Open.ping'),
         title: 'Open',
       );
       id = (await made.readManifest()).id;
@@ -216,7 +216,7 @@ void main() {
       await pinSync.run();
     });
     await tester.pumpWidget(
-      const MaterialApp(home: PinNotebookScreen(path: '/Open.pin')),
+      const MaterialApp(home: PinNotebookScreen(path: '/Open.ping')),
     );
     Future<void> turns([int count = 20]) async {
       for (var i = 0; i < count; i++) {
@@ -228,7 +228,7 @@ void main() {
     }
 
     await turns();
-    expect(pinNotebookStore.isOpen(at('/Open.pin')), isTrue);
+    expect(pinNotebookStore.isOpen(at('/Open.ping')), isTrue);
     await tester.runAsync(() => elsewhere(id, text('el_x', 'from the iPad')));
 
     final finger = await tester.startGesture(const Offset(500, 400));
@@ -265,7 +265,7 @@ void main() {
     }
 
     await shows('Connected');
-    final session = (await pinNotebookStore.sessionIfOpen(at('/Open.pin')))!;
+    final session = (await pinNotebookStore.sessionIfOpen(at('/Open.ping')))!;
     session.notebook.addElements(session.notebook.outline.pageIds.first, [
       text('el_y', 'from here'),
     ]);
@@ -320,7 +320,7 @@ void main() {
     Directory('${temp.path}/cards').createSync();
     File(at('/Old.sbn2').path).writeAsStringSync('{}');
     await tester.runAsync(() async {
-      await NotebookDirectory.create(at('/Card.pin'), title: 'Card');
+      await NotebookDirectory.create(at('/Card.ping'), title: 'Card');
     });
     final router = GoRouter(
       initialLocation: '/home/browse',
@@ -360,7 +360,7 @@ void main() {
     // Deleted without a connection: it says so until the server knows.
     server.refuses = 500;
     await during(() async {
-      await PinNotebookFiles.delete('/Card.pin');
+      await PinNotebookFiles.delete('/Card.ping');
       await PinNotebookFiles.deleteNote('/Old');
       await pinSync.run();
     });
@@ -388,7 +388,7 @@ void main() {
       await turns();
     }
     expect(find.text('The trash is empty.'), findsOneWidget);
-    expect(at('/Card.pin').existsSync(), isTrue);
+    expect(at('/Card.ping').existsSync(), isTrue);
     expect(File(at('/Old.sbn2').path).existsSync(), isTrue);
     await during(pinSync.run);
     final head = server.files.entries.firstWhere(
@@ -416,7 +416,7 @@ void main() {
     server.files.clear();
     server.folders.clear();
     await during(() async {
-      await PinNotebookFiles.delete('/Card.pin');
+      await PinNotebookFiles.delete('/Card.ping');
       await PinNotebookFiles.deleteNote('/Old');
     });
     await tester.pumpWidget(const SizedBox());

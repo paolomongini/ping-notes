@@ -44,7 +44,7 @@ void main() {
     final relative = '/pin_taps_test_${DateTime.now().microsecondsSinceEpoch}';
     folder = Directory('${FileManager.documentsDirectory}$relative')
       ..createSync(recursive: true);
-    path = '$relative/Quaderno.pin';
+    path = '$relative/Quaderno.ping';
     await createNotebook(
       parent: folder,
       title: 'Quaderno',

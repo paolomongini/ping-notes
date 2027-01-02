@@ -217,7 +217,7 @@ void main() {
           PageSize.letterPortrait,
         ],
       );
-      expect(p.basename(notebook.root.path), 'Dispense fisica.pin');
+      expect(p.basename(notebook.root.path), 'Dispense fisica.ping');
 
       final handle = await NotebookStore().open(notebook.root);
       final nb = handle.notebook;

@@ -18,7 +18,7 @@ import 'package:ping_notes/pin/storage/notebook_directory.dart';
 /// How Pin notebooks appear in the home screens (Recent, Browse).
 ///
 /// The app identifies notes by paths relative to its documents folder; a Pin
-/// notebook is identified by its folder path, ending in `.pin`.
+/// notebook is identified by its folder path, ending in `.ping`.
 abstract final class PinLibrary {
   /// Name of the preview image inside a notebook folder. It is derived data
   /// (not in the manifest) and is rebuilt whenever it is missing.
@@ -27,10 +27,9 @@ abstract final class PinLibrary {
   /// Width of the preview in pixels.
   static const thumbnailWidth = 360;
 
-  static bool isNotebookPath(String path) =>
-      path.endsWith(NotebookDirectory.extension);
+  static bool isNotebookPath(String path) => NotebookDirectory.isNotebook(path);
 
-  /// The title shown on a card: the folder name without `.pin`.
+  /// The title shown on a card: the folder name without `.ping`.
   static String displayName(String path) => p.basenameWithoutExtension(path);
 
   /// Path (relative to the documents folder) of a notebook's preview.

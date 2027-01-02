@@ -130,7 +130,7 @@ void main() {
 
     setUp(() async {
       staging = await NotebookDirectory.prepare(
-        Directory(p.join(temp.path, 'x.pin')),
+        Directory(p.join(temp.path, 'x.ping')),
       );
       converter = SaberConverter(
         notebook: staging,
@@ -372,8 +372,8 @@ void main() {
         title: 'Penne',
         parent: temp,
       );
-      expect(p.basename(first.root.path), 'Penne.pin');
-      expect(p.basename(second.root.path), 'Penne (2).pin');
+      expect(p.basename(first.root.path), 'Penne.ping');
+      expect(p.basename(second.root.path), 'Penne (2).ping');
     });
 
     test('titles that are not valid folder names still import', () async {
@@ -384,7 +384,7 @@ void main() {
         parent: temp,
       );
       expect(notebook.root.parent.path, temp.path);
-      expect(p.basename(notebook.root.path), 'Fisica 1_2_ onde_.pin');
+      expect(p.basename(notebook.root.path), 'Fisica 1_2_ onde_.ping');
       expect((await notebook.readManifest()).title, 'Fisica 1/2: onde?');
     });
 

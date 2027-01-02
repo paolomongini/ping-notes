@@ -4,6 +4,7 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+import 'package:ping_notes/pin/app/old_names.dart';
 import 'package:ping_notes/pin/elements/markdown/markdown_element.dart';
 import 'package:ping_notes/pin/model/geometry.dart';
 import 'package:ping_notes/pin/model/manifest.dart';
@@ -140,22 +141,47 @@ void main() {
   }
 
   /// A notebook on both.
-  Future<void> share([String path = 'Notes.pin']) async {
+  Future<void> share([String path = 'Notes.ping']) async {
     await ipad.create(path);
     await ipad.write(path, 'el_a');
     await settle();
   }
 
+  test('renamed to the new extension on one device only, a notebook stays '
+      'one, and nothing is sent for it', () async {
+    await share('School/Maths.pin');
+    // The other made its own, with the new extension.
+    expect(await linux.notebooks(), ['School/Maths.ping']);
+    linux.at('School/Maths.ping').renameSync(linux.at('School/Maths.pin').path);
+    linux.restart();
+    await settle();
+    expect(await linux.notebooks(), ['School/Maths.pin']);
+
+    final heads = {...await remote.list('notebooks')};
+    await OldNames.renameNotebooks(ipad.library);
+    ipad.restart();
+    await settle();
+    expect(await ipad.notebooks(), ['School/Maths.ping']);
+    expect(await linux.notebooks(), ['School/Maths.pin']);
+    expect(await remote.list('notebooks'), heads);
+
+    await ipad.write('School/Maths.ping', 'el_b');
+    await linux.write('School/Maths.pin', 'el_c');
+    await settle();
+    expect(await ipad.texts('School/Maths.ping'), {'el_a', 'el_b', 'el_c'});
+    expect(await linux.texts('School/Maths.pin'), {'el_a', 'el_b', 'el_c'});
+  });
+
   test('notebooks of both, in their folders; then one request', () async {
-    await ipad.create('School/Maths.pin');
-    await ipad.write('School/Maths.pin', 'el_a');
-    await linux.create('Work.pin');
+    await ipad.create('School/Maths.ping');
+    await ipad.write('School/Maths.ping', 'el_a');
+    await linux.create('Work.ping');
     await settle();
     for (final device in [ipad, linux]) {
-      expect(await device.notebooks(), ['School/Maths.pin', 'Work.pin']);
+      expect(await device.notebooks(), ['School/Maths.ping', 'Work.ping']);
     }
-    expect(await linux.texts('School/Maths.pin'), {'el_a'});
-    expect(linux.placed, contains('null > School/Maths.pin'));
+    expect(await linux.texts('School/Maths.ping'), {'el_a'});
+    expect(linux.placed, contains('null > School/Maths.ping'));
 
     await settle();
     for (final restart in [false, true]) {
@@ -165,24 +191,24 @@ void main() {
       expect(remote.requests, 1);
     }
 
-    await linux.write('School/Maths.pin', 'el_b');
+    await linux.write('School/Maths.ping', 'el_b');
     await linux.sync.pass();
     await ipad.sync.pass();
-    expect(await ipad.texts('School/Maths.pin'), {'el_a', 'el_b'});
+    expect(await ipad.texts('School/Maths.ping'), {'el_a', 'el_b'});
   });
 
   test('two notebooks with the same name are both there', () async {
-    await ipad.create('Notes.pin');
-    await ipad.write('Notes.pin', 'el_i');
-    await linux.create('Notes.pin');
-    await linux.write('Notes.pin', 'el_l');
+    await ipad.create('Notes.ping');
+    await ipad.write('Notes.ping', 'el_i');
+    await linux.create('Notes.ping');
+    await linux.write('Notes.ping', 'el_l');
     await settle();
     for (final device in [ipad, linux]) {
-      expect(await device.notebooks(), ['Notes (2).pin', 'Notes.pin']);
+      expect(await device.notebooks(), ['Notes (2).ping', 'Notes.ping']);
       expect(
         {
-          ...await device.texts('Notes.pin'),
-          ...await device.texts('Notes (2).pin'),
+          ...await device.texts('Notes.ping'),
+          ...await device.texts('Notes (2).ping'),
         },
         {'el_i', 'el_l'},
       );
@@ -192,71 +218,71 @@ void main() {
 
   test('renamed and moved', () async {
     await share();
-    await ipad.rename('Notes.pin', 'School/Physics.pin');
-    await linux.write('Notes.pin', 'el_b');
+    await ipad.rename('Notes.ping', 'School/Physics.ping');
+    await linux.write('Notes.ping', 'el_b');
     await settle();
     for (final device in [ipad, linux]) {
-      expect(await device.notebooks(), ['School/Physics.pin']);
-      expect(await device.texts('School/Physics.pin'), {'el_a', 'el_b'});
+      expect(await device.notebooks(), ['School/Physics.ping']);
+      expect(await device.texts('School/Physics.ping'), {'el_a', 'el_b'});
     }
-    expect(linux.placed, contains('Notes.pin > School/Physics.pin'));
+    expect(linux.placed, contains('Notes.ping > School/Physics.ping'));
 
     // And back to the first folder.
-    await linux.rename('School/Physics.pin', 'Physics.pin');
+    await linux.rename('School/Physics.ping', 'Physics.ping');
     await settle();
-    expect(await ipad.notebooks(), ['Physics.pin']);
+    expect(await ipad.notebooks(), ['Physics.ping']);
   });
 
   test('moved elsewhere while it is open here: it waits', () async {
     await share();
-    final handle = await linux.store.open(linux.at('Notes.pin'));
-    await ipad.rename('Notes.pin', 'School/Physics.pin');
+    final handle = await linux.store.open(linux.at('Notes.ping'));
+    await ipad.rename('Notes.ping', 'School/Physics.ping');
     await settle();
     await settle();
-    expect(await linux.notebooks(), ['Notes.pin']);
-    expect(await ipad.notebooks(), ['School/Physics.pin']);
+    expect(await linux.notebooks(), ['Notes.ping']);
+    expect(await ipad.notebooks(), ['School/Physics.ping']);
     await handle.close();
     await settle();
-    expect(await linux.notebooks(), ['School/Physics.pin']);
-    expect(await ipad.notebooks(), ['School/Physics.pin']);
+    expect(await linux.notebooks(), ['School/Physics.ping']);
+    expect(await ipad.notebooks(), ['School/Physics.ping']);
   });
 
   test(
     'something comes while a pen is down: it waits, then it is there',
     () async {
       await share();
-      final handle = await linux.store.open(linux.at('Notes.pin'));
+      final handle = await linux.store.open(linux.at('Notes.ping'));
       var busy = true;
       handle.session.busyChecks.add(() => busy);
-      await ipad.write('Notes.pin', 'el_b');
+      await ipad.write('Notes.ping', 'el_b');
       await settle();
       await settle();
-      expect(await linux.texts('Notes.pin'), {'el_a'});
+      expect(await linux.texts('Notes.ping'), {'el_a'});
       busy = false;
       await linux.sync.pass();
-      expect(await linux.texts('Notes.pin'), {'el_a', 'el_b'});
+      expect(await linux.texts('Notes.ping'), {'el_a', 'el_b'});
       await handle.close();
     },
   );
 
   test('deleted: in the trash of the others for 30 days', () async {
     await share();
-    await ipad.delete('Notes.pin');
+    await ipad.delete('Notes.ping');
     await settle();
     expect(await ipad.notebooks(), isEmpty);
     expect(await linux.notebooks(), isEmpty);
-    expect(linux.placed.last, 'Notes.pin > null');
+    expect(linux.placed.last, 'Notes.ping > null');
     final trashed = linux.trash.directory.listSync().single;
-    expect(p.basename(trashed.path), endsWith('-Notes.pin'));
+    expect(p.basename(trashed.path), endsWith('-Notes.ping'));
     expect(remote.files.keys.where((k) => k.startsWith('Readable')), isEmpty);
 
     // Taken out by hand: it comes back on both.
-    trashed.renameSync(linux.at('Notes.pin').path);
+    trashed.renameSync(linux.at('Notes.ping').path);
     await settle();
-    expect(await ipad.notebooks(), ['Notes.pin']);
-    expect(await ipad.texts('Notes.pin'), {'el_a'});
+    expect(await ipad.notebooks(), ['Notes.ping']);
+    expect(await ipad.texts('Notes.ping'), {'el_a'});
 
-    await ipad.delete('Notes.pin');
+    await ipad.delete('Notes.ping');
     await settle();
     _now = _now.add(const Duration(days: 31));
     linux.restart();
@@ -266,45 +292,45 @@ void main() {
   });
 
   test('taken out of the trash: it is back everywhere', () async {
-    await share('S/Notes.pin');
+    await share('S/Notes.ping');
     // Before the server knows, and written just before.
-    await ipad.write('S/Notes.pin', 'el_b');
-    await ipad.delete('S/Notes.pin');
+    await ipad.write('S/Notes.ping', 'el_b');
+    await ipad.delete('S/Notes.ping');
     await ipad.restore();
     await settle();
-    expect(await linux.texts('S/Notes.pin'), {'el_a', 'el_b'});
+    expect(await linux.texts('S/Notes.ping'), {'el_a', 'el_b'});
 
     // After everybody knows, where it was deleted, with something not sent.
-    await ipad.write('S/Notes.pin', 'el_c');
-    await ipad.delete('S/Notes.pin');
+    await ipad.write('S/Notes.ping', 'el_c');
+    await ipad.delete('S/Notes.ping');
     await settle();
     expect(await linux.notebooks(), isEmpty);
     await ipad.restore();
     await settle();
-    expect(await ipad.notebooks(), ['S/Notes.pin']);
-    expect(await linux.texts('S/Notes.pin'), {'el_a', 'el_b', 'el_c'});
+    expect(await ipad.notebooks(), ['S/Notes.ping']);
+    expect(await linux.texts('S/Notes.ping'), {'el_a', 'el_b', 'el_c'});
 
     // On the other device, after the app was closed.
-    await ipad.delete('S/Notes.pin');
+    await ipad.delete('S/Notes.ping');
     await settle();
     linux.restart();
     await linux.restore();
     await settle();
-    expect(await ipad.texts('S/Notes.pin'), {'el_a', 'el_b', 'el_c'});
-    expect(await linux.notebooks(), ['S/Notes.pin']);
+    expect(await ipad.texts('S/Notes.ping'), {'el_a', 'el_b', 'el_c'});
+    expect(await linux.notebooks(), ['S/Notes.ping']);
 
     // A later deletion counts again.
-    await ipad.delete('S/Notes.pin');
+    await ipad.delete('S/Notes.ping');
     await settle();
     expect(await linux.notebooks(), isEmpty);
   });
 
   test('taken back before the server knew: deleted elsewhere later', () async {
     await share();
-    await ipad.delete('Notes.pin');
+    await ipad.delete('Notes.ping');
     await ipad.restore();
     await settle();
-    await linux.delete('Notes.pin');
+    await linux.delete('Notes.ping');
     await settle();
     expect(await ipad.notebooks(), isEmpty);
     expect(await linux.notebooks(), isEmpty);
@@ -313,93 +339,93 @@ void main() {
   test('a change is worth more than a deletion', () async {
     await share();
     // Written there without having seen the deletion.
-    await linux.write('Notes.pin', 'el_b');
-    await ipad.delete('Notes.pin');
+    await linux.write('Notes.ping', 'el_b');
+    await ipad.delete('Notes.ping');
     await settle();
-    expect(await ipad.texts('Notes.pin'), {'el_a', 'el_b'});
-    expect(await linux.texts('Notes.pin'), {'el_a', 'el_b'});
+    expect(await ipad.texts('Notes.ping'), {'el_a', 'el_b'});
+    expect(await linux.texts('Notes.ping'), {'el_a', 'el_b'});
 
     // Sent before the deletion is.
-    await linux.write('Notes.pin', 'el_c');
+    await linux.write('Notes.ping', 'el_c');
     await linux.sync.pass();
-    await ipad.delete('Notes.pin');
+    await ipad.delete('Notes.ping');
     await settle();
-    expect(await ipad.texts('Notes.pin'), {'el_a', 'el_b', 'el_c'});
+    expect(await ipad.texts('Notes.ping'), {'el_a', 'el_b', 'el_c'});
   });
 
   test('deleted elsewhere while it is open here: it waits', () async {
     await share();
-    final handle = await linux.store.open(linux.at('Notes.pin'));
-    await ipad.delete('Notes.pin');
+    final handle = await linux.store.open(linux.at('Notes.ping'));
+    await ipad.delete('Notes.ping');
     await settle();
-    expect(await linux.notebooks(), ['Notes.pin']);
+    expect(await linux.notebooks(), ['Notes.ping']);
     final page = handle.notebook.outline.pageIds.first;
     await handle.notebook.page(page);
     handle.notebook.addElements(page, [text('el_b', 'b')]);
     await handle.close();
     await settle();
-    expect(await ipad.texts('Notes.pin'), {'el_a', 'el_b'});
+    expect(await ipad.texts('Notes.ping'), {'el_a', 'el_b'});
   });
 
   test('a library that is not there deletes nothing', () async {
     await share();
-    await ipad.at('Notes.pin').delete(recursive: true);
+    await ipad.at('Notes.ping').delete(recursive: true);
     await settle();
-    expect(await ipad.notebooks(), ['Notes.pin']);
-    expect(await linux.notebooks(), ['Notes.pin']);
+    expect(await ipad.notebooks(), ['Notes.ping']);
+    expect(await linux.notebooks(), ['Notes.ping']);
   });
 
   test('a folder copied by hand is another notebook', () async {
     await share();
     Process.runSync('cp', [
       '-r',
-      ipad.at('Notes.pin').path,
-      ipad.at('Notes copy.pin').path,
+      ipad.at('Notes.ping').path,
+      ipad.at('Notes copy.ping').path,
     ]);
-    await ipad.write('Notes copy.pin', 'el_copy');
+    await ipad.write('Notes copy.ping', 'el_copy');
     await settle();
     for (final device in [ipad, linux]) {
-      expect(await device.notebooks(), ['Notes copy.pin', 'Notes.pin']);
-      expect(await device.texts('Notes.pin'), {'el_a'});
-      expect(await device.texts('Notes copy.pin'), {'el_a', 'el_copy'});
-      expect((await device.manifest('Notes copy.pin')).title, 'Notes copy');
+      expect(await device.notebooks(), ['Notes copy.ping', 'Notes.ping']);
+      expect(await device.texts('Notes.ping'), {'el_a'});
+      expect(await device.texts('Notes copy.ping'), {'el_a', 'el_copy'});
+      expect((await device.manifest('Notes copy.ping')).title, 'Notes copy');
     }
   });
 
   test('one damaged notebook does not stop the others', () async {
     await share();
-    await ipad.create('Other.pin');
-    ipad.at('Broken.pin/manifest.json')
+    await ipad.create('Other.ping');
+    ipad.at('Broken.ping/manifest.json')
       ..parent.createSync()
       ..path;
-    File(p.join(ipad.at('Broken.pin').path, 'manifest.json'))
+    File(p.join(ipad.at('Broken.ping').path, 'manifest.json'))
         .writeAsStringSync('{');
-    final id = (await ipad.manifest('Notes.pin')).id;
+    final id = (await ipad.manifest('Notes.ping')).id;
     remote.files['notebooks/$id/head.json'] = (utf8.encode('{'), 1 << 30);
-    await ipad.write('Notes.pin', 'el_b');
+    await ipad.write('Notes.ping', 'el_b');
     await ipad.sync.pass();
     expect(ipad.sync.problems.keys, containsAll(['Broken', 'Notes']));
     await linux.sync.pass();
-    expect(await linux.notebooks(), contains('Other.pin'));
+    expect(await linux.notebooks(), contains('Other.ping'));
   });
 
   test('held while it is renamed: the exchange lets go', () async {
-    await ipad.create('Notes.pin');
-    await ipad.write('Notes.pin', 'el_a');
+    await ipad.create('Notes.ping');
+    await ipad.write('Notes.ping', 'el_a');
     Future<void>? held;
     remote.before = (request) async {
       if (held != null || !request.startsWith('write')) return;
       held = ipad.sync.hold(
-        ipad.at('Notes.pin'),
-        () => ipad.rename('Notes.pin', 'Later.pin'),
+        ipad.at('Notes.ping'),
+        () => ipad.rename('Notes.ping', 'Later.ping'),
       );
     };
     await ipad.sync.pass();
     remote.before = null;
     await held;
     await settle();
-    expect(await linux.notebooks(), ['Later.pin']);
-    expect(await linux.texts('Later.pin'), {'el_a'});
+    expect(await linux.notebooks(), ['Later.ping']);
+    expect(await linux.texts('Later.ping'), {'el_a'});
   });
 
   test('pages no longer used leave the server after a day', () async {
@@ -407,27 +433,27 @@ void main() {
     Iterable<String> pages() =>
         remote.files.keys.where((path) => path.contains('/pages/'));
     for (var i = 0; i < 5; i++) {
-      await ipad.write('Notes.pin', 'el_$i');
+      await ipad.write('Notes.ping', 'el_$i');
       await settle();
     }
     expect(pages().length, greaterThan(5));
     for (var day = 0; day < 3; day++) {
       _now = _now.add(const Duration(days: 1, minutes: 1));
-      await ipad.write('Notes.pin', 'el_day$day');
+      await ipad.write('Notes.ping', 'el_day$day');
       await settle();
       await settle();
     }
     expect(pages().length, lessThanOrEqualTo(3));
-    expect((await linux.texts('Notes.pin')).length, 9);
+    expect((await linux.texts('Notes.ping')).length, 9);
     // Whoever comes now finds everything.
     final late_ = Device('Late', remote, temp);
     await late_.sync.pass();
-    expect((await late_.texts('Notes.pin')).length, 9);
+    expect((await late_.texts('Notes.ping')).length, 9);
   });
 
   test('a copy to read without the app', () async {
-    await ipad.create('School/Maths.pin');
-    await ipad.write('School/Maths.pin', 'el_a', '## Limits\n\n\$x\$');
+    await ipad.create('School/Maths.ping');
+    await ipad.write('School/Maths.ping', 'el_a', '## Limits\n\n\$x\$');
     await settle();
     const path = 'Readable/School/Maths/Maths.md';
     expect(
@@ -436,14 +462,14 @@ void main() {
     );
 
     // Another name: the old one goes away.
-    await linux.rename('School/Maths.pin', 'Analysis.pin');
+    await linux.rename('School/Maths.ping', 'Analysis.ping');
     await settle();
     expect(remote.files.keys.where((key) => key.startsWith('Readable')), [
       'Readable/Analysis/Analysis.md',
     ]);
 
     // Not while it is open.
-    final handle = await ipad.store.open(ipad.at('Analysis.pin'));
+    final handle = await ipad.store.open(ipad.at('Analysis.ping'));
     final page = handle.notebook.outline.pageIds.first;
     await handle.notebook.page(page);
     handle.notebook.addElements(page, [text('el_b', 'later')]);
@@ -461,22 +487,22 @@ void main() {
       for (final path in remote.files.keys)
         if (path.startsWith('Readable/')) path.substring(9),
     };
-    await ipad.create('School.pin');
-    await ipad.create('School/Maths.pin');
+    await ipad.create('School.ping');
+    await ipad.create('School/Maths.ping');
     await settle();
     expect(copies(), {'School/School.md', 'School/Maths/Maths.md'});
-    await ipad.rename('School.pin', 'Old.pin');
+    await ipad.rename('School.ping', 'Old.ping');
     await settle();
     expect(copies(), {'Old/Old.md', 'School/Maths/Maths.md'});
 
     // Into a folder with its own name.
-    await ipad.rename('Old.pin', 'Old/Old.pin');
+    await ipad.rename('Old.ping', 'Old/Old.ping');
     await settle();
     expect(copies(), {'Old/Old/Old.md', 'School/Maths/Maths.md'});
 
     // The name passes to another one.
-    await ipad.rename('School/Maths.pin', 'School/Logic.pin');
-    await ipad.create('School/Maths.pin');
+    await ipad.rename('School/Maths.ping', 'School/Logic.ping');
+    await ipad.create('School/Maths.ping');
     await settle();
     expect(copies(), {
       'Old/Old/Old.md',
@@ -487,18 +513,18 @@ void main() {
 
   test('a notebook that went away while exchanging leaves no ghost', () async {
     await share();
-    await ipad.write('Notes.pin', 'el_b');
+    await ipad.write('Notes.ping', 'el_b');
     remote.before = (request) async {
       if (!request.startsWith('replace')) return;
       remote.before = null;
-      ipad.at('Notes.pin').renameSync(ipad.at('Other.pin').path);
+      ipad.at('Notes.ping').renameSync(ipad.at('Other.ping').path);
     };
     await ipad.sync.pass();
-    expect(ipad.at('Notes.pin').existsSync(), isFalse);
+    expect(ipad.at('Notes.ping').existsSync(), isFalse);
     await settle();
-    expect(await ipad.notebooks(), ['Other.pin']);
-    expect(await linux.notebooks(), ['Notes.pin']);
-    expect(await linux.texts('Notes.pin'), {'el_a', 'el_b'});
+    expect(await ipad.notebooks(), ['Other.ping']);
+    expect(await linux.notebooks(), ['Notes.ping']);
+    expect(await linux.texts('Notes.ping'), {'el_a', 'el_b'});
   });
 
   for (var seed = 0; seed < 6; seed++) {
@@ -511,11 +537,11 @@ void main() {
         final all = await device.notebooks();
         switch (random.nextInt(6)) {
           case 0 when all.length < 4:
-            await device.create('N${next++}.pin');
+            await device.create('N${next++}.ping');
           case 1 when all.isNotEmpty:
             final from = all[random.nextInt(all.length)];
             final folder = ['', 'A/', 'A/B/'][random.nextInt(3)];
-            await device.rename(from, '${folder}R${next++}.pin');
+            await device.rename(from, '${folder}R${next++}.ping');
           default:
             if (all.isEmpty) break;
             final id = 'el_${next++}';

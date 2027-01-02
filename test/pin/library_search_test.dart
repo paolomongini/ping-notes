@@ -137,7 +137,7 @@ void main() {
       final results = await run('derivata');
       expect(results.map((r) => r.title), ['Analisi', 'Meccanica']);
       final mechanics = results[1];
-      expect(mechanics.path, '/Scuola/Fisica/Meccanica.pin');
+      expect(mechanics.path, '/Scuola/Fisica/Meccanica.ping');
       expect(mechanics.hits.map((h) => h.pageNumber), [1, 2]); // PDF, Markdown
       final snippet = mechanics.hits.first.snippet!;
       expect(snippet.match, 'derivata');
@@ -158,7 +158,7 @@ void main() {
   });
 
   test('sheets are searched after their page, with its number', () async {
-    final root = Directory(p.join(documents.path, 'Scuola', 'Senza PDF.pin'));
+    final root = Directory(p.join(documents.path, 'Scuola', 'Senza PDF.ping'));
     final notebooks = NotebookStore();
     final handle = await notebooks.open(root);
     final first = handle.notebook.outline.pageIds.first;

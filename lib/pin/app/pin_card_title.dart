@@ -7,7 +7,7 @@ import 'package:ping_notes/pin/app/pin_library.dart';
 class PinCardTitle extends StatelessWidget {
   const new({super.key, required this.filePath});
 
-  /// Library path: a note without extension, or a `.pin` folder.
+  /// Library path: a note without extension, or a `.ping` folder.
   final String filePath;
 
   @override

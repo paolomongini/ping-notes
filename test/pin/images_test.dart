@@ -176,7 +176,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           key: ValueKey(title),
-          home: PinNotebookScreen(path: '$relative/$title.pin'),
+          home: PinNotebookScreen(path: '$relative/$title.ping'),
         ),
       );
       await settle(
@@ -231,7 +231,7 @@ void main() {
       expect(find.byTooltip('Duplicate'), findsOneWidget, reason: 'picked');
       final asset = images(tester, 'pg_One').single.asset;
       expect(
-        File('${folder.path}/One.pin/assets/$asset').readAsBytesSync(),
+        File('${folder.path}/One.ping/assets/$asset').readAsBytesSync(),
         _png(200, 100),
       );
       final lasso = tester.widget<LassoMenu>(find.byType(LassoMenu)).lasso;
@@ -390,7 +390,10 @@ void main() {
       await control(tester, LogicalKeyboardKey.keyV);
       await settle(tester, () => images(tester, 'pg_Two').isNotEmpty);
       expect(images(tester, 'pg_Two').single.asset, asset);
-      expect(File('${folder.path}/Two.pin/assets/$asset').existsSync(), isTrue);
+      expect(
+        File('${folder.path}/Two.ping/assets/$asset').existsSync(),
+        isTrue,
+      );
       await close(tester);
 
       await open(tester, 'One');

@@ -21,7 +21,7 @@ Future<List<Directory>> notebooksUnder(Directory root) async {
       if (child is! Directory) continue;
       final name = p.basename(child.path);
       if (name.startsWith('.')) continue;
-      if (name.endsWith(NotebookDirectory.extension)) {
+      if (NotebookDirectory.isNotebook(name)) {
         found.add(child);
       } else {
         await visit(child);
@@ -29,7 +29,7 @@ Future<List<Directory>> notebooksUnder(Directory root) async {
     }
   }
 
-  if (root.path.endsWith(NotebookDirectory.extension)) return [root];
+  if (NotebookDirectory.isNotebook(root.path)) return [root];
   await visit(root);
   return found;
 }

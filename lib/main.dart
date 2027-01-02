@@ -112,6 +112,7 @@ Future<void> appRunner(List<String> args) async {
     OnyxSdkPenArea.init(),
   ]);
 
+  await _renameOldNotebooks(); // Pin
   setLocale();
   stows.locale.addListener(setLocale);
   stows.customDataDir.addListener(FileManager.migrateDataDir);
@@ -136,6 +137,16 @@ Future<void> appRunner(List<String> args) async {
     // Pin: versions before the sync of notebooks left a task there.
     Workmanager().cancelAll().ignore();
   }
+}
+
+/// Ping: before any screen or the sync looks at the notebooks.
+Future<void> _renameOldNotebooks() async {
+  final library = Directory(FileManager.documentsDirectory);
+  await OldNames.renameNotebooks(library);
+  await stows.recentFiles.waitUntilRead();
+  final recents = stows.recentFiles.value;
+  final renamed = OldNames.recentsAfterRename(recents, library);
+  if (!listEquals(recents, renamed)) stows.recentFiles.value = renamed;
 }
 
 void setLocale() {

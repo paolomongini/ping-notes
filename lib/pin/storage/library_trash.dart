@@ -14,7 +14,7 @@ typedef Trashed = ({
   /// Where it is now, inside the trash.
   Directory directory,
 
-  /// Its file name: `Name.pin`, or `Name.sbn2` for a Saber note.
+  /// Its file name: `Name.ping`, or `Name.sbn2` for a Saber note.
   String name,
 
   /// The folder of the library it was in, `''` for the library itself.
@@ -39,7 +39,7 @@ class LibraryTrash {
   static final _dated = RegExp(r'^(\d{13,16})-(.+)$');
 
   static bool isNotebook(Trashed trashed) =>
-      trashed.name.endsWith(NotebookDirectory.extension);
+      NotebookDirectory.isNotebook(trashed.name);
 
   /// The picture of its first page, which may not exist.
   static File thumbnailOf(Trashed trashed) => File(
@@ -133,7 +133,7 @@ class LibraryTrash {
       try {
         final info = _infoOf(
           each,
-          isNotebook: name.endsWith(NotebookDirectory.extension),
+          isNotebook: NotebookDirectory.isNotebook(name),
         );
         if (info.existsSync()) {
           folder =

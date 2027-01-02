@@ -288,8 +288,8 @@ class SaberConverter {
   };
 }
 
-/// Imports a loaded Saber note as a new notebook `<parent>/<title>.pin`
-/// (or `<title> (2).pin`, … if that exists). The original is not touched,
+/// Imports a loaded Saber note as a new notebook `<parent>/<title>.ping`
+/// (or `<title> (2).ping`, … if that exists). The original is not touched,
 /// and an interrupted import leaves nothing behind (see [createNotebook]).
 Future<(NotebookDirectory, SaberImportReport)> importSaberNote({
   required EditorCoreInfo note,

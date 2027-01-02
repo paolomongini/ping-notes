@@ -642,7 +642,7 @@ class FileManager {
         continue;
       }
       // Pin: a notebook folder is listed as a note, not as a folder.
-      if (child.endsWith(NotebookDirectory.extension)) {
+      if (NotebookDirectory.isNotebook(child)) {
         files.add(child);
         continue;
       }
@@ -700,7 +700,7 @@ class FileManager {
 
       for (final file in children.files) {
         // Pin: notebooks are folders with their own sync, not Saber files.
-        if (file.endsWith(NotebookDirectory.extension)) continue;
+        if (NotebookDirectory.isNotebook(file)) continue;
         allFiles.add('$directory$file');
       }
       for (final childDirectory in children.directories) {
