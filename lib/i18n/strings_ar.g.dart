@@ -154,7 +154,6 @@ class _Translations$login$ar extends Translations$login$en {
 	]);
 	@override late final _Translations$login$status$ar status = _Translations$login$status$ar._(_root);
 	@override late final _Translations$login$ncLoginStep$ar ncLoginStep = _Translations$login$ncLoginStep$ar._(_root);
-	@override late final _Translations$login$encLoginStep$ar encLoginStep = _Translations$login$encLoginStep$ar._(_root);
 }
 
 // Path: profile
@@ -174,7 +173,6 @@ class _Translations$profile$ar extends Translations$profile$en {
 		_Translations$profile$faq$0$ar._(_root),
 		_Translations$profile$faq$1$ar._(_root),
 		_Translations$profile$faq$2$ar._(_root),
-		_Translations$profile$faq$3$ar._(_root),
 	];
 	@override String quotaUsageUncapped({required Object used}) => 'أنت تستخدم ${used}';
 }
@@ -564,7 +562,6 @@ class _Translations$login$status$ar extends Translations$login$status$en {
 	@override String get loggedOut => 'تسجيل الخروج';
 	@override String get tapToLogin => 'انقر لتسجيل الدخول باستخدام Nextcloud';
 	@override String hi({required Object u}) => '!${u}،مرحبًا';
-	@override String get almostDone => 'على وشك الانتهاء من المزامنة، اضغط لإنهاء تسجيل الدخول';
 	@override String get loggedIn => 'تم تسجيل الدخول باستخدام Nextcloud';
 }
 
@@ -579,26 +576,6 @@ class _Translations$login$ncLoginStep$ar extends Translations$login$ncLoginStep$
 	@override String get serverUrl => 'عنوان الخادم';
 	@override String get loginWithNextcloud => 'Nextcloud تسجيل الدخول باستخدام';
 	@override late final _Translations$login$ncLoginStep$loginFlow$ar loginFlow = _Translations$login$ncLoginStep$loginFlow$ar._(_root);
-}
-
-// Path: login.encLoginStep
-class _Translations$login$encLoginStep$ar extends Translations$login$encLoginStep$en {
-	_Translations$login$encLoginStep$ar._(TranslationsAr root) : this._root = root, super.internal(root);
-
-	final TranslationsAr _root; // ignore: unused_field
-
-	// Translations
-	@override String get enterEncPassword => 'لحماية بياناتك، يرجى إدخال كلمة مرور التشفير:';
-	@override String get newToPing => '؟ فقط أدخل كلمة مرور تشفير جديدةPing Notes جديد على';
-	@override String get encPassword => 'كلمة مرور التشفير';
-	@override String get encFaqTitle => 'الأسئلة الشائعة';
-	@override String get wrongEncPassword => 'فشل فك التشفير باستخدام كلمة المرور المقدمة. يرجى المحاولة مرة أخرى.';
-	@override String get connectionFailed => 'حدث خطأ ما أثناء الاتصال بالخادم. يرجى المحاولة لاحقًا.';
-	@override List<dynamic> get encFaq => [
-		_Translations$login$encLoginStep$encFaq$0$ar._(_root),
-		_Translations$login$encLoginStep$encFaq$1$ar._(_root),
-		_Translations$login$encLoginStep$encFaq$2$ar._(_root),
-	];
 }
 
 // Path: profile.quickLinks
@@ -637,17 +614,6 @@ class _Translations$profile$faq$1$ar extends Translations$profile$faq$1$en {
 // Path: profile.faq.2
 class _Translations$profile$faq$2$ar extends Translations$profile$faq$2$en {
 	_Translations$profile$faq$2$ar._(TranslationsAr root) : this._root = root, super.internal(root);
-
-	final TranslationsAr _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'كيف يمكنني تغيير كلمة مرور التشفير الخاصة بي؟';
-	@override String get a => '1. تسجيل الخروج من Ping Notes. تأكد من اكتمال المزامنة قبل تسجيل الخروج حتى لا تفقد أي بيانات (انظر تقدم المزامنة على الشاشة الرئيسية).\n2. اذهب إلى موقع الخادم الخاص بك واحذف مجلد "Ping Notes" الخاص بك. سيؤدي هذا إلى حذف كافة ملاحظاتك من الخادم.\n3. قم بتسجيل الدخول مرة أخرى إلى Ping Notes. يمكنك اختيار كلمة مرور تشفير جديدة عند تسجيل الدخول.\n4. لا تنس تسجيل الخروج وتسجيل الدخول مرة أخرى إلى Ping Notes على أجهزتك الأخرى أيضًا.';
-}
-
-// Path: profile.faq.3
-class _Translations$profile$faq$3$ar extends Translations$profile$faq$3$en {
-	_Translations$profile$faq$3$ar._(TranslationsAr root) : this._root = root, super.internal(root);
 
 	final TranslationsAr _root; // ignore: unused_field
 
@@ -779,8 +745,6 @@ class _Translations$editor$menu$ar extends Translations$editor$menu$en {
 	@override String get backgroundImageFit => 'تناسب صورة الخلفية';
 	@override String get backgroundPattern => 'نمط الخلفية';
 	@override String get import => 'يستورد';
-	@override String get watchServer => 'راقب التحديثات على الخادم';
-	@override String get watchServerReadOnly => 'تم تعطيل التحرير أثناء مراقبة الخادم';
 	@override late final _Translations$editor$menu$boxFits$ar boxFits = _Translations$editor$menu$boxFits$ar._(_root);
 	@override late final _Translations$editor$menu$bgPatterns$ar bgPatterns = _Translations$editor$menu$bgPatterns$ar._(_root);
 	@override String get lineThickness => 'سمك الخط';
@@ -806,7 +770,6 @@ class _Translations$editor$readOnlyBanner$ar extends Translations$editor$readOnl
 
 	// Translations
 	@override String get title => 'وضع القراءة فقط';
-	@override String get watchingServer => 'أنت حاليًا تراقب التحديثات على الخادم. تم تعطيل التحرير في هذا الوضع.';
 	@override String get corrupted => 'فشل تحميل الملاحظة. ربما يكون تالفًا أو لا يزال قيد التنزيل.';
 }
 
@@ -912,39 +875,6 @@ class _Translations$login$ncLoginStep$loginFlow$ar extends Translations$login$nc
 	@override String get pleaseAuthorize => 'الخاص بك Nextcloud للوصول إلى حساب Ping Notes الرجاء تفويض';
 	@override String get followPrompts => 'Nextcloud الرجاء اتباع الإرشادات في واجهة';
 	@override String get browserDidntOpen => 'لم تفتح صفحة تسجيل الدخول؟ اضغط هنا';
-}
-
-// Path: login.encLoginStep.encFaq.0
-class _Translations$login$encLoginStep$encFaq$0$ar extends Translations$login$encLoginStep$encFaq$0$en {
-	_Translations$login$encLoginStep$encFaq$0$ar._(TranslationsAr root) : this._root = root, super.internal(root);
-
-	final TranslationsAr _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'ما هي كلمة مرور التشفير؟ لماذا استخدام كلمتي مرور؟';
-	@override String get a => 'تُستخدم للوصول إلى السحابة. بينما كلمة مرور التشفير "تشفر" بياناتك قبل وصولها إلى السحابة  Nextcloud كلمة مرور .\nالخاص بك، ستظل ملاحظاتك آمنة ومشفرة بكلمة مرور منفصلة. هذا يوفر لك طبقة ثانية من الأمان لحماية بياناتك Nextcloud حتى إذا تمكن شخص ما من الوصول إلى حساب .\nلا يمكن لأحد الوصول إلى ملاحظاتك على الخادم بدون كلمة مرور التشفير الخاصة بك، ولكن هذا يعني أيضًا أنه إذا نسيت كلمة مرور التشفير، ستفقد الوصول إلى بياناتك.';
-}
-
-// Path: login.encLoginStep.encFaq.1
-class _Translations$login$encLoginStep$encFaq$1$ar extends Translations$login$encLoginStep$encFaq$1$en {
-	_Translations$login$encLoginStep$encFaq$1$ar._(TranslationsAr root) : this._root = root, super.internal(root);
-
-	final TranslationsAr _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'لم أقم بتعيين كلمة مرور تشفير حتى الآن. من أين أحصل عليها؟';
-	@override String get a => 'اختر كلمة مرور تشفير جديدة وأدخلها أعلاه.\nبإنشاء مفاتيح التشفير الخاصة بك تلقائيًا من هذه الكلمة Ping Notes سيقوم .';
-}
-
-// Path: login.encLoginStep.encFaq.2
-class _Translations$login$encLoginStep$encFaq$2$ar extends Translations$login$encLoginStep$encFaq$2$en {
-	_Translations$login$encLoginStep$encFaq$2$ar._(TranslationsAr root) : this._root = root, super.internal(root);
-
-	final TranslationsAr _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'الخاص بي؟ Nextcloud هل يمكنني استخدام نفس كلمة المرور لحساب';
-	@override String get a => 'الخاص بك Nextcloud نعم، ولكن ضع في اعتبارك أنه سيكون من الأسهل على مدير الخادم أو أي شخص آخر الوصول إلى ملاحظاتك إذا تمكن من الوصول إلى حساب.';
 }
 
 // Path: editor.menu.boxFits

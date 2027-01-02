@@ -194,7 +194,6 @@ login:
     loggedOut: 已登出
     tapToLogin: 點擊以使用 Nextcloud 登入
     hi: 嗨，$u!
-    almostDone: 即將同步，點擊即可完成登入
     loggedIn: 已使用 Nextcloud 登入
   ncLoginStep:
     whereToStoreData: 選擇您要儲存資料的位置：
@@ -204,25 +203,6 @@ login:
       pleaseAuthorize: 請授權 Ping Notes 存取您的 Nextcloud 帳號
       followPrompts: 請依照 Nextcloud 介面的提示進行操作
       browserDidntOpen: 登入頁面打不開？點擊這裡
-  encLoginStep:
-    enterEncPassword: 為了保護您的資料，請輸入您的加密密碼：
-    newToPing: 第一次使用 Ping Notes？只需輸入新的加密密碼即可。
-    encPassword: 加密密碼
-    encFaqTitle: 常見問題
-    wrongEncPassword: 使用提供的密碼解密失敗。請嘗試再次輸入。
-    connectionFailed: 連線伺服器時出現問題。請稍後再試。
-    encFaq:
-    - q: 什麼是加密密碼？為什麼要使用兩個密碼？
-      a: |-
-        Nextcloud 密碼用於存取雲端。加密密碼會在資料到達雲端之前加密您的資料。
-        即使有其他人存取您的 Nextcloud 帳號，您的筆記也將保持安全並使用單獨的密碼進行加密。這為您提供了第二層安全保護來保護您的資料。
-        如果沒有加密密碼，任何人都無法存取伺服器上的筆記，但這也意味著如果您忘記加密密碼，您將無法存取您的資料。
-    - q: 我還沒設定加密密碼。該去哪裡取得呢？
-      a: |-
-        選擇一個新的加密密碼並在上方輸入。
-        Ping Notes 將自動根據該密碼產生您的加密金鑰。
-    - q: 我可以使用與 Nextcloud 帳號相同的密碼嗎？
-      a: 可以，但請記住如果伺服器管理員或其他人獲得了您的 Nextcloud 帳號的存取權限，他們將更容易存取您的筆記。
 profile:
   title: 我的個人檔案
   logout: 登出
@@ -238,13 +218,6 @@ profile:
     a: 您的筆記將同時儲存在您的裝置與伺服器上。直到您重新登入，它們才會被同步到伺服器上。在登出前，請確保同步工作已經完成，這樣您就不會遺失任何資料（在主畫面上可以看到同步進度）。
   - q: 如何變更我的 Nextcloud 密碼？
     a: 進入您的伺服器網站並登入，然後進入「設定」→「安全」→「變更密碼」。更改密碼後，您必須登出並重新登入 Ping Notes。
-  - q: 如何變更我的加密密碼？
-    a: |-
-      0. 確定同步處理已完成（請參閱主畫面上的同步處理進度）。
-      1. 登出 Ping Notes，在登出前確保同步已經完成，這樣您就不會丟失任何資料（在主畫面上可以看到同步進度）。
-      2. 進入您的伺服器網站並登入，刪除「Ping Notes」資料夾，這將從伺服器上刪除您所有的筆記。
-      3. 重新登入 Ping Notes，您可以在登入時選擇一個新的加密密碼。
-      4. 也不要忘記在您的其他裝置上登出並重新登入 Ping Notes。
   - q: 如何刪除我的帳號？
     a: |-
       點選上面的「@:profile.quickLinks.deleteAccount」按鈕，如果需要請登入。
@@ -334,8 +307,6 @@ editor:
     backgroundImageFit: 背景影像調整
     backgroundPattern: 背景圖案
     import: 匯入
-    watchServer: 監視伺服器的更新
-    watchServerReadOnly: 監視伺服器時無法進行編輯
     boxFits:
       fill: 拉伸
       cover: 覆蓋
@@ -355,7 +326,6 @@ editor:
     message(OUTDATED): "無法將 PDF 檔案作為圖片新增。請使用 \"@:editor.menu.import > PDF\" 來進行此操作。"
   readOnlyBanner:
     title: 唯讀模式
-    watchingServer: 目前正在監控伺服器上的更新，在此模式下已停用編輯功能。
     corrupted: 無法載入筆記，檔案可能已損壞或仍在下載中。
   versionTooNew:
     title: 這篇筆記是使用較新版本的 Ping Notes 編輯的

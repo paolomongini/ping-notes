@@ -194,7 +194,6 @@ login:
     loggedOut: Belum masuk
     tapToLogin: Ketuk untuk masuk dengan Nextcloud
     hi: Hai, $u!
-    almostDone: Hampir siap untuk sinkronisasi, ketuk untuk menyelesaikan proses masuk
     loggedIn: Sudah masuk dengan Nextcloud
   ncLoginStep:
     whereToStoreData: "Pilih tempat menyimpan datamu:"
@@ -204,25 +203,6 @@ login:
       pleaseAuthorize: Izinkan Ping Notes mengakses akun Nextcloud-mu
       followPrompts: Ikuti petunjuk yang muncul di antarmuka Nextcloud
       browserDidntOpen: Halaman masuk tidak terbuka? Klik di sini
-  encLoginStep:
-    enterEncPassword: "Untuk melindungi datamu, masukkan kata sandi enkripsi:"
-    newToPing: Baru di Ping Notes? Cukup masukkan kata sandi enkripsi baru.
-    encPassword: Kata sandi enkripsi
-    encFaqTitle: Pertanyaan yang sering diajukan
-    wrongEncPassword: Dekripsi gagal dengan kata sandi tersebut. Coba masukkan lagi.
-    connectionFailed: Terjadi masalah saat menghubungkan ke server. Coba lagi nanti.
-    encFaq:
-    - q: Apa itu kata sandi enkripsi? Kenapa harus pakai dua kata sandi?
-      a: |-
-        Kata sandi Nextcloud dipakai untuk mengakses cloud. Kata sandi enkripsi "mengacak" datamu sebelum sampai ke cloud.
-        Bahkan kalau ada yang berhasil masuk ke akun Nextcloud-mu, catatanmu tetap aman karena dienkripsi dengan kata sandi yang terpisah. Ini memberimu lapisan keamanan kedua untuk melindungi datamu.
-        Tidak ada yang bisa mengakses catatanmu di server tanpa kata sandi enkripsi, tetapi ini juga berarti kalau kamu lupa kata sandi enkripsi, kamu akan kehilangan akses ke datamu.
-    - q: Saya belum mengatur kata sandi enkripsi. Dari mana saya mendapatkannya?
-      a: |-
-        Pilih kata sandi enkripsi baru, lalu masukkan di atas.
-        Ping Notes akan membuat kunci enkripsimu secara otomatis dari kata sandi tersebut.
-    - q: Bolehkah memakai kata sandi yang sama dengan akun Nextcloud saya?
-      a: Boleh, tetapi ingat bahwa administrator server atau orang lain akan lebih mudah mengakses catatanmu kalau mereka berhasil masuk ke akun Nextcloud-mu.
 profile:
   title: Profil saya
   logout: Keluar
@@ -238,13 +218,6 @@ profile:
     a: Tidak. Catatanmu tetap ada di perangkat maupun di server. Catatan tidak akan disinkronkan dengan server sampai kamu masuk lagi. Pastikan sinkronisasi sudah selesai sebelum keluar supaya tidak ada data yang hilang (lihat progres sinkronisasi di layar beranda).
   - q: Bagaimana cara mengganti kata sandi Nextcloud?
     a: Buka situs web server dan masuk. Lalu buka Pengaturan > Keamanan > Ubah kata sandi. Setelah mengganti kata sandi, kamu perlu keluar lalu masuk kembali ke Ping Notes.
-  - q: Bagaimana cara mengganti kata sandi enkripsi?
-    a: |-
-      0. Pastikan sinkronisasi sudah selesai (lihat progres sinkronisasi di layar beranda).
-      1. Keluar dari Ping Notes.
-      2. Buka situs web server dan hapus folder 'Ping Notes'. Ini akan menghapus semua catatanmu dari server.
-      3. Masuk lagi ke Ping Notes. Kamu bisa memilih kata sandi enkripsi baru saat masuk.
-      4. Jangan lupa keluar dan masuk lagi ke Ping Notes di perangkat lainmu juga.
   - q: Bagaimana cara menghapus akun saya?
     a: |-
       Ketuk tombol "@:profile.quickLinks.deleteAccount" di atas, lalu masuk jika diminta.
@@ -334,8 +307,6 @@ editor:
     backgroundImageFit: Penyesuaian gambar latar
     backgroundPattern: Pola latar belakang
     import: Impor
-    watchServer: Pantau pembaruan di server
-    watchServerReadOnly: Pengeditan dinonaktifkan selama memantau server
     boxFits:
       fill: Regangkan
       cover: Penuhi
@@ -355,7 +326,6 @@ editor:
     message(OUTDATED): "File PDF tidak dapat ditambahkan sebagai gambar. Gunakan \"@:editor.menu.import > PDF\" untuk itu."
   readOnlyBanner:
     title: Mode baca saja
-    watchingServer: Saat ini kamu sedang memantau pembaruan di server. Pengeditan dinonaktifkan di mode ini.
     corrupted: Gagal memuat catatan. Mungkin file-nya rusak atau masih diunduh.
   versionTooNew:
     title: Catatan ini diedit menggunakan Ping Notes versi yang lebih baru

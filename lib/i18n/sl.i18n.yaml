@@ -194,7 +194,6 @@ login:
     loggedOut: Odjavljen
     tapToLogin: Dotakni se za prijavo z Nextcloudom
     hi: Živjo, $u!
-    almostDone: Skoraj pripravljeno za sinhronizacijo, dotakni se za dokončanje prijave
     loggedIn: Prijavljen z Nextcloudom
   ncLoginStep:
     whereToStoreData: "Izberi, kje želiš shraniti svoje podatke:"
@@ -204,25 +203,6 @@ login:
       pleaseAuthorize: Prosim, pooblasti Ping Notes za dostop do tvojega Nextcloud računa
       followPrompts: Prosim, sledi navodilom v vmesniku Nextcloud
       browserDidntOpen: Prijavna stran se ni odprla? Klikni tukaj
-  encLoginStep:
-    enterEncPassword: "Za zaščito tvojih podatkov vnesi geslo za šifriranje:"
-    newToPing: Si nov v Ping Notes? Samo vnesi novo geslo za šifriranje.
-    encPassword: Geslo za šifriranje
-    encFaqTitle: Pogosta vprašanja
-    wrongEncPassword: Dešifriranje s podanim geslom ni uspelo. Prosim, poskusi znova vnesti geslo.
-    connectionFailed: Pri povezovanju s strežnikom je prišlo do napake. Prosim, poskusi znova pozneje.
-    encFaq:
-    - q: Kaj je geslo za šifriranje? Zakaj uporabljati dve gesli?
-      a: |-
-        Nextcloud geslo se uporablja za dostop do oblaka. Geslo za šifriranje "premeša" tvoje podatke, preden sploh dosežejo oblak.
-        Tudi če nekdo pridobi dostop do tvojega Nextcloud računa, tvoji zapiski ostanejo varni in šifrirani z ločenim geslom. To ti zagotavlja drugo raven varnosti za zaščito tvojih podatkov.
-        Nihče ne more dostopati do tvojih zapiskov na strežniku brez tvojega gesla za šifriranje, vendar to tudi pomeni, da če pozabiš geslo za šifriranje, boš izgubil dostop do svojih podatkov.
-    - q: Še nisem nastavil gesla za šifriranje. Kje ga dobim?
-      a: |-
-        Izberi novo geslo za šifriranje in ga vnesi zgoraj.
-        Ping Notes bo iz tega gesla samodejno ustvaril tvoje šifrirne ključe.
-    - q: Ali lahko uporabim isto geslo kot za moj Nextcloud račun?
-      a: Da, vendar imej v mislih, da bi bilo skrbniku strežnika ali komu drugemu lažje dostopati do tvojih zapiskov, če pridobijo dostop do tvojega Nextcloud računa.
 profile:
   title: Moj profil
   logout: Odjavi se
@@ -237,13 +217,6 @@ profile:
     a: Ne. Tvoji zapiski bodo ostali tako na tvoji napravi kot na strežniku. S strežnikom se ne bodo sinhronizirali, dokler se znova ne prijaviš. Prepričaj se, da je sinhronizacija končana, preden se odjaviš, da ne izgubiš podatkov (glej napredek sinhronizacije na domačem zaslonu).
   - q: Kako spremenim geslo za Nextcloud?
     a: Pojdi na spletno stran tvojega strežnika in se prijavi. Nato pojdi na Nastavitve > Varnost > Spremeni geslo. Po spremembi gesla se boš moral odjaviti in znova prijaviti v Ping Notes.
-  - q: Kako spremenim geslo za šifriranje?
-    a: |-
-      0. Prepričaj se, da je sinhronizacija končana (glej napredek sinhronizacije na domačem zaslonu).
-      1. Odjavi se iz Ping Notes.
-      2. Pojdi na spletno stran tvojega strežnika in izbriši mapo 'Ping Notes'. S tem boš izbrisal vse svoje zapiske s strežnika.
-      3. Znova se prijavi v Ping Notes. Pri prijavi lahko izbereš novo geslo za šifriranje.
-      4. Ne pozabi se odjaviti in znova prijaviti v Ping Notes tudi na drugih napravah.
   - q: Kako lahko izbrišem svoj račun?
     a: |-
       Dotakni se gumba "@:profile.quickLinks.deleteAccount" zgoraj in se po potrebi prijavi.
@@ -334,8 +307,6 @@ editor:
     backgroundImageFit: Prilagoditev slike ozadja
     backgroundPattern: Vzorec ozadja
     import: Uvozi
-    watchServer: Spremljaj posodobitve na strežniku
-    watchServerReadOnly: Urejanje je onemogočeno med spremljanjem strežnika
     boxFits:
       fill: Raztegni
       cover: Prekrij
@@ -355,7 +326,6 @@ editor:
     message(OUTDATED): "Datovni datoteke se ne more dodati jako obrázek. Použij \"@:editor.menu.import > PDF\" pro to."
   readOnlyBanner:
     title: Način samo za branje
-    watchingServer: Trenutno spremljaš posodobitve na strežniku. Urejanje v tem načinu je onemogočeno.
     corrupted: Nalaganje zapiska ni uspelo. Morda je poškodovan ali pa se še vedno prenaša.
   versionTooNew:
     title: Ta zapisek je bil urejen z novejšo različico Ping Notes

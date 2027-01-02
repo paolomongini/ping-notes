@@ -192,7 +192,6 @@ login:
     loggedOut(OUTDATED): Desconnectat
     tapToLogin(OUTDATED): Toca per iniciar la sessió amb Nextcloud
     hi(OUTDATED): Hola, $u!
-    almostDone(OUTDATED): Pràcticament preparat per a sincronització, toca per finalitzar la connexió
     loggedIn(OUTDATED): Ingessat amb Nextcloud
   ncLoginStep:
     loginFlow:
@@ -202,25 +201,6 @@ login:
     whereToStoreData(OUTDATED): "Escollreu on où voleu guardar els teus dades:"
     serverUrl(OUTDATED): URL del servidor
     loginWithNextcloud(OUTDATED): Inglesar amb Nextcloud
-  encLoginStep:
-    encFaq:
-    - q(OUTDATED): Què és una contrasenya de cifratge? Per què utilitzar dues contrasenyes?
-      a(OUTDATED): |-
-        La contrasenya de Nextcloud es la que se utiliza para acceder a la nube. La contrasenya de cifrado "scrambles" tus datos antes de que lleguen a la nube.
-        Incluso si alguien obtiene acceso a tu cuenta de Nextcloud, tus notas seguirán a salvo y cifradas con una contraseña separada. Esto te proporciona una segunda capa de seguridad para proteger tus datos.
-        Nadie puede acceder a tus notas en el servidor sin tu contraseña de cifrado, pero esto también significa que si olvidas tu contraseña de cifrado, perderás el acceso a tus datos.
-    - q(OUTDATED): No he menet altrepass de cifratge fins ara. On l'obtenc?
-      a(OUTDATED): |-
-        Escoll un nou contrasen de cifratge i introduïu-lo a la sota.
-        Ping Notes generarà les teves clau de cifratge automàticament a partir d'aquest contrasen.
-    - q(OUTDATED): Pucso el mate de la teva compte de Nextcloud?
-      a(OUTDATED): Sí, pero ten en cuenta que sería más fácil para el administrador del servidor o alguien más acceder a tus notas si obtienen acceso a tu cuenta de Nextcloud.
-    enterEncPassword(OUTDATED): "Per protegere i tuoi dati, inserisci la tua password di crittografia:"
-    newToPing(OUTDATED): Nou en Ping Notes? Simplement ingresa una nova contrasenya de cifratura.
-    encPassword(OUTDATED): contraseña de cifrado
-    encFaqTitle(OUTDATED): Preguntes freqüents
-    wrongEncPassword(OUTDATED): Descodificació fallada amb la contrasenya proporcionada. Si us plau, intenteu introduir-la de nou.
-    connectionFailed(OUTDATED): Vaixament va tenir lloc connectar-se al servidor. Si us plau, intenteu de nou més tard.
   title(OUTDATED): Inloguin
   notYou(rich,OUTDATED): No tu? ${undoLogin(Elegir otra cuenta)}.
 profile:
@@ -317,7 +297,6 @@ editor:
     lineThicknessDescription: Gruix de la línia del fons
     backgroundPattern: Patró de fons
     import: Importa
-    watchServer: Cerca actualitzacions disponibles al servidor
     boxFits:
       fill(OUTDATED): Estirar
       cover(OUTDATED): Tapa
@@ -337,13 +316,11 @@ editor:
     lineHeight(OUTDATED): altura de línea
     lineHeightDescription(OUTDATED): També controla el màxim de text per a les notes tapates.
     backgroundImageFit(OUTDATED): imatge de fons ajustat
-    watchServerReadOnly(OUTDATED): L'edició està desactivada mentre siva el servidor
   photoPdfError:
     title(OUTDATED): Error
     message(OUTDATED): "No es possible afegir fitxers PDF com a imatge. Utilitza \"@:editor.menu.import > PDF\" per això."
   readOnlyBanner:
     title: Mode de Lectura
-    watchingServer(OUTDATED): Actualmente se están buscando actualizaciones en el servidor. La edición está deshabilitada en este modo.
     corrupted(OUTDATED): Fallida la descàrre de la nota. Podria estar corrompuda o encara en descàrre.
   versionTooNew:
     title: Aquesta nota va ser editada des d'una versió més recent de Ping Notes

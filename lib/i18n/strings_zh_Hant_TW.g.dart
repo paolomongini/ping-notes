@@ -154,7 +154,6 @@ class Translations$login$zh_Hant_TW extends Translations$login$en {
 	]);
 	@override late final Translations$login$status$zh_Hant_TW status = Translations$login$status$zh_Hant_TW.internal(_root);
 	@override late final Translations$login$ncLoginStep$zh_Hant_TW ncLoginStep = Translations$login$ncLoginStep$zh_Hant_TW.internal(_root);
-	@override late final Translations$login$encLoginStep$zh_Hant_TW encLoginStep = Translations$login$encLoginStep$zh_Hant_TW.internal(_root);
 }
 
 // Path: profile
@@ -175,7 +174,6 @@ class Translations$profile$zh_Hant_TW extends Translations$profile$en {
 		Translations$profile$faq$0$zh_Hant_TW.internal(_root),
 		Translations$profile$faq$1$zh_Hant_TW.internal(_root),
 		Translations$profile$faq$2$zh_Hant_TW.internal(_root),
-		Translations$profile$faq$3$zh_Hant_TW.internal(_root),
 	];
 }
 
@@ -564,7 +562,6 @@ class Translations$login$status$zh_Hant_TW extends Translations$login$status$en 
 	@override String get loggedOut => '已登出';
 	@override String get tapToLogin => '點擊以使用 Nextcloud 登入';
 	@override String hi({required Object u}) => '嗨，${u}!';
-	@override String get almostDone => '即將同步，點擊即可完成登入';
 	@override String get loggedIn => '已使用 Nextcloud 登入';
 }
 
@@ -579,26 +576,6 @@ class Translations$login$ncLoginStep$zh_Hant_TW extends Translations$login$ncLog
 	@override String get serverUrl => '伺服器網址';
 	@override String get loginWithNextcloud => '使用 Nextcloud 登入';
 	@override late final Translations$login$ncLoginStep$loginFlow$zh_Hant_TW loginFlow = Translations$login$ncLoginStep$loginFlow$zh_Hant_TW.internal(_root);
-}
-
-// Path: login.encLoginStep
-class Translations$login$encLoginStep$zh_Hant_TW extends Translations$login$encLoginStep$en {
-	Translations$login$encLoginStep$zh_Hant_TW.internal(TranslationsZhHantTw root) : this._root = root, super.internal(root);
-
-	final TranslationsZhHantTw _root; // ignore: unused_field
-
-	// Translations
-	@override String get enterEncPassword => '為了保護您的資料，請輸入您的加密密碼：';
-	@override String get newToPing => '第一次使用 Ping Notes？只需輸入新的加密密碼即可。';
-	@override String get encPassword => '加密密碼';
-	@override String get encFaqTitle => '常見問題';
-	@override String get wrongEncPassword => '使用提供的密碼解密失敗。請嘗試再次輸入。';
-	@override String get connectionFailed => '連線伺服器時出現問題。請稍後再試。';
-	@override List<dynamic> get encFaq => [
-		Translations$login$encLoginStep$encFaq$0$zh_Hant_TW.internal(_root),
-		Translations$login$encLoginStep$encFaq$1$zh_Hant_TW.internal(_root),
-		Translations$login$encLoginStep$encFaq$2$zh_Hant_TW.internal(_root),
-	];
 }
 
 // Path: profile.quickLinks
@@ -637,17 +614,6 @@ class Translations$profile$faq$1$zh_Hant_TW extends Translations$profile$faq$1$e
 // Path: profile.faq.2
 class Translations$profile$faq$2$zh_Hant_TW extends Translations$profile$faq$2$en {
 	Translations$profile$faq$2$zh_Hant_TW.internal(TranslationsZhHantTw root) : this._root = root, super.internal(root);
-
-	final TranslationsZhHantTw _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => '如何變更我的加密密碼？';
-	@override String get a => '0. 確定同步處理已完成（請參閱主畫面上的同步處理進度）。\n1. 登出 Ping Notes，在登出前確保同步已經完成，這樣您就不會丟失任何資料（在主畫面上可以看到同步進度）。\n2. 進入您的伺服器網站並登入，刪除「Ping Notes」資料夾，這將從伺服器上刪除您所有的筆記。\n3. 重新登入 Ping Notes，您可以在登入時選擇一個新的加密密碼。\n4. 也不要忘記在您的其他裝置上登出並重新登入 Ping Notes。';
-}
-
-// Path: profile.faq.3
-class Translations$profile$faq$3$zh_Hant_TW extends Translations$profile$faq$3$en {
-	Translations$profile$faq$3$zh_Hant_TW.internal(TranslationsZhHantTw root) : this._root = root, super.internal(root);
 
 	final TranslationsZhHantTw _root; // ignore: unused_field
 
@@ -781,8 +747,6 @@ class Translations$editor$menu$zh_Hant_TW extends Translations$editor$menu$en {
 	@override String get backgroundImageFit => '背景影像調整';
 	@override String get backgroundPattern => '背景圖案';
 	@override String get import => '匯入';
-	@override String get watchServer => '監視伺服器的更新';
-	@override String get watchServerReadOnly => '監視伺服器時無法進行編輯';
 	@override late final Translations$editor$menu$boxFits$zh_Hant_TW boxFits = Translations$editor$menu$boxFits$zh_Hant_TW.internal(_root);
 	@override late final Translations$editor$menu$bgPatterns$zh_Hant_TW bgPatterns = Translations$editor$menu$bgPatterns$zh_Hant_TW.internal(_root);
 }
@@ -806,7 +770,6 @@ class Translations$editor$readOnlyBanner$zh_Hant_TW extends Translations$editor$
 
 	// Translations
 	@override String get title => '唯讀模式';
-	@override String get watchingServer => '目前正在監控伺服器上的更新，在此模式下已停用編輯功能。';
 	@override String get corrupted => '無法載入筆記，檔案可能已損壞或仍在下載中。';
 }
 
@@ -912,39 +875,6 @@ class Translations$login$ncLoginStep$loginFlow$zh_Hant_TW extends Translations$l
 	@override String get pleaseAuthorize => '請授權 Ping Notes 存取您的 Nextcloud 帳號';
 	@override String get followPrompts => '請依照 Nextcloud 介面的提示進行操作';
 	@override String get browserDidntOpen => '登入頁面打不開？點擊這裡';
-}
-
-// Path: login.encLoginStep.encFaq.0
-class Translations$login$encLoginStep$encFaq$0$zh_Hant_TW extends Translations$login$encLoginStep$encFaq$0$en {
-	Translations$login$encLoginStep$encFaq$0$zh_Hant_TW.internal(TranslationsZhHantTw root) : this._root = root, super.internal(root);
-
-	final TranslationsZhHantTw _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => '什麼是加密密碼？為什麼要使用兩個密碼？';
-	@override String get a => 'Nextcloud 密碼用於存取雲端。加密密碼會在資料到達雲端之前加密您的資料。\n即使有其他人存取您的 Nextcloud 帳號，您的筆記也將保持安全並使用單獨的密碼進行加密。這為您提供了第二層安全保護來保護您的資料。\n如果沒有加密密碼，任何人都無法存取伺服器上的筆記，但這也意味著如果您忘記加密密碼，您將無法存取您的資料。';
-}
-
-// Path: login.encLoginStep.encFaq.1
-class Translations$login$encLoginStep$encFaq$1$zh_Hant_TW extends Translations$login$encLoginStep$encFaq$1$en {
-	Translations$login$encLoginStep$encFaq$1$zh_Hant_TW.internal(TranslationsZhHantTw root) : this._root = root, super.internal(root);
-
-	final TranslationsZhHantTw _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => '我還沒設定加密密碼。該去哪裡取得呢？';
-	@override String get a => '選擇一個新的加密密碼並在上方輸入。\nPing Notes 將自動根據該密碼產生您的加密金鑰。';
-}
-
-// Path: login.encLoginStep.encFaq.2
-class Translations$login$encLoginStep$encFaq$2$zh_Hant_TW extends Translations$login$encLoginStep$encFaq$2$en {
-	Translations$login$encLoginStep$encFaq$2$zh_Hant_TW.internal(TranslationsZhHantTw root) : this._root = root, super.internal(root);
-
-	final TranslationsZhHantTw _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => '我可以使用與 Nextcloud 帳號相同的密碼嗎？';
-	@override String get a => '可以，但請記住如果伺服器管理員或其他人獲得了您的 Nextcloud 帳號的存取權限，他們將更容易存取您的筆記。';
 }
 
 // Path: editor.menu.boxFits

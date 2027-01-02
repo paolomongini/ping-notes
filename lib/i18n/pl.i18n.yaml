@@ -194,7 +194,6 @@ login:
     loggedOut: Wylogowano
     tapToLogin: Wybierz aby zalogować się przez Nextcloud
     hi: Cześć $u!
-    almostDone: Prawie gotowy na synchronizacje, kliknij aby skończyć logowanie
     loggedIn: Zalogowano przez Nextcloud
   ncLoginStep:
     whereToStoreData: "Wybierz gdzie przechowywać twoje dane:"
@@ -204,25 +203,6 @@ login:
       pleaseAuthorize: Proszę autoryzuj Ping Notes do używania twojego konta Nextcloud
       followPrompts: Proszę postępuj zgodnie z poleceniami interfejsu Nextcloud
       browserDidntOpen: Strona logowania nie otworzyła się? Kliknij tutaj
-  encLoginStep:
-    enterEncPassword: "Aby chronić twoje dane, podaj proszę hasło szyfrowania:"
-    newToPing: Nowy w Ping Notes? Utwórz nowe hasło szyfrowania.
-    encPassword: Hasło szyfrowania
-    encFaqTitle: Często zadawane pytania (FAQ)
-    wrongEncPassword: Odszyfrowywanie przy użyciu podanego hasła nie powiodło się. Spróbuj wpisać je ponownie.
-    connectionFailed: Coś poszło nie tak w trakcie łączenia się z serwerem. Spróbuj ponownie później.
-    encFaq:
-    - q: Czym jest hasło użyte do szyfrowania? Dlaczego korzystać z dwóch haseł?
-      a: |-
-        Hasło do Nextcloud służy do uzyskania dostępu do chmury. Hasło szyfrujące „miesza” Twoje dane, zanim w ogóle dotrą one do chmury.
-        Nawet jeśli ktoś uzyska dostęp do Twojego konta Nextcloud, Twoje notatki pozostaną bezpieczne i zaszyfrowane za pomocą osobnego hasła. Zapewnia to drugą warstwę zabezpieczeń chroniącą Twoje dane.
-        Nikt nie może uzyskać dostępu do Twoich notatek na serwerze bez hasła szyfrującego, ale oznacza to również, że jeśli zapomnisz swojego hasła szyfrującego, stracisz dostęp do swoich danych.
-    - q: Nie ustawiłem jeszcze hasła szyfrującego. Jak mogę je uzyskać?
-      a: |-
-        Utwórz nowe hasło i wpisz je poniżej. 
-        Ping Notes wygeneruje klucze szyfrowania z tego hasła automatycznie.
-    - q: Czy mogę użyć tego samego hasła co do konta Nextcloud?
-      a: Tak, ale pamiętaj że łatwiej będzie uzyskać dostęp do twoich notatek osobie która ma/może uzyskać dostęp do twojego konta Nextcloud (np. administratorowi serwera).
 profile:
   title: Mój profil
   logout: Wyloguj
@@ -238,13 +218,6 @@ profile:
     a: Nie. Twoje notatki pozostaną zarówno na twoim urządzeniu jak i na serwerze. Nie będą synchronizowane dopóki nie zalogujesz się ponownie. Upewnij się, że synchronizacja została ukończona przed wylogowaniem aby nie utracić żadnych danych (zobacz status synchronizacji na stronie głównej).
   - q: Jak mogę zmienić hasło do Nextcloud?
     a: Wejdź na stronę swojego serwera i się zaloguj. Następnie przejdź do Settings > Security > Change password (Ustawienia > Bezpieczeństwo>Zmiana hasła). Po zmianie hasła należy wylogować się z serwera w Ping Notes, a następnie zalogować ponownie za pomocą nowego hasła.
-  - q: Jak mogę zmienić moje hasło szyfrowania?
-    a: |-
-      0. Upewnij się, że synchronizacja została zakończona (zobacz postęp synchronizacji na ekranie głównym).
-      1. Wyloguj się z Ping Notes.
-      2. Przejdź na stronę swojego serwera i usuń folder 'Ping Notes'. Spowoduje to usunięcie wszystkich Twoich notatek z serwera.
-      3. Zaloguj się ponownie do Ping Notes. Podczas logowania możesz wybrać nowe hasło szyfrowania.
-      4. Nie zapomnij wylogować się i zalogować ponownie do Ping Notes również na swoich innych urządzeniach.
   - q: Jak mogę usunąć moje konto?
     a: |-
       Kliknij "@:profile.quickLinks.deleteAccount" przycisk powyżej i zaloguj się jeżeli to wymagane.
@@ -334,8 +307,6 @@ editor:
     backgroundImageFit: Dopasowanie obrazu tła
     backgroundPattern: Wzór tła
     import: Import
-    watchServer: Śledź zmiany na serwerze
-    watchServerReadOnly: Edycja jest wyłączona podczas śledzenia serwera
     boxFits:
       fill: Rozciągnij
       cover: Pokryj
@@ -355,7 +326,6 @@ editor:
     message(OUTDATED): "Pliki PDF nie mogą być dodawane jako obraz. Użyj \"@:editor.menu.import > PDF\", aby to zrobić."
   readOnlyBanner:
     title: Tryb tylko do odczytu
-    watchingServer: Obecnie oczekujesz na zmiany na serwerze. Edycja jest w tym trybie wyłączona.
     corrupted: Nie udało się załadować notatki. Może być uszkodzona lub wciąż jest pobierana.
   versionTooNew:
     title: Ta notatka została edytowana w nowszej wersji aplikacji Ping Notes

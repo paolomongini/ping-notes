@@ -19,7 +19,6 @@ import 'package:ping_notes/components/theming/dynamic_material_app.dart';
 import 'package:ping_notes/data/file_manager/file_manager.dart';
 import 'package:ping_notes/data/flavor_config.dart';
 import 'package:ping_notes/data/nextcloud/nc_http_overrides.dart';
-import 'package:ping_notes/data/nextcloud/ping_syncer.dart';
 import 'package:ping_notes/data/prefs.dart';
 import 'package:ping_notes/data/routes.dart';
 import 'package:ping_notes/data/sentry/sentry_init.dart';
@@ -31,6 +30,7 @@ import 'package:ping_notes/pages/logs.dart';
 import 'package:ping_notes/pages/user/login.dart';
 import 'package:ping_notes/pin/app/old_names.dart';
 import 'package:ping_notes/pin/app/pin_app.dart';
+import 'package:ping_notes/pin/app/pin_sync.dart';
 import 'package:printing/printing.dart';
 import 'package:window_manager/window_manager.dart';
 import 'package:worker_manager/worker_manager.dart';
@@ -131,29 +131,11 @@ Future<void> appRunner(List<String> args) async {
 
   HttpOverrides.global = NcHttpOverrides();
   runApp(SentryWidget(child: TranslationProvider(child: const App())));
-  startSyncAfterLoaded();
-  setupBackgroundSync();
-}
-
-void startSyncAfterLoaded() async {
-  await stows.username.waitUntilRead();
-  await stows.encPassword.waitUntilRead();
-
-  stows.username.removeListener(startSyncAfterLoaded);
-  stows.encPassword.removeListener(startSyncAfterLoaded);
-  if (!stows.loggedIn) {
-    // try again when logged in
-    stows.username.addListener(startSyncAfterLoaded);
-    stows.encPassword.addListener(startSyncAfterLoaded);
-    return;
+  unawaited(pinSync.start()); // Pin
+  if (Platform.isAndroid || Platform.isIOS) {
+    // Pin: versions before the sync of notebooks left a task there.
+    Workmanager().cancelAll().ignore();
   }
-
-  // wait for other prefs to load
-  await Future.delayed(const Duration(milliseconds: 100));
-
-  // start syncing
-  syncer.downloader.refresh();
-  syncer.uploader.refresh();
 }
 
 void setLocale() {
@@ -163,82 +145,6 @@ void setLocale() {
   } else {
     LocaleSettings.useDeviceLocale();
   }
-}
-
-void setupBackgroundSync() {
-  if (!Platform.isAndroid && !Platform.isIOS) return;
-  if (!stows.syncInBackground.loaded) {
-    return stows.syncInBackground.addListener(setupBackgroundSync);
-  } else {
-    stows.syncInBackground.removeListener(setupBackgroundSync);
-  }
-  if (!stows.syncInBackground.value) return;
-
-  Workmanager().initialize(doBackgroundSync);
-  const uniqueName = 'background-sync';
-  const initialDelay = Duration(hours: 12);
-  final constraints = Constraints(
-    networkType: NetworkType.unmetered,
-    requiresBatteryNotLow: true,
-    requiresCharging: false,
-    requiresDeviceIdle: true,
-    requiresStorageNotLow: true,
-  );
-
-  if (Platform.isAndroid)
-    Workmanager().registerPeriodicTask(
-      uniqueName,
-      uniqueName,
-      frequency: initialDelay,
-      initialDelay: initialDelay,
-      constraints: constraints,
-    );
-  else if (Platform.isIOS)
-    Workmanager().registerOneOffTask(
-      uniqueName,
-      uniqueName,
-      initialDelay: initialDelay,
-      constraints: constraints,
-    );
-}
-
-@pragma('vm:entry-point')
-void doBackgroundSync() {
-  Workmanager().executeTask((_, _) async {
-    FlavorConfig.setupFromEnvironment();
-    StrokeOptionsExtension.setDefaults();
-    Editor.canRasterPdf = false;
-
-    await Future.wait([
-      FileManager.init(),
-      workerManager.init(
-        // Fewer isolates in debug mode to avoid slowing down hot reload
-        isolatesCount: kDebugMode ? 1 : 2,
-      ),
-      stows.url.waitUntilRead(),
-      stows.allowInsecureConnections.waitUntilRead(),
-    ]);
-
-    /// Only sync a few files to avoid using too much data/battery
-    const maxFilesSynced = 10;
-    var filesSynced = 0;
-    final completer = Completer<bool>();
-    late final StreamSubscription<PingSyncFile> transferSubscription;
-    void transferListener([_]) {
-      filesSynced++;
-      if (filesSynced >= maxFilesSynced ||
-          syncer.downloader.numPending <= 0 ||
-          completer.isCompleted) {
-        transferSubscription.cancel();
-        if (!completer.isCompleted) completer.complete(filesSynced > 0);
-      }
-    }
-
-    transferSubscription = syncer.downloader.transferStream.listen(
-      transferListener,
-    );
-    return completer.future;
-  });
 }
 
 class const App({super.key}) extends StatefulWidget {

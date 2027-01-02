@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:ping_notes/components/canvas/_stroke.dart';
 import 'package:ping_notes/components/canvas/inner_canvas.dart';
 import 'package:ping_notes/components/canvas/invert_widget.dart';
-import 'package:ping_notes/components/home/sync_indicator.dart';
 import 'package:ping_notes/data/constants.dart';
 import 'package:ping_notes/data/extensions/color_extensions.dart';
 import 'package:ping_notes/data/file_manager/file_manager.dart';
@@ -219,7 +218,6 @@ class _PreviewCardState extends State<PreviewCard> {
                       ),
                     ),
                   ),
-                  SyncIndicator(filePath: widget.filePath),
                 ],
               ),
             ),

@@ -13,11 +13,13 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:ping_notes/components/home/sort_button.dart';
-import 'package:ping_notes/data/nextcloud/ping_syncer.dart';
 import 'package:ping_notes/data/prefs.dart';
 import 'package:ping_notes/i18n/strings.g.dart';
 import 'package:ping_notes/pages/editor/editor.dart';
 import 'package:ping_notes/pin/app/old_names.dart';
+import 'package:ping_notes/pin/app/pin_library.dart';
+import 'package:ping_notes/pin/app/pin_notebook_files.dart';
+import 'package:ping_notes/pin/storage/library_folder.dart';
 import 'package:ping_notes/pin/storage/notebook_directory.dart';
 import 'package:saver_gallery/saver_gallery.dart';
 import 'package:share_plus/share_plus.dart';
@@ -244,7 +246,6 @@ class FileManager {
     String filePath,
     List<int> toWrite, {
     bool awaitWrite = false,
-    bool alsoUpload = true,
     DateTime? lastModified,
   }) async {
     filePath = _sanitisePath(filePath);
@@ -270,7 +271,6 @@ class FileManager {
 
     void afterWrite() {
       broadcastFileWrite(FileOperationType.write, filePath);
-      if (alsoUpload) syncer.uploader.enqueueRel(filePath);
       if (filePath.endsWith(Editor.extension)) {
         _removeReferences(
           '${filePath.substring(0, filePath.length - Editor.extension.length)}'
@@ -407,9 +407,6 @@ class FileManager {
       log.warning('Tried to move non-existent file from $fromPath to $toPath');
     }
 
-    syncer.uploader.enqueueRel(fromPath);
-    syncer.uploader.enqueueRel(toPath);
-
     _renameReferences(fromPath, toPath);
     broadcastFileWrite(FileOperationType.delete, fromPath);
     broadcastFileWrite(FileOperationType.write, toPath);
@@ -447,7 +444,6 @@ class FileManager {
 
   static Future deleteFile(
     String filePath, {
-    bool alsoUpload = true,
     bool alsoDeleteAssets = true,
   }) async {
     filePath = _sanitisePath(filePath);
@@ -455,8 +451,6 @@ class FileManager {
     final file = getFile(filePath);
     if (!file.existsSync()) return;
     await file.delete();
-
-    if (alsoUpload) syncer.uploader.enqueueRel(filePath);
 
     _removeReferences(filePath);
     broadcastFileWrite(FileOperationType.delete, filePath);
@@ -536,6 +530,10 @@ class FileManager {
     if (!directory.existsSync()) return;
 
     if (recursive) {
+      // Pin: notebooks are deleted whole, and on the server too.
+      for (final notebook in await notebooksUnder(directory)) {
+        await PinNotebookFiles.delete(PinLibrary.relativePath(notebook));
+      }
       // call [deleteFile] on all files that are descendants of the directory
       await for (final entity in directory.list(recursive: true)) {
         if (entity is File) {

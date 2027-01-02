@@ -1,13 +1,9 @@
-import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nextcloud/provisioning_api.dart';
-import 'package:ping_notes/components/theming/adaptive_icon.dart';
 import 'package:ping_notes/components/theming/adaptive_linear_progress_indicator.dart';
-import 'package:ping_notes/data/file_manager/file_manager.dart';
 import 'package:ping_notes/data/nextcloud/nextcloud_client_extension.dart';
-import 'package:ping_notes/data/nextcloud/ping_syncer.dart';
 import 'package:ping_notes/data/prefs.dart';
 import 'package:ping_notes/data/quota.dart';
 import 'package:ping_notes/data/routes.dart';
@@ -22,24 +18,21 @@ class const NextcloudProfile({super.key}) extends HookWidget {
   @override
   Widget build(BuildContext context) {
     final username = useValueListenable(stows.username);
-    final encPassword = useValueListenable(stows.encPassword);
-    final key = useValueListenable(stows.key);
-    final iv = useValueListenable(stows.iv);
+    final password = useValueListenable(stows.ncPassword);
     final pfp = useValueListenable(stows.pfp);
 
     final quota = useValueListenable(stows.lastStorageQuota);
-    useMemoized(getStorageQuota, [username, encPassword, key, iv]);
+    useMemoized(getStorageQuota, [username, password]);
 
     final loginStep = forceLoginStep ?? NcLoginPage.getCurrentStep();
     final heading = switch (loginStep) {
       .waitingForPrefs => '',
       .nc => t.login.status.loggedOut,
-      .enc || .done => t.login.status.hi(u: stows.username.value),
+      .done => t.login.status.hi(u: stows.username.value),
     };
     final subheading = switch (loginStep) {
       .waitingForPrefs => '',
       .nc => t.login.status.tapToLogin,
-      .enc => t.login.status.almostDone,
       .done => t.login.status.loggedIn,
     };
     const pfpSize = 48.0;
@@ -55,32 +48,7 @@ class const NextcloudProfile({super.key}) extends HookWidget {
       ),
       title: Text(heading),
       subtitle: Text(subheading),
-      trailing: loginStep == .done
-          ? Row(
-              mainAxisSize: .min,
-              spacing: 8,
-              children: [
-                _QuotaSummary(quota: quota),
-                IconButton(
-                  icon: const AdaptiveIcon(
-                    icon: Icons.cloud_upload,
-                    cupertinoIcon: CupertinoIcons.cloud_upload,
-                  ),
-                  tooltip: t.settings.resyncEverything,
-                  onPressed: () async {
-                    stows.fileSyncResyncEverythingDate.value = DateTime.now();
-                    final allFiles = await FileManager.getAllFiles(
-                      includeExtensions: true,
-                      includeAssets: true,
-                    );
-                    for (final file in allFiles) {
-                      syncer.uploader.enqueueRel(file);
-                    }
-                  },
-                ),
-              ],
-            )
-          : null,
+      trailing: loginStep == .done ? _QuotaSummary(quota: quota) : null,
     );
   }
 

@@ -1,0 +1,223 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/io_client.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:ping_notes/components/home/syncing_button.dart';
+import 'package:ping_notes/data/file_manager/file_manager.dart';
+import 'package:ping_notes/data/flavor_config.dart';
+import 'package:ping_notes/data/prefs.dart';
+import 'package:ping_notes/pages/user/login.dart';
+import 'package:ping_notes/pin/app/notebook_screen.dart';
+import 'package:ping_notes/pin/app/pin_app.dart';
+import 'package:ping_notes/pin/app/pin_notebook_files.dart';
+import 'package:ping_notes/pin/app/pin_sync.dart';
+import 'package:ping_notes/pin/elements/markdown/markdown_element.dart';
+import 'package:ping_notes/pin/elements/markdown/md_view.dart';
+import 'package:ping_notes/pin/model/geometry.dart';
+import 'package:ping_notes/pin/storage/notebook_directory.dart';
+import 'package:ping_notes/pin/storage/notebook_store.dart';
+import 'package:ping_notes/pin/sync/nextcloud_remote.dart';
+import 'package:ping_notes/pin/sync/notebook_sync.dart';
+
+import '../utils/fake_nextcloud.dart';
+import '../utils/test_mock_channel_handlers.dart';
+
+MarkdownElement text(String id, String source) => MarkdownElement(
+  id: id,
+  layout: MarkdownLayout.free,
+  source: source,
+  rect: const PinRect(50, 50, 200),
+);
+
+/// The synchronization as the app runs it, with its real screens.
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setupMockFlutterSecureStorage();
+  FlavorConfig.setup();
+  HttpOverrides.global = null;
+
+  late Directory temp;
+  late FakeNextcloud server;
+
+  Directory at(String path) => PinNotebookFiles.directoryOf(path);
+
+  setUpAll(() async {
+    temp = Directory.systemTemp.createTempSync('pin_sync_app_test_');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel('plugins.flutter.io/path_provider'),
+          (call) async => temp.path,
+        );
+    FileManager.documentsDirectory = '${temp.path}/notes';
+    Directory('${temp.path}/notes').createSync();
+    await FileManager.init(shouldWatchRootDirectory: false);
+    FileManager.documentsDirectory = '${temp.path}/notes';
+    await stows.recentFiles.waitUntilRead();
+    server = await FakeNextcloud.start();
+    await pinSync.start();
+  });
+  tearDownAll(() async {
+    await server.stop();
+    temp.deleteSync(recursive: true);
+  });
+
+  void logIn() {
+    stows.url.value = server.url;
+    stows.username.value = 'me';
+    stows.ncPassword.value = 'secret';
+  }
+
+  void logOut() {
+    stows.url.value = '';
+    stows.username.value = '';
+    stows.ncPassword.value = '';
+  }
+
+  tearDown(logOut);
+
+  /// Changes the notebook as another device would.
+  Future<void> elsewhere(String id, MarkdownElement element) async {
+    final other = NotebookSync(
+      remote: NextcloudRemote(
+        server: Uri.parse(server.url),
+        user: 'me',
+        password: 'secret',
+        client: IOClient(HttpClient()),
+      ),
+      server: 'other',
+      device: 'iPad',
+    );
+    final store = NotebookStore();
+    final library = temp.createTempSync('other_');
+    final made = (await other.fetch(id, library))!;
+    final handle = await store.open(made.root);
+    final page = handle.notebook.outline.pageIds.first;
+    await handle.notebook.page(page);
+    handle.notebook.addElements(page, [element]);
+    await other.exchange(handle.session);
+    await handle.close();
+  }
+
+  testWidgets('the login asks for no second password and says who can read', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const MaterialApp(home: NcLoginPage()));
+    await tester.pump();
+    await tester.pump();
+    expect(find.textContaining('is not encrypted'), findsOneWidget);
+    expect(find.byType(TextField), findsOneWidget);
+    logIn();
+    expect(NcLoginPage.getCurrentStep(), LoginStep.done);
+    logOut();
+    expect(NcLoginPage.getCurrentStep(), LoginStep.nc);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('sent, deleted, and what the button says', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: SyncingButton())),
+    );
+    await tester.runAsync(() async {
+      await NotebookDirectory.create(at('/Notes.pin'), title: 'Notes');
+      logIn();
+      await pinSync.run();
+    });
+    await tester.pump();
+    expect(find.byTooltip('Synced'), findsOneWidget);
+    expect(
+      server.files.keys.where((path) => path.endsWith('head.json')),
+      hasLength(1),
+    );
+    expect(server.files.keys, contains('Ping Notes/Readable/Notes/Notes.md'));
+
+    server.refuses = 507;
+    await tester.runAsync(pinSync.run);
+    await tester.pump();
+    await tester.tap(find.byType(SyncingButton));
+    await tester.pump();
+    expect(find.text('There is no space on the server.'), findsOneWidget);
+    server.refuses = null;
+
+    await tester.runAsync(() async {
+      await PinNotebookFiles.delete('/Notes.pin');
+      await pinSync.run();
+      await pinSync.run();
+    });
+    final head = server.files.entries.firstWhere(
+      (file) => file.key.endsWith('head.json'),
+    );
+    expect((jsonDecode(utf8.decode(head.value)) as Map)['deleted'], isTrue);
+    expect(at('/Notes.pin').existsSync(), isFalse);
+    expect(pinSync.status, SyncStatus.idle);
+    logOut();
+    server.files.clear();
+    server.folders.clear();
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(minutes: 6));
+  });
+
+  testWidgets('what comes waits for the finger, then it is on the page', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1000, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    late String id;
+    await tester.runAsync(() async {
+      final made = await NotebookDirectory.create(
+        at('/Open.pin'),
+        title: 'Open',
+      );
+      id = (await made.readManifest()).id;
+      logIn();
+      await pinSync.run();
+    });
+    await tester.pumpWidget(
+      const MaterialApp(home: PinNotebookScreen(path: '/Open.pin')),
+    );
+    Future<void> turns([int count = 20]) async {
+      for (var i = 0; i < count; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 5)),
+        );
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+    }
+
+    await turns();
+    expect(pinNotebookStore.isOpen(at('/Open.pin')), isTrue);
+    await tester.runAsync(() => elsewhere(id, text('el_x', 'from the iPad')));
+
+    final finger = await tester.startGesture(const Offset(500, 400));
+    // Not awaited: the notebook lives in the time of the test.
+    var over = false;
+    unawaited(pinSync.run().whenComplete(() => over = true));
+    for (var i = 0; i < 30 && !over; i++) {
+      await turns(10);
+    }
+    expect(over, isTrue);
+    expect(find.byType(MarkdownView), findsNothing);
+    // It looks again by itself.
+    await finger.up();
+    for (
+      var i = 0;
+      i < 60 && find.byType(MarkdownView).evaluate().isEmpty;
+      i++
+    ) {
+      await turns(10);
+    }
+    expect(find.byType(MarkdownView), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    logOut();
+    await tester.pumpWidget(const SizedBox());
+    await turns(5);
+    await tester.pump(const Duration(minutes: 6));
+  });
+}

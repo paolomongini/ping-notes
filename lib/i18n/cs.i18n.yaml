@@ -194,7 +194,6 @@ login:
     loggedOut: Jste odhlášení
     tapToLogin: Klepněte pro přihlášení pomocí Nextcloud účtu
     hi: Zdravím, $u!
-    almostDone: Synchronizace je téměř připravena, pro dokončení přihlášení klepněte sem
     loggedIn: Jste přihlášeni pomocí Nextcloud účtu
   ncLoginStep:
     whereToStoreData: "Zvolte si, kam chcete ukládat svá data:"
@@ -204,25 +203,6 @@ login:
       pleaseAuthorize: Autorizujte prosím aplikaci Ping Notes k přístupu na váš Nextcloud účet
       followPrompts: Následujte prosím kroky v rozhraní Nextcloud serveru
       browserDidntOpen: Neotevřela se přihlašovací stránka? Klepněte zde
-  encLoginStep:
-    enterEncPassword: "Pro ochranu svých dat prosím zadejte heslo pro šifrování:"
-    newToPing: Poprvé v aplikaci Ping Notes? Stačí zadat nové heslo pro šifrování.
-    encPassword: Heslo pro šifrování
-    encFaqTitle: Často kladené otázky
-    wrongEncPassword: Dešifrování pomocí zadaného hesla pro šifrování selhalo. Zkuste ho prosím zadat znovu.
-    connectionFailed: Při připojování k serveru se něco pokazilo. Zkuste to prosím později.
-    encFaq:
-    - q: Co je to heslo pro šifrování? Proč používat dvě hesla?
-      a: |-
-        Heslo k Nextcloud účtu se používá pro přístup do cloudu. Heslo pro šifrování „zamaskuje“ vaše data dokonce ještě, než dorazí na cloud.
-        I kdyby někdo získal přístup k vašemu Nextcloud účtu, vaše poznámky zůstanou v bezpečí, zašifrované oddělným heslem. To vám přináší druhou úroveň bezpečnosti ochrany vašich dat.
-        Nikdo k vašim poznámkám nemůže přistoupit bez hesla pro šifrování, což ale také znamená, že pokud své heslo pro šifrování zapomenete, ztratíte přístup ke svým datům.
-    - q: Ještě jsem heslo pro šifrování nenastavoval. Kde ho získám?
-      a: |-
-        Zvolte si nové heslo pro šifrování a zadejte ho výše.
-        Aplikace Ping Notes z hesla automaticky vygeneruje šifrovací klíče.
-    - q: Mohu jako heslo pro šifrování použít své heslo od Nextcloud účtu?
-      a: Ano, ale mějte na paměti, že bude pro administrátora Nextcloud serveru či kohokoliv jiného, kdo získá přístup k vašemu Nextcloud účtu, jednodušší získat přístup k vašim poznámkám.
 profile:
   title: Můj profil
   logout: Odhlásit se
@@ -238,13 +218,6 @@ profile:
     a: Nikoliv. Vaše poznámky zůstanou jak na vašem zařízení, tak na serveru. Dokud se opět nepřihlásíte, nebudou synchronizovány se serverem. Před ohlášením se ujistěte, že byla dokončena synchronizace, abyste předešli ztrátě dat (průběh synchronizace uvidíte na domovské obrazovce).
   - q: Jak změním své heslo k Nextcloud účtu?
     a: Přejděte na webovou stránku vašeho serveru a přihlašte se. Poté přejděte do Nastavení > Zabezpečení > Změnit heslo. Po změně hesla se budete muset odhlásit z aplikace Ping Notes a poté se do ní opětovně přihlásit.
-  - q: Jak změním své heslo pro šifrování?
-    a: |-
-      0. Ujistěte se, že byla dokončena synchronizace (průběh synchronizace uvidíte na domovské obrazovce).
-      1. Odhlašte se z aplikace Ping Notes.
-      2. Přejděte na webovou stránku vašeho serveru a smažte složku „Ping Notes“. Tím ze serveru odstraníte všechny poznámky.
-      3. Opětovně se přihlašte do aplikace Ping Notes. Při přihlašování můžete zvolit nové heslo pro šifrování.
-      4. Nezapomeňte se z aplikace Ping Notes odhlásit a opětovně se do ní přihlásit na ostatních zařízeních.
   - q: Jak odstraním svůj účet?
     a: |-
       Klepněte na tlačítko „@:profile.quickLinks.deleteAccount“ umístěné výše a přihlašte se, pokud to bude vyžadováno.
@@ -334,8 +307,6 @@ editor:
     backgroundImageFit: Přizpůsobení obrázku na pozadí
     backgroundPattern: Vzor na pozadí
     import: Importovat
-    watchServer: Sledovat aktualizace ze serveru
-    watchServerReadOnly: Během sledování serveru je vypnuto editování
     boxFits:
       fill: Roztáhnout
       cover: Vyplnit
@@ -355,7 +326,6 @@ editor:
     message: "Soubory ve formátu PDF nelze vložit jako obrázek. Případně použijte „@:editor.menu.import > PDF“."
   readOnlyBanner:
     title: Otevřít v režimu pouze pro čtení
-    watchingServer: Aktuálně máte zapnuté sledování změn ze serveru. V tomto módu jsou vypnuté úpravy.
     corrupted: Poznámku se nepodařilo načíst. Buď se ještě stahuje, nebo může být poškozená.
   versionTooNew:
     title: Tato poznámka byla upravena v novější verzi aplikace Ping Notes

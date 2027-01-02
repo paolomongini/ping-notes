@@ -6,6 +6,7 @@ import 'package:ping_notes/data/file_manager/file_manager.dart';
 import 'package:ping_notes/data/prefs.dart';
 import 'package:ping_notes/pin/app/pin_app.dart';
 import 'package:ping_notes/pin/app/pin_library.dart';
+import 'package:ping_notes/pin/app/pin_sync.dart';
 import 'package:ping_notes/pin/import/new_notebook.dart';
 import 'package:ping_notes/pin/model/pin_id.dart';
 import 'package:ping_notes/pin/storage/notebook_directory.dart';
@@ -42,9 +43,15 @@ abstract final class PinNotebookFiles {
   /// Deletes a notebook. The folder is first renamed to a hidden temporary
   /// name (atomic), then removed: an interrupted delete never leaves a
   /// half-deleted notebook that still looks like one.
-  static Future<void> delete(String path) async {
+  ///
+  /// If it is on a server, the other devices delete it too.
+  static Future<void> delete(String path) =>
+      pinSync.hold(directoryOf(path), () => _delete(path));
+
+  static Future<void> _delete(String path) async {
     await _requireClosed(path);
     final dir = directoryOf(path);
+    await pinSync.noteDeleted(dir);
     if (dir.existsSync()) {
       final trash = Directory(
         p.join(dir.parent.path, '.${PinId.generate('del')}.tmp'),
@@ -57,13 +64,15 @@ abstract final class PinNotebookFiles {
         debugPrint('Pin: could not fully remove ${trash.path}: $e');
       }
     }
-    _replaceInRecents(path, null);
-    _announce(FileOperationType.delete, path);
+    placed(path, null);
   }
 
   /// Renames the notebook to [newName] (without `.pin`): its folder and its
   /// title. Returns the new path.
-  static Future<String> rename(String path, String newName) async {
+  static Future<String> rename(String path, String newName) =>
+      pinSync.hold(directoryOf(path), () => _rename(path, newName));
+
+  static Future<String> _rename(String path, String newName) async {
     await _requireClosed(path);
     final folderName = folderNameFor(newName);
     var target = path;
@@ -92,7 +101,10 @@ abstract final class PinNotebookFiles {
 
   /// Moves the notebook into [folder] (a library path, e.g. `/Scuola`),
   /// keeping its name, or adding " (2)" if taken. Returns the new path.
-  static Future<String> move(String path, String folder) async {
+  static Future<String> move(String path, String folder) =>
+      pinSync.hold(directoryOf(path), () => _move(path, folder));
+
+  static Future<String> _move(String path, String folder) async {
     await _requireClosed(path);
     final normalized = _normalizeFolder(folder);
     if (p.posix.dirname(path) == normalized) return path;
@@ -127,10 +139,26 @@ abstract final class PinNotebookFiles {
     final target = uniqueNotebookFolder(directoryOf(toFolder), name);
     await directoryOf(path).rename(target.path);
     final targetPath = PinLibrary.relativePath(target);
-    _replaceInRecents(path, targetPath);
-    _announce(FileOperationType.delete, path);
-    _announce(FileOperationType.write, targetPath);
+    placed(path, targetPath);
     return targetPath;
+  }
+
+  /// Tells Recent and Browse that a notebook came ([from] null), went away
+  /// ([to] null) or moved.
+  static void placed(String? from, String? to) {
+    if (from != null) {
+      _replaceInRecents(from, to);
+      _announce(FileOperationType.delete, from);
+    } else if (to != null) {
+      // After those opened here.
+      final recents = stows.recentFiles;
+      if (!recents.value.contains(to) &&
+          recents.value.length < FileManager.maxRecentlyAccessedFiles) {
+        recents.value.add(to);
+        recents.notifyListeners();
+      }
+    }
+    if (to != null) _announce(FileOperationType.write, to);
   }
 
   static void _replaceInRecents(String from, String? to) {

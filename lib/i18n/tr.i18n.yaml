@@ -194,7 +194,6 @@ login:
     loggedOut: Çıkış yapıldı
     tapToLogin: Nextcloud oturumu açmak için tıklayın
     hi: Merhaba, $u!
-    almostDone: Senkronizasyona hazırız, giriş yapmayı tamamlamak için tıklayın
     loggedIn: Nextcloud'a giriş yapıldı
   ncLoginStep:
     whereToStoreData: "Verilerinizi nerede saklamak istediğinizi seçin:"
@@ -204,25 +203,6 @@ login:
       pleaseAuthorize: Lütfen Ping Notes'ın Nextcloud hesabınıza erişmesine izin verin
       followPrompts: Lütfen Nextcloud arayüzündeki aşamaları takip edin
       browserDidntOpen: Giriş sayfası açılmadıysa buraya tıklayın
-  encLoginStep:
-    enterEncPassword: "Verilerinizi korumak için lütfen şifreleme parolanızı girin:"
-    newToPing: Ping Notes'da ilk seferiniz mi? Yeni bir şifreleme parolası girin.
-    encPassword: Şifreleme parolası
-    encFaqTitle: Sıkça sorulan sorular
-    wrongEncPassword: Verilen parola ile şifre çözülemedi. Lütfen parolayı tekrar girin.
-    connectionFailed: Sunucuya bağlanılamadı. Lütfen daha sonra tekrar deneyin.
-    encFaq:
-    - q: Şifreleme parolası nedir? Neden iki parola kullanıyorum?
-      a: |-
-        Nextcloud parolası bulutta oturum açmak için kullanılıyor. Şifreleme parolası ise verilerinizi buluta aktarmadan önce gizlemek için kullanılıyor.
-        Eğer birisi Nextcloud hesabınızı ele geçirseydi bile notlarınız güvenli ve şifreli kalmaya devam edecekti. Böylece ikinci bir güvenlik katmanı sağlamış oluyoruz.
-        Buluttaki verilerinize, şifreleme parolası olmayan kimse erişemez; dolayısıyla bu parolayı kaybetmeniz durumunda siz de erişemezsiniz.
-    - q: Henüz bir şifreleme parolası belirlemedim. Nereden alacağım?
-      a: |-
-        Yeni bir şifreleme parolası belirleyip yukarıya yazın.
-        Ping Notes şifreleme anahtarını bu parolayı kullanarak üretecek.
-    - q: Nextcloud parolamla şifreleme parolam aynı olabilir mi?
-      a: Evet fakat unutmayın ki bu durumda Nextcloud parolanıza sahip herhangi birisi notlarınıza da erişebilir.
 profile:
   title: Profilim
   logout: Çıkış yap
@@ -238,12 +218,6 @@ profile:
     a: Hayır. Notlarınız hem cihazınızda hem de sunucuda tutuluyor olacak. Siz tekrardan giriş yapana dek notlarınız senkronize edilmeyecek. Veri kaybı yaşamamak için çıkış yapmadan önce senkronizasyonun tamamlandığından emin olun (ana sayfada senkronizasyon ilerlemesini görebilirsiniz).
   - q: Nextcloud parolamı nasıl değiştirebilirim?
     a: Sunucu websitesine gidin ve hesabınıza giriş yapın. Arayüzde Ayarlar > Güvenlik > Parola değiştir yolunu takip edin. Parolanızı değiştirdikten sonra Ping Notes'dan çıkış yapıp tekrardan giriş yapmanız gerekecek.
-  - q: Şifreleme parolamı nasıl değiştirebilirim?
-    a: |-
-      "1. Ping Notes'dan çıkış yap. Veri kaybı yaşamamak için çıkış yapmadan önce senkronizasyonun tamamlandığından emin olun (ana sayfada senkronizasyon ilerlemesini görebilirsiniz)."
-      2. Sunucu websitesine gidin ve 'Ping Notes' klasörünü silin. Bu sunucudaki tüm notları silecek.
-      "3. Ping Notes'a giriş yap. Tekrar giriş yaparken yeni şifreleme parolanızı belirleyebilirsiniz.
-      4. Diğer cihazlarınızda da Ping Notes'dan çıkış yapıp tekrar giriş yapmayı unutmayın.
   - q: Hesabımı nasıl silebilirim?
     a: |-
       Üstte yer alan "@:profile.quickLinks.deleteAccount" butonuna tıklayın, gerekirse giriş yapın.
@@ -334,8 +308,6 @@ editor:
     backgroundImageFit: Arkaplan görüntüsünü sığdır
     backgroundPattern: Arkaplan deseni
     import: İçe aktar
-    watchServer: Sunucudaki değişiklikleri izle
-    watchServerReadOnly: Sunucu izlenirken düzenleme yapılamaz
     boxFits:
       fill: Yaydır
       cover: Kapla
@@ -355,7 +327,6 @@ editor:
     message: "PDF dosyaları görsel olarak eklenemez. \"@:editor.menu.import > PDF\" özelliğini kullanınız."
   readOnlyBanner:
     title: Yalnızca okunabilir mod
-    watchingServer: Şu an sunucudaki güncellemeler için bekliyorsunuz. Bu modda düzenleme devre dışıdır.
     corrupted: Not açılamadı. Bozulmuş veya hala indirilmekte olabilir.
   versionTooNew:
     title: Bu not Ping Notes'ın yeni bir versiyonunda düzenlenmiş

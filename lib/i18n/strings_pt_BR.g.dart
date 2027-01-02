@@ -150,7 +150,6 @@ class _Translations$login$pt_BR extends Translations$login$pt {
 	@override late final _Translations$login$form$pt_BR form = _Translations$login$form$pt_BR._(_root);
 	@override late final _Translations$login$status$pt_BR status = _Translations$login$status$pt_BR._(_root);
 	@override late final _Translations$login$ncLoginStep$pt_BR ncLoginStep = _Translations$login$ncLoginStep$pt_BR._(_root);
-	@override late final _Translations$login$encLoginStep$pt_BR encLoginStep = _Translations$login$encLoginStep$pt_BR._(_root);
 	@override TextSpan notYou({required InlineSpanBuilder undoLogin}) => TextSpan(children: [
 		undoLogin('Você não'),
 	]);
@@ -170,7 +169,6 @@ class _Translations$profile$pt_BR extends Translations$profile$pt {
 		_Translations$profile$faq$0$pt_BR._(_root),
 		_Translations$profile$faq$1$pt_BR._(_root),
 		_Translations$profile$faq$2$pt_BR._(_root),
-		_Translations$profile$faq$3$pt_BR._(_root),
 	];
 	@override String quotaUsage({required Object used, required Object total, required Object percent}) => 'Você está usando ${used} de ${total} (${percent}%)';
 	@override String get connectedTo => 'Conectado a';
@@ -563,7 +561,6 @@ class _Translations$login$status$pt_BR extends Translations$login$status$pt {
 	@override String get tapToLogin => 'Toque para fazer login com o Nextcloud';
 	@override String get loggedIn => 'Logado com o Nextcloud';
 	@override String hi({required Object u}) => 'Olá, ${u}!';
-	@override String get almostDone => 'Quase pronto para sincronização, toque para finalizar o login';
 }
 
 // Path: login.ncLoginStep
@@ -577,26 +574,6 @@ class _Translations$login$ncLoginStep$pt_BR extends Translations$login$ncLoginSt
 	@override late final _Translations$login$ncLoginStep$loginFlow$pt_BR loginFlow = _Translations$login$ncLoginStep$loginFlow$pt_BR._(_root);
 	@override String get whereToStoreData => 'Escolha onde deseja armazenar seus dados:';
 	@override String get loginWithNextcloud => 'Faça login com Nextcloud';
-}
-
-// Path: login.encLoginStep
-class _Translations$login$encLoginStep$pt_BR extends Translations$login$encLoginStep$pt {
-	_Translations$login$encLoginStep$pt_BR._(TranslationsPtBr root) : this._root = root, super.internal(root);
-
-	final TranslationsPtBr _root; // ignore: unused_field
-
-	// Translations
-	@override String get encFaqTitle => 'Perguntas frequentes';
-	@override String get enterEncPassword => 'Para proteger seus dados, digite sua senha de criptografia:';
-	@override String get newToPing => 'Novo no Ping Notes';
-	@override String get encPassword => 'Senha de criptografia';
-	@override String get wrongEncPassword => 'A descriptografia falhou com a senha fornecida. Por favor, tente inseri-lo novamente.';
-	@override String get connectionFailed => 'Algo deu errado ao conectar-se ao servidor. Por favor, tente novamente mais tarde.';
-	@override List<dynamic> get encFaq => [
-		_Translations$login$encLoginStep$encFaq$0$pt_BR._(_root),
-		_Translations$login$encLoginStep$encFaq$1$pt_BR._(_root),
-		_Translations$login$encLoginStep$encFaq$2$pt_BR._(_root),
-	];
 }
 
 // Path: profile.quickLinks
@@ -635,17 +612,6 @@ class _Translations$profile$faq$1$pt_BR extends Translations$profile$faq$1$en {
 // Path: profile.faq.2
 class _Translations$profile$faq$2$pt_BR extends Translations$profile$faq$2$en {
 	_Translations$profile$faq$2$pt_BR._(TranslationsPtBr root) : this._root = root, super.internal(root);
-
-	final TranslationsPtBr _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Como eu mudo a minha senha de criptografia?';
-	@override String get a => '1. Saia da sua conta do Ping Notes. Tenha certeza de que a sincronização foi finalizada antes de sair, de modo que você não perca nenhum dado (veja o progresso da sincronização na tela inicial).\n2. Vá para o website do seu servidor e apague a sua pasta do Ping Notes. Isso apagará todas as suas notas do servidor.\n3. Faça login na sua conta do Ping Notes. Você pode escolher uma nova senha de criptografia quando fizer login.\n4. Não se esqueça de sair e fazer login novamente no Ping Notes em seus outros dispositivos também.';
-}
-
-// Path: profile.faq.3
-class _Translations$profile$faq$3$pt_BR extends Translations$profile$faq$3$en {
-	_Translations$profile$faq$3$pt_BR._(TranslationsPtBr root) : this._root = root, super.internal(root);
 
 	final TranslationsPtBr _root; // ignore: unused_field
 
@@ -780,8 +746,6 @@ class _Translations$editor$menu$pt_BR extends Translations$editor$menu$pt {
 	@override late final _Translations$editor$menu$bgPatterns$pt_BR bgPatterns = _Translations$editor$menu$bgPatterns$pt_BR._(_root);
 	@override String get lineThickness => 'Espessura da linha';
 	@override String get lineThicknessDescription => 'Espessura da linha de fundo';
-	@override String get watchServer => 'Fique atento às atualizações no servidor';
-	@override String get watchServerReadOnly => 'A edição está desativada enquanto observa o servidor';
 	@override String get lineHeightDescription => 'Também controla o tamanho do texto para notas digitadas';
 }
 
@@ -805,7 +769,6 @@ class _Translations$editor$readOnlyBanner$pt_BR extends Translations$editor$read
 	// Translations
 	@override String get title => 'Modo somente leitura';
 	@override String get corrupted => 'Falha ao carregar a nota. Ele pode estar corrompido ou ainda sendo baixado.';
-	@override String get watchingServer => 'No momento, você está aguardando atualizações no servidor. A edição está desabilitada neste modo.';
 }
 
 // Path: editor.versionTooNew
@@ -910,39 +873,6 @@ class _Translations$login$ncLoginStep$loginFlow$pt_BR extends Translations$login
 	@override String get pleaseAuthorize => 'Autorize o Ping Notes a acessar sua conta Nextcloud';
 	@override String get followPrompts => 'Por favor, siga as instruções no seu navegador.';
 	@override String get browserDidntOpen => 'O navegador não abriu';
-}
-
-// Path: login.encLoginStep.encFaq.0
-class _Translations$login$encLoginStep$encFaq$0$pt_BR extends Translations$login$encLoginStep$encFaq$0$en {
-	_Translations$login$encLoginStep$encFaq$0$pt_BR._(TranslationsPtBr root) : this._root = root, super.internal(root);
-
-	final TranslationsPtBr _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'O que é uma senha de criptografia?';
-	@override String get a => 'A senha de criptografia é usada para criptografar os seus dados antes de eles serem enviados ao servidor. Você a escolhe quando faz login pela primeira vez no Ping Notes, e ela não está relacionada à sua conta/senha do Nextcloud.\nNinguém pode acessar as suas notas no servidor sem a sua senha de criptografia. Isso também significa que, se você esquecer a sua senha de criptografia, perderá o acesso aos seus dados.';
-}
-
-// Path: login.encLoginStep.encFaq.1
-class _Translations$login$encLoginStep$encFaq$1$pt_BR extends Translations$login$encLoginStep$encFaq$1$en {
-	_Translations$login$encLoginStep$encFaq$1$pt_BR._(TranslationsPtBr root) : this._root = root, super.internal(root);
-
-	final TranslationsPtBr _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Por que usar duas senhas?';
-	@override String get a => 'A senha do Nextcloud é usada para acessar a nuvem. A senha de criptografia "embaralha" os seus dados antes que eles cheguem à nuvem.\nMesmo que alguém obtenha acesso à sua conta do Nextcloud, as suas notas permanecerão seguras e criptografadas com uma senha separada. Isso fornece uma segunda camada de segurança para proteger os seus dados.';
-}
-
-// Path: login.encLoginStep.encFaq.2
-class _Translations$login$encLoginStep$encFaq$2$pt_BR extends Translations$login$encLoginStep$encFaq$2$en {
-	_Translations$login$encLoginStep$encFaq$2$pt_BR._(TranslationsPtBr root) : this._root = root, super.internal(root);
-
-	final TranslationsPtBr _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Posso usar a mesma senha para ambos?';
-	@override String get a => 'Sim, mas isso é menos seguro. Como a sua senha do Nextcloud é enviada ao servidor, alguém com acesso ao servidor poderá descriptografar as suas notas. Use a mesma senha apenas se você confiar no proprietário do servidor. ';
 }
 
 // Path: editor.menu.boxFits

@@ -212,7 +212,6 @@ login:
   status:
     loggedOut(OUTDATED): Ingurua itzultuta dago
     hi(OUTDATED): Kaixo, $u!
-    almostDone(OUTDATED): Sinkronizatzen utzi, saiatu sartzea amaitu.
     loggedIn(OUTDATED): Sartu Nextcloud-arekin
     tapToLogin(OUTDATED): Aurrekontratzeko Nextcloud-arekin klikatu
   ncLoginStep:
@@ -223,25 +222,6 @@ login:
     whereToStoreData(OUTDATED): "Zer datuak saite nahi duzu:"
     serverUrl(OUTDATED): URL-a serverra
     loginWithNextcloud(OUTDATED): Sartu Nextcloud-arekin
-  encLoginStep:
-    encFaq:
-    - q(OUTDATED): Zer da szyfratzeko adierazpenak? Nirein zeharketa bi adierazpenak erabiltzen?
-      a(OUTDATED): |-
-        Nextcloud-ko adierazpenak nubesik sartzeko erabiltzen da. Adierazpenaren adierazpenak zure datuak nubesera iritsi aurretik "zuztatu" ditu.
-        Neketak Nextcloud-ko kontura sartzea lortzen badira, zure notaak erabili duen adierazpen berezia baten laguntzan seguru eta adierazpina mantentuko dira. Horrek datuak babesteko segurtasun zuzen bat ematen utzi zait.
-        Neketak serverrean nahako ez du aukera zure adierazpenaren adierazpena gabe, baina horrek bermatzeko dizki adierazpenaren adierazpena ahaztu gero, datuei sartzeago.
-    - q(OUTDATED): Eskriptatze lehenago ez dut ezartu. Non hartzen dezuke?
-      a(OUTDATED): |-
-        Zerbitzari berri bat aukeratu eta sartzen ditu gainean.
-        Ping Notes-ek sortuko dira zure kriptografiaren gakoak honeetik automatikoki.
-    - q(OUTDATED): Ahal dezake nire Nextcloud kontua berriaren azpitatzaile bera erabiltzen?
-      a(OUTDATED): Bai, baina saioa administrazioari edo beste norbait eragiarriago izango dela kontuan hartu, ez duela zure Nextcloud kontura eskaera lortzen.
-    enterEncPassword(OUTDATED): "Datu ez daitez babesteko, mesedez sartu zure szyfratze-lehenizko lehensa:"
-    newToPing(OUTDATED): Ping Notes-an berri zara? Saiatu szyfratze pasahit berria.
-    encPassword(OUTDATED): Sifraz kriptografikoa
-    encFaqTitle(OUTDATED): Auztatu behartzen dituzten galdetak
-    wrongEncPassword(OUTDATED): Dekriptazioa ebaldi ez zen eskaintzen pasahitza. Mesedez, berriro saiatu sartzen.
-    connectionFailed(OUTDATED): Sobertzen lagundu nahi du serverare konektatzeari. Mesedez, berriro entzun gero.
   title(OUTDATED): Sartu
   notYou(rich,OUTDATED): Ez ez daude? ${undoLogin(Zergar bat aukera egin)}.
 profile:
@@ -253,13 +233,6 @@ profile:
     a(OUTDATED): Ez ez da. Sustraietak zure gailuan eta serbikarrean mantentuko dira. Serberare sinkronizatuko dira berriro sartzen utziko arte. Aseguruatu sinkronizazioa uko egin dela antesala sartzen aurteko, ez duzu datozen datu hutsik (aurreko ekranan sinkronizazio-progresua ikusi).
   - q(OUTDATED): Nola alda dezaket nire Nextcloud pasahitza?
     a(OUTDATED): Jo zure serbideraren gertubiko webgunean eta sartu. Bitarik, Azingerak pasahitza aldatuzko ondoren, sartzen eta berriro sartzea behar du.
-  - q(OUTDATED): Nola aldatzen dezaket nire szyfruaren adierazpenpasswarten?
-    a(OUTDATED): |-
-      0. Aurrekoak sinkronizatuta dagoela ziurtatu (aurrekoak sinkronizazio-progresua etorrizko aurrekoan ikusi).
-      1. Ping Notes-etik irten.
-      2. Goian duzun serveraren webgunean joan eta 'Ping Notes' gehiago ez. Horrek serverareko zure nota guztiak ez ditu.
-      3. Berriro itzuli Ping Notes-era. Itzulera sartzen zutegun bitartean enkripzio-leheniz berria aukeratu huts.
-      4. Beste gailuetan ere, irten eta berriro itzultzea ez ahaztu.
   - q(OUTDATED): Nola esan dezaket kontua ez?
     a(OUTDATED): |-
       Ir agertzen duen "@:profile.quickLinks.deleteAccount" botoia aprezatu eta behar baduzu, sartu.
@@ -369,14 +342,11 @@ editor:
     backgroundImageFit(OUTDATED): Fit imaxua gaineko
     backgroundPattern(OUTDATED): Aurrezko adierazpenaren aurreko adierazpena
     import(OUTDATED): Importatu
-    watchServer(OUTDATED): Ikusi serbideraren eguneratzeak
-    watchServerReadOnly(OUTDATED): Editak ez dira itxita servera ikusten barne
   photoPdfError:
     title(OUTDATED): Erro
     message(OUTDATED): "PDF arreak ez dira sagarra gehi daitezkeen, horrek @:editor.menu.import > PDF erabiltzea eskatzen du."
   readOnlyBanner:
     title(OUTDATED): Modu iragartzeko
-    watchingServer(OUTDATED): Egunera, serbideraren eguneratzeak ikasten ari zara. Modi honetan edita ez da aukira.
     corrupted(OUTDATED): Nota pasatzeko ekailak ez dira. Korruptua daiteke edo berandu ari den.
   versionTooNew:
     title(OUTDATED): Hiru hau editatu zen, Ping Notes berriago bertsio batean.

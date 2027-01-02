@@ -154,7 +154,6 @@ class _Translations$login$it extends Translations$login$en {
 	]);
 	@override late final _Translations$login$status$it status = _Translations$login$status$it._(_root);
 	@override late final _Translations$login$ncLoginStep$it ncLoginStep = _Translations$login$ncLoginStep$it._(_root);
-	@override late final _Translations$login$encLoginStep$it encLoginStep = _Translations$login$encLoginStep$it._(_root);
 }
 
 // Path: profile
@@ -175,7 +174,6 @@ class _Translations$profile$it extends Translations$profile$en {
 		_Translations$profile$faq$0$it._(_root),
 		_Translations$profile$faq$1$it._(_root),
 		_Translations$profile$faq$2$it._(_root),
-		_Translations$profile$faq$3$it._(_root),
 	];
 }
 
@@ -564,7 +562,6 @@ class _Translations$login$status$it extends Translations$login$status$en {
 	@override String get loggedOut => 'Disconnesso';
 	@override String get tapToLogin => 'Tocca per accedere con Nextcloud';
 	@override String hi({required Object u}) => 'Ciao, ${u}!';
-	@override String get almostDone => 'Quasi pronto per la sincronizzazione, tocca per completare l\'accesso';
 	@override String get loggedIn => 'Effettuato l\'accesso con Nextcloud';
 }
 
@@ -579,26 +576,6 @@ class _Translations$login$ncLoginStep$it extends Translations$login$ncLoginStep$
 	@override String get serverUrl => 'URL Server';
 	@override String get loginWithNextcloud => 'Accedi con Nextcloud';
 	@override late final _Translations$login$ncLoginStep$loginFlow$it loginFlow = _Translations$login$ncLoginStep$loginFlow$it._(_root);
-}
-
-// Path: login.encLoginStep
-class _Translations$login$encLoginStep$it extends Translations$login$encLoginStep$en {
-	_Translations$login$encLoginStep$it._(TranslationsIt root) : this._root = root, super.internal(root);
-
-	final TranslationsIt _root; // ignore: unused_field
-
-	// Translations
-	@override String get enterEncPassword => 'Per proteggere i tuoi dati, inserisci la tua password di cifratura:';
-	@override String get newToPing => 'Nuovo su Ping Notes? Basta inserire una nuova password di cifratura.';
-	@override String get encPassword => 'Password di cifratura';
-	@override String get encFaqTitle => 'Domande frequenti';
-	@override String get wrongEncPassword => 'La decrittazione non è riuscita con la password fornita. Per favore prova a inserirla nuovamente.';
-	@override String get connectionFailed => 'Qualcosa è andato storto durante la connessione al server. Per favore riprova più tardi.';
-	@override List<dynamic> get encFaq => [
-		_Translations$login$encLoginStep$encFaq$0$it._(_root),
-		_Translations$login$encLoginStep$encFaq$1$it._(_root),
-		_Translations$login$encLoginStep$encFaq$2$it._(_root),
-	];
 }
 
 // Path: profile.quickLinks
@@ -637,17 +614,6 @@ class _Translations$profile$faq$1$it extends Translations$profile$faq$1$en {
 // Path: profile.faq.2
 class _Translations$profile$faq$2$it extends Translations$profile$faq$2$en {
 	_Translations$profile$faq$2$it._(TranslationsIt root) : this._root = root, super.internal(root);
-
-	final TranslationsIt _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Come cambio la mia password di cifratura?';
-	@override String get a => '0. Assicurati che la sincronizzazione sia completata (vedi l\'avanzamento della sincronizzazione nella schermata home).\n1. Disconnettiti da Ping Notes. \n2. Vai al sito Web del tuo server ed elimina la cartella "Ping Notes". Questo eliminerà tutte le tue note dal server.\n3. Accedi nuovamente a Ping Notes. Puoi scegliere una nuova password di cifratura quando accedi.\n4. Non dimenticare di disconnetterti e accedere nuovamente a Ping Notes anche sugli altri tuoi dispositivi.';
-}
-
-// Path: profile.faq.3
-class _Translations$profile$faq$3$it extends Translations$profile$faq$3$en {
-	_Translations$profile$faq$3$it._(TranslationsIt root) : this._root = root, super.internal(root);
 
 	final TranslationsIt _root; // ignore: unused_field
 
@@ -781,8 +747,6 @@ class _Translations$editor$menu$it extends Translations$editor$menu$en {
 	@override String get backgroundImageFit => 'Adattamento immagine di sfondo';
 	@override String get backgroundPattern => 'Modello dello sfondo';
 	@override String get import => 'Importa';
-	@override String get watchServer => 'Controlla gli aggiornamenti sul server';
-	@override String get watchServerReadOnly => 'La modifica è disabilitata mentre si controlla il server';
 	@override late final _Translations$editor$menu$boxFits$it boxFits = _Translations$editor$menu$boxFits$it._(_root);
 	@override late final _Translations$editor$menu$bgPatterns$it bgPatterns = _Translations$editor$menu$bgPatterns$it._(_root);
 }
@@ -806,7 +770,6 @@ class _Translations$editor$readOnlyBanner$it extends Translations$editor$readOnl
 
 	// Translations
 	@override String get title => 'Modalità di sola lettura';
-	@override String get watchingServer => 'Al momento stai monitorando gli aggiornamenti sul server. La modifica è disabilitata in questa modalità.';
 	@override String get corrupted => 'Impossibile caricare la nota. Potrebbe essere danneggiata o ancora in fase di download.';
 }
 
@@ -912,39 +875,6 @@ class _Translations$login$ncLoginStep$loginFlow$it extends Translations$login$nc
 	@override String get pleaseAuthorize => 'Autorizza Ping Notes ad accedere al tuo account Nextcloud';
 	@override String get followPrompts => 'Seguire le istruzioni nell\'interfaccia Nextcloud';
 	@override String get browserDidntOpen => 'La pagina di accesso non si è aperta? Clicca qui';
-}
-
-// Path: login.encLoginStep.encFaq.0
-class _Translations$login$encLoginStep$encFaq$0$it extends Translations$login$encLoginStep$encFaq$0$en {
-	_Translations$login$encLoginStep$encFaq$0$it._(TranslationsIt root) : this._root = root, super.internal(root);
-
-	final TranslationsIt _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Cos\'è una password di cifratura? Perché usare due password?';
-	@override String get a => 'La password Nextcloud viene utilizzata per accedere al cloud. La password di cifratura "rimescola" i tuoi dati prima che raggiungano il cloud.\n Anche se qualcuno riesce ad accedere al tuo account Nextcloud, le tue note rimarranno al sicuro e criptate con una password separata. Ciò fornisce un secondo livello di sicurezza per proteggere i tuoi dati.\n Nessuno può accedere alle tue note sul server senza la tua password di cifratura, ma ciò significa anche che se dimentichi la tua password di cifratura, perderai l\'accesso ai tuoi dati.';
-}
-
-// Path: login.encLoginStep.encFaq.1
-class _Translations$login$encLoginStep$encFaq$1$it extends Translations$login$encLoginStep$encFaq$1$en {
-	_Translations$login$encLoginStep$encFaq$1$it._(TranslationsIt root) : this._root = root, super.internal(root);
-
-	final TranslationsIt _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Non ho ancora impostato una password di cifratura. Come posso ottenerla?';
-	@override String get a => 'Scegli una nuova password di cifratura e inseriscila sopra.\nPing Notes genererà automaticamente le chiavi di cifratura da questa password.';
-}
-
-// Path: login.encLoginStep.encFaq.2
-class _Translations$login$encLoginStep$encFaq$2$it extends Translations$login$encLoginStep$encFaq$2$en {
-	_Translations$login$encLoginStep$encFaq$2$it._(TranslationsIt root) : this._root = root, super.internal(root);
-
-	final TranslationsIt _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Posso utilizzare la stessa password del mio account Nextcloud?';
-	@override String get a => 'Sì, ma tieni presente che sarebbe più semplice per l\'amministratore del server o per qualcun altro accedere alle tue note se avessero accesso al tuo account Nextcloud.';
 }
 
 // Path: editor.menu.boxFits

@@ -149,7 +149,6 @@ class _Translations$login$es extends Translations$login$en {
 	@override late final _Translations$login$form$es form = _Translations$login$form$es._(_root);
 	@override late final _Translations$login$status$es status = _Translations$login$status$es._(_root);
 	@override late final _Translations$login$ncLoginStep$es ncLoginStep = _Translations$login$ncLoginStep$es._(_root);
-	@override late final _Translations$login$encLoginStep$es encLoginStep = _Translations$login$encLoginStep$es._(_root);
 	@override TextSpan notYou({required InlineSpanBuilder undoLogin}) => TextSpan(children: [
 		undoLogin('No tú'),
 	]);
@@ -169,7 +168,6 @@ class _Translations$profile$es extends Translations$profile$en {
 		_Translations$profile$faq$0$es._(_root),
 		_Translations$profile$faq$1$es._(_root),
 		_Translations$profile$faq$2$es._(_root),
-		_Translations$profile$faq$3$es._(_root),
 	];
 	@override String quotaUsage({required Object used, required Object total, required Object percent}) => 'Estás usando ${used} de ${total} (${percent}%)';
 	@override String get connectedTo => 'Conectado a';
@@ -563,7 +561,6 @@ class _Translations$login$status$es extends Translations$login$status$en {
 	@override String get tapToLogin => 'Toca para iniciar sesión con Nextcloud';
 	@override String get loggedIn => 'Sesión iniciada con Nextcloud';
 	@override String hi({required Object u}) => 'Hola ${u}!';
-	@override String get almostDone => 'Casi listo para sincronizar, toca para finalizar el inicio de sesión';
 }
 
 // Path: login.ncLoginStep
@@ -577,26 +574,6 @@ class _Translations$login$ncLoginStep$es extends Translations$login$ncLoginStep$
 	@override String get whereToStoreData => 'Elige dónde quieres almacenar tus datos:';
 	@override String get serverUrl => 'URL del servidor';
 	@override String get loginWithNextcloud => 'Iniciar sesión con Nextcloud';
-}
-
-// Path: login.encLoginStep
-class _Translations$login$encLoginStep$es extends Translations$login$encLoginStep$en {
-	_Translations$login$encLoginStep$es._(TranslationsEs root) : this._root = root, super.internal(root);
-
-	final TranslationsEs _root; // ignore: unused_field
-
-	// Translations
-	@override String get enterEncPassword => 'Para proteger sus datos, ingrese su contraseña de cifrado:';
-	@override String get newToPing => 'Nuevo en Ping Notes';
-	@override String get encPassword => 'Contraseña de cifrado';
-	@override String get encFaqTitle => 'Preguntas frecuentes';
-	@override String get wrongEncPassword => 'El descifrado falló con la contraseña proporcionada. Intente ingresarlo nuevamente.';
-	@override String get connectionFailed => 'Algo salió mal al conectarse al servidor. Por favor, inténtelo de nuevo más tarde.';
-	@override List<dynamic> get encFaq => [
-		_Translations$login$encLoginStep$encFaq$0$es._(_root),
-		_Translations$login$encLoginStep$encFaq$1$es._(_root),
-		_Translations$login$encLoginStep$encFaq$2$es._(_root),
-	];
 }
 
 // Path: profile.quickLinks
@@ -635,17 +612,6 @@ class _Translations$profile$faq$1$es extends Translations$profile$faq$1$en {
 // Path: profile.faq.2
 class _Translations$profile$faq$2$es extends Translations$profile$faq$2$en {
 	_Translations$profile$faq$2$es._(TranslationsEs root) : this._root = root, super.internal(root);
-
-	final TranslationsEs _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => '¿Cómo cambio mi contraseña de cifrado?';
-	@override String get a => '1. Cierra la sesión en Ping Notes. Asegúrate de que la sincronización se completó antes de cerrar la sesión para asegurarte de que no pierdes nada (puedes ver el progreso en la pantalla de inicio).\n2. Accede a la web de tu servidor y elimina la carpeta \'Ping Notes\'. Esto eliminará todas las notas del servidor.\n3. Inicia sesión de nuevo en Ping Notes. Puedes elegir una nueva contraseña de cifrado al iniciar la sesión.\n4. No te olvides de cerrar e iniciar la sesión de Ping Notes de nuevo en el resto de tus dispositivos.';
-}
-
-// Path: profile.faq.3
-class _Translations$profile$faq$3$es extends Translations$profile$faq$3$en {
-	_Translations$profile$faq$3$es._(TranslationsEs root) : this._root = root, super.internal(root);
 
 	final TranslationsEs _root; // ignore: unused_field
 
@@ -780,8 +746,6 @@ class _Translations$editor$menu$es extends Translations$editor$menu$en {
 	@override late final _Translations$editor$menu$bgPatterns$es bgPatterns = _Translations$editor$menu$bgPatterns$es._(_root);
 	@override String get lineThickness => 'Espesor de línea';
 	@override String get lineThicknessDescription => 'Grosor de la línea de fondo';
-	@override String get watchServer => 'Esté atento a las actualizaciones en el servidor.';
-	@override String get watchServerReadOnly => 'La edición está deshabilitada mientras se mira el servidor.';
 	@override String get lineHeightDescription => 'También controla el tamaño del texto de las notas escritas.';
 }
 
@@ -804,7 +768,6 @@ class _Translations$editor$readOnlyBanner$es extends Translations$editor$readOnl
 
 	// Translations
 	@override String get title => 'Modo de solo lectura';
-	@override String get watchingServer => 'Actualmente estás buscando actualizaciones en el servidor. La edición está deshabilitada en este modo.';
 	@override String get corrupted => 'No se pudo cargar la nota. Es posible que esté dañado o que aún se esté descargando.';
 }
 
@@ -910,39 +873,6 @@ class _Translations$login$ncLoginStep$loginFlow$es extends Translations$login$nc
 	@override String get pleaseAuthorize => 'Autorice a Ping Notes a acceder a su cuenta de Nextcloud';
 	@override String get followPrompts => 'Siga las indicaciones en su navegador.';
 	@override String get browserDidntOpen => 'El navegador no se abrió';
-}
-
-// Path: login.encLoginStep.encFaq.0
-class _Translations$login$encLoginStep$encFaq$0$es extends Translations$login$encLoginStep$encFaq$0$en {
-	_Translations$login$encLoginStep$encFaq$0$es._(TranslationsEs root) : this._root = root, super.internal(root);
-
-	final TranslationsEs _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => '¿Qué es la contraseña de cifrado?';
-	@override String get a => 'La contraseña de cifrado se utiliza para cifrar tus datos antes de enviarlos al servidor. La eliges cuando inicias sesión por primera vez en Ping Notes, y no está relacionada con tu cuenta/contraseña de Nextcloud.\nNadie puede acceder a tus notas en el servidor sin tu contraseña de cifrado. Esto significa que si olvidas tu contraseña de cifrado, perderás el acceso a tus datos.';
-}
-
-// Path: login.encLoginStep.encFaq.1
-class _Translations$login$encLoginStep$encFaq$1$es extends Translations$login$encLoginStep$encFaq$1$en {
-	_Translations$login$encLoginStep$encFaq$1$es._(TranslationsEs root) : this._root = root, super.internal(root);
-
-	final TranslationsEs _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => '¿Por qué usar dos contraseñas?';
-	@override String get a => 'La contraseña de Nextcloud se utiliza para acceder a la nube. La contraseña de encriptación "codifica" tus datos antes de que lleguen a la nube.\nIncluso si alguien obtiene acceso a tu cuenta de Nextcloud, tus notas permanecerán seguras y encriptadas con una contraseña separada. Esto te proporciona una segunda capa de seguridad para proteger tus datos.';
-}
-
-// Path: login.encLoginStep.encFaq.2
-class _Translations$login$encLoginStep$encFaq$2$es extends Translations$login$encLoginStep$encFaq$2$en {
-	_Translations$login$encLoginStep$encFaq$2$es._(TranslationsEs root) : this._root = root, super.internal(root);
-
-	final TranslationsEs _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => '¿Puedo usar la misma contraseña para ambos?';
-	@override String get a => 'Sí, pero hacer esto es menos seguro. Dado que tu contraseña de Nextcloud se envía al servidor, alguien con acceso al servidor podría descifrar tus notas. Solo usa la misma contraseña si confías en el propietario del servidor.';
 }
 
 // Path: editor.menu.boxFits

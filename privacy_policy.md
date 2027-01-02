@@ -11,10 +11,13 @@ Uninstalling the app can delete them, depending on the system, so keep a copy of
 
 ## Synchronization
 
-The app can synchronize notes in the format of Saber (`.sbn2`) with a Nextcloud server that you choose.
-The notes are encrypted on your device before they are sent, and the address, the user name and the passwords are kept in the secure storage of the system.
-Whoever runs the server can see your account, when you connect and how large the files are.
-Notebooks made with Ping Notes (`.pin`) are not synchronized for now.
+If you log in to a Nextcloud server of your choice, the app keeps your notebooks (`.pin`) there too, in the folder `Ping Notes`, together with a copy in Markdown that can be read without the app.
+The notebooks are not encrypted: whoever runs the server can read them, as well as your account and when you connect.
+The address of the server, your user name and the password that the server makes for the app are kept in the secure storage of your device.
+Nothing is sent to the author of the app.
+
+Logging out stops the synchronization and leaves the notebooks where they are, on the device and on the server.
+A notebook deleted on one device is deleted on the server and, after 30 days in a hidden folder, on the other devices.
 
 ## Connections to GitHub
 

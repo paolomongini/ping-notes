@@ -154,7 +154,6 @@ class _Translations$login$he extends Translations$login$en {
 	]);
 	@override late final _Translations$login$status$he status = _Translations$login$status$he._(_root);
 	@override late final _Translations$login$ncLoginStep$he ncLoginStep = _Translations$login$ncLoginStep$he._(_root);
-	@override late final _Translations$login$encLoginStep$he encLoginStep = _Translations$login$encLoginStep$he._(_root);
 }
 
 // Path: profile
@@ -175,7 +174,6 @@ class _Translations$profile$he extends Translations$profile$en {
 		_Translations$profile$faq$0$he._(_root),
 		_Translations$profile$faq$1$he._(_root),
 		_Translations$profile$faq$2$he._(_root),
-		_Translations$profile$faq$3$he._(_root),
 	];
 }
 
@@ -564,7 +562,6 @@ class _Translations$login$status$he extends Translations$login$status$en {
 	@override String get loggedOut => 'מנותק';
 	@override String get tapToLogin => 'יש ללחוץ כדי להיכנס עם Nextcloud';
 	@override String hi({required Object u}) => 'אהלן, ${u}!';
-	@override String get almostDone => 'הסנכרון כמעט מוכן, יש ללחוץ בשביל להשלים את ההתחברות';
 	@override String get loggedIn => 'נכנסת עם Nextcloud';
 }
 
@@ -579,26 +576,6 @@ class _Translations$login$ncLoginStep$he extends Translations$login$ncLoginStep$
 	@override String get serverUrl => 'כתובת שרת';
 	@override String get loginWithNextcloud => 'התחברות עם Nextcloud';
 	@override late final _Translations$login$ncLoginStep$loginFlow$he loginFlow = _Translations$login$ncLoginStep$loginFlow$he._(_root);
-}
-
-// Path: login.encLoginStep
-class _Translations$login$encLoginStep$he extends Translations$login$encLoginStep$en {
-	_Translations$login$encLoginStep$he._(TranslationsHe root) : this._root = root, super.internal(root);
-
-	final TranslationsHe _root; // ignore: unused_field
-
-	// Translations
-	@override String get enterEncPassword => 'לצורך הגנה על הנתונים שלך, נא להקליד את סיסמת ההצפנה שלך:';
-	@override String get newToPing => 'פעם ראשונה ב־Ping Notes? אפשר פשוט להקליד סיסמת הצפנה חדשה.';
-	@override String get encPassword => 'סיסמת הצפנה';
-	@override String get encFaqTitle => 'שאלות ותשובות';
-	@override String get wrongEncPassword => 'פענוח ההצפנה עם הסיסמה שסופקה נכשל. נא לנסות להקליד אותה שוב.';
-	@override String get connectionFailed => 'משהו השתבש בעת ההתחברות לשרת. נא לנסות שוב מאוחר יותר.';
-	@override List<dynamic> get encFaq => [
-		_Translations$login$encLoginStep$encFaq$0$he._(_root),
-		_Translations$login$encLoginStep$encFaq$1$he._(_root),
-		_Translations$login$encLoginStep$encFaq$2$he._(_root),
-	];
 }
 
 // Path: profile.quickLinks
@@ -637,17 +614,6 @@ class _Translations$profile$faq$1$he extends Translations$profile$faq$1$en {
 // Path: profile.faq.2
 class _Translations$profile$faq$2$he extends Translations$profile$faq$2$en {
 	_Translations$profile$faq$2$he._(TranslationsHe root) : this._root = root, super.internal(root);
-
-	final TranslationsHe _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'איך אני משנה את הסיסמא המוצפנת שלי?';
-	@override String get a => '0. לוודא שהסנכרון הושלם (ניתן לראות את התקדמות הסנכרון במסך הבית).\n1. להתנתק מ־Ping Notes.\n2. לעבור לאתר האינטרנט של השרת ולמחוק את תיקיית ‚Ping Notes’ שלך. פעולה זו תמחק את כל הפתקים שלך מהשרת.\n3. להתחבר שוב אל Ping Notes. אפשר לבחור סיסמת הצפנה חדשה בעת הכניסה.\n4. לא לשכוח להתנתק ולהתחבר שוב אל Ping Notes גם במכשירים האחרים שלך.';
-}
-
-// Path: profile.faq.3
-class _Translations$profile$faq$3$he extends Translations$profile$faq$3$en {
-	_Translations$profile$faq$3$he._(TranslationsHe root) : this._root = root, super.internal(root);
 
 	final TranslationsHe _root; // ignore: unused_field
 
@@ -781,8 +747,6 @@ class _Translations$editor$menu$he extends Translations$editor$menu$en {
 	@override String get backgroundImageFit => 'התאמת תמונת רקע';
 	@override String get backgroundPattern => 'תבנית רקע';
 	@override String get import => 'יבוא';
-	@override String get watchServer => 'מעקב אחר עדכונים בשרת';
-	@override String get watchServerReadOnly => 'העריכה מושתת בעת מעקב אחר השרת';
 	@override late final _Translations$editor$menu$boxFits$he boxFits = _Translations$editor$menu$boxFits$he._(_root);
 	@override late final _Translations$editor$menu$bgPatterns$he bgPatterns = _Translations$editor$menu$bgPatterns$he._(_root);
 }
@@ -806,7 +770,6 @@ class _Translations$editor$readOnlyBanner$he extends Translations$editor$readOnl
 
 	// Translations
 	@override String get title => 'מצב צפייה בלבד';
-	@override String get watchingServer => 'כרגע מתבצע מעקב אחר עדכונים בשרת. העריכה מושבתת במצב זה.';
 	@override String get corrupted => 'טעינת הפתק נכשלה. ייתכן שהוא פגום או שהורדתו עדיין לא הסתיימה.';
 }
 
@@ -912,39 +875,6 @@ class _Translations$login$ncLoginStep$loginFlow$he extends Translations$login$nc
 	@override String get pleaseAuthorize => 'נא לתת ל־Ping Notes הרשאה לגשת לחשבון Nextcloud שלך';
 	@override String get followPrompts => 'נא לעקוב אחר ההוראות הבאות בממשק של Nextcloud';
 	@override String get browserDidntOpen => 'עמוד ההתחברות לא נפתח? נא ללחוץ כאן';
-}
-
-// Path: login.encLoginStep.encFaq.0
-class _Translations$login$encLoginStep$encFaq$0$he extends Translations$login$encLoginStep$encFaq$0$en {
-	_Translations$login$encLoginStep$encFaq$0$he._(TranslationsHe root) : this._root = root, super.internal(root);
-
-	final TranslationsHe _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'מהי סיסמת הצפנה? מדוע להשתמש בשתי סיסמאות?';
-	@override String get a => 'הסיסמה ל־Nextcloud משמשת לגישה לענן. סיסמת ההצפנה „מבלגנת” את הנתונים שלך ביישום לפני שהם מגיעים לענן.\nאפילו אם מישהו משיג גישה לחשבון ה־Nextcloud שלך, הפתקים שלך יישארו בטוחים ומוצפנים עם סיסמה נפרדת. דבר זה מעניק לך שכבת אבטחה שנייה להגנה על הנתונים שלך.\nללא סיסמת ההצפנה שלך, לאף אחד לא תהיה גישה לפתקים שלך בשרת, אך זה גם אומר שאם סיסמת ההצפנה שלך תישכח, לא תהיה לך יותר גישה לנתונים.';
-}
-
-// Path: login.encLoginStep.encFaq.1
-class _Translations$login$encLoginStep$encFaq$1$he extends Translations$login$encLoginStep$encFaq$1$en {
-	_Translations$login$encLoginStep$encFaq$1$he._(TranslationsHe root) : this._root = root, super.internal(root);
-
-	final TranslationsHe _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'עדיין לא הגדרתי סיסמת הצפנה? היכן מקבלים אחת?';
-	@override String get a => 'נא לבחור סיסמת הצפנה חדשה ולהקליד אותה למעלה.\n‏Ping Notes ייצור את מפתחות ההצפנה שלך באופן אוטומטי מסיסמה זו.';
-}
-
-// Path: login.encLoginStep.encFaq.2
-class _Translations$login$encLoginStep$encFaq$2$he extends Translations$login$encLoginStep$encFaq$2$en {
-	_Translations$login$encLoginStep$encFaq$2$he._(TranslationsHe root) : this._root = root, super.internal(root);
-
-	final TranslationsHe _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'האם אפשר להשתמש באותה סיסמה כמו לחשבון Nextcloud שלי?';
-	@override String get a => 'כן, אך יש לקחת בחשבון שיהיה יותר קל למנהלי השרת או לאנשים אחרים לגשת לפתקים שלך אם הם משיגים גישה לחשבונך ב־Nextcloud.';
 }
 
 // Path: editor.menu.boxFits

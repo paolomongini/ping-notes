@@ -154,7 +154,6 @@ class _Translations$login$cs extends Translations$login$en {
 	]);
 	@override late final _Translations$login$status$cs status = _Translations$login$status$cs._(_root);
 	@override late final _Translations$login$ncLoginStep$cs ncLoginStep = _Translations$login$ncLoginStep$cs._(_root);
-	@override late final _Translations$login$encLoginStep$cs encLoginStep = _Translations$login$encLoginStep$cs._(_root);
 }
 
 // Path: profile
@@ -175,7 +174,6 @@ class _Translations$profile$cs extends Translations$profile$en {
 		_Translations$profile$faq$0$cs._(_root),
 		_Translations$profile$faq$1$cs._(_root),
 		_Translations$profile$faq$2$cs._(_root),
-		_Translations$profile$faq$3$cs._(_root),
 	];
 }
 
@@ -564,7 +562,6 @@ class _Translations$login$status$cs extends Translations$login$status$en {
 	@override String get loggedOut => 'Jste odhlášení';
 	@override String get tapToLogin => 'Klepněte pro přihlášení pomocí Nextcloud účtu';
 	@override String hi({required Object u}) => 'Zdravím, ${u}!';
-	@override String get almostDone => 'Synchronizace je téměř připravena, pro dokončení přihlášení klepněte sem';
 	@override String get loggedIn => 'Jste přihlášeni pomocí Nextcloud účtu';
 }
 
@@ -579,26 +576,6 @@ class _Translations$login$ncLoginStep$cs extends Translations$login$ncLoginStep$
 	@override String get serverUrl => 'URL adresa serveru';
 	@override String get loginWithNextcloud => 'Přihlásit přes Nextcloud server';
 	@override late final _Translations$login$ncLoginStep$loginFlow$cs loginFlow = _Translations$login$ncLoginStep$loginFlow$cs._(_root);
-}
-
-// Path: login.encLoginStep
-class _Translations$login$encLoginStep$cs extends Translations$login$encLoginStep$en {
-	_Translations$login$encLoginStep$cs._(TranslationsCs root) : this._root = root, super.internal(root);
-
-	final TranslationsCs _root; // ignore: unused_field
-
-	// Translations
-	@override String get enterEncPassword => 'Pro ochranu svých dat prosím zadejte heslo pro šifrování:';
-	@override String get newToPing => 'Poprvé v aplikaci Ping Notes? Stačí zadat nové heslo pro šifrování.';
-	@override String get encPassword => 'Heslo pro šifrování';
-	@override String get encFaqTitle => 'Často kladené otázky';
-	@override String get wrongEncPassword => 'Dešifrování pomocí zadaného hesla pro šifrování selhalo. Zkuste ho prosím zadat znovu.';
-	@override String get connectionFailed => 'Při připojování k serveru se něco pokazilo. Zkuste to prosím později.';
-	@override List<dynamic> get encFaq => [
-		_Translations$login$encLoginStep$encFaq$0$cs._(_root),
-		_Translations$login$encLoginStep$encFaq$1$cs._(_root),
-		_Translations$login$encLoginStep$encFaq$2$cs._(_root),
-	];
 }
 
 // Path: profile.quickLinks
@@ -637,17 +614,6 @@ class _Translations$profile$faq$1$cs extends Translations$profile$faq$1$en {
 // Path: profile.faq.2
 class _Translations$profile$faq$2$cs extends Translations$profile$faq$2$en {
 	_Translations$profile$faq$2$cs._(TranslationsCs root) : this._root = root, super.internal(root);
-
-	final TranslationsCs _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Jak změním své heslo pro šifrování?';
-	@override String get a => '0. Ujistěte se, že byla dokončena synchronizace (průběh synchronizace uvidíte na domovské obrazovce).\n1. Odhlašte se z aplikace Ping Notes.\n2. Přejděte na webovou stránku vašeho serveru a smažte složku „Ping Notes“. Tím ze serveru odstraníte všechny poznámky.\n3. Opětovně se přihlašte do aplikace Ping Notes. Při přihlašování můžete zvolit nové heslo pro šifrování.\n4. Nezapomeňte se z aplikace Ping Notes odhlásit a opětovně se do ní přihlásit na ostatních zařízeních.';
-}
-
-// Path: profile.faq.3
-class _Translations$profile$faq$3$cs extends Translations$profile$faq$3$en {
-	_Translations$profile$faq$3$cs._(TranslationsCs root) : this._root = root, super.internal(root);
 
 	final TranslationsCs _root; // ignore: unused_field
 
@@ -781,8 +747,6 @@ class _Translations$editor$menu$cs extends Translations$editor$menu$en {
 	@override String get backgroundImageFit => 'Přizpůsobení obrázku na pozadí';
 	@override String get backgroundPattern => 'Vzor na pozadí';
 	@override String get import => 'Importovat';
-	@override String get watchServer => 'Sledovat aktualizace ze serveru';
-	@override String get watchServerReadOnly => 'Během sledování serveru je vypnuto editování';
 	@override late final _Translations$editor$menu$boxFits$cs boxFits = _Translations$editor$menu$boxFits$cs._(_root);
 	@override late final _Translations$editor$menu$bgPatterns$cs bgPatterns = _Translations$editor$menu$bgPatterns$cs._(_root);
 }
@@ -806,7 +770,6 @@ class _Translations$editor$readOnlyBanner$cs extends Translations$editor$readOnl
 
 	// Translations
 	@override String get title => 'Otevřít v režimu pouze pro čtení';
-	@override String get watchingServer => 'Aktuálně máte zapnuté sledování změn ze serveru. V tomto módu jsou vypnuté úpravy.';
 	@override String get corrupted => 'Poznámku se nepodařilo načíst. Buď se ještě stahuje, nebo může být poškozená.';
 }
 
@@ -912,39 +875,6 @@ class _Translations$login$ncLoginStep$loginFlow$cs extends Translations$login$nc
 	@override String get pleaseAuthorize => 'Autorizujte prosím aplikaci Ping Notes k přístupu na váš Nextcloud účet';
 	@override String get followPrompts => 'Následujte prosím kroky v rozhraní Nextcloud serveru';
 	@override String get browserDidntOpen => 'Neotevřela se přihlašovací stránka? Klepněte zde';
-}
-
-// Path: login.encLoginStep.encFaq.0
-class _Translations$login$encLoginStep$encFaq$0$cs extends Translations$login$encLoginStep$encFaq$0$en {
-	_Translations$login$encLoginStep$encFaq$0$cs._(TranslationsCs root) : this._root = root, super.internal(root);
-
-	final TranslationsCs _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Co je to heslo pro šifrování? Proč používat dvě hesla?';
-	@override String get a => 'Heslo k Nextcloud účtu se používá pro přístup do cloudu. Heslo pro šifrování „zamaskuje“ vaše data dokonce ještě, než dorazí na cloud.\nI kdyby někdo získal přístup k vašemu Nextcloud účtu, vaše poznámky zůstanou v bezpečí, zašifrované oddělným heslem. To vám přináší druhou úroveň bezpečnosti ochrany vašich dat.\nNikdo k vašim poznámkám nemůže přistoupit bez hesla pro šifrování, což ale také znamená, že pokud své heslo pro šifrování zapomenete, ztratíte přístup ke svým datům.';
-}
-
-// Path: login.encLoginStep.encFaq.1
-class _Translations$login$encLoginStep$encFaq$1$cs extends Translations$login$encLoginStep$encFaq$1$en {
-	_Translations$login$encLoginStep$encFaq$1$cs._(TranslationsCs root) : this._root = root, super.internal(root);
-
-	final TranslationsCs _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Ještě jsem heslo pro šifrování nenastavoval. Kde ho získám?';
-	@override String get a => 'Zvolte si nové heslo pro šifrování a zadejte ho výše.\nAplikace Ping Notes z hesla automaticky vygeneruje šifrovací klíče.';
-}
-
-// Path: login.encLoginStep.encFaq.2
-class _Translations$login$encLoginStep$encFaq$2$cs extends Translations$login$encLoginStep$encFaq$2$en {
-	_Translations$login$encLoginStep$encFaq$2$cs._(TranslationsCs root) : this._root = root, super.internal(root);
-
-	final TranslationsCs _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Mohu jako heslo pro šifrování použít své heslo od Nextcloud účtu?';
-	@override String get a => 'Ano, ale mějte na paměti, že bude pro administrátora Nextcloud serveru či kohokoliv jiného, kdo získá přístup k vašemu Nextcloud účtu, jednodušší získat přístup k vašim poznámkám.';
 }
 
 // Path: editor.menu.boxFits

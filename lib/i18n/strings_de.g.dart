@@ -154,7 +154,6 @@ class _Translations$login$de extends Translations$login$en {
 	]);
 	@override late final _Translations$login$status$de status = _Translations$login$status$de._(_root);
 	@override late final _Translations$login$ncLoginStep$de ncLoginStep = _Translations$login$ncLoginStep$de._(_root);
-	@override late final _Translations$login$encLoginStep$de encLoginStep = _Translations$login$encLoginStep$de._(_root);
 }
 
 // Path: profile
@@ -174,7 +173,6 @@ class _Translations$profile$de extends Translations$profile$en {
 		_Translations$profile$faq$0$de._(_root),
 		_Translations$profile$faq$1$de._(_root),
 		_Translations$profile$faq$2$de._(_root),
-		_Translations$profile$faq$3$de._(_root),
 	];
 	@override String quotaUsageUncapped({required Object used}) => 'Du verwendest ${used}';
 }
@@ -564,7 +562,6 @@ class _Translations$login$status$de extends Translations$login$status$en {
 	@override String get loggedOut => 'Nicht angemeldet';
 	@override String get tapToLogin => 'Hier tippen, um dich mit Nextcloud anzumelden';
 	@override String hi({required Object u}) => 'Hi, ${u}!';
-	@override String get almostDone => 'Fast bereit zum Synchronisieren. Tippe, um die Anmeldung abzuschließen';
 	@override String get loggedIn => 'Mit Nextcloud angemeldet';
 }
 
@@ -579,26 +576,6 @@ class _Translations$login$ncLoginStep$de extends Translations$login$ncLoginStep$
 	@override String get serverUrl => 'Server URL';
 	@override String get loginWithNextcloud => 'Mit Nextcloud anmelden';
 	@override late final _Translations$login$ncLoginStep$loginFlow$de loginFlow = _Translations$login$ncLoginStep$loginFlow$de._(_root);
-}
-
-// Path: login.encLoginStep
-class _Translations$login$encLoginStep$de extends Translations$login$encLoginStep$en {
-	_Translations$login$encLoginStep$de._(TranslationsDe root) : this._root = root, super.internal(root);
-
-	final TranslationsDe _root; // ignore: unused_field
-
-	// Translations
-	@override String get enterEncPassword => 'Gib dein Verschlüsselungspasswort an, um deine Daten zu schützen:';
-	@override String get newToPing => 'Neu bei Ping Notes? Gib einfach ein neues Verschlüsselungspasswort an.';
-	@override String get encPassword => 'Verschlüsselungspasswort';
-	@override String get encFaqTitle => 'Häufig gestellte Fragen';
-	@override String get wrongEncPassword => 'Entschlüsselung mit dem angegebenen Passwort fehlgeschlagen. Bitte versuche es erneut einzugeben.';
-	@override String get connectionFailed => 'Verbindung zum Server fehlgeschlagen. Bitte versuche es später erneut.';
-	@override List<dynamic> get encFaq => [
-		_Translations$login$encLoginStep$encFaq$0$de._(_root),
-		_Translations$login$encLoginStep$encFaq$1$de._(_root),
-		_Translations$login$encLoginStep$encFaq$2$de._(_root),
-	];
 }
 
 // Path: profile.quickLinks
@@ -637,17 +614,6 @@ class _Translations$profile$faq$1$de extends Translations$profile$faq$1$en {
 // Path: profile.faq.2
 class _Translations$profile$faq$2$de extends Translations$profile$faq$2$en {
 	_Translations$profile$faq$2$de._(TranslationsDe root) : this._root = root, super.internal(root);
-
-	final TranslationsDe _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Wie ändere ich mein Verschlüsselungspasswort?';
-	@override String get a => '0. Bitte stelle zuerst sicher, dass alle Daten korrekt synchronisiert wurden, damit du keine Daten verlierst (du kannst den Fortschritt auf dem Startbildschirm prüfen).\n1. Melde dich in Ping Notes ab.\n2. Öffne die Server-Startseite und lösche den „Ping Notes“-Order. Dadurch werden alle Notizen vom Server gelöscht.\n3. Melde dich wieder in Ping Notes an. Du wirst nach einem neuen Verschlüsselungspasswort gefragt.\n4. Vergiss nicht dich auf anderen Geräten in Ping Notes ab- und wieder anzumelden.';
-}
-
-// Path: profile.faq.3
-class _Translations$profile$faq$3$de extends Translations$profile$faq$3$en {
-	_Translations$profile$faq$3$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -781,8 +747,6 @@ class _Translations$editor$menu$de extends Translations$editor$menu$en {
 	@override String get backgroundImageFit => 'Background image fit';
 	@override String get backgroundPattern => 'Hintergrundmuster';
 	@override String get import => 'Importieren';
-	@override String get watchServer => 'Halte nach Aktualisierungen auf dem Server Ausschau';
-	@override String get watchServerReadOnly => 'Bearbeiten ist deaktiviert, solange du den Server beobachtest';
 	@override late final _Translations$editor$menu$boxFits$de boxFits = _Translations$editor$menu$boxFits$de._(_root);
 	@override late final _Translations$editor$menu$bgPatterns$de bgPatterns = _Translations$editor$menu$bgPatterns$de._(_root);
 }
@@ -806,7 +770,6 @@ class _Translations$editor$readOnlyBanner$de extends Translations$editor$readOnl
 
 	// Translations
 	@override String get title => 'Schreibgeschützter Modus';
-	@override String get watchingServer => 'Sie warten derzeit auf Aktualisierungen des Servers. Die Bearbeitung ist in diesem Modus deaktiviert.';
 	@override String get corrupted => 'Die Notiz konnte nicht geladen werden. Sie ist möglicherweise beschädigt oder wird noch heruntergeladen.';
 }
 
@@ -912,39 +875,6 @@ class _Translations$login$ncLoginStep$loginFlow$de extends Translations$login$nc
 	@override String get pleaseAuthorize => 'Bitte gib Ping Notes Zugriff auf dein Nextcloud Konto';
 	@override String get followPrompts => 'Bitte folge den Anweisungen in der Nextcloud-Oberfläche';
 	@override String get browserDidntOpen => 'Die Anmeldeseite hat sich nicht geöffnet? Klicke hier';
-}
-
-// Path: login.encLoginStep.encFaq.0
-class _Translations$login$encLoginStep$encFaq$0$de extends Translations$login$encLoginStep$encFaq$0$en {
-	_Translations$login$encLoginStep$encFaq$0$de._(TranslationsDe root) : this._root = root, super.internal(root);
-
-	final TranslationsDe _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Was ist ein Verschlüsselungspasswort? Wozu zwei Passwörter?';
-	@override String get a => 'Mit dem Nextcloud-Passwort greifst du auf die Cloud zu. Das Verschlüsselungspasswort schützt deine Daten, bevor sie jemals die Cloud erreichen.\nSelbst wenn jemand Zugriff zu deinem Nextcloud-Konto erlangt, bleiben deine Notizen sicher und verschlüsselt mit einem separaten Passwort. Das bietet dir eine weitere Sicherheitsschicht zum Schutz deiner Daten.\nNiemand kann ohne dein Verschlüsselungspasswort auf deine Notizen auf dem Server zugreifen. Das bedeutet allerdings auch, dass du den Zugriff auf deine Daten verlierst, falls du dein Verschlüsselungspasswort vergisst.';
-}
-
-// Path: login.encLoginStep.encFaq.1
-class _Translations$login$encLoginStep$encFaq$1$de extends Translations$login$encLoginStep$encFaq$1$en {
-	_Translations$login$encLoginStep$encFaq$1$de._(TranslationsDe root) : this._root = root, super.internal(root);
-
-	final TranslationsDe _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Ich habe noch kein Verschlüsselungspasswort festgelegt. Wo bekomme ich das her?';
-	@override String get a => 'Wähle ein neues Verschlüsselungspasswort und gib es oben ein.\nPing Notes wird mit diesem Passwort automatisch deine Schlüssel generieren.';
-}
-
-// Path: login.encLoginStep.encFaq.2
-class _Translations$login$encLoginStep$encFaq$2$de extends Translations$login$encLoginStep$encFaq$2$en {
-	_Translations$login$encLoginStep$encFaq$2$de._(TranslationsDe root) : this._root = root, super.internal(root);
-
-	final TranslationsDe _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Kann ich das gleiche Passwort wie bei meinem Nextcloud-Konto verwenden?';
-	@override String get a => 'Ja, aber sei dir bewusst, dass es so für den Serveradministrator oder jemand anderen einfacher wäre, auf deine Notizen zuzugreifen, falls dieser Zugriff auf dein Nextcloud-Konto erlangt.';
 }
 
 // Path: editor.menu.boxFits

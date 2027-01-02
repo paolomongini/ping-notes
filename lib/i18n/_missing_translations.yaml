@@ -23,6 +23,9 @@ ar:
     debuggingInfo(OUTDATED): Logs contain information useful for debugging and development
     noLogs(OUTDATED): No logs here!
     useTheApp(OUTDATED): Logs will appear here as you use the app
+  login:
+    ncLoginStep:
+      notEncrypted: "The Ping format is not encrypted: your notes can be read without the app, like any text file. If you keep them on a server (such as Google Drive), whoever runs the server (Google) could read them. Ping sends nothing to the author of the app."
   profile:
     quotaUsageUncapped(OUTDATED): You're using $used
   editor:
@@ -33,7 +36,6 @@ ar:
       title(OUTDATED): Error
       message(OUTDATED): "PDF files cannot be added as image. Use \"@:editor.menu.import > PDF\" for that."
     readOnlyBanner:
-      watchingServer(OUTDATED): You are currently watching for updates on the server. Editing is disabled in this mode.
       corrupted(OUTDATED): Failed to load note. It may be corrupted or still being downloaded.
 ca:
   home:
@@ -153,23 +155,16 @@ ca:
       loggedOut(OUTDATED): Logged out
       tapToLogin(OUTDATED): Tap to log in with Nextcloud
       hi(OUTDATED): Hi, $u!
-      almostDone(OUTDATED): Almost ready for syncing, tap to finish logging in
       loggedIn(OUTDATED): Logged in with Nextcloud
     ncLoginStep:
       whereToStoreData(OUTDATED): "Choose where you want to store your data:"
       serverUrl(OUTDATED): Server URL
       loginWithNextcloud(OUTDATED): Login with Nextcloud
+      notEncrypted: "The Ping format is not encrypted: your notes can be read without the app, like any text file. If you keep them on a server (such as Google Drive), whoever runs the server (Google) could read them. Ping sends nothing to the author of the app."
       loginFlow:
         pleaseAuthorize(OUTDATED): Please authorize Ping Notes to access your Nextcloud account
         followPrompts(OUTDATED): Please follow the prompts in the Nextcloud interface
         browserDidntOpen(OUTDATED): Login page didn't open? Click here
-    encLoginStep:
-      enterEncPassword(OUTDATED): "To protect your data, please enter your encryption password:"
-      newToPing(OUTDATED): New to Ping Notes? Just enter a new encryption password.
-      encPassword(OUTDATED): Encryption password
-      encFaqTitle(OUTDATED): Frequently asked questions
-      wrongEncPassword(OUTDATED): Decryption failed with the provided password. Please try entering it again.
-      connectionFailed(OUTDATED): Something went wrong connecting to the server. Please try again later.
   profile:
     title(OUTDATED): My profile
     logout(OUTDATED): Log out
@@ -208,7 +203,6 @@ ca:
       lineHeight(OUTDATED): Line height
       lineHeightDescription(OUTDATED): Also controls the text size for typed notes
       backgroundImageFit(OUTDATED): Background image fit
-      watchServerReadOnly(OUTDATED): Editing is disabled while watching the server
       boxFits:
         fill(OUTDATED): Stretch
         cover(OUTDATED): Cover
@@ -225,7 +219,6 @@ ca:
       title(OUTDATED): Error
       message(OUTDATED): "PDF files cannot be added as image. Use \"@:editor.menu.import > PDF\" for that."
     readOnlyBanner:
-      watchingServer(OUTDATED): You are currently watching for updates on the server. Editing is disabled in this mode.
       corrupted(OUTDATED): Failed to load note. It may be corrupted or still being downloaded.
     versionTooNew:
       subtitle(OUTDATED): Editing this note may result in some information being lost. Do you want to ignore this and edit it anyway?
@@ -234,11 +227,17 @@ ca:
       lockSingleFingerPan(OUTDATED): Disable single-finger panning
       unlockAxisAlignedPan(OUTDATED): Unlock panning to horizontal or vertical
 cs:
+  login:
+    ncLoginStep:
+      notEncrypted: "The Ping format is not encrypted: your notes can be read without the app, like any text file. If you keep them on a server (such as Google Drive), whoever runs the server (Google) could read them. Ping sends nothing to the author of the app."
 de:
   home:
     layout:
       masonryGrid(OUTDATED): Masonry grid
       simpleGrid(OUTDATED): Simple grid
+  login:
+    ncLoginStep:
+      notEncrypted: "The Ping format is not encrypted: your notes can be read without the app, like any text file. If you keep them on a server (such as Google Drive), whoever runs the server (Google) could read them. Ping sends nothing to the author of the app."
   profile:
     quotaUsageUncapped(OUTDATED): You're using $used
 eo:
@@ -268,6 +267,9 @@ eo:
       autoDisableFingerDrawingWhenStylusDetected(OUTDATED): Auto-disable finger drawing
     prefDescriptions:
       autoDisableFingerDrawingWhenStylusDetected(OUTDATED): Turn off finger drawing when a stylus is detected
+  login:
+    ncLoginStep:
+      notEncrypted: "The Ping format is not encrypted: your notes can be read without the app, like any text file. If you keep them on a server (such as Google Drive), whoever runs the server (Google) could read them. Ping sends nothing to the author of the app."
   profile:
     quotaUsageUncapped(OUTDATED): You're using $used
   editor:
@@ -275,7 +277,6 @@ eo:
       title(OUTDATED): Error
       message(OUTDATED): "PDF files cannot be added as image. Use \"@:editor.menu.import > PDF\" for that."
     readOnlyBanner:
-      watchingServer(OUTDATED): You are currently watching for updates on the server. Editing is disabled in this mode.
       corrupted(OUTDATED): Failed to load note. It may be corrupted or still being downloaded.
 es:
   home:
@@ -306,34 +307,15 @@ es:
     notYou(rich)(OUTDATED): Not you? ${undoLogin(Choose another account)}.
     status:
       hi(OUTDATED): Hi, $u!
-      almostDone(OUTDATED): Almost ready for syncing, tap to finish logging in
     ncLoginStep:
       whereToStoreData(OUTDATED): "Choose where you want to store your data:"
       serverUrl(OUTDATED): Server URL
       loginWithNextcloud(OUTDATED): Login with Nextcloud
+      notEncrypted: "The Ping format is not encrypted: your notes can be read without the app, like any text file. If you keep them on a server (such as Google Drive), whoever runs the server (Google) could read them. Ping sends nothing to the author of the app."
       loginFlow:
         pleaseAuthorize(OUTDATED): Please authorize Ping Notes to access your Nextcloud account
         followPrompts(OUTDATED): Please follow the prompts in the Nextcloud interface
         browserDidntOpen(OUTDATED): Login page didn't open? Click here
-    encLoginStep:
-      enterEncPassword(OUTDATED): "To protect your data, please enter your encryption password:"
-      newToPing(OUTDATED): New to Ping Notes? Just enter a new encryption password.
-      encPassword(OUTDATED): Encryption password
-      encFaqTitle(OUTDATED): Frequently asked questions
-      wrongEncPassword(OUTDATED): Decryption failed with the provided password. Please try entering it again.
-      connectionFailed(OUTDATED): Something went wrong connecting to the server. Please try again later.
-      encFaq(OUTDATED):
-      - q: What is an encryption password? Why use two passwords?
-        a: |-
-          The Nextcloud password is used to access the cloud. The encryption password "scrambles" your data before it ever reaches the cloud.
-          Even if someone gains access to your Nextcloud account, your notes will remain safe and encrypted with a separate password. This provides you a second layer of security to protect your data.
-          No-one can access your notes on the server without your encryption password, but this also means that if you forget your encryption password, you will lose access to your data.
-      - q: I haven't set an encryption password yet. Where do I get it?
-        a: |-
-          Choose a new encryption password and enter it above.
-          Ping Notes will generate your encryption keys from this password automatically.
-      - q: Can I use the same password as my Nextcloud account?
-        a: Yes, but keep in mind that it would be easier for the server administrator or someone else to access your notes if they gain access to your Nextcloud account.
   profile:
     quotaUsage(OUTDATED): You're using $used of $total ($percent%)
     quotaUsageUncapped(OUTDATED): You're using $used
@@ -351,13 +333,10 @@ es:
       lineHeightDescription(OUTDATED): Also controls the text size for typed notes
       lineThickness(OUTDATED): Line thickness
       lineThicknessDescription(OUTDATED): Background line thickness
-      watchServer(OUTDATED): Watch for updates on the server
-      watchServerReadOnly(OUTDATED): Editing is disabled while watching the server
     photoPdfError:
       title(OUTDATED): Error
       message(OUTDATED): "PDF files cannot be added as image. Use \"@:editor.menu.import > PDF\" for that."
     readOnlyBanner:
-      watchingServer(OUTDATED): You are currently watching for updates on the server. Editing is disabled in this mode.
       corrupted(OUTDATED): Failed to load note. It may be corrupted or still being downloaded.
 eu:
   home:
@@ -549,23 +528,16 @@ eu:
       loggedOut(OUTDATED): Logged out
       tapToLogin(OUTDATED): Tap to log in with Nextcloud
       hi(OUTDATED): Hi, $u!
-      almostDone(OUTDATED): Almost ready for syncing, tap to finish logging in
       loggedIn(OUTDATED): Logged in with Nextcloud
     ncLoginStep:
       whereToStoreData(OUTDATED): "Choose where you want to store your data:"
       serverUrl(OUTDATED): Server URL
       loginWithNextcloud(OUTDATED): Login with Nextcloud
+      notEncrypted: "The Ping format is not encrypted: your notes can be read without the app, like any text file. If you keep them on a server (such as Google Drive), whoever runs the server (Google) could read them. Ping sends nothing to the author of the app."
       loginFlow:
         pleaseAuthorize(OUTDATED): Please authorize Ping Notes to access your Nextcloud account
         followPrompts(OUTDATED): Please follow the prompts in the Nextcloud interface
         browserDidntOpen(OUTDATED): Login page didn't open? Click here
-    encLoginStep:
-      enterEncPassword(OUTDATED): "To protect your data, please enter your encryption password:"
-      newToPing(OUTDATED): New to Ping Notes? Just enter a new encryption password.
-      encPassword(OUTDATED): Encryption password
-      encFaqTitle(OUTDATED): Frequently asked questions
-      wrongEncPassword(OUTDATED): Decryption failed with the provided password. Please try entering it again.
-      connectionFailed(OUTDATED): Something went wrong connecting to the server. Please try again later.
   profile:
     title(OUTDATED): My profile
     logout(OUTDATED): Log out
@@ -578,7 +550,8 @@ eu:
     faqTitle(OUTDATED): Frequently asked questions
   appInfo:
     licenseNotice(OUTDATED): |-
-      Saber  Copyright © 2022-$buildYear  Adil Hanney
+      Ping Notes  Copyright © 2026-$buildYear  Paolo Mongini
+      Based on Saber  Copyright © 2022-$buildYear  Adil Hanney
       This program comes with absolutely no warranty. This is free software, and you are welcome to redistribute it under certain conditions.
     debug(OUTDATED): DEBUG
     licenseButton(OUTDATED): Tap here to view more license information
@@ -660,8 +633,6 @@ eu:
       backgroundImageFit(OUTDATED): Background image fit
       backgroundPattern(OUTDATED): Background pattern
       import(OUTDATED): Import
-      watchServer(OUTDATED): Watch for updates on the server
-      watchServerReadOnly(OUTDATED): Editing is disabled while watching the server
       boxFits:
         fill(OUTDATED): Stretch
         cover(OUTDATED): Cover
@@ -681,7 +652,6 @@ eu:
       message(OUTDATED): "PDF files cannot be added as image. Use \"@:editor.menu.import > PDF\" for that."
     readOnlyBanner:
       title(OUTDATED): Read-only mode
-      watchingServer(OUTDATED): You are currently watching for updates on the server. Editing is disabled in this mode.
       corrupted(OUTDATED): Failed to load note. It may be corrupted or still being downloaded.
     versionTooNew:
       title(OUTDATED): This note was edited using a newer version of Ping Notes
@@ -773,34 +743,15 @@ fa:
     notYou(rich)(OUTDATED): Not you? ${undoLogin(Choose another account)}.
     status:
       hi(OUTDATED): Hi, $u!
-      almostDone(OUTDATED): Almost ready for syncing, tap to finish logging in
     ncLoginStep:
       whereToStoreData(OUTDATED): "Choose where you want to store your data:"
       serverUrl(OUTDATED): Server URL
       loginWithNextcloud(OUTDATED): Login with Nextcloud
+      notEncrypted: "The Ping format is not encrypted: your notes can be read without the app, like any text file. If you keep them on a server (such as Google Drive), whoever runs the server (Google) could read them. Ping sends nothing to the author of the app."
       loginFlow:
         pleaseAuthorize(OUTDATED): Please authorize Ping Notes to access your Nextcloud account
         followPrompts(OUTDATED): Please follow the prompts in the Nextcloud interface
         browserDidntOpen(OUTDATED): Login page didn't open? Click here
-    encLoginStep:
-      enterEncPassword(OUTDATED): "To protect your data, please enter your encryption password:"
-      newToPing(OUTDATED): New to Ping Notes? Just enter a new encryption password.
-      encPassword(OUTDATED): Encryption password
-      encFaqTitle(OUTDATED): Frequently asked questions
-      wrongEncPassword(OUTDATED): Decryption failed with the provided password. Please try entering it again.
-      connectionFailed(OUTDATED): Something went wrong connecting to the server. Please try again later.
-      encFaq(OUTDATED):
-      - q: What is an encryption password? Why use two passwords?
-        a: |-
-          The Nextcloud password is used to access the cloud. The encryption password "scrambles" your data before it ever reaches the cloud.
-          Even if someone gains access to your Nextcloud account, your notes will remain safe and encrypted with a separate password. This provides you a second layer of security to protect your data.
-          No-one can access your notes on the server without your encryption password, but this also means that if you forget your encryption password, you will lose access to your data.
-      - q: I haven't set an encryption password yet. Where do I get it?
-        a: |-
-          Choose a new encryption password and enter it above.
-          Ping Notes will generate your encryption keys from this password automatically.
-      - q: Can I use the same password as my Nextcloud account?
-        a: Yes, but keep in mind that it would be easier for the server administrator or someone else to access your notes if they gain access to your Nextcloud account.
   profile:
     quotaUsage(OUTDATED): You're using $used of $total ($percent%)
     quotaUsageUncapped(OUTDATED): You're using $used
@@ -813,20 +764,23 @@ fa:
       lineHeightDescription(OUTDATED): Also controls the text size for typed notes
       lineThickness(OUTDATED): Line thickness
       lineThicknessDescription(OUTDATED): Background line thickness
-      watchServer(OUTDATED): Watch for updates on the server
-      watchServerReadOnly(OUTDATED): Editing is disabled while watching the server
     photoPdfError:
       title(OUTDATED): Error
       message(OUTDATED): "PDF files cannot be added as image. Use \"@:editor.menu.import > PDF\" for that."
     readOnlyBanner:
-      watchingServer(OUTDATED): You are currently watching for updates on the server. Editing is disabled in this mode.
       corrupted(OUTDATED): Failed to load note. It may be corrupted or still being downloaded.
 fr:
+  login:
+    ncLoginStep:
+      notEncrypted: "The Ping format is not encrypted: your notes can be read without the app, like any text file. If you keep them on a server (such as Google Drive), whoever runs the server (Google) could read them. Ping sends nothing to the author of the app."
   editor:
     photoPdfError:
       title(OUTDATED): Error
       message(OUTDATED): "PDF files cannot be added as image. Use \"@:editor.menu.import > PDF\" for that."
 he:
+  login:
+    ncLoginStep:
+      notEncrypted: "The Ping format is not encrypted: your notes can be read without the app, like any text file. If you keep them on a server (such as Google Drive), whoever runs the server (Google) could read them. Ping sends nothing to the author of the app."
 hu:
   home:
     sort:
@@ -839,6 +793,9 @@ hu:
       layout(OUTDATED): Layout
       masonryGrid(OUTDATED): Masonry grid
       simpleGrid(OUTDATED): Simple grid
+  login:
+    ncLoginStep:
+      notEncrypted: "The Ping format is not encrypted: your notes can be read without the app, like any text file. If you keep them on a server (such as Google Drive), whoever runs the server (Google) could read them. Ping sends nothing to the author of the app."
   profile:
     quotaUsageUncapped(OUTDATED): You're using $used
   editor:
@@ -846,11 +803,17 @@ hu:
       title(OUTDATED): Error
       message(OUTDATED): "PDF files cannot be added as image. Use \"@:editor.menu.import > PDF\" for that."
 id:
+  login:
+    ncLoginStep:
+      notEncrypted: "The Ping format is not encrypted: your notes can be read without the app, like any text file. If you keep them on a server (such as Google Drive), whoever runs the server (Google) could read them. Ping sends nothing to the author of the app."
   editor:
     photoPdfError:
       title(OUTDATED): Error
       message(OUTDATED): "PDF files cannot be added as image. Use \"@:editor.menu.import > PDF\" for that."
 it:
+  login:
+    ncLoginStep:
+      notEncrypted: "The Ping format is not encrypted: your notes can be read without the app, like any text file. If you keep them on a server (such as Google Drive), whoever runs the server (Google) could read them. Ping sends nothing to the author of the app."
   editor:
     photoPdfError:
       title(OUTDATED): Error
@@ -879,6 +842,9 @@ ja:
       autoDisableFingerDrawingWhenStylusDetected(OUTDATED): Turn off finger drawing when a stylus is detected
     autosaveDisabled(OUTDATED): Never
     shapeRecognitionDisabled(OUTDATED): Never
+  login:
+    ncLoginStep:
+      notEncrypted: "The Ping format is not encrypted: your notes can be read without the app, like any text file. If you keep them on a server (such as Google Drive), whoever runs the server (Google) could read them. Ping sends nothing to the author of the app."
   profile:
     quotaUsageUncapped(OUTDATED): You're using $used
   update:
@@ -1083,23 +1049,16 @@ ko:
       loggedOut(OUTDATED): Logged out
       tapToLogin(OUTDATED): Tap to log in with Nextcloud
       hi(OUTDATED): Hi, $u!
-      almostDone(OUTDATED): Almost ready for syncing, tap to finish logging in
       loggedIn(OUTDATED): Logged in with Nextcloud
     ncLoginStep:
       whereToStoreData(OUTDATED): "Choose where you want to store your data:"
       serverUrl(OUTDATED): Server URL
       loginWithNextcloud(OUTDATED): Login with Nextcloud
+      notEncrypted: "The Ping format is not encrypted: your notes can be read without the app, like any text file. If you keep them on a server (such as Google Drive), whoever runs the server (Google) could read them. Ping sends nothing to the author of the app."
       loginFlow:
         pleaseAuthorize(OUTDATED): Please authorize Ping Notes to access your Nextcloud account
         followPrompts(OUTDATED): Please follow the prompts in the Nextcloud interface
         browserDidntOpen(OUTDATED): Login page didn't open? Click here
-    encLoginStep:
-      enterEncPassword(OUTDATED): "To protect your data, please enter your encryption password:"
-      newToPing(OUTDATED): New to Ping Notes? Just enter a new encryption password.
-      encPassword(OUTDATED): Encryption password
-      encFaqTitle(OUTDATED): Frequently asked questions
-      wrongEncPassword(OUTDATED): Decryption failed with the provided password. Please try entering it again.
-      connectionFailed(OUTDATED): Something went wrong connecting to the server. Please try again later.
   profile:
     title(OUTDATED): My profile
     logout(OUTDATED): Log out
@@ -1112,7 +1071,8 @@ ko:
     faqTitle(OUTDATED): Frequently asked questions
   appInfo:
     licenseNotice(OUTDATED): |-
-      Saber  Copyright © 2022-$buildYear  Adil Hanney
+      Ping Notes  Copyright © 2026-$buildYear  Paolo Mongini
+      Based on Saber  Copyright © 2022-$buildYear  Adil Hanney
       This program comes with absolutely no warranty. This is free software, and you are welcome to redistribute it under certain conditions.
     debug(OUTDATED): DEBUG
     licenseButton(OUTDATED): Tap here to view more license information
@@ -1194,8 +1154,6 @@ ko:
       backgroundImageFit(OUTDATED): Background image fit
       backgroundPattern(OUTDATED): Background pattern
       import(OUTDATED): Import
-      watchServer(OUTDATED): Watch for updates on the server
-      watchServerReadOnly(OUTDATED): Editing is disabled while watching the server
       boxFits:
         fill(OUTDATED): Stretch
         cover(OUTDATED): Cover
@@ -1215,7 +1173,6 @@ ko:
       message(OUTDATED): "PDF files cannot be added as image. Use \"@:editor.menu.import > PDF\" for that."
     readOnlyBanner:
       title(OUTDATED): Read-only mode
-      watchingServer(OUTDATED): You are currently watching for updates on the server. Editing is disabled in this mode.
       corrupted(OUTDATED): Failed to load note. It may be corrupted or still being downloaded.
     versionTooNew:
       title(OUTDATED): This note was edited using a newer version of Ping Notes
@@ -1245,6 +1202,9 @@ nl:
       layout(OUTDATED): Layout
       masonryGrid(OUTDATED): Masonry grid
       simpleGrid(OUTDATED): Simple grid
+  login:
+    ncLoginStep:
+      notEncrypted: "The Ping format is not encrypted: your notes can be read without the app, like any text file. If you keep them on a server (such as Google Drive), whoever runs the server (Google) could read them. Ping sends nothing to the author of the app."
   profile:
     quotaUsageUncapped(OUTDATED): You're using $used
   editor:
@@ -1252,6 +1212,9 @@ nl:
       title(OUTDATED): Error
       message(OUTDATED): "PDF files cannot be added as image. Use \"@:editor.menu.import > PDF\" for that."
 pl:
+  login:
+    ncLoginStep:
+      notEncrypted: "The Ping format is not encrypted: your notes can be read without the app, like any text file. If you keep them on a server (such as Google Drive), whoever runs the server (Google) could read them. Ping sends nothing to the author of the app."
   editor:
     photoPdfError:
       title(OUTDATED): Error
@@ -1275,6 +1238,9 @@ ru:
       layout(OUTDATED): Layout
       masonryGrid(OUTDATED): Masonry grid
       simpleGrid(OUTDATED): Simple grid
+  login:
+    ncLoginStep:
+      notEncrypted: "The Ping format is not encrypted: your notes can be read without the app, like any text file. If you keep them on a server (such as Google Drive), whoever runs the server (Google) could read them. Ping sends nothing to the author of the app."
   profile:
     quotaUsageUncapped(OUTDATED): You're using $used
   editor:
@@ -1300,6 +1266,9 @@ sl:
       layout(OUTDATED): Layout
       masonryGrid(OUTDATED): Masonry grid
       simpleGrid(OUTDATED): Simple grid
+  login:
+    ncLoginStep:
+      notEncrypted: "The Ping format is not encrypted: your notes can be read without the app, like any text file. If you keep them on a server (such as Google Drive), whoever runs the server (Google) could read them. Ping sends nothing to the author of the app."
   profile:
     quotaUsageUncapped(OUTDATED): You're using $used
   editor:
@@ -1325,6 +1294,9 @@ th:
       layout(OUTDATED): Layout
       masonryGrid(OUTDATED): Masonry grid
       simpleGrid(OUTDATED): Simple grid
+  login:
+    ncLoginStep:
+      notEncrypted: "The Ping format is not encrypted: your notes can be read without the app, like any text file. If you keep them on a server (such as Google Drive), whoever runs the server (Google) could read them. Ping sends nothing to the author of the app."
   profile:
     quotaUsageUncapped(OUTDATED): You're using $used
   editor:
@@ -1332,9 +1304,11 @@ th:
       title(OUTDATED): Error
       message(OUTDATED): "PDF files cannot be added as image. Use \"@:editor.menu.import > PDF\" for that."
     readOnlyBanner:
-      watchingServer(OUTDATED): You are currently watching for updates on the server. Editing is disabled in this mode.
       corrupted(OUTDATED): Failed to load note. It may be corrupted or still being downloaded.
 tr:
+  login:
+    ncLoginStep:
+      notEncrypted: "The Ping format is not encrypted: your notes can be read without the app, like any text file. If you keep them on a server (such as Google Drive), whoever runs the server (Google) could read them. Ping sends nothing to the author of the app."
 uk:
   home:
     moveNote:
@@ -1471,23 +1445,16 @@ uk:
       loggedOut(OUTDATED): Logged out
       tapToLogin(OUTDATED): Tap to log in with Nextcloud
       hi(OUTDATED): Hi, $u!
-      almostDone(OUTDATED): Almost ready for syncing, tap to finish logging in
       loggedIn(OUTDATED): Logged in with Nextcloud
     ncLoginStep:
       whereToStoreData(OUTDATED): "Choose where you want to store your data:"
       serverUrl(OUTDATED): Server URL
       loginWithNextcloud(OUTDATED): Login with Nextcloud
+      notEncrypted: "The Ping format is not encrypted: your notes can be read without the app, like any text file. If you keep them on a server (such as Google Drive), whoever runs the server (Google) could read them. Ping sends nothing to the author of the app."
       loginFlow:
         pleaseAuthorize(OUTDATED): Please authorize Ping Notes to access your Nextcloud account
         followPrompts(OUTDATED): Please follow the prompts in the Nextcloud interface
         browserDidntOpen(OUTDATED): Login page didn't open? Click here
-    encLoginStep:
-      enterEncPassword(OUTDATED): "To protect your data, please enter your encryption password:"
-      newToPing(OUTDATED): New to Ping Notes? Just enter a new encryption password.
-      encPassword(OUTDATED): Encryption password
-      encFaqTitle(OUTDATED): Frequently asked questions
-      wrongEncPassword(OUTDATED): Decryption failed with the provided password. Please try entering it again.
-      connectionFailed(OUTDATED): Something went wrong connecting to the server. Please try again later.
   profile:
     title(OUTDATED): My profile
     logout(OUTDATED): Log out
@@ -1500,7 +1467,8 @@ uk:
     faqTitle(OUTDATED): Frequently asked questions
   appInfo:
     licenseNotice(OUTDATED): |-
-      Saber  Copyright © 2022-$buildYear  Adil Hanney
+      Ping Notes  Copyright © 2026-$buildYear  Paolo Mongini
+      Based on Saber  Copyright © 2022-$buildYear  Adil Hanney
       This program comes with absolutely no warranty. This is free software, and you are welcome to redistribute it under certain conditions.
     debug(OUTDATED): DEBUG
     licenseButton(OUTDATED): Tap here to view more license information
@@ -1582,8 +1550,6 @@ uk:
       backgroundImageFit(OUTDATED): Background image fit
       backgroundPattern(OUTDATED): Background pattern
       import(OUTDATED): Import
-      watchServer(OUTDATED): Watch for updates on the server
-      watchServerReadOnly(OUTDATED): Editing is disabled while watching the server
       boxFits:
         fill(OUTDATED): Stretch
         cover(OUTDATED): Cover
@@ -1603,7 +1569,6 @@ uk:
       message(OUTDATED): "PDF files cannot be added as image. Use \"@:editor.menu.import > PDF\" for that."
     readOnlyBanner:
       title(OUTDATED): Read-only mode
-      watchingServer(OUTDATED): You are currently watching for updates on the server. Editing is disabled in this mode.
       corrupted(OUTDATED): Failed to load note. It may be corrupted or still being downloaded.
     versionTooNew:
       title(OUTDATED): This note was edited using a newer version of Ping Notes
@@ -1640,6 +1605,9 @@ vi:
       layout(OUTDATED): Layout
       masonryGrid(OUTDATED): Masonry grid
       simpleGrid(OUTDATED): Simple grid
+  login:
+    ncLoginStep:
+      notEncrypted: "The Ping format is not encrypted: your notes can be read without the app, like any text file. If you keep them on a server (such as Google Drive), whoever runs the server (Google) could read them. Ping sends nothing to the author of the app."
   profile:
     quotaUsageUncapped(OUTDATED): You're using $used
   editor:
@@ -1686,34 +1654,15 @@ pt-BR:
     notYou(rich)(OUTDATED): Not you? ${undoLogin(Choose another account)}.
     status:
       hi(OUTDATED): Hi, $u!
-      almostDone(OUTDATED): Almost ready for syncing, tap to finish logging in
     ncLoginStep:
       whereToStoreData(OUTDATED): "Choose where you want to store your data:"
       serverUrl(OUTDATED): Server URL
       loginWithNextcloud(OUTDATED): Login with Nextcloud
+      notEncrypted: "The Ping format is not encrypted: your notes can be read without the app, like any text file. If you keep them on a server (such as Google Drive), whoever runs the server (Google) could read them. Ping sends nothing to the author of the app."
       loginFlow:
         pleaseAuthorize(OUTDATED): Please authorize Ping Notes to access your Nextcloud account
         followPrompts(OUTDATED): Please follow the prompts in the Nextcloud interface
         browserDidntOpen(OUTDATED): Login page didn't open? Click here
-    encLoginStep:
-      enterEncPassword(OUTDATED): "To protect your data, please enter your encryption password:"
-      newToPing(OUTDATED): New to Ping Notes? Just enter a new encryption password.
-      encPassword(OUTDATED): Encryption password
-      encFaqTitle(OUTDATED): Frequently asked questions
-      wrongEncPassword(OUTDATED): Decryption failed with the provided password. Please try entering it again.
-      connectionFailed(OUTDATED): Something went wrong connecting to the server. Please try again later.
-      encFaq(OUTDATED):
-      - q: What is an encryption password? Why use two passwords?
-        a: |-
-          The Nextcloud password is used to access the cloud. The encryption password "scrambles" your data before it ever reaches the cloud.
-          Even if someone gains access to your Nextcloud account, your notes will remain safe and encrypted with a separate password. This provides you a second layer of security to protect your data.
-          No-one can access your notes on the server without your encryption password, but this also means that if you forget your encryption password, you will lose access to your data.
-      - q: I haven't set an encryption password yet. Where do I get it?
-        a: |-
-          Choose a new encryption password and enter it above.
-          Ping Notes will generate your encryption keys from this password automatically.
-      - q: Can I use the same password as my Nextcloud account?
-        a: Yes, but keep in mind that it would be easier for the server administrator or someone else to access your notes if they gain access to your Nextcloud account.
   profile:
     quotaUsage(OUTDATED): You're using $used of $total ($percent%)
     quotaUsageUncapped(OUTDATED): You're using $used
@@ -1738,22 +1687,25 @@ pt-BR:
       lineHeightDescription(OUTDATED): Also controls the text size for typed notes
       lineThickness(OUTDATED): Line thickness
       lineThicknessDescription(OUTDATED): Background line thickness
-      watchServer(OUTDATED): Watch for updates on the server
-      watchServerReadOnly(OUTDATED): Editing is disabled while watching the server
       bgPatterns:
         cornell(OUTDATED): Cornell
     photoPdfError:
       title(OUTDATED): Error
       message(OUTDATED): "PDF files cannot be added as image. Use \"@:editor.menu.import > PDF\" for that."
     readOnlyBanner:
-      watchingServer(OUTDATED): You are currently watching for updates on the server. Editing is disabled in this mode.
       corrupted(OUTDATED): Failed to load note. It may be corrupted or still being downloaded.
 zh-Hans-CN:
+  login:
+    ncLoginStep:
+      notEncrypted: "The Ping format is not encrypted: your notes can be read without the app, like any text file. If you keep them on a server (such as Google Drive), whoever runs the server (Google) could read them. Ping sends nothing to the author of the app."
   editor:
     photoPdfError:
       title(OUTDATED): Error
       message(OUTDATED): "PDF files cannot be added as image. Use \"@:editor.menu.import > PDF\" for that."
 zh-Hant-TW:
+  login:
+    ncLoginStep:
+      notEncrypted: "The Ping format is not encrypted: your notes can be read without the app, like any text file. If you keep them on a server (such as Google Drive), whoever runs the server (Google) could read them. Ping sends nothing to the author of the app."
   editor:
     photoPdfError:
       title(OUTDATED): Error

@@ -46,7 +46,6 @@ class NcLoginStep extends HookWidget {
       stows.url.value = credentials.server;
       stows.username.value = username;
       stows.ncPassword.value = credentials.appPassword;
-      stows.encPassword.value = '';
 
       stows.pfp.value = null;
       client.core.avatar
@@ -242,6 +241,8 @@ class const _LoginWithNextcloud({
           style: buttonStyle,
           child: Text(t.login.ncLoginStep.loginWithNextcloud),
         ),
+        const SizedBox(height: 16),
+        Text(t.login.ncLoginStep.notEncrypted), // Pin
       ],
     );
   }

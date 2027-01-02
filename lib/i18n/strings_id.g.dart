@@ -154,7 +154,6 @@ class _Translations$login$id extends Translations$login$en {
 	]);
 	@override late final _Translations$login$status$id status = _Translations$login$status$id._(_root);
 	@override late final _Translations$login$ncLoginStep$id ncLoginStep = _Translations$login$ncLoginStep$id._(_root);
-	@override late final _Translations$login$encLoginStep$id encLoginStep = _Translations$login$encLoginStep$id._(_root);
 }
 
 // Path: profile
@@ -175,7 +174,6 @@ class _Translations$profile$id extends Translations$profile$en {
 		_Translations$profile$faq$0$id._(_root),
 		_Translations$profile$faq$1$id._(_root),
 		_Translations$profile$faq$2$id._(_root),
-		_Translations$profile$faq$3$id._(_root),
 	];
 }
 
@@ -564,7 +562,6 @@ class _Translations$login$status$id extends Translations$login$status$en {
 	@override String get loggedOut => 'Belum masuk';
 	@override String get tapToLogin => 'Ketuk untuk masuk dengan Nextcloud';
 	@override String hi({required Object u}) => 'Hai, ${u}!';
-	@override String get almostDone => 'Hampir siap untuk sinkronisasi, ketuk untuk menyelesaikan proses masuk';
 	@override String get loggedIn => 'Sudah masuk dengan Nextcloud';
 }
 
@@ -579,26 +576,6 @@ class _Translations$login$ncLoginStep$id extends Translations$login$ncLoginStep$
 	@override String get serverUrl => 'URL server';
 	@override String get loginWithNextcloud => 'Masuk dengan Nextcloud';
 	@override late final _Translations$login$ncLoginStep$loginFlow$id loginFlow = _Translations$login$ncLoginStep$loginFlow$id._(_root);
-}
-
-// Path: login.encLoginStep
-class _Translations$login$encLoginStep$id extends Translations$login$encLoginStep$en {
-	_Translations$login$encLoginStep$id._(TranslationsId root) : this._root = root, super.internal(root);
-
-	final TranslationsId _root; // ignore: unused_field
-
-	// Translations
-	@override String get enterEncPassword => 'Untuk melindungi datamu, masukkan kata sandi enkripsi:';
-	@override String get newToPing => 'Baru di Ping Notes? Cukup masukkan kata sandi enkripsi baru.';
-	@override String get encPassword => 'Kata sandi enkripsi';
-	@override String get encFaqTitle => 'Pertanyaan yang sering diajukan';
-	@override String get wrongEncPassword => 'Dekripsi gagal dengan kata sandi tersebut. Coba masukkan lagi.';
-	@override String get connectionFailed => 'Terjadi masalah saat menghubungkan ke server. Coba lagi nanti.';
-	@override List<dynamic> get encFaq => [
-		_Translations$login$encLoginStep$encFaq$0$id._(_root),
-		_Translations$login$encLoginStep$encFaq$1$id._(_root),
-		_Translations$login$encLoginStep$encFaq$2$id._(_root),
-	];
 }
 
 // Path: profile.quickLinks
@@ -637,17 +614,6 @@ class _Translations$profile$faq$1$id extends Translations$profile$faq$1$en {
 // Path: profile.faq.2
 class _Translations$profile$faq$2$id extends Translations$profile$faq$2$en {
 	_Translations$profile$faq$2$id._(TranslationsId root) : this._root = root, super.internal(root);
-
-	final TranslationsId _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Bagaimana cara mengganti kata sandi enkripsi?';
-	@override String get a => '0. Pastikan sinkronisasi sudah selesai (lihat progres sinkronisasi di layar beranda).\n1. Keluar dari Ping Notes.\n2. Buka situs web server dan hapus folder \'Ping Notes\'. Ini akan menghapus semua catatanmu dari server.\n3. Masuk lagi ke Ping Notes. Kamu bisa memilih kata sandi enkripsi baru saat masuk.\n4. Jangan lupa keluar dan masuk lagi ke Ping Notes di perangkat lainmu juga.';
-}
-
-// Path: profile.faq.3
-class _Translations$profile$faq$3$id extends Translations$profile$faq$3$en {
-	_Translations$profile$faq$3$id._(TranslationsId root) : this._root = root, super.internal(root);
 
 	final TranslationsId _root; // ignore: unused_field
 
@@ -781,8 +747,6 @@ class _Translations$editor$menu$id extends Translations$editor$menu$en {
 	@override String get backgroundImageFit => 'Penyesuaian gambar latar';
 	@override String get backgroundPattern => 'Pola latar belakang';
 	@override String get import => 'Impor';
-	@override String get watchServer => 'Pantau pembaruan di server';
-	@override String get watchServerReadOnly => 'Pengeditan dinonaktifkan selama memantau server';
 	@override late final _Translations$editor$menu$boxFits$id boxFits = _Translations$editor$menu$boxFits$id._(_root);
 	@override late final _Translations$editor$menu$bgPatterns$id bgPatterns = _Translations$editor$menu$bgPatterns$id._(_root);
 }
@@ -806,7 +770,6 @@ class _Translations$editor$readOnlyBanner$id extends Translations$editor$readOnl
 
 	// Translations
 	@override String get title => 'Mode baca saja';
-	@override String get watchingServer => 'Saat ini kamu sedang memantau pembaruan di server. Pengeditan dinonaktifkan di mode ini.';
 	@override String get corrupted => 'Gagal memuat catatan. Mungkin file-nya rusak atau masih diunduh.';
 }
 
@@ -912,39 +875,6 @@ class _Translations$login$ncLoginStep$loginFlow$id extends Translations$login$nc
 	@override String get pleaseAuthorize => 'Izinkan Ping Notes mengakses akun Nextcloud-mu';
 	@override String get followPrompts => 'Ikuti petunjuk yang muncul di antarmuka Nextcloud';
 	@override String get browserDidntOpen => 'Halaman masuk tidak terbuka? Klik di sini';
-}
-
-// Path: login.encLoginStep.encFaq.0
-class _Translations$login$encLoginStep$encFaq$0$id extends Translations$login$encLoginStep$encFaq$0$en {
-	_Translations$login$encLoginStep$encFaq$0$id._(TranslationsId root) : this._root = root, super.internal(root);
-
-	final TranslationsId _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Apa itu kata sandi enkripsi? Kenapa harus pakai dua kata sandi?';
-	@override String get a => 'Kata sandi Nextcloud dipakai untuk mengakses cloud. Kata sandi enkripsi "mengacak" datamu sebelum sampai ke cloud.\nBahkan kalau ada yang berhasil masuk ke akun Nextcloud-mu, catatanmu tetap aman karena dienkripsi dengan kata sandi yang terpisah. Ini memberimu lapisan keamanan kedua untuk melindungi datamu.\nTidak ada yang bisa mengakses catatanmu di server tanpa kata sandi enkripsi, tetapi ini juga berarti kalau kamu lupa kata sandi enkripsi, kamu akan kehilangan akses ke datamu.';
-}
-
-// Path: login.encLoginStep.encFaq.1
-class _Translations$login$encLoginStep$encFaq$1$id extends Translations$login$encLoginStep$encFaq$1$en {
-	_Translations$login$encLoginStep$encFaq$1$id._(TranslationsId root) : this._root = root, super.internal(root);
-
-	final TranslationsId _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Saya belum mengatur kata sandi enkripsi. Dari mana saya mendapatkannya?';
-	@override String get a => 'Pilih kata sandi enkripsi baru, lalu masukkan di atas.\nPing Notes akan membuat kunci enkripsimu secara otomatis dari kata sandi tersebut.';
-}
-
-// Path: login.encLoginStep.encFaq.2
-class _Translations$login$encLoginStep$encFaq$2$id extends Translations$login$encLoginStep$encFaq$2$en {
-	_Translations$login$encLoginStep$encFaq$2$id._(TranslationsId root) : this._root = root, super.internal(root);
-
-	final TranslationsId _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Bolehkah memakai kata sandi yang sama dengan akun Nextcloud saya?';
-	@override String get a => 'Boleh, tetapi ingat bahwa administrator server atau orang lain akan lebih mudah mengakses catatanmu kalau mereka berhasil masuk ke akun Nextcloud-mu.';
 }
 
 // Path: editor.menu.boxFits

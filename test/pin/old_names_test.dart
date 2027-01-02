@@ -1,9 +1,10 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart';
 import 'package:path/path.dart' as p;
-import 'package:ping_notes/data/nextcloud/nextcloud_client_extension.dart';
 import 'package:ping_notes/pin/app/old_names.dart';
+import 'package:ping_notes/pin/sync/nextcloud_remote.dart';
 
 /// Notes and settings made when the app had another name are still found.
 void main() {
@@ -100,9 +101,12 @@ void main() {
   });
 
   test('on Nextcloud the folder is not the one of Saber', () {
-    expect(
-      NextcloudClientExtension.configFileUri.path,
-      'Ping Notes/config.sbc',
+    final remote = NextcloudRemote(
+      server: Uri.parse('https://example.com'),
+      user: 'u',
+      password: 'p',
+      client: Client(),
     );
+    expect(remote.root, 'Ping Notes');
   });
 }

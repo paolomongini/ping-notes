@@ -148,7 +148,6 @@ class _Translations$login$eu extends Translations$login$en {
 	@override late final _Translations$login$form$eu form = _Translations$login$form$eu._(_root);
 	@override late final _Translations$login$status$eu status = _Translations$login$status$eu._(_root);
 	@override late final _Translations$login$ncLoginStep$eu ncLoginStep = _Translations$login$ncLoginStep$eu._(_root);
-	@override late final _Translations$login$encLoginStep$eu encLoginStep = _Translations$login$encLoginStep$eu._(_root);
 	@override String get title => 'Sartu';
 	@override TextSpan notYou({required InlineSpanBuilder undoLogin}) => TextSpan(children: [
 		const TextSpan(text: 'Ez ez daude? '),
@@ -169,7 +168,6 @@ class _Translations$profile$eu extends Translations$profile$en {
 		_Translations$profile$faq$0$eu._(_root),
 		_Translations$profile$faq$1$eu._(_root),
 		_Translations$profile$faq$2$eu._(_root),
-		_Translations$profile$faq$3$eu._(_root),
 	];
 	@override String get title => 'Nire perfilak';
 	@override String get logout => 'Irera sartzea';
@@ -563,7 +561,6 @@ class _Translations$login$status$eu extends Translations$login$status$en {
 	// Translations
 	@override String get loggedOut => 'Ingurua itzultuta dago';
 	@override String hi({required Object u}) => 'Kaixo, ${u}!';
-	@override String get almostDone => 'Sinkronizatzen utzi, saiatu sartzea amaitu.';
 	@override String get loggedIn => 'Sartu Nextcloud-arekin';
 	@override String get tapToLogin => 'Aurrekontratzeko Nextcloud-arekin klikatu';
 }
@@ -579,26 +576,6 @@ class _Translations$login$ncLoginStep$eu extends Translations$login$ncLoginStep$
 	@override String get whereToStoreData => 'Zer datuak saite nahi duzu:';
 	@override String get serverUrl => 'URL-a serverra';
 	@override String get loginWithNextcloud => 'Sartu Nextcloud-arekin';
-}
-
-// Path: login.encLoginStep
-class _Translations$login$encLoginStep$eu extends Translations$login$encLoginStep$en {
-	_Translations$login$encLoginStep$eu._(TranslationsEu root) : this._root = root, super.internal(root);
-
-	final TranslationsEu _root; // ignore: unused_field
-
-	// Translations
-	@override List<dynamic> get encFaq => [
-		_Translations$login$encLoginStep$encFaq$0$eu._(_root),
-		_Translations$login$encLoginStep$encFaq$1$eu._(_root),
-		_Translations$login$encLoginStep$encFaq$2$eu._(_root),
-	];
-	@override String get enterEncPassword => 'Datu ez daitez babesteko, mesedez sartu zure szyfratze-lehenizko lehensa:';
-	@override String get newToPing => 'Ping Notes-an berri zara? Saiatu szyfratze pasahit berria.';
-	@override String get encPassword => 'Sifraz kriptografikoa';
-	@override String get encFaqTitle => 'Auztatu behartzen dituzten galdetak';
-	@override String get wrongEncPassword => 'Dekriptazioa ebaldi ez zen eskaintzen pasahitza. Mesedez, berriro saiatu sartzen.';
-	@override String get connectionFailed => 'Sobertzen lagundu nahi du serverare konektatzeari. Mesedez, berriro entzun gero.';
 }
 
 // Path: profile.quickLinks
@@ -637,17 +614,6 @@ class _Translations$profile$faq$1$eu extends Translations$profile$faq$1$en {
 // Path: profile.faq.2
 class _Translations$profile$faq$2$eu extends Translations$profile$faq$2$en {
 	_Translations$profile$faq$2$eu._(TranslationsEu root) : this._root = root, super.internal(root);
-
-	final TranslationsEu _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Nola aldatzen dezaket nire szyfruaren adierazpenpasswarten?';
-	@override String get a => '0. Aurrekoak sinkronizatuta dagoela ziurtatu (aurrekoak sinkronizazio-progresua etorrizko aurrekoan ikusi).\n1. Ping Notes-etik irten.\n2. Goian duzun serveraren webgunean joan eta \'Ping Notes\' gehiago ez. Horrek serverareko zure nota guztiak ez ditu.\n3. Berriro itzuli Ping Notes-era. Itzulera sartzen zutegun bitartean enkripzio-leheniz berria aukeratu huts.\n4. Beste gailuetan ere, irten eta berriro itzultzea ez ahaztu.';
-}
-
-// Path: profile.faq.3
-class _Translations$profile$faq$3$eu extends Translations$profile$faq$3$en {
-	_Translations$profile$faq$3$eu._(TranslationsEu root) : this._root = root, super.internal(root);
 
 	final TranslationsEu _root; // ignore: unused_field
 
@@ -783,8 +749,6 @@ class _Translations$editor$menu$eu extends Translations$editor$menu$en {
 	@override String get backgroundImageFit => 'Fit imaxua gaineko';
 	@override String get backgroundPattern => 'Aurrezko adierazpenaren aurreko adierazpena';
 	@override String get import => 'Importatu';
-	@override String get watchServer => 'Ikusi serbideraren eguneratzeak';
-	@override String get watchServerReadOnly => 'Editak ez dira itxita servera ikusten barne';
 }
 
 // Path: editor.photoPdfError
@@ -806,7 +770,6 @@ class _Translations$editor$readOnlyBanner$eu extends Translations$editor$readOnl
 
 	// Translations
 	@override String get title => 'Modu iragartzeko';
-	@override String get watchingServer => 'Egunera, serbideraren eguneratzeak ikasten ari zara. Modi honetan edita ez da aukira.';
 	@override String get corrupted => 'Nota pasatzeko ekailak ez dira. Korruptua daiteke edo berandu ari den.';
 }
 
@@ -912,39 +875,6 @@ class _Translations$login$ncLoginStep$loginFlow$eu extends Translations$login$nc
 	@override String get pleaseAuthorize => 'Mesedez, autoratu Ping Notes zure Nextcloud kontura sartzea.';
 	@override String get followPrompts => 'Zerbitzuaren/Interfazen zuzenko eskaerak jarraitzen baduzu';
 	@override String get browserDidntOpen => 'Sida sartzeko orria ez zen ireki? Klikatu herian';
-}
-
-// Path: login.encLoginStep.encFaq.0
-class _Translations$login$encLoginStep$encFaq$0$eu extends Translations$login$encLoginStep$encFaq$0$en {
-	_Translations$login$encLoginStep$encFaq$0$eu._(TranslationsEu root) : this._root = root, super.internal(root);
-
-	final TranslationsEu _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Zer da szyfratzeko adierazpenak? Nirein zeharketa bi adierazpenak erabiltzen?';
-	@override String get a => 'Nextcloud-ko adierazpenak nubesik sartzeko erabiltzen da. Adierazpenaren adierazpenak zure datuak nubesera iritsi aurretik "zuztatu" ditu.\nNeketak Nextcloud-ko kontura sartzea lortzen badira, zure notaak erabili duen adierazpen berezia baten laguntzan seguru eta adierazpina mantentuko dira. Horrek datuak babesteko segurtasun zuzen bat ematen utzi zait.\nNeketak serverrean nahako ez du aukera zure adierazpenaren adierazpena gabe, baina horrek bermatzeko dizki adierazpenaren adierazpena ahaztu gero, datuei sartzeago.';
-}
-
-// Path: login.encLoginStep.encFaq.1
-class _Translations$login$encLoginStep$encFaq$1$eu extends Translations$login$encLoginStep$encFaq$1$en {
-	_Translations$login$encLoginStep$encFaq$1$eu._(TranslationsEu root) : this._root = root, super.internal(root);
-
-	final TranslationsEu _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Eskriptatze lehenago ez dut ezartu. Non hartzen dezuke?';
-	@override String get a => 'Zerbitzari berri bat aukeratu eta sartzen ditu gainean.\nPing Notes-ek sortuko dira zure kriptografiaren gakoak honeetik automatikoki.';
-}
-
-// Path: login.encLoginStep.encFaq.2
-class _Translations$login$encLoginStep$encFaq$2$eu extends Translations$login$encLoginStep$encFaq$2$en {
-	_Translations$login$encLoginStep$encFaq$2$eu._(TranslationsEu root) : this._root = root, super.internal(root);
-
-	final TranslationsEu _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Ahal dezake nire Nextcloud kontua berriaren azpitatzaile bera erabiltzen?';
-	@override String get a => 'Bai, baina saioa administrazioari edo beste norbait eragiarriago izango dela kontuan hartu, ez duela zure Nextcloud kontura eskaera lortzen.';
 }
 
 // Path: editor.menu.boxFits

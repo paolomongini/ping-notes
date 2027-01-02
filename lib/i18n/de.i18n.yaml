@@ -194,7 +194,6 @@ login:
     loggedOut: Nicht angemeldet
     tapToLogin: Hier tippen, um dich mit Nextcloud anzumelden
     hi: Hi, $u!
-    almostDone: Fast bereit zum Synchronisieren. Tippe, um die Anmeldung abzuschließen
     loggedIn: Mit Nextcloud angemeldet
   ncLoginStep:
     whereToStoreData: "Wähle, wo du deine Daten speichern willst:"
@@ -204,25 +203,6 @@ login:
       pleaseAuthorize: Bitte gib Ping Notes Zugriff auf dein Nextcloud Konto
       followPrompts: Bitte folge den Anweisungen in der Nextcloud-Oberfläche
       browserDidntOpen: Die Anmeldeseite hat sich nicht geöffnet? Klicke hier
-  encLoginStep:
-    enterEncPassword: "Gib dein Verschlüsselungspasswort an, um deine Daten zu schützen:"
-    newToPing: Neu bei Ping Notes? Gib einfach ein neues Verschlüsselungspasswort an.
-    encPassword: Verschlüsselungspasswort
-    encFaqTitle: Häufig gestellte Fragen
-    wrongEncPassword: Entschlüsselung mit dem angegebenen Passwort fehlgeschlagen. Bitte versuche es erneut einzugeben.
-    connectionFailed: Verbindung zum Server fehlgeschlagen. Bitte versuche es später erneut.
-    encFaq:
-    - q: Was ist ein Verschlüsselungspasswort? Wozu zwei Passwörter?
-      a: |-
-        Mit dem Nextcloud-Passwort greifst du auf die Cloud zu. Das Verschlüsselungspasswort schützt deine Daten, bevor sie jemals die Cloud erreichen.
-        Selbst wenn jemand Zugriff zu deinem Nextcloud-Konto erlangt, bleiben deine Notizen sicher und verschlüsselt mit einem separaten Passwort. Das bietet dir eine weitere Sicherheitsschicht zum Schutz deiner Daten.
-        Niemand kann ohne dein Verschlüsselungspasswort auf deine Notizen auf dem Server zugreifen. Das bedeutet allerdings auch, dass du den Zugriff auf deine Daten verlierst, falls du dein Verschlüsselungspasswort vergisst.
-    - q: Ich habe noch kein Verschlüsselungspasswort festgelegt. Wo bekomme ich das her?
-      a: |-
-        Wähle ein neues Verschlüsselungspasswort und gib es oben ein.
-        Ping Notes wird mit diesem Passwort automatisch deine Schlüssel generieren.
-    - q: Kann ich das gleiche Passwort wie bei meinem Nextcloud-Konto verwenden?
-      a: Ja, aber sei dir bewusst, dass es so für den Serveradministrator oder jemand anderen einfacher wäre, auf deine Notizen zuzugreifen, falls dieser Zugriff auf dein Nextcloud-Konto erlangt.
 profile:
   title: Mein Profil
   logout: Abmelden
@@ -237,13 +217,6 @@ profile:
     a: Nein. Deine Notizen bleiben auf deinem Gerät und auf dem Server. Sie werden erst wieder synchronisiert, wenn du dich erneut anmeldest. Um Datenverlust zu vermeiden, solltest du sicherstellen, dass alles korrekt synchronisiert wurde, bevor du dich abmeldest. Dazu kannst du auf dem Startbildschirm den Synchronisationsfortschritt überprüfen.
   - q: Wie ändere ich mein Nextcloud-Passwort?
     a: Öffne die Server-Startseite und melde dich an. Unter Einstellungen > Sicherheit > Passwort, kannst du dein Passwort ändern. Nachdem du dein Passwort geändert hast, musst du dich in Ping Notes ab- und wieder anmelden.
-  - q: Wie ändere ich mein Verschlüsselungspasswort?
-    a: |-
-      0. Bitte stelle zuerst sicher, dass alle Daten korrekt synchronisiert wurden, damit du keine Daten verlierst (du kannst den Fortschritt auf dem Startbildschirm prüfen).
-      1. Melde dich in Ping Notes ab.
-      2. Öffne die Server-Startseite und lösche den „Ping Notes“-Order. Dadurch werden alle Notizen vom Server gelöscht.
-      3. Melde dich wieder in Ping Notes an. Du wirst nach einem neuen Verschlüsselungspasswort gefragt.
-      4. Vergiss nicht dich auf anderen Geräten in Ping Notes ab- und wieder anzumelden.
   - q: Wie lösche ich meinen Account?
     a: |-
       Drücke oben den „@:profile.quickLinks.deleteAccount“-Button und melde dich gegebenenfalls an.
@@ -334,8 +307,6 @@ editor:
     backgroundImageFit: Background image fit
     backgroundPattern: Hintergrundmuster
     import: Importieren
-    watchServer: Halte nach Aktualisierungen auf dem Server Ausschau
-    watchServerReadOnly: Bearbeiten ist deaktiviert, solange du den Server beobachtest
     boxFits:
       fill: Dehnen
       cover: Abdecken
@@ -355,7 +326,6 @@ editor:
     message: "PDF-Dateien können nicht als Bild hinzugefügt werden. Nutze dafür \"@:editor.menu.import > PDF\"."
   readOnlyBanner:
     title: Schreibgeschützter Modus
-    watchingServer: Sie warten derzeit auf Aktualisierungen des Servers. Die Bearbeitung ist in diesem Modus deaktiviert.
     corrupted: Die Notiz konnte nicht geladen werden. Sie ist möglicherweise beschädigt oder wird noch heruntergeladen.
   versionTooNew:
     title: Diese Notiz wurde mit einer neueren Version von Ping Notes bearbeitet

@@ -153,7 +153,6 @@ class _Translations$login$th extends Translations$login$en {
 	]);
 	@override late final _Translations$login$status$th status = _Translations$login$status$th._(_root);
 	@override late final _Translations$login$ncLoginStep$th ncLoginStep = _Translations$login$ncLoginStep$th._(_root);
-	@override late final _Translations$login$encLoginStep$th encLoginStep = _Translations$login$encLoginStep$th._(_root);
 }
 
 // Path: profile
@@ -173,7 +172,6 @@ class _Translations$profile$th extends Translations$profile$en {
 		_Translations$profile$faq$0$th._(_root),
 		_Translations$profile$faq$1$th._(_root),
 		_Translations$profile$faq$2$th._(_root),
-		_Translations$profile$faq$3$th._(_root),
 	];
 	@override String quotaUsageUncapped({required Object used}) => 'คุณกำลังใช้ ${used}';
 }
@@ -563,7 +561,6 @@ class _Translations$login$status$th extends Translations$login$status$en {
 	@override String get loggedOut => 'ออกจากระบบแล้ว';
 	@override String get tapToLogin => 'แตะเพื่อเข้าสู่ระบบด้วย Nextcloud';
 	@override String hi({required Object u}) => 'สวัสดี ${u}!';
-	@override String get almostDone => 'พร้อมสำหรับการซิงค์แล้ว แตะเพื่อเข้าสู่ระบบให้เสร็จสมบูรณ์';
 	@override String get loggedIn => 'เข้าสู่ระบบด้วย Nextcloud';
 }
 
@@ -578,26 +575,6 @@ class _Translations$login$ncLoginStep$th extends Translations$login$ncLoginStep$
 	@override String get serverUrl => 'URL เซิร์ฟเวอร์';
 	@override String get loginWithNextcloud => 'เข้าสู่ระบบด้วย Nextcloud';
 	@override late final _Translations$login$ncLoginStep$loginFlow$th loginFlow = _Translations$login$ncLoginStep$loginFlow$th._(_root);
-}
-
-// Path: login.encLoginStep
-class _Translations$login$encLoginStep$th extends Translations$login$encLoginStep$en {
-	_Translations$login$encLoginStep$th._(TranslationsTh root) : this._root = root, super.internal(root);
-
-	final TranslationsTh _root; // ignore: unused_field
-
-	// Translations
-	@override String get enterEncPassword => 'เพื่อปกป้องข้อมูลของคุณ โปรดป้อนรหัสผ่านเข้ารหัสของคุณ:';
-	@override String get newToPing => 'เพิ่งเคยใช้ Ping Notes ใช่ไหม? เพียงแค่ป้อนรหัสผ่านเข้ารหัสใหม่';
-	@override String get encPassword => 'เข้ารหัส รหัสผ่าน';
-	@override String get encFaqTitle => 'คำถามที่พบบ่อย';
-	@override String get wrongEncPassword => 'ถอดรหัสล้มเหลวด้วยรหัสผ่านที่ให้มา โปรดลองป้อนรหัสผ่านอีกครั้ง';
-	@override String get connectionFailed => 'เกิดข้อผิดพลาดเชื่อมต่อกับเซิร์ฟเวอร์ โปรดลองใหม่อีกครั้งในภายหลัง';
-	@override List<dynamic> get encFaq => [
-		_Translations$login$encLoginStep$encFaq$0$th._(_root),
-		_Translations$login$encLoginStep$encFaq$1$th._(_root),
-		_Translations$login$encLoginStep$encFaq$2$th._(_root),
-	];
 }
 
 // Path: profile.quickLinks
@@ -636,17 +613,6 @@ class _Translations$profile$faq$1$th extends Translations$profile$faq$1$en {
 // Path: profile.faq.2
 class _Translations$profile$faq$2$th extends Translations$profile$faq$2$en {
 	_Translations$profile$faq$2$th._(TranslationsTh root) : this._root = root, super.internal(root);
-
-	final TranslationsTh _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'ฉันจะเปลี่ยนรหัสผ่านเข้ารหัสได้อย่างไร?';
-	@override String get a => '0. ตรวจสอบให้แน่ใจว่าการซิงค์เสร็จสมบูรณ์แล้ว (ดูความคืบหน้าการซิงค์บนหน้าจอหลัก)\n1. ออกจากระบบ Ping Notes\n2. ไปที่เว็บไซต์เซิร์ฟเวอร์ของคุณและลบโฟลเดอร์ \'Ping Notes\' การทำเช่นนี้จะลบโน้ตทั้งหมดของคุณออกจากเซิร์ฟเวอร์\n3. เข้าสู่ระบบ Ping Notes อีกครั้ง คุณสามารถเลือกรหัสผ่านการเข้ารหัสใหม่ได้เมื่อเข้าสู่ระบบ\n4. อย่าลืมออกจากระบบและเข้าสู่ระบบ Ping Notes บนอุปกรณ์อื่นๆ ของคุณ';
-}
-
-// Path: profile.faq.3
-class _Translations$profile$faq$3$th extends Translations$profile$faq$3$en {
-	_Translations$profile$faq$3$th._(TranslationsTh root) : this._root = root, super.internal(root);
 
 	final TranslationsTh _root; // ignore: unused_field
 
@@ -780,8 +746,6 @@ class _Translations$editor$menu$th extends Translations$editor$menu$en {
 	@override String get backgroundImageFit => 'ภาพพื้นหลังพอดี';
 	@override String get backgroundPattern => 'ลวดลายพื้นหลัง';
 	@override String get import => 'นำเข้า';
-	@override String get watchServer => 'คอยตรวจสอบการอัปเดตบนเซิร์ฟเวอร์';
-	@override String get watchServerReadOnly => 'การแก้ไขจะถูกปิดใช้งานในขณะที่กำลังเฝ้าดูเซิร์ฟเวอร์';
 	@override late final _Translations$editor$menu$boxFits$th boxFits = _Translations$editor$menu$boxFits$th._(_root);
 	@override late final _Translations$editor$menu$bgPatterns$th bgPatterns = _Translations$editor$menu$bgPatterns$th._(_root);
 }
@@ -806,7 +770,6 @@ class _Translations$editor$readOnlyBanner$th extends Translations$editor$readOnl
 	// Translations
 	@override String get title => 'โหมดอ่านอย่างเดียว';
 	@override String get corrupted => 'โหลดบันทึกไม่สำเร็จ อาจเสียหายหรือยังคงถูกดาวน์โหลดอยู่';
-	@override String get watchingServer => 'คุณกำลังรับชมการอัปเดตบนเซิร์ฟเวอร์ การแก้ไขถูกปิดใช้งานในโหมดนี้';
 }
 
 // Path: editor.versionTooNew
@@ -910,39 +873,6 @@ class _Translations$login$ncLoginStep$loginFlow$th extends Translations$login$nc
 	@override String get pleaseAuthorize => 'โปรดอนุญาตให้ Ping Notes เข้าถึงบัญชี Nextcloud ของคุณ';
 	@override String get followPrompts => 'โปรดทำตามคำแนะนำในหน้าจอ Nextcloud';
 	@override String get browserDidntOpen => 'หน้าเข้าสู่ระบบไม่เปิดใช่ไหม? คลิกที่นี่';
-}
-
-// Path: login.encLoginStep.encFaq.0
-class _Translations$login$encLoginStep$encFaq$0$th extends Translations$login$encLoginStep$encFaq$0$en {
-	_Translations$login$encLoginStep$encFaq$0$th._(TranslationsTh root) : this._root = root, super.internal(root);
-
-	final TranslationsTh _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'รหัสผ่านสำหรับเข้ารหัสคืออะไร? ทำไมต้องใช้รหัสผ่านสองชุด?';
-	@override String get a => 'รหัสผ่าน Nextcloud ใช้สำหรับเข้าถึงระบบคลาวด์ รหัสผ่านจะ "เข้ารหัส" ข้อมูลของคุณก่อนที่จะส่งไปยังระบบคลาวด์ แม้ว่าจะมีผู้อื่นเข้าถึงบัญชี Nextcloud ของคุณได้\nบันทึกของคุณจะยังปลอดภัยและได้รับการเข้ารหัสด้วยรหัสผ่านแยกต่างหาก ซึ่งเป็นการเพิ่มความปลอดภัยอีกชั้นเพื่อปกป้องข้อมูลของคุณ\nไม่มีใครสามารถเข้าถึงบันทึกของคุณบนเซิร์ฟเวอร์ได้หากไม่มีรหัสผ่านเข้ารหัส หมายความว่าหากคุณลืมรหัสผ่านการเข้ารหัส คุณจะเสียสิทธิ์ในการเข้าถึงข้อมูลของคุณเช่นกัน';
-}
-
-// Path: login.encLoginStep.encFaq.1
-class _Translations$login$encLoginStep$encFaq$1$th extends Translations$login$encLoginStep$encFaq$1$en {
-	_Translations$login$encLoginStep$encFaq$1$th._(TranslationsTh root) : this._root = root, super.internal(root);
-
-	final TranslationsTh _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'ฉันยังไม่ได้ตั้งรหัสผ่านสำหรับการเข้ารหัส ฉันจะหารหัสผ่านได้จากที่ไหน?';
-	@override String get a => 'เลือกรหัสผ่านเข้ารหัสใหม่และป้อนลงในช่องด้านบน Ping Notes\nจะสร้างคีย์เข้ารหัสของคุณจากรหัสผ่านนี้โดยอัตโนมัติ';
-}
-
-// Path: login.encLoginStep.encFaq.2
-class _Translations$login$encLoginStep$encFaq$2$th extends Translations$login$encLoginStep$encFaq$2$en {
-	_Translations$login$encLoginStep$encFaq$2$th._(TranslationsTh root) : this._root = root, super.internal(root);
-
-	final TranslationsTh _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'ฉันสามารถใช้รหัสผ่านเดียวกับบัญชี Nextcloud ของฉันได้หรือไม่?';
-	@override String get a => 'ใช่ แต่โปรดจำไว้ว่า หากผู้ดูแลระบบเซิร์ฟเวอร์หรือบุคคลอื่นสามารถเข้าถึงบันทึกของคุณได้ง่ายขึ้น พวกเขาก็อาจเข้าถึงบัญชี Nextcloud ของคุณได้';
 }
 
 // Path: editor.menu.boxFits

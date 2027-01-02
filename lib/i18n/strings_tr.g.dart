@@ -154,7 +154,6 @@ class _Translations$login$tr extends Translations$login$en {
 	]);
 	@override late final _Translations$login$status$tr status = _Translations$login$status$tr._(_root);
 	@override late final _Translations$login$ncLoginStep$tr ncLoginStep = _Translations$login$ncLoginStep$tr._(_root);
-	@override late final _Translations$login$encLoginStep$tr encLoginStep = _Translations$login$encLoginStep$tr._(_root);
 }
 
 // Path: profile
@@ -175,7 +174,6 @@ class _Translations$profile$tr extends Translations$profile$en {
 		_Translations$profile$faq$0$tr._(_root),
 		_Translations$profile$faq$1$tr._(_root),
 		_Translations$profile$faq$2$tr._(_root),
-		_Translations$profile$faq$3$tr._(_root),
 	];
 }
 
@@ -564,7 +562,6 @@ class _Translations$login$status$tr extends Translations$login$status$en {
 	@override String get loggedOut => 'Çıkış yapıldı';
 	@override String get tapToLogin => 'Nextcloud oturumu açmak için tıklayın';
 	@override String hi({required Object u}) => 'Merhaba, ${u}!';
-	@override String get almostDone => 'Senkronizasyona hazırız, giriş yapmayı tamamlamak için tıklayın';
 	@override String get loggedIn => 'Nextcloud\'a giriş yapıldı';
 }
 
@@ -579,26 +576,6 @@ class _Translations$login$ncLoginStep$tr extends Translations$login$ncLoginStep$
 	@override String get serverUrl => 'Sunucu URL\'i';
 	@override String get loginWithNextcloud => 'Nextcloud ile giriş yap';
 	@override late final _Translations$login$ncLoginStep$loginFlow$tr loginFlow = _Translations$login$ncLoginStep$loginFlow$tr._(_root);
-}
-
-// Path: login.encLoginStep
-class _Translations$login$encLoginStep$tr extends Translations$login$encLoginStep$en {
-	_Translations$login$encLoginStep$tr._(TranslationsTr root) : this._root = root, super.internal(root);
-
-	final TranslationsTr _root; // ignore: unused_field
-
-	// Translations
-	@override String get enterEncPassword => 'Verilerinizi korumak için lütfen şifreleme parolanızı girin:';
-	@override String get newToPing => 'Ping Notes\'da ilk seferiniz mi? Yeni bir şifreleme parolası girin.';
-	@override String get encPassword => 'Şifreleme parolası';
-	@override String get encFaqTitle => 'Sıkça sorulan sorular';
-	@override String get wrongEncPassword => 'Verilen parola ile şifre çözülemedi. Lütfen parolayı tekrar girin.';
-	@override String get connectionFailed => 'Sunucuya bağlanılamadı. Lütfen daha sonra tekrar deneyin.';
-	@override List<dynamic> get encFaq => [
-		_Translations$login$encLoginStep$encFaq$0$tr._(_root),
-		_Translations$login$encLoginStep$encFaq$1$tr._(_root),
-		_Translations$login$encLoginStep$encFaq$2$tr._(_root),
-	];
 }
 
 // Path: profile.quickLinks
@@ -637,17 +614,6 @@ class _Translations$profile$faq$1$tr extends Translations$profile$faq$1$en {
 // Path: profile.faq.2
 class _Translations$profile$faq$2$tr extends Translations$profile$faq$2$en {
 	_Translations$profile$faq$2$tr._(TranslationsTr root) : this._root = root, super.internal(root);
-
-	final TranslationsTr _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Şifreleme parolamı nasıl değiştirebilirim?';
-	@override String get a => '"1. Ping Notes\'dan çıkış yap. Veri kaybı yaşamamak için çıkış yapmadan önce senkronizasyonun tamamlandığından emin olun (ana sayfada senkronizasyon ilerlemesini görebilirsiniz)."\n2. Sunucu websitesine gidin ve \'Ping Notes\' klasörünü silin. Bu sunucudaki tüm notları silecek.\n"3. Ping Notes\'a giriş yap. Tekrar giriş yaparken yeni şifreleme parolanızı belirleyebilirsiniz.\n4. Diğer cihazlarınızda da Ping Notes\'dan çıkış yapıp tekrar giriş yapmayı unutmayın.';
-}
-
-// Path: profile.faq.3
-class _Translations$profile$faq$3$tr extends Translations$profile$faq$3$en {
-	_Translations$profile$faq$3$tr._(TranslationsTr root) : this._root = root, super.internal(root);
 
 	final TranslationsTr _root; // ignore: unused_field
 
@@ -781,8 +747,6 @@ class _Translations$editor$menu$tr extends Translations$editor$menu$en {
 	@override String get backgroundImageFit => 'Arkaplan görüntüsünü sığdır';
 	@override String get backgroundPattern => 'Arkaplan deseni';
 	@override String get import => 'İçe aktar';
-	@override String get watchServer => 'Sunucudaki değişiklikleri izle';
-	@override String get watchServerReadOnly => 'Sunucu izlenirken düzenleme yapılamaz';
 	@override late final _Translations$editor$menu$boxFits$tr boxFits = _Translations$editor$menu$boxFits$tr._(_root);
 	@override late final _Translations$editor$menu$bgPatterns$tr bgPatterns = _Translations$editor$menu$bgPatterns$tr._(_root);
 }
@@ -806,7 +770,6 @@ class _Translations$editor$readOnlyBanner$tr extends Translations$editor$readOnl
 
 	// Translations
 	@override String get title => 'Yalnızca okunabilir mod';
-	@override String get watchingServer => 'Şu an sunucudaki güncellemeler için bekliyorsunuz. Bu modda düzenleme devre dışıdır.';
 	@override String get corrupted => 'Not açılamadı. Bozulmuş veya hala indirilmekte olabilir.';
 }
 
@@ -912,39 +875,6 @@ class _Translations$login$ncLoginStep$loginFlow$tr extends Translations$login$nc
 	@override String get pleaseAuthorize => 'Lütfen Ping Notes\'ın Nextcloud hesabınıza erişmesine izin verin';
 	@override String get followPrompts => 'Lütfen Nextcloud arayüzündeki aşamaları takip edin';
 	@override String get browserDidntOpen => 'Giriş sayfası açılmadıysa buraya tıklayın';
-}
-
-// Path: login.encLoginStep.encFaq.0
-class _Translations$login$encLoginStep$encFaq$0$tr extends Translations$login$encLoginStep$encFaq$0$en {
-	_Translations$login$encLoginStep$encFaq$0$tr._(TranslationsTr root) : this._root = root, super.internal(root);
-
-	final TranslationsTr _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Şifreleme parolası nedir? Neden iki parola kullanıyorum?';
-	@override String get a => 'Nextcloud parolası bulutta oturum açmak için kullanılıyor. Şifreleme parolası ise verilerinizi buluta aktarmadan önce gizlemek için kullanılıyor.\nEğer birisi Nextcloud hesabınızı ele geçirseydi bile notlarınız güvenli ve şifreli kalmaya devam edecekti. Böylece ikinci bir güvenlik katmanı sağlamış oluyoruz.\nBuluttaki verilerinize, şifreleme parolası olmayan kimse erişemez; dolayısıyla bu parolayı kaybetmeniz durumunda siz de erişemezsiniz.';
-}
-
-// Path: login.encLoginStep.encFaq.1
-class _Translations$login$encLoginStep$encFaq$1$tr extends Translations$login$encLoginStep$encFaq$1$en {
-	_Translations$login$encLoginStep$encFaq$1$tr._(TranslationsTr root) : this._root = root, super.internal(root);
-
-	final TranslationsTr _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Henüz bir şifreleme parolası belirlemedim. Nereden alacağım?';
-	@override String get a => 'Yeni bir şifreleme parolası belirleyip yukarıya yazın.\nPing Notes şifreleme anahtarını bu parolayı kullanarak üretecek.';
-}
-
-// Path: login.encLoginStep.encFaq.2
-class _Translations$login$encLoginStep$encFaq$2$tr extends Translations$login$encLoginStep$encFaq$2$en {
-	_Translations$login$encLoginStep$encFaq$2$tr._(TranslationsTr root) : this._root = root, super.internal(root);
-
-	final TranslationsTr _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Nextcloud parolamla şifreleme parolam aynı olabilir mi?';
-	@override String get a => 'Evet fakat unutmayın ki bu durumda Nextcloud parolanıza sahip herhangi birisi notlarınıza da erişebilir.';
 }
 
 // Path: editor.menu.boxFits

@@ -206,7 +206,6 @@ class Translations$login$en {
 
 	late final Translations$login$status$en status = Translations$login$status$en.internal(_root);
 	late final Translations$login$ncLoginStep$en ncLoginStep = Translations$login$ncLoginStep$en.internal(_root);
-	late final Translations$login$encLoginStep$en encLoginStep = Translations$login$encLoginStep$en.internal(_root);
 }
 
 // Path: profile
@@ -241,7 +240,6 @@ class Translations$profile$en {
 		Translations$profile$faq$0$en.internal(_root),
 		Translations$profile$faq$1$en.internal(_root),
 		Translations$profile$faq$2$en.internal(_root),
-		Translations$profile$faq$3$en.internal(_root),
 	];
 }
 
@@ -894,9 +892,6 @@ class Translations$login$status$en {
 	/// en: 'Hi, $u!'
 	String hi({required Object u}) => 'Hi, ${u}!';
 
-	/// en: 'Almost ready for syncing, tap to finish logging in'
-	String get almostDone => 'Almost ready for syncing, tap to finish logging in';
-
 	/// en: 'Logged in with Nextcloud'
 	String get loggedIn => 'Logged in with Nextcloud';
 }
@@ -918,40 +913,10 @@ class Translations$login$ncLoginStep$en {
 	/// en: 'Login with Nextcloud'
 	String get loginWithNextcloud => 'Login with Nextcloud';
 
+	/// en: 'The Ping format is not encrypted: your notes can be read without the app, like any text file. If you keep them on a server (such as Google Drive), whoever runs the server (Google) could read them. Ping sends nothing to the author of the app.'
+	String get notEncrypted => 'The Ping format is not encrypted: your notes can be read without the app, like any text file. If you keep them on a server (such as Google Drive), whoever runs the server (Google) could read them. Ping sends nothing to the author of the app.';
+
 	late final Translations$login$ncLoginStep$loginFlow$en loginFlow = Translations$login$ncLoginStep$loginFlow$en.internal(_root);
-}
-
-// Path: login.encLoginStep
-class Translations$login$encLoginStep$en {
-	Translations$login$encLoginStep$en.internal(this._root);
-
-	final Translations _root; // ignore: unused_field
-
-	// Translations
-
-	/// en: 'To protect your data, please enter your encryption password:'
-	String get enterEncPassword => 'To protect your data, please enter your encryption password:';
-
-	/// en: 'New to Ping Notes? Just enter a new encryption password.'
-	String get newToPing => 'New to Ping Notes? Just enter a new encryption password.';
-
-	/// en: 'Encryption password'
-	String get encPassword => 'Encryption password';
-
-	/// en: 'Frequently asked questions'
-	String get encFaqTitle => 'Frequently asked questions';
-
-	/// en: 'Decryption failed with the provided password. Please try entering it again.'
-	String get wrongEncPassword => 'Decryption failed with the provided password. Please try entering it again.';
-
-	/// en: 'Something went wrong connecting to the server. Please try again later.'
-	String get connectionFailed => 'Something went wrong connecting to the server. Please try again later.';
-
-	List<dynamic> get encFaq => [
-		Translations$login$encLoginStep$encFaq$0$en.internal(_root),
-		Translations$login$encLoginStep$encFaq$1$en.internal(_root),
-		Translations$login$encLoginStep$encFaq$2$en.internal(_root),
-	];
 }
 
 // Path: profile.quickLinks
@@ -1002,21 +967,6 @@ class Translations$profile$faq$1$en {
 // Path: profile.faq.2
 class Translations$profile$faq$2$en {
 	Translations$profile$faq$2$en.internal(this._root);
-
-	final Translations _root; // ignore: unused_field
-
-	// Translations
-
-	/// en: 'How do I change my encryption password?'
-	String get q => 'How do I change my encryption password?';
-
-	/// en: '0. Make sure syncing is complete (see the sync progress on the home screen). 1. Log out of Ping Notes. 2. Go to your server website and delete your 'Ping Notes' folder. This will delete all your notes from the server. 3. Log back in to Ping Notes. You can choose a new encryption password when logging in. 4. Don't forget to log out and log back in to Ping Notes on your other devices too.'
-	String get a => '0. Make sure syncing is complete (see the sync progress on the home screen).\n1. Log out of Ping Notes.\n2. Go to your server website and delete your \'Ping Notes\' folder. This will delete all your notes from the server.\n3. Log back in to Ping Notes. You can choose a new encryption password when logging in.\n4. Don\'t forget to log out and log back in to Ping Notes on your other devices too.';
-}
-
-// Path: profile.faq.3
-class Translations$profile$faq$3$en {
-	Translations$profile$faq$3$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -1283,12 +1233,6 @@ class Translations$editor$menu$en {
 	/// en: 'Import'
 	String get import => 'Import';
 
-	/// en: 'Watch for updates on the server'
-	String get watchServer => 'Watch for updates on the server';
-
-	/// en: 'Editing is disabled while watching the server'
-	String get watchServerReadOnly => 'Editing is disabled while watching the server';
-
 	late final Translations$editor$menu$boxFits$en boxFits = Translations$editor$menu$boxFits$en.internal(_root);
 	late final Translations$editor$menu$bgPatterns$en bgPatterns = Translations$editor$menu$bgPatterns$en.internal(_root);
 }
@@ -1318,9 +1262,6 @@ class Translations$editor$readOnlyBanner$en {
 
 	/// en: 'Read-only mode'
 	String get title => 'Read-only mode';
-
-	/// en: 'You are currently watching for updates on the server. Editing is disabled in this mode.'
-	String get watchingServer => 'You are currently watching for updates on the server. Editing is disabled in this mode.';
 
 	/// en: 'Failed to load note. It may be corrupted or still being downloaded.'
 	String get corrupted => 'Failed to load note. It may be corrupted or still being downloaded.';
@@ -1484,51 +1425,6 @@ class Translations$login$ncLoginStep$loginFlow$en {
 
 	/// en: 'Login page didn't open? Click here'
 	String get browserDidntOpen => 'Login page didn\'t open? Click here';
-}
-
-// Path: login.encLoginStep.encFaq.0
-class Translations$login$encLoginStep$encFaq$0$en {
-	Translations$login$encLoginStep$encFaq$0$en.internal(this._root);
-
-	final Translations _root; // ignore: unused_field
-
-	// Translations
-
-	/// en: 'What is an encryption password? Why use two passwords?'
-	String get q => 'What is an encryption password? Why use two passwords?';
-
-	/// en: 'The Nextcloud password is used to access the cloud. The encryption password "scrambles" your data before it ever reaches the cloud. Even if someone gains access to your Nextcloud account, your notes will remain safe and encrypted with a separate password. This provides you a second layer of security to protect your data. No-one can access your notes on the server without your encryption password, but this also means that if you forget your encryption password, you will lose access to your data.'
-	String get a => 'The Nextcloud password is used to access the cloud. The encryption password "scrambles" your data before it ever reaches the cloud.\nEven if someone gains access to your Nextcloud account, your notes will remain safe and encrypted with a separate password. This provides you a second layer of security to protect your data.\nNo-one can access your notes on the server without your encryption password, but this also means that if you forget your encryption password, you will lose access to your data.';
-}
-
-// Path: login.encLoginStep.encFaq.1
-class Translations$login$encLoginStep$encFaq$1$en {
-	Translations$login$encLoginStep$encFaq$1$en.internal(this._root);
-
-	final Translations _root; // ignore: unused_field
-
-	// Translations
-
-	/// en: 'I haven't set an encryption password yet. Where do I get it?'
-	String get q => 'I haven\'t set an encryption password yet. Where do I get it?';
-
-	/// en: 'Choose a new encryption password and enter it above. Ping Notes will generate your encryption keys from this password automatically.'
-	String get a => 'Choose a new encryption password and enter it above.\nPing Notes will generate your encryption keys from this password automatically.';
-}
-
-// Path: login.encLoginStep.encFaq.2
-class Translations$login$encLoginStep$encFaq$2$en {
-	Translations$login$encLoginStep$encFaq$2$en.internal(this._root);
-
-	final Translations _root; // ignore: unused_field
-
-	// Translations
-
-	/// en: 'Can I use the same password as my Nextcloud account?'
-	String get q => 'Can I use the same password as my Nextcloud account?';
-
-	/// en: 'Yes, but keep in mind that it would be easier for the server administrator or someone else to access your notes if they gain access to your Nextcloud account.'
-	String get a => 'Yes, but keep in mind that it would be easier for the server administrator or someone else to access your notes if they gain access to your Nextcloud account.';
 }
 
 // Path: editor.menu.boxFits

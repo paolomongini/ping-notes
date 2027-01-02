@@ -194,7 +194,6 @@ login:
     loggedOut: ログアウト
     tapToLogin: タップしてNextcloudにログイン
     hi: こんにちは、$u!
-    almostDone: 同期の準備がほぼ完了しました。タップしてログインを完了してください。
     loggedIn: Nextcloudでログイン
   ncLoginStep:
     whereToStoreData: "データを保存する場所を選択してください:"
@@ -204,20 +203,6 @@ login:
       pleaseAuthorize: Ping Notes に登録して、あなたのNextcloudアカウントにアクセスしてください
       followPrompts: Nextcloud のプロンプトに従ってください
       browserDidntOpen: ログインページが開かなかった場合はここをクリック
-  encLoginStep:
-    enterEncPassword: "データを保護するために、暗号化パスワードを入力してください:"
-    newToPing: Ping Notes は初めてですか？新しい暗号化パスワードを入力するだけです。
-    encPassword: 暗号化パスワード
-    encFaqTitle: よくある質問
-    wrongEncPassword: 入力されたパスワードでは、復号に失敗しました。 もう一度入力してください。
-    connectionFailed: サーバ接続時に問題が発生しました。後でもう一度お試しください.
-    encFaq:
-    - q: 暗号化パスワードとは何ですか？なぜ2つのパスワードを使用するのですか？
-    - q: 暗号化パスワードは未設定です。 どこで設定できますか？
-      a: |-
-        両方に新しい暗号化パスワードを入力してください。
-        Ping Notes は自動で新しい暗号化キーを生成します。
-    - q: Nextcloud アカウントと同じパスワードを使うことはできますか?
 profile:
   title: プロフィール
   logout: ログアウト
@@ -232,12 +217,6 @@ profile:
     a: いいえ。メモはデバイスとサーバーの両方に残ります。ログインし直すまで、サーバーとは同期されません。データを失わないように、ログアウトする前に同期が完了したことを確認してください（ホーム画面の同期進行状況をご覧ください）。
   - q: Nextcloudのパスワードを変更する方法を教えてください
     a: サーバーのウェブサイトにアクセスし、ログインします。「設定」>「セキュリティ」>「パスワードの変更」を選択します。パスワード変更後は、Ping Notesからログアウトし、再度ログインする必要があります。
-  - q: 暗号化パスワードの変更方法を教えてください。
-    a: |-
-      1. Ping Notesからログアウトする。データが失われないように、ログアウトする前に同期が完了していることを確認してください（ホーム画面で同期の進行状況を確認できます）。
-      2. サーバーのウェブサイトにアクセスし、「Ping Notes」フォルダを削除してください。これにより、サーバーからすべてのメモが削除されます。
-      3. セーバーに再ログインする。ログイン時に新しい暗号化パスワードを選択できます。
-      4. 他のデバイスでもログアウトしてログインし直すことをお忘れなく。
   - q: アカウントを削除するにはどうすればよいですか？
     a: "上部の\"@:profile.quickLinks.deleteAccount\"ボタンをタップし、必要であればログインしてください。サードパーティのサーバーをご利用の場合、アカウントを削除するオプションがない場合があります。詳細については、ご利用のサーバープライバシーポリシーをご確認ください。"
   quotaUsageUncapped(OUTDATED): $used を使用しています
@@ -325,8 +304,6 @@ editor:
     lineThicknessDescription: 背景の線の太さ
     backgroundPattern: 背景パターン
     import: インポート
-    watchServer: サーバのアップデートを見る
-    watchServerReadOnly: サーバーに接続できないときは、編集できません
     boxFits:
       fill: 貼る
       cover: カバー
@@ -347,7 +324,6 @@ editor:
     message(OUTDATED): "PDFファイルは画像として追加できません。その場合は「@:editor.menu.import > PDF」を使用してください。"
   readOnlyBanner:
     title: 読み取り専用モード
-    watchingServer: 現在、サーバーの更新を待っています。 このモードで編集が無効になっています.
     corrupted: メモの読み込みに失敗しました。メモが破損しているか、ダウンロード中である可能性があります。
   versionTooNew:
     title: このメモは新しいバージョンのPing Notesを使用して編集されたものです

@@ -148,7 +148,6 @@ class _Translations$login$ko extends Translations$login$en {
 	@override late final _Translations$login$form$ko form = _Translations$login$form$ko._(_root);
 	@override late final _Translations$login$status$ko status = _Translations$login$status$ko._(_root);
 	@override late final _Translations$login$ncLoginStep$ko ncLoginStep = _Translations$login$ncLoginStep$ko._(_root);
-	@override late final _Translations$login$encLoginStep$ko encLoginStep = _Translations$login$encLoginStep$ko._(_root);
 	@override String get title => '로그인';
 	@override TextSpan notYou({required InlineSpanBuilder undoLogin}) => TextSpan(children: [
 		const TextSpan(text: '당신이 아니라고요? '),
@@ -168,7 +167,6 @@ class _Translations$profile$ko extends Translations$profile$en {
 		_Translations$profile$faq$0$ko._(_root),
 		_Translations$profile$faq$1$ko._(_root),
 		_Translations$profile$faq$2$ko._(_root),
-		_Translations$profile$faq$3$ko._(_root),
 	];
 	@override String get title => '내 프로필';
 	@override String get logout => '로그아웃';
@@ -563,7 +561,6 @@ class _Translations$login$status$ko extends Translations$login$status$en {
 	@override String get loggedOut => '로그아웃됨';
 	@override String get tapToLogin => 'Nextcloud로 로그인하려면 탭하세요';
 	@override String hi({required Object u}) => '안녕하세요, ${u}!';
-	@override String get almostDone => '동기화 준비가 거의 완료되었습니다. 로그인하려면 탭하세요.';
 	@override String get loggedIn => 'Nextcloud로 로그인했습니다';
 }
 
@@ -578,26 +575,6 @@ class _Translations$login$ncLoginStep$ko extends Translations$login$ncLoginStep$
 	@override String get whereToStoreData => '데이터를 어디에 저장할지 선택하세요:';
 	@override String get serverUrl => '서버 URL';
 	@override String get loginWithNextcloud => 'Nextcloud로 로그인하기';
-}
-
-// Path: login.encLoginStep
-class _Translations$login$encLoginStep$ko extends Translations$login$encLoginStep$en {
-	_Translations$login$encLoginStep$ko._(TranslationsKo root) : this._root = root, super.internal(root);
-
-	final TranslationsKo _root; // ignore: unused_field
-
-	// Translations
-	@override List<dynamic> get encFaq => [
-		_Translations$login$encLoginStep$encFaq$0$ko._(_root),
-		_Translations$login$encLoginStep$encFaq$1$ko._(_root),
-		_Translations$login$encLoginStep$encFaq$2$ko._(_root),
-	];
-	@override String get enterEncPassword => '데이터를 보호하려면 암호화 비밀번호를 입력하십시오:';
-	@override String get newToPing => 'Ping Notes를 처음 사용하시나요? 새 암호만 입력하세요.';
-	@override String get encPassword => '암호화 비밀번호';
-	@override String get encFaqTitle => '자주 묻는 질문';
-	@override String get wrongEncPassword => '제공된 비밀번호로 복호화에 실패했습니다. 다시 입력해 주세요.';
-	@override String get connectionFailed => '서버에 연결하는 중 문제가 발생했습니다. 나중에 다시 시도해 주세요.';
 }
 
 // Path: profile.quickLinks
@@ -636,17 +613,6 @@ class _Translations$profile$faq$1$ko extends Translations$profile$faq$1$en {
 // Path: profile.faq.2
 class _Translations$profile$faq$2$ko extends Translations$profile$faq$2$en {
 	_Translations$profile$faq$2$ko._(TranslationsKo root) : this._root = root, super.internal(root);
-
-	final TranslationsKo _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => '암호화 비밀번호를 변경하려면 어떻게 해야 하나요?';
-	@override String get a => '0. 동기화가 완료되었는지 확인하세요 (홈 화면에서 동기화 진행 상황을 확인하세요).\n1. Ping Notes에서 로그아웃합니다.\n2. 서버 웹사이트로 이동하여 \'Ping Notes\' 폴더를 삭제합니다. 이렇게 하면 서버의 모든 메모가 삭제됩니다.\n3. Ping Notes에 다시 로그인합니다. 로그인할 때 새 암호화를 선택할 수 있습니다.\n4. 다른 기기에서도 Ping Notes에서 로그아웃했다가 다시 로그인하는 것을 잊지 마세요.';
-}
-
-// Path: profile.faq.3
-class _Translations$profile$faq$3$ko extends Translations$profile$faq$3$en {
-	_Translations$profile$faq$3$ko._(TranslationsKo root) : this._root = root, super.internal(root);
 
 	final TranslationsKo _root; // ignore: unused_field
 
@@ -782,8 +748,6 @@ class _Translations$editor$menu$ko extends Translations$editor$menu$en {
 	@override String get backgroundImageFit => '배경 이미지 맞춤';
 	@override String get backgroundPattern => '배경 패턴';
 	@override String get import => '가져오기';
-	@override String get watchServer => '서버 업데이트를 확인하세요';
-	@override String get watchServerReadOnly => '서버를 시청하는 동안 편집이 비활성화됩니다.';
 }
 
 // Path: editor.photoPdfError
@@ -805,7 +769,6 @@ class _Translations$editor$readOnlyBanner$ko extends Translations$editor$readOnl
 
 	// Translations
 	@override String get title => '읽기 전용 모드';
-	@override String get watchingServer => '현재 서버의 업데이트를 확인 중입니다. 이 모드에서는 편집이 비활성화되어 있습니다.';
 	@override String get corrupted => '노드를 불러오는 데 실패했습니다. 손상되었거나 아직 다운로드 중일 수 있습니다.';
 }
 
@@ -910,39 +873,6 @@ class _Translations$login$ncLoginStep$loginFlow$ko extends Translations$login$nc
 	@override String get pleaseAuthorize => 'Ping Notes에게 귀하의 Nextcloud 계정에 액세스할 수 있는 권한을 부여해 주세요.';
 	@override String get followPrompts => 'Nextcloud 인터페이스의 프롬프트를 따르세요';
 	@override String get browserDidntOpen => '로그인 페이지가 열리지 않았나요? 여기를 클릭하세요';
-}
-
-// Path: login.encLoginStep.encFaq.0
-class _Translations$login$encLoginStep$encFaq$0$ko extends Translations$login$encLoginStep$encFaq$0$en {
-	_Translations$login$encLoginStep$encFaq$0$ko._(TranslationsKo root) : this._root = root, super.internal(root);
-
-	final TranslationsKo _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => '암호화 비밀번호란 무엇인가요? 왜 두 개의 비밀번호를 사용해야 하나요?';
-	@override String get a => 'Nextcloud 비밀번호는 클라우드에 접속하는 데 사용됩니다. 암호화 비밀번호는 데이터가 클라우드에 도달하기 전에 데이터를 "난독화"합니다.\n누군가가 Nextcloud 계정에 접근하더라도 별도의 비밀번호로 메모가 안전하게 암호화되어 보호됩니다. 이는 데이터를 보호하기 위한 두 번째 보안 계층을 제공합니다.\n암호화 비밀번호 없이는 서버에서 누구도 귀하의 메모에 접근할 수 없지만, 이는 또한 암호화 비밀번호를 잊어버리면 데이터에 액세스할 수 없다는 것을 의미합니다.';
-}
-
-// Path: login.encLoginStep.encFaq.1
-class _Translations$login$encLoginStep$encFaq$1$ko extends Translations$login$encLoginStep$encFaq$1$en {
-	_Translations$login$encLoginStep$encFaq$1$ko._(TranslationsKo root) : this._root = root, super.internal(root);
-
-	final TranslationsKo _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => '아직 암호화 비밀번호를 설정하지 않았습니다. 어디서 받을 수 있나요?';
-	@override String get a => '새로운 암호화 비밀번호를 선택하고 위에 입력하세요.\nPing Notes가 이 비밀번호로부터 암호화 키를 자동으로 생성할 것입니다.';
-}
-
-// Path: login.encLoginStep.encFaq.2
-class _Translations$login$encLoginStep$encFaq$2$ko extends Translations$login$encLoginStep$encFaq$2$en {
-	_Translations$login$encLoginStep$encFaq$2$ko._(TranslationsKo root) : this._root = root, super.internal(root);
-
-	final TranslationsKo _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Nextcloud 계정과 동일한 비밀번호를 사용할 수 있나요?';
-	@override String get a => '네, 하지만 서버 관리자나 다른 사람이 귀하의 Nextcloud 계정에 접근할 경우 귀하의 메모에 접근하기가 더 쉬울 수 있다는 점을 염두에 두시기 바랍니다.';
 }
 
 // Path: editor.menu.boxFits

@@ -29,7 +29,6 @@ class _ReadOnlyBannerState extends State<ReadOnlyBanner> {
     null => _lastSubtitle,
     .placeholder => _lastSubtitle,
     .versionTooNew => t.editor.versionTooNew.title,
-    .watchingServer => t.editor.readOnlyBanner.watchingServer,
     .corrupted => t.editor.readOnlyBanner.corrupted,
   };
 

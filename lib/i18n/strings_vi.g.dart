@@ -154,7 +154,6 @@ class _Translations$login$vi extends Translations$login$en {
 	]);
 	@override late final _Translations$login$status$vi status = _Translations$login$status$vi._(_root);
 	@override late final _Translations$login$ncLoginStep$vi ncLoginStep = _Translations$login$ncLoginStep$vi._(_root);
-	@override late final _Translations$login$encLoginStep$vi encLoginStep = _Translations$login$encLoginStep$vi._(_root);
 }
 
 // Path: profile
@@ -174,7 +173,6 @@ class _Translations$profile$vi extends Translations$profile$en {
 		_Translations$profile$faq$0$vi._(_root),
 		_Translations$profile$faq$1$vi._(_root),
 		_Translations$profile$faq$2$vi._(_root),
-		_Translations$profile$faq$3$vi._(_root),
 	];
 	@override String quotaUsageUncapped({required Object used}) => 'Bạn đang sử dụng ${used}';
 }
@@ -564,7 +562,6 @@ class _Translations$login$status$vi extends Translations$login$status$en {
 	@override String get loggedOut => 'Đăng xuất';
 	@override String get tapToLogin => 'Ấn để đăng nhập bằng Nextcloud';
 	@override String hi({required Object u}) => 'Xin chào, ${u}!';
-	@override String get almostDone => 'Sắp xong rồi, chạm vào màn hình để hoàn tất đăng nhập';
 	@override String get loggedIn => 'Đã đăng nhập bằng Nextcloud';
 }
 
@@ -579,26 +576,6 @@ class _Translations$login$ncLoginStep$vi extends Translations$login$ncLoginStep$
 	@override String get serverUrl => 'Đường dẫn máy chủ';
 	@override String get loginWithNextcloud => 'Đăng nhập bằng Nextcloud';
 	@override late final _Translations$login$ncLoginStep$loginFlow$vi loginFlow = _Translations$login$ncLoginStep$loginFlow$vi._(_root);
-}
-
-// Path: login.encLoginStep
-class _Translations$login$encLoginStep$vi extends Translations$login$encLoginStep$en {
-	_Translations$login$encLoginStep$vi._(TranslationsVi root) : this._root = root, super.internal(root);
-
-	final TranslationsVi _root; // ignore: unused_field
-
-	// Translations
-	@override String get enterEncPassword => 'Để bảo vệ dữ liệu của bạn, hãy nhập mật khẩu bạn muốn sử dụng để mã hóa chúng:';
-	@override String get newToPing => 'Người mới tới? Bạn chỉ cần nhập một mật khẩu mã hóa mới.';
-	@override String get encPassword => 'Mật khẩu mã hóa';
-	@override String get encFaqTitle => 'Các câu hỏi thường gặp';
-	@override String get wrongEncPassword => 'Không thể giải mã với khóa mã hóa được cung cấp. Hãy nhập lại.';
-	@override String get connectionFailed => 'Đã xảy ra lỗi khi kết nối đến máy chủ. Vui lòng thử lại sau.';
-	@override List<dynamic> get encFaq => [
-		_Translations$login$encLoginStep$encFaq$0$vi._(_root),
-		_Translations$login$encLoginStep$encFaq$1$vi._(_root),
-		_Translations$login$encLoginStep$encFaq$2$vi._(_root),
-	];
 }
 
 // Path: profile.quickLinks
@@ -637,17 +614,6 @@ class _Translations$profile$faq$1$vi extends Translations$profile$faq$1$en {
 // Path: profile.faq.2
 class _Translations$profile$faq$2$vi extends Translations$profile$faq$2$en {
 	_Translations$profile$faq$2$vi._(TranslationsVi root) : this._root = root, super.internal(root);
-
-	final TranslationsVi _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Làm sao để thay đổi mật khẩu mã hóa?';
-	@override String get a => '0. Hãy đảm bảo quá trình đồng bộ đã hoàn tất (kiểm tra tiến trình đồng bộ tại màn hình chính).\n1. Đăng xuất khỏi Ping Notes.\n2. Truy cập vào trang web máy chủ của bạn và xóa thư mục \'Ping Notes\'. Thao tác này sẽ xóa tất cả ghi chú của bạn khỏi máy chủ.\n3. Đăng nhập lại vào Ping Notes. Bạn có thể chọn một mật khẩu mã hóa mới khi đăng nhập.\n4. Đừng quên đăng xuất và đăng nhập lại vào Ping Notes trên các thiết bị khác của bạn nữa nhé.';
-}
-
-// Path: profile.faq.3
-class _Translations$profile$faq$3$vi extends Translations$profile$faq$3$en {
-	_Translations$profile$faq$3$vi._(TranslationsVi root) : this._root = root, super.internal(root);
 
 	final TranslationsVi _root; // ignore: unused_field
 
@@ -781,8 +747,6 @@ class _Translations$editor$menu$vi extends Translations$editor$menu$en {
 	@override String get backgroundImageFit => 'Khớp hình nền';
 	@override String get backgroundPattern => 'Họa tiết nền';
 	@override String get import => 'Nhập tệp';
-	@override String get watchServer => 'Theo dõi cập nhật từ máy chủ';
-	@override String get watchServerReadOnly => 'Không thể chỉnh sửa khi đang cập nhật từ máy chủ';
 	@override late final _Translations$editor$menu$boxFits$vi boxFits = _Translations$editor$menu$boxFits$vi._(_root);
 	@override late final _Translations$editor$menu$bgPatterns$vi bgPatterns = _Translations$editor$menu$bgPatterns$vi._(_root);
 }
@@ -806,7 +770,6 @@ class _Translations$editor$readOnlyBanner$vi extends Translations$editor$readOnl
 
 	// Translations
 	@override String get title => 'Chỉ đọc';
-	@override String get watchingServer => 'Đang theo dõi cập nhật từ máy chủ. Không thể chỉnh sửa lúc này.';
 	@override String get corrupted => 'Không thể tải ghi chú. Tệp có thể bị lỗi hoặc vẫn đang được tải xuống.';
 }
 
@@ -912,39 +875,6 @@ class _Translations$login$ncLoginStep$loginFlow$vi extends Translations$login$nc
 	@override String get pleaseAuthorize => 'Vui lòng cho phép Ping Notes truy cập vào tài khoản Nextcloud của bạn';
 	@override String get followPrompts => 'Vui lòng làm theo các hướng dẫn trên giao diện Nextcloud';
 	@override String get browserDidntOpen => 'Trang đăng nhập không xuất hiện? Hãy ấn vào đây';
-}
-
-// Path: login.encLoginStep.encFaq.0
-class _Translations$login$encLoginStep$encFaq$0$vi extends Translations$login$encLoginStep$encFaq$0$en {
-	_Translations$login$encLoginStep$encFaq$0$vi._(TranslationsVi root) : this._root = root, super.internal(root);
-
-	final TranslationsVi _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Mật khẩu mã hóa là gì? Tại sao lại phải dùng hai mật khẩu?';
-	@override String get a => 'Mật khẩu Nextcloud được dùng để truy cập vào lưu trữ đám mây. Còn mật khẩu mã hóa sẽ "trộn lẫn" dữ liệu của bạn trước khi chúng được gửi lên đám mây đó.\nNgay cả khi có ai đó đột nhập được vào tài khoản Nextcloud, các ghi chú của bạn vẫn sẽ an toàn vì đã được mã hóa bằng một mật khẩu riêng biệt. Điều này tạo ra một lớp bảo mật thứ hai để bảo vệ dữ liệu của bạn.\nKhông ai có thể xem ghi chú trên máy chủ nếu không có mật khẩu mã hóa. Tuy nhiên, điều này cũng đồng nghĩa với việc nếu bạn quên mật khẩu mã hóa, bạn sẽ mất quyền truy cập vào dữ liệu của chính mình.';
-}
-
-// Path: login.encLoginStep.encFaq.1
-class _Translations$login$encLoginStep$encFaq$1$vi extends Translations$login$encLoginStep$encFaq$1$en {
-	_Translations$login$encLoginStep$encFaq$1$vi._(TranslationsVi root) : this._root = root, super.internal(root);
-
-	final TranslationsVi _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Tôi chưa thiết lập mật khẩu mã hóa. Tôi có thể tạo nó ở đâu?';
-	@override String get a => 'Hãy chọn một mật khẩu mã hóa mới và nhập vào ô bên trên.\nPing Notes sẽ tự động tạo các khóa mã hóa cho bạn từ mật khẩu này.';
-}
-
-// Path: login.encLoginStep.encFaq.2
-class _Translations$login$encLoginStep$encFaq$2$vi extends Translations$login$encLoginStep$encFaq$2$en {
-	_Translations$login$encLoginStep$encFaq$2$vi._(TranslationsVi root) : this._root = root, super.internal(root);
-
-	final TranslationsVi _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Tôi có thể dùng cùng một mật khẩu với tài khoản Nextcloud không?';
-	@override String get a => 'Được, nhưng hãy lưu ý rằng quản trị viên hoặc bất kỳ ai khác sẽ dễ dàng truy cập vào ghi chú của bạn hơn nếu họ chiếm được quyền truy cập vào tài khoản Nextcloud.';
 }
 
 // Path: editor.menu.boxFits

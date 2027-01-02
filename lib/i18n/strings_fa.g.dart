@@ -149,7 +149,6 @@ class _Translations$login$fa extends Translations$login$en {
 	@override late final _Translations$login$form$fa form = _Translations$login$form$fa._(_root);
 	@override late final _Translations$login$status$fa status = _Translations$login$status$fa._(_root);
 	@override late final _Translations$login$ncLoginStep$fa ncLoginStep = _Translations$login$ncLoginStep$fa._(_root);
-	@override late final _Translations$login$encLoginStep$fa encLoginStep = _Translations$login$encLoginStep$fa._(_root);
 	@override TextSpan notYou({required InlineSpanBuilder undoLogin}) => TextSpan(children: [
 		undoLogin('تو نه'),
 	]);
@@ -169,7 +168,6 @@ class _Translations$profile$fa extends Translations$profile$en {
 		_Translations$profile$faq$0$fa._(_root),
 		_Translations$profile$faq$1$fa._(_root),
 		_Translations$profile$faq$2$fa._(_root),
-		_Translations$profile$faq$3$fa._(_root),
 	];
 	@override String quotaUsage({required Object used, required Object total, required Object percent}) => 'شما از ${used} از ${total} (${percent}%) استفاده می‌کنید';
 	@override String get connectedTo => 'مرتبط با';
@@ -563,7 +561,6 @@ class _Translations$login$status$fa extends Translations$login$status$en {
 	@override String get tapToLogin => 'برای ورود با Nextcloud ضربه بزنید';
 	@override String get loggedIn => 'وارد شدن با Nextcloud';
 	@override String hi({required Object u}) => 'سلام، ${u}!';
-	@override String get almostDone => 'تقریباً برای همگام‌سازی آماده است، برای پایان ورود به سیستم ضربه بزنید';
 }
 
 // Path: login.ncLoginStep
@@ -577,26 +574,6 @@ class _Translations$login$ncLoginStep$fa extends Translations$login$ncLoginStep$
 	@override String get whereToStoreData => 'محل ذخیره داده های خود را انتخاب کنید:';
 	@override String get serverUrl => 'آدرس سرور';
 	@override String get loginWithNextcloud => 'با Nextcloud وارد شوید';
-}
-
-// Path: login.encLoginStep
-class _Translations$login$encLoginStep$fa extends Translations$login$encLoginStep$en {
-	_Translations$login$encLoginStep$fa._(TranslationsFa root) : this._root = root, super.internal(root);
-
-	final TranslationsFa _root; // ignore: unused_field
-
-	// Translations
-	@override String get enterEncPassword => 'برای محافظت از داده های خود، لطفا رمز رمزگذاری خود را وارد کنید:';
-	@override String get newToPing => 'تازه وارد صابر';
-	@override String get encPassword => 'رمز رمزگذاری';
-	@override String get encFaqTitle => 'سوالات متداول';
-	@override String get wrongEncPassword => 'رمزگشایی با رمز عبور ارائه شده انجام نشد. لطفاً دوباره آن را وارد کنید.';
-	@override String get connectionFailed => 'هنگام اتصال به سرور مشکلی پیش آمد. لطفاً بعداً دوباره امتحان کنید.';
-	@override List<dynamic> get encFaq => [
-		_Translations$login$encLoginStep$encFaq$0$fa._(_root),
-		_Translations$login$encLoginStep$encFaq$1$fa._(_root),
-		_Translations$login$encLoginStep$encFaq$2$fa._(_root),
-	];
 }
 
 // Path: profile.quickLinks
@@ -635,17 +612,6 @@ class _Translations$profile$faq$1$fa extends Translations$profile$faq$1$en {
 // Path: profile.faq.2
 class _Translations$profile$faq$2$fa extends Translations$profile$faq$2$en {
 	_Translations$profile$faq$2$fa._(TranslationsFa root) : this._root = root, super.internal(root);
-
-	final TranslationsFa _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'چگونه رمز رمزگذاری خود را تغییر دهم؟';
-	@override String get a => '1. از Ping Notes خارج شوید. قبل از خروج از سیستم مطمئن شوید که همگام‌سازی کامل شده است تا هیچ داده‌ای را از دست ندهید (پیشرفت همگام‌سازی را در صفحه اصلی ببینید).\n2. به وب سایت سرور خود بروید و پوشه \'Ping Notes\' خود را حذف کنید. با این کار تمام یادداشت های شما از سرور حذف می شود.\n3. دوباره وارد Ping Notes شوید. هنگام ورود به سیستم می‌توانید رمز رمزگذاری جدیدی انتخاب کنید.\n4. فراموش نکنید که از سیستم خارج شوید و در دستگاه های دیگر خود نیز دوباره وارد Ping Notes شوید.';
-}
-
-// Path: profile.faq.3
-class _Translations$profile$faq$3$fa extends Translations$profile$faq$3$en {
-	_Translations$profile$faq$3$fa._(TranslationsFa root) : this._root = root, super.internal(root);
 
 	final TranslationsFa _root; // ignore: unused_field
 
@@ -780,8 +746,6 @@ class _Translations$editor$menu$fa extends Translations$editor$menu$en {
 	@override late final _Translations$editor$menu$bgPatterns$fa bgPatterns = _Translations$editor$menu$bgPatterns$fa._(_root);
 	@override String get lineThickness => 'ضخامت خط';
 	@override String get lineThicknessDescription => 'ضخامت خط پس زمینه';
-	@override String get watchServer => 'مراقب به روز رسانی ها در سرور باشید';
-	@override String get watchServerReadOnly => 'هنگام تماشای سرور، ویرایش غیرفعال است';
 	@override String get lineHeightDescription => 'همچنین اندازه متن را برای یادداشت های تایپ شده کنترل می کند';
 }
 
@@ -804,7 +768,6 @@ class _Translations$editor$readOnlyBanner$fa extends Translations$editor$readOnl
 
 	// Translations
 	@override String get title => 'حالت فقط خواندنی';
-	@override String get watchingServer => 'شما در حال حاضر به دنبال به روز رسانی در سرور هستید. ویرایش در این حالت غیرفعال است.';
 	@override String get corrupted => 'یادداشت بارگیری نشد. ممکن است خراب باشد یا هنوز در حال دانلود باشد.';
 }
 
@@ -910,39 +873,6 @@ class _Translations$login$ncLoginStep$loginFlow$fa extends Translations$login$nc
 	@override String get pleaseAuthorize => 'لطفاً به Ping Notes اجازه دسترسی به حساب Nextcloud شما را بدهید';
 	@override String get followPrompts => 'لطفاً دستورات موجود در مرورگر خود را دنبال کنید.';
 	@override String get browserDidntOpen => 'مرورگر باز نشد';
-}
-
-// Path: login.encLoginStep.encFaq.0
-class _Translations$login$encLoginStep$encFaq$0$fa extends Translations$login$encLoginStep$encFaq$0$en {
-	_Translations$login$encLoginStep$encFaq$0$fa._(TranslationsFa root) : this._root = root, super.internal(root);
-
-	final TranslationsFa _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'رمز عبور رمزنگاری چیست؟';
-	@override String get a => 'رمز عبور رمزگذاری برای رمزگذاری داده های شما قبل از ارسال به سرور استفاده می شود.';
-}
-
-// Path: login.encLoginStep.encFaq.1
-class _Translations$login$encLoginStep$encFaq$1$fa extends Translations$login$encLoginStep$encFaq$1$en {
-	_Translations$login$encLoginStep$encFaq$1$fa._(TranslationsFa root) : this._root = root, super.internal(root);
-
-	final TranslationsFa _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'چرا از دو رمز عبور استفاده میشود؟';
-	@override String get a => 'رمز عبور Nextcloud برای دسترسی به ابر استفاده می شود و رمزعبور دوم برای رمزنگاری استفاده میشود';
-}
-
-// Path: login.encLoginStep.encFaq.2
-class _Translations$login$encLoginStep$encFaq$2$fa extends Translations$login$encLoginStep$encFaq$2$en {
-	_Translations$login$encLoginStep$encFaq$2$fa._(TranslationsFa root) : this._root = root, super.internal(root);
-
-	final TranslationsFa _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'آیا می توانم از یک رمز عبور برای هر دو استفاده کنم؟';
-	@override String get a => 'بله، اما انجام این کار امنیت کمتری دارد. از آنجایی که رمز عبور Nextcloud شما به سرور ارسال می شود، شخصی که به سرور دسترسی دارد می تواند یادداشت های شما را رمزگشایی کند. فقط در صورتی از همان رمز عبور استفاده کنید که به مالک سرور اعتماد دارید.';
 }
 
 // Path: editor.menu.boxFits

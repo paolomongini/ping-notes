@@ -194,7 +194,6 @@ login:
     loggedOut: Đăng xuất
     tapToLogin: Ấn để đăng nhập bằng Nextcloud
     hi: Xin chào, $u!
-    almostDone: Sắp xong rồi, chạm vào màn hình để hoàn tất đăng nhập
     loggedIn: Đã đăng nhập bằng Nextcloud
   ncLoginStep:
     whereToStoreData: "Chọn nơi lưu trữ dữ liệu của bạn:"
@@ -204,25 +203,6 @@ login:
       pleaseAuthorize: Vui lòng cho phép Ping Notes truy cập vào tài khoản Nextcloud của bạn
       followPrompts: Vui lòng làm theo các hướng dẫn trên giao diện Nextcloud
       browserDidntOpen: Trang đăng nhập không xuất hiện? Hãy ấn vào đây
-  encLoginStep:
-    enterEncPassword: "Để bảo vệ dữ liệu của bạn, hãy nhập mật khẩu bạn muốn sử dụng để mã hóa chúng:"
-    newToPing: Người mới tới? Bạn chỉ cần nhập một mật khẩu mã hóa mới.
-    encPassword: Mật khẩu mã hóa
-    encFaqTitle: Các câu hỏi thường gặp
-    wrongEncPassword: Không thể giải mã với khóa mã hóa được cung cấp. Hãy nhập lại.
-    connectionFailed: Đã xảy ra lỗi khi kết nối đến máy chủ. Vui lòng thử lại sau.
-    encFaq:
-    - q: Mật khẩu mã hóa là gì? Tại sao lại phải dùng hai mật khẩu?
-      a: |-
-        Mật khẩu Nextcloud được dùng để truy cập vào lưu trữ đám mây. Còn mật khẩu mã hóa sẽ "trộn lẫn" dữ liệu của bạn trước khi chúng được gửi lên đám mây đó.
-        Ngay cả khi có ai đó đột nhập được vào tài khoản Nextcloud, các ghi chú của bạn vẫn sẽ an toàn vì đã được mã hóa bằng một mật khẩu riêng biệt. Điều này tạo ra một lớp bảo mật thứ hai để bảo vệ dữ liệu của bạn.
-        Không ai có thể xem ghi chú trên máy chủ nếu không có mật khẩu mã hóa. Tuy nhiên, điều này cũng đồng nghĩa với việc nếu bạn quên mật khẩu mã hóa, bạn sẽ mất quyền truy cập vào dữ liệu của chính mình.
-    - q: Tôi chưa thiết lập mật khẩu mã hóa. Tôi có thể tạo nó ở đâu?
-      a: |-
-        Hãy chọn một mật khẩu mã hóa mới và nhập vào ô bên trên.
-        Ping Notes sẽ tự động tạo các khóa mã hóa cho bạn từ mật khẩu này.
-    - q: Tôi có thể dùng cùng một mật khẩu với tài khoản Nextcloud không?
-      a: Được, nhưng hãy lưu ý rằng quản trị viên hoặc bất kỳ ai khác sẽ dễ dàng truy cập vào ghi chú của bạn hơn nếu họ chiếm được quyền truy cập vào tài khoản Nextcloud.
 profile:
   title: Hồ sơ của tôi
   logout: Đăng xuất
@@ -237,13 +217,6 @@ profile:
     a: Không. Ghi chú của bạn vẫn sẽ được lưu trên cả thiết bị và máy chủ. Tuy nhiên, chúng sẽ không được đồng bộ hóa với máy chủ cho đến khi bạn đăng nhập lại. Hãy đảm bảo quá trình đồng bộ đã hoàn tất trước khi đăng xuất để không bị mất dữ liệu (bạn có thể xem tiến trình đồng bộ tại màn hình chính).
   - q: Làm sao để thay đổi mật khẩu Nextcloud?
     a: Truy cập vào trang web máy chủ của bạn và đăng nhập. Sau đó, đi tới Cài đặt > Bảo mật > Thay đổi mật khẩu. Bạn sẽ cần phải đăng xuất và đăng nhập lại vào Ping Notes sau khi thay đổi mật khẩu.
-  - q: Làm sao để thay đổi mật khẩu mã hóa?
-    a: |-
-      0. Hãy đảm bảo quá trình đồng bộ đã hoàn tất (kiểm tra tiến trình đồng bộ tại màn hình chính).
-      1. Đăng xuất khỏi Ping Notes.
-      2. Truy cập vào trang web máy chủ của bạn và xóa thư mục 'Ping Notes'. Thao tác này sẽ xóa tất cả ghi chú của bạn khỏi máy chủ.
-      3. Đăng nhập lại vào Ping Notes. Bạn có thể chọn một mật khẩu mã hóa mới khi đăng nhập.
-      4. Đừng quên đăng xuất và đăng nhập lại vào Ping Notes trên các thiết bị khác của bạn nữa nhé.
   - q: Làm sao để xóa tài khoản của tôi?
     a: |-
       Nhấn vào "@:profile.quickLinks.deleteAccount" ở trên và đăng nhập nếu được yêu cầu.
@@ -334,8 +307,6 @@ editor:
     backgroundImageFit: Khớp hình nền
     backgroundPattern: Họa tiết nền
     import: Nhập tệp
-    watchServer: Theo dõi cập nhật từ máy chủ
-    watchServerReadOnly: Không thể chỉnh sửa khi đang cập nhật từ máy chủ
     boxFits:
       fill: Dãn
       cover: Phủ
@@ -355,7 +326,6 @@ editor:
     message(OUTDATED): "Tệp PDF không thể được thêm dưới dạng hình ảnh. Hãy sử dụng \"@:editor.menu.import > PDF\" cho việc đó."
   readOnlyBanner:
     title: Chỉ đọc
-    watchingServer: Đang theo dõi cập nhật từ máy chủ. Không thể chỉnh sửa lúc này.
     corrupted: Không thể tải ghi chú. Tệp có thể bị lỗi hoặc vẫn đang được tải xuống.
   versionTooNew:
     title: Ghi chú này đã được chỉnh sửa bằng phiên bản Ping Notes mới hơn

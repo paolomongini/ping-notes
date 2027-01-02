@@ -1,7 +1,6 @@
 import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ping_notes/components/nextcloud/done_login_step.dart';
-import 'package:ping_notes/components/nextcloud/enc_login_step.dart';
 import 'package:ping_notes/components/nextcloud/nc_login_step.dart';
 import 'package:ping_notes/components/theming/adaptive_circular_progress_indicator.dart';
 import 'package:ping_notes/components/theming/adaptive_linear_progress_indicator.dart';
@@ -27,24 +26,11 @@ class NcLoginPage extends StatefulWidget {
   static LoginStep getCurrentStep() {
     if (!stows.url.loaded ||
         !stows.username.loaded ||
-        !stows.ncPassword.loaded ||
-        !stows.encPassword.loaded ||
-        !stows.key.loaded ||
-        !stows.iv.loaded) {
+        !stows.ncPassword.loaded) {
       return .waitingForPrefs;
     }
 
-    if (stows.url.value.isEmpty ||
-        stows.username.value.isEmpty ||
-        stows.ncPassword.value.isEmpty) {
-      return .nc;
-    }
-    if (stows.encPassword.value.isEmpty ||
-        stows.key.value.isEmpty ||
-        stows.iv.value.isEmpty) {
-      return .enc;
-    }
-    return .done;
+    return stows.loggedIn ? .done : .nc;
   }
 }
 
@@ -67,19 +53,11 @@ class _NcLoginPageState extends State<NcLoginPage> {
 
     step = .waitingForPrefs;
 
-    if (!stows.url.loaded ||
-        !stows.username.loaded ||
-        !stows.ncPassword.loaded ||
-        !stows.encPassword.loaded ||
-        !stows.key.loaded ||
-        !stows.iv.loaded)
+    if (!stows.url.loaded || !stows.username.loaded || !stows.ncPassword.loaded)
       await Future.wait([
         stows.url.waitUntilRead(),
         stows.username.waitUntilRead(),
         stows.ncPassword.waitUntilRead(),
-        stows.encPassword.waitUntilRead(),
-        stows.key.waitUntilRead(),
-        stows.iv.waitUntilRead(),
       ]);
 
     recheckCurrentStep();
@@ -126,7 +104,6 @@ class _NcLoginPageState extends State<NcLoginPage> {
           child: AdaptiveCircularProgressIndicator(),
         ),
         .nc => NcLoginStep(recheckCurrentStep: recheckCurrentStep),
-        .enc => EncLoginStep(recheckCurrentStep: recheckCurrentStep),
         .done => DoneLoginStep(recheckCurrentStep: recheckCurrentStep),
       },
     );
@@ -141,10 +118,7 @@ enum LoginStep(
   waitingForPrefs(0),
 
   /// The user needs to authenticate with the Nextcloud server
-  nc(0.2),
-
-  /// The user needs to provide their encryption password
-  enc(0.6),
+  nc(0.5),
 
   /// The user is fully logged in
   done(1),

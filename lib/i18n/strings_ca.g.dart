@@ -148,7 +148,6 @@ class _Translations$login$ca extends Translations$login$en {
 	@override late final _Translations$login$form$ca form = _Translations$login$form$ca._(_root);
 	@override late final _Translations$login$status$ca status = _Translations$login$status$ca._(_root);
 	@override late final _Translations$login$ncLoginStep$ca ncLoginStep = _Translations$login$ncLoginStep$ca._(_root);
-	@override late final _Translations$login$encLoginStep$ca encLoginStep = _Translations$login$encLoginStep$ca._(_root);
 	@override String get title => 'Inloguin';
 	@override TextSpan notYou({required InlineSpanBuilder undoLogin}) => TextSpan(children: [
 		const TextSpan(text: 'No tu? '),
@@ -561,7 +560,6 @@ class _Translations$login$status$ca extends Translations$login$status$en {
 	@override String get loggedOut => 'Desconnectat';
 	@override String get tapToLogin => 'Toca per iniciar la sessió amb Nextcloud';
 	@override String hi({required Object u}) => 'Hola, ${u}!';
-	@override String get almostDone => 'Pràcticament preparat per a sincronització, toca per finalitzar la connexió';
 	@override String get loggedIn => 'Ingessat amb Nextcloud';
 }
 
@@ -576,26 +574,6 @@ class _Translations$login$ncLoginStep$ca extends Translations$login$ncLoginStep$
 	@override String get whereToStoreData => 'Escollreu on où voleu guardar els teus dades:';
 	@override String get serverUrl => 'URL del servidor';
 	@override String get loginWithNextcloud => 'Inglesar amb Nextcloud';
-}
-
-// Path: login.encLoginStep
-class _Translations$login$encLoginStep$ca extends Translations$login$encLoginStep$en {
-	_Translations$login$encLoginStep$ca._(TranslationsCa root) : this._root = root, super.internal(root);
-
-	final TranslationsCa _root; // ignore: unused_field
-
-	// Translations
-	@override List<dynamic> get encFaq => [
-		_Translations$login$encLoginStep$encFaq$0$ca._(_root),
-		_Translations$login$encLoginStep$encFaq$1$ca._(_root),
-		_Translations$login$encLoginStep$encFaq$2$ca._(_root),
-	];
-	@override String get enterEncPassword => 'Per protegere i tuoi dati, inserisci la tua password di crittografia:';
-	@override String get newToPing => 'Nou en Ping Notes? Simplement ingresa una nova contrasenya de cifratura.';
-	@override String get encPassword => 'contraseña de cifrado';
-	@override String get encFaqTitle => 'Preguntes freqüents';
-	@override String get wrongEncPassword => 'Descodificació fallada amb la contrasenya proporcionada. Si us plau, intenteu introduir-la de nou.';
-	@override String get connectionFailed => 'Vaixament va tenir lloc connectar-se al servidor. Si us plau, intenteu de nou més tard.';
 }
 
 // Path: profile.quickLinks
@@ -739,7 +717,6 @@ class _Translations$editor$menu$ca extends Translations$editor$menu$en {
 	@override String get lineThicknessDescription => 'Gruix de la línia del fons';
 	@override String get backgroundPattern => 'Patró de fons';
 	@override String get import => 'Importa';
-	@override String get watchServer => 'Cerca actualitzacions disponibles al servidor';
 	@override late final _Translations$editor$menu$boxFits$ca boxFits = _Translations$editor$menu$boxFits$ca._(_root);
 	@override late final _Translations$editor$menu$bgPatterns$ca bgPatterns = _Translations$editor$menu$bgPatterns$ca._(_root);
 	@override String clearPage({required Object page, required Object totalPages}) => 'Borrar pàgina ${page}/${totalPages}';
@@ -747,7 +724,6 @@ class _Translations$editor$menu$ca extends Translations$editor$menu$en {
 	@override String get lineHeight => 'altura de línea';
 	@override String get lineHeightDescription => 'També controla el màxim de text per a les notes tapates.';
 	@override String get backgroundImageFit => 'imatge de fons ajustat';
-	@override String get watchServerReadOnly => 'L\'edició està desactivada mentre siva el servidor';
 }
 
 // Path: editor.photoPdfError
@@ -769,7 +745,6 @@ class _Translations$editor$readOnlyBanner$ca extends Translations$editor$readOnl
 
 	// Translations
 	@override String get title => 'Mode de Lectura';
-	@override String get watchingServer => 'Actualmente se están buscando actualizaciones en el servidor. La edición está deshabilitada en este modo.';
 	@override String get corrupted => 'Fallida la descàrre de la nota. Podria estar corrompuda o encara en descàrre.';
 }
 
@@ -875,39 +850,6 @@ class _Translations$login$ncLoginStep$loginFlow$ca extends Translations$login$nc
 	@override String get pleaseAuthorize => 'Permeta a Ping Notes accedir a la teva compte de Nextcloud';
 	@override String get followPrompts => 'Si us plauseguda les instruccions a l\'interfície de Nextcloud';
 	@override String get browserDidntOpen => 'La pàgina de connexió no s\'ha obert? Clic aquí';
-}
-
-// Path: login.encLoginStep.encFaq.0
-class _Translations$login$encLoginStep$encFaq$0$ca extends Translations$login$encLoginStep$encFaq$0$en {
-	_Translations$login$encLoginStep$encFaq$0$ca._(TranslationsCa root) : this._root = root, super.internal(root);
-
-	final TranslationsCa _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Què és una contrasenya de cifratge? Per què utilitzar dues contrasenyes?';
-	@override String get a => 'La contrasenya de Nextcloud es la que se utiliza para acceder a la nube. La contrasenya de cifrado "scrambles" tus datos antes de que lleguen a la nube.\nIncluso si alguien obtiene acceso a tu cuenta de Nextcloud, tus notas seguirán a salvo y cifradas con una contraseña separada. Esto te proporciona una segunda capa de seguridad para proteger tus datos.\nNadie puede acceder a tus notas en el servidor sin tu contraseña de cifrado, pero esto también significa que si olvidas tu contraseña de cifrado, perderás el acceso a tus datos.';
-}
-
-// Path: login.encLoginStep.encFaq.1
-class _Translations$login$encLoginStep$encFaq$1$ca extends Translations$login$encLoginStep$encFaq$1$en {
-	_Translations$login$encLoginStep$encFaq$1$ca._(TranslationsCa root) : this._root = root, super.internal(root);
-
-	final TranslationsCa _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'No he menet altrepass de cifratge fins ara. On l\'obtenc?';
-	@override String get a => 'Escoll un nou contrasen de cifratge i introduïu-lo a la sota.\nPing Notes generarà les teves clau de cifratge automàticament a partir d\'aquest contrasen.';
-}
-
-// Path: login.encLoginStep.encFaq.2
-class _Translations$login$encLoginStep$encFaq$2$ca extends Translations$login$encLoginStep$encFaq$2$en {
-	_Translations$login$encLoginStep$encFaq$2$ca._(TranslationsCa root) : this._root = root, super.internal(root);
-
-	final TranslationsCa _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Pucso el mate de la teva compte de Nextcloud?';
-	@override String get a => 'Sí, pero ten en cuenta que sería más fácil para el administrador del servidor o alguien más acceder a tus notas si obtienen acceso a tu cuenta de Nextcloud.';
 }
 
 // Path: editor.menu.boxFits

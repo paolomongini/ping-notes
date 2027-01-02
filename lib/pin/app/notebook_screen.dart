@@ -11,6 +11,7 @@ import 'package:ping_notes/data/file_manager/file_manager.dart';
 import 'package:ping_notes/data/prefs.dart';
 import 'package:ping_notes/pin/app/pin_app.dart';
 import 'package:ping_notes/pin/app/pin_library.dart';
+import 'package:ping_notes/pin/app/pin_sync.dart';
 import 'package:ping_notes/pin/editor/ink_controller.dart';
 import 'package:ping_notes/pin/editor/lasso_controller.dart';
 import 'package:ping_notes/pin/editor/lasso_overlay.dart';
@@ -292,7 +293,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
     _tools.addListener(_onToolsChanged);
     _camera.addListener(_onCameraMoved);
     // Save when the app goes to the background: the OS may kill it there.
-    _lifecycle = AppLifecycleListener(onPause: _flush, onHide: _flush);
+    _lifecycle = AppLifecycleListener(onPause: _leave, onHide: _leave);
     _open();
   }
 
@@ -309,6 +310,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
         await handle.close();
         return;
       }
+      handle.session.busyChecks.add(_isBusy);
       if (widget.past != null) _tools.select(PinTool.hand);
       if (!widget.preview && widget.past == null) {
         PinLibrary.markRecentlyOpened(widget.path);
@@ -420,10 +422,19 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
   static String _relative(String path) =>
       path.startsWith('/') ? path.substring(1) : path;
 
-  void _flush() {
+  /// The app goes out of sight.
+  void _leave() {
     _rememberPosition();
+    // What other devices wrote waits for the text being written.
+    _markdown?.stop();
     _handle?.flush().ignore();
   }
+
+  /// Fingers, pens and mouse buttons on the screen now.
+  final _pointers = <int>{};
+
+  /// Whether what other devices changed must wait.
+  bool _isBusy() => _pointers.isNotEmpty || (_markdown?.isActive ?? false);
 
   // ---- Sidebar and position ----
 
@@ -1437,6 +1448,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
     _rasterizer?.dispose().ignore();
     final handle = _handle;
     if (handle != null) {
+      handle.session.busyChecks.remove(_isBusy);
       handle.notebook.removeListener(_onTextSizeOfNotebook);
       // Save, then refresh the preview the home screens show.
       handle
@@ -1446,6 +1458,8 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
               return PinLibrary.updateThumbnail(handle.session.directory);
             }
           })
+          // The copy to read on the server is written now.
+          .whenComplete(pinSync.soon)
           // Ready for the search from Home.
           .then((_) => warmPdfText(handle.session.directory.root))
           .ignore();
@@ -1933,7 +1947,13 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
             _openSearch,
         const SingleActivator(LogicalKeyboardKey.keyF, meta: true): _openSearch,
       },
-      child: _scaffold(context, handle, tiles, ink),
+      child: Listener(
+        behavior: HitTestBehavior.translucent,
+        onPointerDown: (event) => _pointers.add(event.pointer),
+        onPointerUp: (event) => _pointers.remove(event.pointer),
+        onPointerCancel: (event) => _pointers.remove(event.pointer),
+        child: _scaffold(context, handle, tiles, ink),
+      ),
     );
   }
 

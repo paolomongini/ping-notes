@@ -40,10 +40,7 @@ abstract class SentryFilter {
   @visibleForTesting
   static Set<String> getSecrets() => _previousSecrets
     ..add(stows.username.value)
-    ..add(stows.ncPassword.value)
-    ..add(stows.encPassword.value)
-    ..add(stows.key.value)
-    ..add(stows.iv.value);
+    ..add(stows.ncPassword.value);
 
   static final _previousSecrets = <String>{};
 

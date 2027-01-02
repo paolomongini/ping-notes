@@ -184,7 +184,6 @@ login:
     tapToLogin: Toque para fazer login com o Nextcloud
     loggedIn: Logado com o Nextcloud
     hi(OUTDATED): Olá, $u!
-    almostDone(OUTDATED): Quase pronto para sincronizar, toque para finalizar o login
   ncLoginStep:
     loginFlow:
       pleaseAuthorize(OUTDATED): Por favor, autorize o Ping Notes a acessar sua conta Nextcloud
@@ -193,25 +192,6 @@ login:
     whereToStoreData(OUTDATED): "Escolha onde você deseja armazenar seus dados:"
     serverUrl(OUTDATED): URL do servidor
     loginWithNextcloud(OUTDATED): Fazer login com o Nextcloud
-  encLoginStep:
-    encFaq(OUTDATED):
-    - q(OUTDATED): O que é uma senha de criptografia? Por que usar duas senhas?
-      a(OUTDATED): |-
-        A senha do Nextcloud é usada para acessar a nuvem. A senha de criptografia "scrambles" seus dados antes que eles cheguem à nuvem.
-        Mesmo que alguém acesse sua conta do Nextcloud, suas anotações permanecerão seguras e criptografadas com uma senha separada. Isso lhe fornece uma segunda camada de segurança para proteger seus dados.
-        Ninguém pode acessar suas anotações no servidor sem sua senha de criptografia, mas isso também significa que se você esquecer sua senha de criptografia, perderá o acesso aos seus dados.
-    - q(OUTDATED): Eu ainda não configurei uma senha de criptografia. Onde eu a obtenho?
-      a(OUTDATED): |-
-        Escolha uma nova senha de criptografia e insira-a acima.
-        O Ping Notes gerará suas chaves de criptografia automaticamente a partir desta senha.
-    - q(OUTDATED): Posso usar a mesma senha da minha conta Nextcloud?
-      a(OUTDATED): Sim, mas tenha em mente que seria mais fácil para o administrador do servidor ou outra pessoa acessar suas anotações se obtiverem acesso à sua conta Nextcloud.
-    enterEncPassword(OUTDATED): "Para proteger seus dados, por favor, insira sua senha de criptografia:"
-    newToPing(OUTDATED): Novo no Ping Notes? Basta inserir uma nova senha de criptografia.
-    encPassword(OUTDATED): senha de criptografia
-    encFaqTitle(OUTDATED): Perguntas frequentes
-    wrongEncPassword(OUTDATED): Falha na descriptografia com a senha fornecida. Por favor, tente inseri-la novamente.
-    connectionFailed(OUTDATED): Algo deu errado ao conectar ao servidor. Por favor, tente novamente mais tarde.
   notYou(rich,OUTDATED): Não você? ${undoLogin(Escolher outra conta)}.
 profile:
   title: O meu perfil
@@ -224,7 +204,6 @@ profile:
     a: Não. As suas notas permanecerão tanto no seu dispositivo quanto no servidor. Elas não serão sincronizadas com o servidor até fazer login novamente. Tenha certeza que a sincronização foi finalizada antes de sair, de modo que não perca nenhum dado (veja o progresso da sincronização no ecrã inicial).
   - q: Como mudo a minha palavra-passe do Nextcloud?
     a: Vá para o website do seu servidor e faça login. Depois vá para Configurações > Segurança > Mudar palavra-passe. Precisará sair da conta e fazer login novamente no Ping Notes depois de mudar a sua palavra-passe.
-  - q: Como mudo a minha palavra-passe de criptografia?
   - q: Como posso apagar a minha conta?
     a: |-
       Toque no "@:profile.quickLinks.deleteAccount" botão acima e faça login se necessário.
@@ -331,11 +310,8 @@ editor:
     lineHeightDescription(OUTDATED): Também controla o tamanho do texto para notas digitadas
     lineThickness(OUTDATED): Espessura da linha
     lineThicknessDescription(OUTDATED): espessura da linha de fundo
-    watchServer(OUTDATED): Fique atento às atualizações no servidor
-    watchServerReadOnly(OUTDATED): A edição está desativada ao assistir ao servidor
   readOnlyBanner:
     title: Modo somente leitura
-    watchingServer(OUTDATED): Você está atualmente monitorando atualizações no servidor. A edição está desativada neste modo.
     corrupted(OUTDATED): Falha ao carregar a nota. Ela pode estar corrompida ou ainda sendo baixada.
   versionTooNew:
     title: Esta nota foi editada usando uma versão mais recente do Ping Notes

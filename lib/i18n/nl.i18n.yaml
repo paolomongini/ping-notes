@@ -194,7 +194,6 @@ login:
     loggedOut: Uitgelogd
     tapToLogin: Klik om in te loggen met Nextcloud
     hi: Hi, $u!
-    almostDone: Bijna klaar om te synchroniseren, klik om in te loggen
     loggedIn: Ingelogd met Nextcloud
   ncLoginStep:
     whereToStoreData: "Kies welke opslag te gebruiken:"
@@ -204,25 +203,6 @@ login:
       pleaseAuthorize: Autoriseer Ping Notes bij je Nextcloud account
       followPrompts: Volg de instructies op de Nextcloud pagina
       browserDidntOpen: Is de login pagina niet geopend? Klik hier
-  encLoginStep:
-    enterEncPassword: "Om uw gegevens te beschermen, geef hier uw versleutelingswachtwoord op:"
-    newToPing: Nieuw bij Ping Notes? Bedenk gewoon een nieuw wachtwoord.
-    encPassword: Versleutelingswachtwoord
-    encFaqTitle: Vaak gevraagd
-    wrongEncPassword: Ontsleuteling gefaald met gegeven wachtwoord, probeer opnieuw.
-    connectionFailed: Er ging iets fout met de verbinding met de server. Probeer later opnieuw.
-    encFaq:
-    - q: Wat is een versleutelingswachtwoord? Waarom moet ik twee wachtwoorden gebruiken?
-      a: |-
-        Het Nextcloud-wachtwoord wordt gebruikt om toegang te krijgen tot de cloud. Het encryptiewachtwoord versleutelt je data voordat deze de cloud bereikt.
-        Zelfs als iemand toegang krijgt tot je Nextcloud-account, blijven je notities veilig en versleuteld met een apart wachtwoord. Dit biedt je een tweede beveiligingslaag om je data te beschermen.
-        Niemand kan je notities op de server inzien zonder je encryptiewachtwoord, maar dit betekent ook dat als je je encryptiewachtwoord vergeet, je de toegang tot je gegevens verliest.
-    - q: Ik heb nog geen versleutelingswachtwoord gebruikt, waar krijg ik deze?
-      a: |-
-        Kies een nieuw versleutelingswachtwoord en voer hem hierboven in.
-        Ping Notes zal automatisch versleutelingssleutels maken van dit wachtwoord.
-    - q: Kan ik hetzelfde wachtwoord als my Nextcloud wachtwoord gebruiken?
-      a: Ja, maar houd er rekening mee dat het makkelijker is voor de serverbeheerder of iemand anders om toegang te krijgen tot je notities als ze toegang krijgen tot je Nextcloud-account.
 profile:
   title: Mijn profiel
   logout: Uitloggen
@@ -237,13 +217,6 @@ profile:
     a: Nee. Je notities blijven zowel op je apparaat als op de server staan. Ze worden pas gesynchroniseerd met de server als je weer inlogt. Zorg dat de synchronisatie voltooid is voordat je uitlogt, zodat je geen data verliest (zie de synchronisatievoortgang op het startscherm).
   - q: Hoe verander ik mijn Nextcloud wachtwoord?
     a: Ga naar de website van je server en log in. Ga dan naar Instellingen > Beveiliging > Wachtwoord wijzigen. Je moet uitloggen en weer inloggen op Ping Notes nadat je je wachtwoord hebt veranderd.
-  - q: Hoe verander ik mijn versleutelingswachtwoord?
-    a: |-
-      0. Zorg dat de synchronisatie voltooid is (zie de voortgang van synchronisatie op het startscherm).
-      1. Log uit bij Ping Notes.
-      2. Ga naar de website van je server en verwijder je 'Ping Notes'-map. Dit verwijdert al je notities van de server.
-      3. Log weer in op Ping Notes. Je kunt een nieuw encryptiewachtwoord kiezen bij het inloggen.
-      4. Vergeet niet uit te loggen en weer in te loggen op Ping Notes op je andere apparaten.
   - q: Hoe kan ik mijn account verwijderen?
     a: |-
       Tik op de knop "@:profile.quickLinks.deleteAccount" hierboven en log in indien nodig.
@@ -334,8 +307,6 @@ editor:
     backgroundImageFit: Achtergrond afbeelding plaats
     backgroundPattern: Achtergrond patroon
     import: Importeer
-    watchServer: Synchroniseer updates van de server
-    watchServerReadOnly: Bewerken is uitgeschakeld terwijl je synchroniseert met de server
     boxFits:
       fill: Span
       cover: Bedek
@@ -355,7 +326,6 @@ editor:
     message(OUTDATED): "PDF-bestanden kunnen niet als afbeelding worden toegevoegd. Gebruik hiervoor \"@:editor.menu.import > PDF\"."
   readOnlyBanner:
     title: Alleen-lezen modus
-    watchingServer: Je bent momenteel aan het synchroniseren met updates van de server. Bewerken is uitgeschakeld in deze modus.
     corrupted: Notitie is niet geladen. Het kan corrupt zijn of nog steeds aan het downloaden zijn.
   versionTooNew:
     title: Deze notitie is gemaakt met een nieuwere versie van Ping Notes

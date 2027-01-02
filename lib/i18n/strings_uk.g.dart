@@ -148,7 +148,6 @@ class _Translations$login$uk extends Translations$login$en {
 	@override late final _Translations$login$form$uk form = _Translations$login$form$uk._(_root);
 	@override late final _Translations$login$status$uk status = _Translations$login$status$uk._(_root);
 	@override late final _Translations$login$ncLoginStep$uk ncLoginStep = _Translations$login$ncLoginStep$uk._(_root);
-	@override late final _Translations$login$encLoginStep$uk encLoginStep = _Translations$login$encLoginStep$uk._(_root);
 	@override String get title => 'Увійти';
 	@override TextSpan notYou({required InlineSpanBuilder undoLogin}) => TextSpan(children: [
 		const TextSpan(text: 'Не ти? '),
@@ -169,7 +168,6 @@ class _Translations$profile$uk extends Translations$profile$en {
 		_Translations$profile$faq$0$uk._(_root),
 		_Translations$profile$faq$1$uk._(_root),
 		_Translations$profile$faq$2$uk._(_root),
-		_Translations$profile$faq$3$uk._(_root),
 	];
 	@override String get title => 'Мій профіль';
 	@override String get logout => 'Вийти';
@@ -564,7 +562,6 @@ class _Translations$login$status$uk extends Translations$login$status$en {
 	@override String get loggedOut => 'Вийшов з системи';
 	@override String get tapToLogin => 'Натисніть для входу через Nextcloud';
 	@override String hi({required Object u}) => 'Привіт, ${u}!';
-	@override String get almostDone => 'Майже готово до синхронізації, натисніть, щоб завершити вхід';
 	@override String get loggedIn => 'Увійшов через Nextcloud';
 }
 
@@ -579,26 +576,6 @@ class _Translations$login$ncLoginStep$uk extends Translations$login$ncLoginStep$
 	@override String get whereToStoreData => 'Оберіть, де ви хочете зберігати ваші дані:';
 	@override String get serverUrl => 'URL сервера';
 	@override String get loginWithNextcloud => 'Увійти через Nextcloud';
-}
-
-// Path: login.encLoginStep
-class _Translations$login$encLoginStep$uk extends Translations$login$encLoginStep$en {
-	_Translations$login$encLoginStep$uk._(TranslationsUk root) : this._root = root, super.internal(root);
-
-	final TranslationsUk _root; // ignore: unused_field
-
-	// Translations
-	@override List<dynamic> get encFaq => [
-		_Translations$login$encLoginStep$encFaq$0$uk._(_root),
-		_Translations$login$encLoginStep$encFaq$1$uk._(_root),
-		_Translations$login$encLoginStep$encFaq$2$uk._(_root),
-	];
-	@override String get enterEncPassword => 'Для захисту ваших даних, будь ласка, введіть ваш пароль шифрування:';
-	@override String get newToPing => 'Нова у Ping Notes? Просто введіть новий пароль шифрування.';
-	@override String get encPassword => 'Пароль шифрування';
-	@override String get encFaqTitle => 'Часті запитання';
-	@override String get wrongEncPassword => 'Дешифрування не вдалося з наданим паролем. Будь ласка, спробуйте ввести його ще раз.';
-	@override String get connectionFailed => 'Щось пішло не так при підключенні до сервера. Будь ласка, спробуйте пізніше.';
 }
 
 // Path: profile.quickLinks
@@ -637,17 +614,6 @@ class _Translations$profile$faq$1$uk extends Translations$profile$faq$1$en {
 // Path: profile.faq.2
 class _Translations$profile$faq$2$uk extends Translations$profile$faq$2$en {
 	_Translations$profile$faq$2$uk._(TranslationsUk root) : this._root = root, super.internal(root);
-
-	final TranslationsUk _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Як змінити пароль шифрування?';
-	@override String get a => '0. Переконайтеся, що синхронізація завершена (подивіться на прогрес синхронізації на головному екрані).\n1. Вийдіть з облікового запису Ping Notes.\n2. Перейдіть на вебсайт вашого сервера та видаліть папку \'Ping Notes\'. Це видалить усі ваші нотатки з сервера.\n3. Увійдіть назад у Ping Notes. Ви можете вибрати новий пароль шифрування при вході.\n4. Не забудьте вийти та увійти назад у Ping Notes на інших пристроях також.';
-}
-
-// Path: profile.faq.3
-class _Translations$profile$faq$3$uk extends Translations$profile$faq$3$en {
-	_Translations$profile$faq$3$uk._(TranslationsUk root) : this._root = root, super.internal(root);
 
 	final TranslationsUk _root; // ignore: unused_field
 
@@ -783,8 +749,6 @@ class _Translations$editor$menu$uk extends Translations$editor$menu$en {
 	@override String get backgroundImageFit => 'Фон зображення підходить';
 	@override String get backgroundPattern => 'Фонова візерунок';
 	@override String get import => 'Імпорт';
-	@override String get watchServer => 'Слідкуйте за оновленнями на сервері';
-	@override String get watchServerReadOnly => 'Редагування вимкнено під час перегляду сервера';
 }
 
 // Path: editor.photoPdfError
@@ -806,7 +770,6 @@ class _Translations$editor$readOnlyBanner$uk extends Translations$editor$readOnl
 
 	// Translations
 	@override String get title => 'Режим лише читання';
-	@override String get watchingServer => 'Ви наразі стежите за оновленнями на сервері. Редагування вимкнено в цьому режимі.';
 	@override String get corrupted => 'Не вдалося завантажити нотатку. Вона може бути пошкоджена або все ще завантажується.';
 }
 
@@ -912,39 +875,6 @@ class _Translations$login$ncLoginStep$loginFlow$uk extends Translations$login$nc
 	@override String get pleaseAuthorize => 'Будь ласка, авторизуйте Ping Notes для доступу до вашого облікового запису Nextcloud';
 	@override String get followPrompts => 'Будь ласка, дотримуйтесь інструкцій у інтерфейсі Nextcloud';
 	@override String get browserDidntOpen => 'Сторінка входу не відкрилася? Натисніть сюди';
-}
-
-// Path: login.encLoginStep.encFaq.0
-class _Translations$login$encLoginStep$encFaq$0$uk extends Translations$login$encLoginStep$encFaq$0$en {
-	_Translations$login$encLoginStep$encFaq$0$uk._(TranslationsUk root) : this._root = root, super.internal(root);
-
-	final TranslationsUk _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Що таке пароль шифрування? Чому використовувати два паролі?';
-	@override String get a => 'Пароль Nextcloud використовується для доступу до хмари. Пароль шифрування "scrambles" заплутує ваші дані ще до того, як вони потраплять у хмару.\nНавіть якщо хтось отримає доступ до вашого облікового запису Nextcloud, ваші нотатки залишаться в безпеці та зашифровані окремим паролем. Це забезпечує вам другий рівень безпеки для захисту ваших даних.\nНіхто не може отримати доступ до ваших нотаток на сервері без вашого пароля шифрування, але це також означає, що якщо ви забудете свій пароль шифрування, ви втратите доступ до ваших даних.';
-}
-
-// Path: login.encLoginStep.encFaq.1
-class _Translations$login$encLoginStep$encFaq$1$uk extends Translations$login$encLoginStep$encFaq$1$en {
-	_Translations$login$encLoginStep$encFaq$1$uk._(TranslationsUk root) : this._root = root, super.internal(root);
-
-	final TranslationsUk _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Я ще не встановлював пароль шифрування. Де я його отримаю?';
-	@override String get a => 'Оберіть новий пароль шифрування та введіть його вище.\nPing Notes автоматично згенерує ваші ключі шифрування з цього пароля.';
-}
-
-// Path: login.encLoginStep.encFaq.2
-class _Translations$login$encLoginStep$encFaq$2$uk extends Translations$login$encLoginStep$encFaq$2$en {
-	_Translations$login$encLoginStep$encFaq$2$uk._(TranslationsUk root) : this._root = root, super.internal(root);
-
-	final TranslationsUk _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Чи можу я використовувати той самий пароль для свого облікового запису Nextcloud?';
-	@override String get a => 'Так, але пам\'ятайте, що буде легше для адміністратора сервера або когось іншого отримати доступ до ваших нотаток, якщо вони отримають доступ до вашого облікового запису Nextcloud.';
 }
 
 // Path: editor.menu.boxFits

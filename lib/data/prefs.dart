@@ -63,23 +63,12 @@ class Stows {
   /// the password used to login to Nextcloud
   final ncPassword = SecureStow('ncPassword', '', volatile: !_isOnMainIsolate);
 
-  /// the password used to encrypt/decrypt notes
-  final encPassword = SecureStow(
-    'encPassword',
-    '',
-    volatile: !_isOnMainIsolate,
-  );
-
-  /// Whether the user is logged in and has provided both passwords.
+  /// Whether the user is logged in.
   /// Please ensure that the relevant Prefs are loaded before using this.
   bool get loggedIn =>
       url.value.isNotEmpty &&
       username.value.isNotEmpty &&
-      ncPassword.value.isNotEmpty &&
-      encPassword.value.isNotEmpty;
-
-  final key = SecureStow('key', '', volatile: !_isOnMainIsolate);
-  final iv = SecureStow('iv', '', volatile: !_isOnMainIsolate);
+      ncPassword.value.isNotEmpty;
 
   final pfp = PlainStow<Uint8List?>(
     'pfp',
@@ -87,12 +76,6 @@ class Stows {
     codec: const Base64StowCodec(),
     volatile: !_isOnMainIsolate,
   );
-  final syncInBackground = PlainStow(
-    'syncInBackground',
-    true,
-    volatile: !_isOnMainIsolate,
-  );
-
   final appTheme = PlainStow(
     'appTheme',
     ThemeMode.system,
@@ -349,31 +332,6 @@ class Stows {
   final recentFiles = PlainStow(
     'recentFiles',
     <String>[],
-    volatile: !_isOnMainIsolate,
-  );
-
-  /// File paths that have been deleted locally
-  final fileSyncAlreadyDeleted = PlainStow(
-    'fileSyncAlreadyDeleted',
-    <String>{},
-    volatile: !_isOnMainIsolate,
-  );
-
-  /// File paths that are known to be corrupted on Nextcloud
-  final fileSyncCorruptFiles = PlainStow(
-    'fileSyncCorruptFiles',
-    <String>{},
-    volatile: !_isOnMainIsolate,
-  );
-
-  /// Set when we want to resync everything.
-  /// Files on the server older than this date will be
-  /// reuploaded with the local version.
-  /// By default, we resync everything uploaded before v0.18.4, since uploads before then resulted in 0B files.
-  final fileSyncResyncEverythingDate = PlainStow(
-    'fileSyncResyncEverythingDate',
-    DateTime.parse('2023-12-10T10:06:31.000Z'),
-    codec: const DateTimeCodec(),
     volatile: !_isOnMainIsolate,
   );
 

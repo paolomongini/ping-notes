@@ -154,7 +154,6 @@ class _Translations$login$ja extends Translations$login$en {
 	]);
 	@override late final _Translations$login$status$ja status = _Translations$login$status$ja._(_root);
 	@override late final _Translations$login$ncLoginStep$ja ncLoginStep = _Translations$login$ncLoginStep$ja._(_root);
-	@override late final _Translations$login$encLoginStep$ja encLoginStep = _Translations$login$encLoginStep$ja._(_root);
 }
 
 // Path: profile
@@ -174,7 +173,6 @@ class _Translations$profile$ja extends Translations$profile$en {
 		_Translations$profile$faq$0$ja._(_root),
 		_Translations$profile$faq$1$ja._(_root),
 		_Translations$profile$faq$2$ja._(_root),
-		_Translations$profile$faq$3$ja._(_root),
 	];
 	@override String quotaUsageUncapped({required Object used}) => '${used} を使用しています';
 }
@@ -564,7 +562,6 @@ class _Translations$login$status$ja extends Translations$login$status$en {
 	@override String get loggedOut => 'ログアウト';
 	@override String get tapToLogin => 'タップしてNextcloudにログイン';
 	@override String hi({required Object u}) => 'こんにちは、${u}!';
-	@override String get almostDone => '同期の準備がほぼ完了しました。タップしてログインを完了してください。';
 	@override String get loggedIn => 'Nextcloudでログイン';
 }
 
@@ -579,26 +576,6 @@ class _Translations$login$ncLoginStep$ja extends Translations$login$ncLoginStep$
 	@override String get serverUrl => 'サーバーのURL';
 	@override String get loginWithNextcloud => 'Nextcloudでログイン';
 	@override late final _Translations$login$ncLoginStep$loginFlow$ja loginFlow = _Translations$login$ncLoginStep$loginFlow$ja._(_root);
-}
-
-// Path: login.encLoginStep
-class _Translations$login$encLoginStep$ja extends Translations$login$encLoginStep$en {
-	_Translations$login$encLoginStep$ja._(TranslationsJa root) : this._root = root, super.internal(root);
-
-	final TranslationsJa _root; // ignore: unused_field
-
-	// Translations
-	@override String get enterEncPassword => 'データを保護するために、暗号化パスワードを入力してください:';
-	@override String get newToPing => 'Ping Notes は初めてですか？新しい暗号化パスワードを入力するだけです。';
-	@override String get encPassword => '暗号化パスワード';
-	@override String get encFaqTitle => 'よくある質問';
-	@override String get wrongEncPassword => '入力されたパスワードでは、復号に失敗しました。 もう一度入力してください。';
-	@override String get connectionFailed => 'サーバ接続時に問題が発生しました。後でもう一度お試しください.';
-	@override List<dynamic> get encFaq => [
-		_Translations$login$encLoginStep$encFaq$0$ja._(_root),
-		_Translations$login$encLoginStep$encFaq$1$ja._(_root),
-		_Translations$login$encLoginStep$encFaq$2$ja._(_root),
-	];
 }
 
 // Path: profile.quickLinks
@@ -637,17 +614,6 @@ class _Translations$profile$faq$1$ja extends Translations$profile$faq$1$en {
 // Path: profile.faq.2
 class _Translations$profile$faq$2$ja extends Translations$profile$faq$2$en {
 	_Translations$profile$faq$2$ja._(TranslationsJa root) : this._root = root, super.internal(root);
-
-	final TranslationsJa _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => '暗号化パスワードの変更方法を教えてください。';
-	@override String get a => '1. Ping Notesからログアウトする。データが失われないように、ログアウトする前に同期が完了していることを確認してください（ホーム画面で同期の進行状況を確認できます）。\n2. サーバーのウェブサイトにアクセスし、「Ping Notes」フォルダを削除してください。これにより、サーバーからすべてのメモが削除されます。\n3. セーバーに再ログインする。ログイン時に新しい暗号化パスワードを選択できます。\n4. 他のデバイスでもログアウトしてログインし直すことをお忘れなく。';
-}
-
-// Path: profile.faq.3
-class _Translations$profile$faq$3$ja extends Translations$profile$faq$3$en {
-	_Translations$profile$faq$3$ja._(TranslationsJa root) : this._root = root, super.internal(root);
 
 	final TranslationsJa _root; // ignore: unused_field
 
@@ -780,8 +746,6 @@ class _Translations$editor$menu$ja extends Translations$editor$menu$en {
 	@override String get lineThicknessDescription => '背景の線の太さ';
 	@override String get backgroundPattern => '背景パターン';
 	@override String get import => 'インポート';
-	@override String get watchServer => 'サーバのアップデートを見る';
-	@override String get watchServerReadOnly => 'サーバーに接続できないときは、編集できません';
 	@override late final _Translations$editor$menu$boxFits$ja boxFits = _Translations$editor$menu$boxFits$ja._(_root);
 	@override late final _Translations$editor$menu$bgPatterns$ja bgPatterns = _Translations$editor$menu$bgPatterns$ja._(_root);
 	@override String get backgroundImageFit => '背景画像';
@@ -806,7 +770,6 @@ class _Translations$editor$readOnlyBanner$ja extends Translations$editor$readOnl
 
 	// Translations
 	@override String get title => '読み取り専用モード';
-	@override String get watchingServer => '現在、サーバーの更新を待っています。 このモードで編集が無効になっています.';
 	@override String get corrupted => 'メモの読み込みに失敗しました。メモが破損しているか、ダウンロード中である可能性があります。';
 }
 
@@ -911,37 +874,6 @@ class _Translations$login$ncLoginStep$loginFlow$ja extends Translations$login$nc
 	@override String get pleaseAuthorize => 'Ping Notes に登録して、あなたのNextcloudアカウントにアクセスしてください';
 	@override String get followPrompts => 'Nextcloud のプロンプトに従ってください';
 	@override String get browserDidntOpen => 'ログインページが開かなかった場合はここをクリック';
-}
-
-// Path: login.encLoginStep.encFaq.0
-class _Translations$login$encLoginStep$encFaq$0$ja extends Translations$login$encLoginStep$encFaq$0$en {
-	_Translations$login$encLoginStep$encFaq$0$ja._(TranslationsJa root) : this._root = root, super.internal(root);
-
-	final TranslationsJa _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => '暗号化パスワードとは何ですか？なぜ2つのパスワードを使用するのですか？';
-}
-
-// Path: login.encLoginStep.encFaq.1
-class _Translations$login$encLoginStep$encFaq$1$ja extends Translations$login$encLoginStep$encFaq$1$en {
-	_Translations$login$encLoginStep$encFaq$1$ja._(TranslationsJa root) : this._root = root, super.internal(root);
-
-	final TranslationsJa _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => '暗号化パスワードは未設定です。 どこで設定できますか？';
-	@override String get a => '両方に新しい暗号化パスワードを入力してください。\nPing Notes は自動で新しい暗号化キーを生成します。';
-}
-
-// Path: login.encLoginStep.encFaq.2
-class _Translations$login$encLoginStep$encFaq$2$ja extends Translations$login$encLoginStep$encFaq$2$en {
-	_Translations$login$encLoginStep$encFaq$2$ja._(TranslationsJa root) : this._root = root, super.internal(root);
-
-	final TranslationsJa _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Nextcloud アカウントと同じパスワードを使うことはできますか?';
 }
 
 // Path: editor.menu.boxFits

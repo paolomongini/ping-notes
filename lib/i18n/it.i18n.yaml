@@ -194,7 +194,6 @@ login:
     loggedOut: Disconnesso
     tapToLogin: Tocca per accedere con Nextcloud
     hi: Ciao, $u!
-    almostDone: Quasi pronto per la sincronizzazione, tocca per completare l'accesso
     loggedIn: Effettuato l'accesso con Nextcloud
   ncLoginStep:
     whereToStoreData: "Scegli dove vuoi archiviare i tuoi dati:"
@@ -204,25 +203,6 @@ login:
       pleaseAuthorize: Autorizza Ping Notes ad accedere al tuo account Nextcloud
       followPrompts: Seguire le istruzioni nell'interfaccia Nextcloud
       browserDidntOpen: La pagina di accesso non si è aperta? Clicca qui
-  encLoginStep:
-    enterEncPassword: "Per proteggere i tuoi dati, inserisci la tua password di cifratura:"
-    newToPing: Nuovo su Ping Notes? Basta inserire una nuova password di cifratura.
-    encPassword: Password di cifratura
-    encFaqTitle: Domande frequenti
-    wrongEncPassword: La decrittazione non è riuscita con la password fornita. Per favore prova a inserirla nuovamente.
-    connectionFailed: Qualcosa è andato storto durante la connessione al server. Per favore riprova più tardi.
-    encFaq:
-    - q: Cos'è una password di cifratura? Perché usare due password?
-      a: |-
-        La password Nextcloud viene utilizzata per accedere al cloud. La password di cifratura "rimescola" i tuoi dati prima che raggiungano il cloud.
-         Anche se qualcuno riesce ad accedere al tuo account Nextcloud, le tue note rimarranno al sicuro e criptate con una password separata. Ciò fornisce un secondo livello di sicurezza per proteggere i tuoi dati.
-         Nessuno può accedere alle tue note sul server senza la tua password di cifratura, ma ciò significa anche che se dimentichi la tua password di cifratura, perderai l'accesso ai tuoi dati.
-    - q: Non ho ancora impostato una password di cifratura. Come posso ottenerla?
-      a: |-
-        Scegli una nuova password di cifratura e inseriscila sopra.
-        Ping Notes genererà automaticamente le chiavi di cifratura da questa password.
-    - q: Posso utilizzare la stessa password del mio account Nextcloud?
-      a: Sì, ma tieni presente che sarebbe più semplice per l'amministratore del server o per qualcun altro accedere alle tue note se avessero accesso al tuo account Nextcloud.
 profile:
   title: Il mio profilo
   logout: Disconnessione
@@ -238,13 +218,6 @@ profile:
     a: No. Le tue note rimarranno sia sul tuo dispositivo che sul server. Non verranno sincronizzate con il server finché non effettuerai nuovamente l'accesso. Assicurati che la sincronizzazione sia completata prima di disconnetterti in modo da non perdere alcun dato (vedi l'avanzamento della sincronizzazione nella schermata home).
   - q: Come cambio la mia password Nextcloud?
     a: Vai al sito web del tuo server e accedi. Quindi vai in Impostazioni > Sicurezza > Cambia password. Dovrai disconnetterti e riconnetterti a Ping Notes dopo aver cambiato la tua password.
-  - q: Come cambio la mia password di cifratura?
-    a: |-
-      0. Assicurati che la sincronizzazione sia completata (vedi l'avanzamento della sincronizzazione nella schermata home).
-      1. Disconnettiti da Ping Notes. 
-      2. Vai al sito Web del tuo server ed elimina la cartella "Ping Notes". Questo eliminerà tutte le tue note dal server.
-      3. Accedi nuovamente a Ping Notes. Puoi scegliere una nuova password di cifratura quando accedi.
-      4. Non dimenticare di disconnetterti e accedere nuovamente a Ping Notes anche sugli altri tuoi dispositivi.
   - q: Come posso eliminare il mio account?
     a: |-
       Tocca il pulsante "@:profile.quickLinks.deleteAccount" in alto e, se necessario, accedi.
@@ -334,8 +307,6 @@ editor:
     backgroundImageFit: Adattamento immagine di sfondo
     backgroundPattern: Modello dello sfondo
     import: Importa
-    watchServer: Controlla gli aggiornamenti sul server
-    watchServerReadOnly: La modifica è disabilitata mentre si controlla il server
     boxFits:
       fill: Riempi
       cover: Copri
@@ -355,7 +326,6 @@ editor:
     message(OUTDATED): "I file PDF non possono essere aggiunti come immagine. Usare \"@:editor.menu.import > PDF\" per questo."
   readOnlyBanner:
     title: Modalità di sola lettura
-    watchingServer: Al momento stai monitorando gli aggiornamenti sul server. La modifica è disabilitata in questa modalità.
     corrupted: Impossibile caricare la nota. Potrebbe essere danneggiata o ancora in fase di download.
   versionTooNew:
     title: Questa nota è stata modificata utilizzando una versione più recente di Ping Notes

@@ -154,7 +154,6 @@ class _Translations$login$nl extends Translations$login$en {
 	]);
 	@override late final _Translations$login$status$nl status = _Translations$login$status$nl._(_root);
 	@override late final _Translations$login$ncLoginStep$nl ncLoginStep = _Translations$login$ncLoginStep$nl._(_root);
-	@override late final _Translations$login$encLoginStep$nl encLoginStep = _Translations$login$encLoginStep$nl._(_root);
 }
 
 // Path: profile
@@ -174,7 +173,6 @@ class _Translations$profile$nl extends Translations$profile$en {
 		_Translations$profile$faq$0$nl._(_root),
 		_Translations$profile$faq$1$nl._(_root),
 		_Translations$profile$faq$2$nl._(_root),
-		_Translations$profile$faq$3$nl._(_root),
 	];
 	@override String quotaUsageUncapped({required Object used}) => 'Je gebruikt ${used}';
 }
@@ -564,7 +562,6 @@ class _Translations$login$status$nl extends Translations$login$status$en {
 	@override String get loggedOut => 'Uitgelogd';
 	@override String get tapToLogin => 'Klik om in te loggen met Nextcloud';
 	@override String hi({required Object u}) => 'Hi, ${u}!';
-	@override String get almostDone => 'Bijna klaar om te synchroniseren, klik om in te loggen';
 	@override String get loggedIn => 'Ingelogd met Nextcloud';
 }
 
@@ -579,26 +576,6 @@ class _Translations$login$ncLoginStep$nl extends Translations$login$ncLoginStep$
 	@override String get serverUrl => 'Server URL';
 	@override String get loginWithNextcloud => 'Inloggen met Nextcloud';
 	@override late final _Translations$login$ncLoginStep$loginFlow$nl loginFlow = _Translations$login$ncLoginStep$loginFlow$nl._(_root);
-}
-
-// Path: login.encLoginStep
-class _Translations$login$encLoginStep$nl extends Translations$login$encLoginStep$en {
-	_Translations$login$encLoginStep$nl._(TranslationsNl root) : this._root = root, super.internal(root);
-
-	final TranslationsNl _root; // ignore: unused_field
-
-	// Translations
-	@override String get enterEncPassword => 'Om uw gegevens te beschermen, geef hier uw versleutelingswachtwoord op:';
-	@override String get newToPing => 'Nieuw bij Ping Notes? Bedenk gewoon een nieuw wachtwoord.';
-	@override String get encPassword => 'Versleutelingswachtwoord';
-	@override String get encFaqTitle => 'Vaak gevraagd';
-	@override String get wrongEncPassword => 'Ontsleuteling gefaald met gegeven wachtwoord, probeer opnieuw.';
-	@override String get connectionFailed => 'Er ging iets fout met de verbinding met de server. Probeer later opnieuw.';
-	@override List<dynamic> get encFaq => [
-		_Translations$login$encLoginStep$encFaq$0$nl._(_root),
-		_Translations$login$encLoginStep$encFaq$1$nl._(_root),
-		_Translations$login$encLoginStep$encFaq$2$nl._(_root),
-	];
 }
 
 // Path: profile.quickLinks
@@ -637,17 +614,6 @@ class _Translations$profile$faq$1$nl extends Translations$profile$faq$1$en {
 // Path: profile.faq.2
 class _Translations$profile$faq$2$nl extends Translations$profile$faq$2$en {
 	_Translations$profile$faq$2$nl._(TranslationsNl root) : this._root = root, super.internal(root);
-
-	final TranslationsNl _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Hoe verander ik mijn versleutelingswachtwoord?';
-	@override String get a => '0. Zorg dat de synchronisatie voltooid is (zie de voortgang van synchronisatie op het startscherm).\n1. Log uit bij Ping Notes.\n2. Ga naar de website van je server en verwijder je \'Ping Notes\'-map. Dit verwijdert al je notities van de server.\n3. Log weer in op Ping Notes. Je kunt een nieuw encryptiewachtwoord kiezen bij het inloggen.\n4. Vergeet niet uit te loggen en weer in te loggen op Ping Notes op je andere apparaten.';
-}
-
-// Path: profile.faq.3
-class _Translations$profile$faq$3$nl extends Translations$profile$faq$3$en {
-	_Translations$profile$faq$3$nl._(TranslationsNl root) : this._root = root, super.internal(root);
 
 	final TranslationsNl _root; // ignore: unused_field
 
@@ -781,8 +747,6 @@ class _Translations$editor$menu$nl extends Translations$editor$menu$en {
 	@override String get backgroundImageFit => 'Achtergrond afbeelding plaats';
 	@override String get backgroundPattern => 'Achtergrond patroon';
 	@override String get import => 'Importeer';
-	@override String get watchServer => 'Synchroniseer updates van de server';
-	@override String get watchServerReadOnly => 'Bewerken is uitgeschakeld terwijl je synchroniseert met de server';
 	@override late final _Translations$editor$menu$boxFits$nl boxFits = _Translations$editor$menu$boxFits$nl._(_root);
 	@override late final _Translations$editor$menu$bgPatterns$nl bgPatterns = _Translations$editor$menu$bgPatterns$nl._(_root);
 }
@@ -806,7 +770,6 @@ class _Translations$editor$readOnlyBanner$nl extends Translations$editor$readOnl
 
 	// Translations
 	@override String get title => 'Alleen-lezen modus';
-	@override String get watchingServer => 'Je bent momenteel aan het synchroniseren met updates van de server. Bewerken is uitgeschakeld in deze modus.';
 	@override String get corrupted => 'Notitie is niet geladen. Het kan corrupt zijn of nog steeds aan het downloaden zijn.';
 }
 
@@ -912,39 +875,6 @@ class _Translations$login$ncLoginStep$loginFlow$nl extends Translations$login$nc
 	@override String get pleaseAuthorize => 'Autoriseer Ping Notes bij je Nextcloud account';
 	@override String get followPrompts => 'Volg de instructies op de Nextcloud pagina';
 	@override String get browserDidntOpen => 'Is de login pagina niet geopend? Klik hier';
-}
-
-// Path: login.encLoginStep.encFaq.0
-class _Translations$login$encLoginStep$encFaq$0$nl extends Translations$login$encLoginStep$encFaq$0$en {
-	_Translations$login$encLoginStep$encFaq$0$nl._(TranslationsNl root) : this._root = root, super.internal(root);
-
-	final TranslationsNl _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Wat is een versleutelingswachtwoord? Waarom moet ik twee wachtwoorden gebruiken?';
-	@override String get a => 'Het Nextcloud-wachtwoord wordt gebruikt om toegang te krijgen tot de cloud. Het encryptiewachtwoord versleutelt je data voordat deze de cloud bereikt.\nZelfs als iemand toegang krijgt tot je Nextcloud-account, blijven je notities veilig en versleuteld met een apart wachtwoord. Dit biedt je een tweede beveiligingslaag om je data te beschermen.\nNiemand kan je notities op de server inzien zonder je encryptiewachtwoord, maar dit betekent ook dat als je je encryptiewachtwoord vergeet, je de toegang tot je gegevens verliest.';
-}
-
-// Path: login.encLoginStep.encFaq.1
-class _Translations$login$encLoginStep$encFaq$1$nl extends Translations$login$encLoginStep$encFaq$1$en {
-	_Translations$login$encLoginStep$encFaq$1$nl._(TranslationsNl root) : this._root = root, super.internal(root);
-
-	final TranslationsNl _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Ik heb nog geen versleutelingswachtwoord gebruikt, waar krijg ik deze?';
-	@override String get a => 'Kies een nieuw versleutelingswachtwoord en voer hem hierboven in.\nPing Notes zal automatisch versleutelingssleutels maken van dit wachtwoord.';
-}
-
-// Path: login.encLoginStep.encFaq.2
-class _Translations$login$encLoginStep$encFaq$2$nl extends Translations$login$encLoginStep$encFaq$2$en {
-	_Translations$login$encLoginStep$encFaq$2$nl._(TranslationsNl root) : this._root = root, super.internal(root);
-
-	final TranslationsNl _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Kan ik hetzelfde wachtwoord als my Nextcloud wachtwoord gebruiken?';
-	@override String get a => 'Ja, maar houd er rekening mee dat het makkelijker is voor de serverbeheerder of iemand anders om toegang te krijgen tot je notities als ze toegang krijgen tot je Nextcloud-account.';
 }
 
 // Path: editor.menu.boxFits

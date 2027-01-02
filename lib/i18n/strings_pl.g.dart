@@ -154,7 +154,6 @@ class _Translations$login$pl extends Translations$login$en {
 	]);
 	@override late final _Translations$login$status$pl status = _Translations$login$status$pl._(_root);
 	@override late final _Translations$login$ncLoginStep$pl ncLoginStep = _Translations$login$ncLoginStep$pl._(_root);
-	@override late final _Translations$login$encLoginStep$pl encLoginStep = _Translations$login$encLoginStep$pl._(_root);
 }
 
 // Path: profile
@@ -175,7 +174,6 @@ class _Translations$profile$pl extends Translations$profile$en {
 		_Translations$profile$faq$0$pl._(_root),
 		_Translations$profile$faq$1$pl._(_root),
 		_Translations$profile$faq$2$pl._(_root),
-		_Translations$profile$faq$3$pl._(_root),
 	];
 }
 
@@ -564,7 +562,6 @@ class _Translations$login$status$pl extends Translations$login$status$en {
 	@override String get loggedOut => 'Wylogowano';
 	@override String get tapToLogin => 'Wybierz aby zalogować się przez Nextcloud';
 	@override String hi({required Object u}) => 'Cześć ${u}!';
-	@override String get almostDone => 'Prawie gotowy na synchronizacje, kliknij aby skończyć logowanie';
 	@override String get loggedIn => 'Zalogowano przez Nextcloud';
 }
 
@@ -579,26 +576,6 @@ class _Translations$login$ncLoginStep$pl extends Translations$login$ncLoginStep$
 	@override String get serverUrl => 'Serwer URL';
 	@override String get loginWithNextcloud => 'Zaloguj przez Nextcloud';
 	@override late final _Translations$login$ncLoginStep$loginFlow$pl loginFlow = _Translations$login$ncLoginStep$loginFlow$pl._(_root);
-}
-
-// Path: login.encLoginStep
-class _Translations$login$encLoginStep$pl extends Translations$login$encLoginStep$en {
-	_Translations$login$encLoginStep$pl._(TranslationsPl root) : this._root = root, super.internal(root);
-
-	final TranslationsPl _root; // ignore: unused_field
-
-	// Translations
-	@override String get enterEncPassword => 'Aby chronić twoje dane, podaj proszę hasło szyfrowania:';
-	@override String get newToPing => 'Nowy w Ping Notes? Utwórz nowe hasło szyfrowania.';
-	@override String get encPassword => 'Hasło szyfrowania';
-	@override String get encFaqTitle => 'Często zadawane pytania (FAQ)';
-	@override String get wrongEncPassword => 'Odszyfrowywanie przy użyciu podanego hasła nie powiodło się. Spróbuj wpisać je ponownie.';
-	@override String get connectionFailed => 'Coś poszło nie tak w trakcie łączenia się z serwerem. Spróbuj ponownie później.';
-	@override List<dynamic> get encFaq => [
-		_Translations$login$encLoginStep$encFaq$0$pl._(_root),
-		_Translations$login$encLoginStep$encFaq$1$pl._(_root),
-		_Translations$login$encLoginStep$encFaq$2$pl._(_root),
-	];
 }
 
 // Path: profile.quickLinks
@@ -637,17 +614,6 @@ class _Translations$profile$faq$1$pl extends Translations$profile$faq$1$en {
 // Path: profile.faq.2
 class _Translations$profile$faq$2$pl extends Translations$profile$faq$2$en {
 	_Translations$profile$faq$2$pl._(TranslationsPl root) : this._root = root, super.internal(root);
-
-	final TranslationsPl _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Jak mogę zmienić moje hasło szyfrowania?';
-	@override String get a => '0. Upewnij się, że synchronizacja została zakończona (zobacz postęp synchronizacji na ekranie głównym).\n1. Wyloguj się z Ping Notes.\n2. Przejdź na stronę swojego serwera i usuń folder \'Ping Notes\'. Spowoduje to usunięcie wszystkich Twoich notatek z serwera.\n3. Zaloguj się ponownie do Ping Notes. Podczas logowania możesz wybrać nowe hasło szyfrowania.\n4. Nie zapomnij wylogować się i zalogować ponownie do Ping Notes również na swoich innych urządzeniach.';
-}
-
-// Path: profile.faq.3
-class _Translations$profile$faq$3$pl extends Translations$profile$faq$3$en {
-	_Translations$profile$faq$3$pl._(TranslationsPl root) : this._root = root, super.internal(root);
 
 	final TranslationsPl _root; // ignore: unused_field
 
@@ -781,8 +747,6 @@ class _Translations$editor$menu$pl extends Translations$editor$menu$en {
 	@override String get backgroundImageFit => 'Dopasowanie obrazu tła';
 	@override String get backgroundPattern => 'Wzór tła';
 	@override String get import => 'Import';
-	@override String get watchServer => 'Śledź zmiany na serwerze';
-	@override String get watchServerReadOnly => 'Edycja jest wyłączona podczas śledzenia serwera';
 	@override late final _Translations$editor$menu$boxFits$pl boxFits = _Translations$editor$menu$boxFits$pl._(_root);
 	@override late final _Translations$editor$menu$bgPatterns$pl bgPatterns = _Translations$editor$menu$bgPatterns$pl._(_root);
 }
@@ -806,7 +770,6 @@ class _Translations$editor$readOnlyBanner$pl extends Translations$editor$readOnl
 
 	// Translations
 	@override String get title => 'Tryb tylko do odczytu';
-	@override String get watchingServer => 'Obecnie oczekujesz na zmiany na serwerze. Edycja jest w tym trybie wyłączona.';
 	@override String get corrupted => 'Nie udało się załadować notatki. Może być uszkodzona lub wciąż jest pobierana.';
 }
 
@@ -912,39 +875,6 @@ class _Translations$login$ncLoginStep$loginFlow$pl extends Translations$login$nc
 	@override String get pleaseAuthorize => 'Proszę autoryzuj Ping Notes do używania twojego konta Nextcloud';
 	@override String get followPrompts => 'Proszę postępuj zgodnie z poleceniami interfejsu Nextcloud';
 	@override String get browserDidntOpen => 'Strona logowania nie otworzyła się? Kliknij tutaj';
-}
-
-// Path: login.encLoginStep.encFaq.0
-class _Translations$login$encLoginStep$encFaq$0$pl extends Translations$login$encLoginStep$encFaq$0$en {
-	_Translations$login$encLoginStep$encFaq$0$pl._(TranslationsPl root) : this._root = root, super.internal(root);
-
-	final TranslationsPl _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Czym jest hasło użyte do szyfrowania? Dlaczego korzystać z dwóch haseł?';
-	@override String get a => 'Hasło do Nextcloud służy do uzyskania dostępu do chmury. Hasło szyfrujące „miesza” Twoje dane, zanim w ogóle dotrą one do chmury.\nNawet jeśli ktoś uzyska dostęp do Twojego konta Nextcloud, Twoje notatki pozostaną bezpieczne i zaszyfrowane za pomocą osobnego hasła. Zapewnia to drugą warstwę zabezpieczeń chroniącą Twoje dane.\nNikt nie może uzyskać dostępu do Twoich notatek na serwerze bez hasła szyfrującego, ale oznacza to również, że jeśli zapomnisz swojego hasła szyfrującego, stracisz dostęp do swoich danych.';
-}
-
-// Path: login.encLoginStep.encFaq.1
-class _Translations$login$encLoginStep$encFaq$1$pl extends Translations$login$encLoginStep$encFaq$1$en {
-	_Translations$login$encLoginStep$encFaq$1$pl._(TranslationsPl root) : this._root = root, super.internal(root);
-
-	final TranslationsPl _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Nie ustawiłem jeszcze hasła szyfrującego. Jak mogę je uzyskać?';
-	@override String get a => 'Utwórz nowe hasło i wpisz je poniżej. \nPing Notes wygeneruje klucze szyfrowania z tego hasła automatycznie.';
-}
-
-// Path: login.encLoginStep.encFaq.2
-class _Translations$login$encLoginStep$encFaq$2$pl extends Translations$login$encLoginStep$encFaq$2$en {
-	_Translations$login$encLoginStep$encFaq$2$pl._(TranslationsPl root) : this._root = root, super.internal(root);
-
-	final TranslationsPl _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Czy mogę użyć tego samego hasła co do konta Nextcloud?';
-	@override String get a => 'Tak, ale pamiętaj że łatwiej będzie uzyskać dostęp do twoich notatek osobie która ma/może uzyskać dostęp do twojego konta Nextcloud (np. administratorowi serwera).';
 }
 
 // Path: editor.menu.boxFits

@@ -147,7 +147,6 @@ class Translations$login$pt extends Translations$login$en {
 	@override late final Translations$login$form$pt form = Translations$login$form$pt.internal(_root);
 	@override late final Translations$login$status$pt status = Translations$login$status$pt.internal(_root);
 	@override late final Translations$login$ncLoginStep$pt ncLoginStep = Translations$login$ncLoginStep$pt.internal(_root);
-	@override late final Translations$login$encLoginStep$pt encLoginStep = Translations$login$encLoginStep$pt.internal(_root);
 	@override TextSpan notYou({required InlineSpanBuilder undoLogin}) => TextSpan(children: [
 		const TextSpan(text: 'Não você? '),
 		undoLogin('Escolher outra conta'),
@@ -169,7 +168,6 @@ class Translations$profile$pt extends Translations$profile$en {
 		Translations$profile$faq$0$pt.internal(_root),
 		Translations$profile$faq$1$pt.internal(_root),
 		Translations$profile$faq$2$pt.internal(_root),
-		Translations$profile$faq$3$pt.internal(_root),
 	];
 	@override String quotaUsage({required Object used, required Object total, required Object percent}) => 'Você está usando ${used} de ${total} (${percent}%)';
 	@override String get connectedTo => 'Conectado a';
@@ -535,7 +533,6 @@ class Translations$login$status$pt extends Translations$login$status$en {
 	@override String get tapToLogin => 'Toque para fazer login com o Nextcloud';
 	@override String get loggedIn => 'Logado com o Nextcloud';
 	@override String hi({required Object u}) => 'Olá, ${u}!';
-	@override String get almostDone => 'Quase pronto para sincronizar, toque para finalizar o login';
 }
 
 // Path: login.ncLoginStep
@@ -549,26 +546,6 @@ class Translations$login$ncLoginStep$pt extends Translations$login$ncLoginStep$e
 	@override String get whereToStoreData => 'Escolha onde você deseja armazenar seus dados:';
 	@override String get serverUrl => 'URL do servidor';
 	@override String get loginWithNextcloud => 'Fazer login com o Nextcloud';
-}
-
-// Path: login.encLoginStep
-class Translations$login$encLoginStep$pt extends Translations$login$encLoginStep$en {
-	Translations$login$encLoginStep$pt.internal(TranslationsPt root) : this._root = root, super.internal(root);
-
-	final TranslationsPt _root; // ignore: unused_field
-
-	// Translations
-	@override List<dynamic> get encFaq => [
-		Translations$login$encLoginStep$encFaq$0$pt.internal(_root),
-		Translations$login$encLoginStep$encFaq$1$pt.internal(_root),
-		Translations$login$encLoginStep$encFaq$2$pt.internal(_root),
-	];
-	@override String get enterEncPassword => 'Para proteger seus dados, por favor, insira sua senha de criptografia:';
-	@override String get newToPing => 'Novo no Ping Notes? Basta inserir uma nova senha de criptografia.';
-	@override String get encPassword => 'senha de criptografia';
-	@override String get encFaqTitle => 'Perguntas frequentes';
-	@override String get wrongEncPassword => 'Falha na descriptografia com a senha fornecida. Por favor, tente inseri-la novamente.';
-	@override String get connectionFailed => 'Algo deu errado ao conectar ao servidor. Por favor, tente novamente mais tarde.';
 }
 
 // Path: profile.quickLinks
@@ -607,16 +584,6 @@ class Translations$profile$faq$1$pt extends Translations$profile$faq$1$en {
 // Path: profile.faq.2
 class Translations$profile$faq$2$pt extends Translations$profile$faq$2$en {
 	Translations$profile$faq$2$pt.internal(TranslationsPt root) : this._root = root, super.internal(root);
-
-	final TranslationsPt _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Como mudo a minha palavra-passe de criptografia?';
-}
-
-// Path: profile.faq.3
-class Translations$profile$faq$3$pt extends Translations$profile$faq$3$en {
-	Translations$profile$faq$3$pt.internal(TranslationsPt root) : this._root = root, super.internal(root);
 
 	final TranslationsPt _root; // ignore: unused_field
 
@@ -752,8 +719,6 @@ class Translations$editor$menu$pt extends Translations$editor$menu$en {
 	@override String get lineHeightDescription => 'Também controla o tamanho do texto para notas digitadas';
 	@override String get lineThickness => 'Espessura da linha';
 	@override String get lineThicknessDescription => 'espessura da linha de fundo';
-	@override String get watchServer => 'Fique atento às atualizações no servidor';
-	@override String get watchServerReadOnly => 'A edição está desativada ao assistir ao servidor';
 }
 
 // Path: editor.readOnlyBanner
@@ -764,7 +729,6 @@ class Translations$editor$readOnlyBanner$pt extends Translations$editor$readOnly
 
 	// Translations
 	@override String get title => 'Modo somente leitura';
-	@override String get watchingServer => 'Você está atualmente monitorando atualizações no servidor. A edição está desativada neste modo.';
 	@override String get corrupted => 'Falha ao carregar a nota. Ela pode estar corrompida ou ainda sendo baixada.';
 }
 
@@ -870,39 +834,6 @@ class Translations$login$ncLoginStep$loginFlow$pt extends Translations$login$ncL
 	@override String get pleaseAuthorize => 'Por favor, autorize o Ping Notes a acessar sua conta Nextcloud';
 	@override String get followPrompts => 'Por favor, siga as instruções na interface do Nextcloud';
 	@override String get browserDidntOpen => 'A página de login não abriu? Clique aqui';
-}
-
-// Path: login.encLoginStep.encFaq.0
-class Translations$login$encLoginStep$encFaq$0$pt extends Translations$login$encLoginStep$encFaq$0$en {
-	Translations$login$encLoginStep$encFaq$0$pt.internal(TranslationsPt root) : this._root = root, super.internal(root);
-
-	final TranslationsPt _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'O que é uma senha de criptografia? Por que usar duas senhas?';
-	@override String get a => 'A senha do Nextcloud é usada para acessar a nuvem. A senha de criptografia "scrambles" seus dados antes que eles cheguem à nuvem.\nMesmo que alguém acesse sua conta do Nextcloud, suas anotações permanecerão seguras e criptografadas com uma senha separada. Isso lhe fornece uma segunda camada de segurança para proteger seus dados.\nNinguém pode acessar suas anotações no servidor sem sua senha de criptografia, mas isso também significa que se você esquecer sua senha de criptografia, perderá o acesso aos seus dados.';
-}
-
-// Path: login.encLoginStep.encFaq.1
-class Translations$login$encLoginStep$encFaq$1$pt extends Translations$login$encLoginStep$encFaq$1$en {
-	Translations$login$encLoginStep$encFaq$1$pt.internal(TranslationsPt root) : this._root = root, super.internal(root);
-
-	final TranslationsPt _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Eu ainda não configurei uma senha de criptografia. Onde eu a obtenho?';
-	@override String get a => 'Escolha uma nova senha de criptografia e insira-a acima.\nO Ping Notes gerará suas chaves de criptografia automaticamente a partir desta senha.';
-}
-
-// Path: login.encLoginStep.encFaq.2
-class Translations$login$encLoginStep$encFaq$2$pt extends Translations$login$encLoginStep$encFaq$2$en {
-	Translations$login$encLoginStep$encFaq$2$pt.internal(TranslationsPt root) : this._root = root, super.internal(root);
-
-	final TranslationsPt _root; // ignore: unused_field
-
-	// Translations
-	@override String get q => 'Posso usar a mesma senha da minha conta Nextcloud?';
-	@override String get a => 'Sim, mas tenha em mente que seria mais fácil para o administrador do servidor ou outra pessoa acessar suas anotações se obtiverem acesso à sua conta Nextcloud.';
 }
 
 // Path: editor.menu.boxFits
