@@ -69,6 +69,13 @@ class _PreviewCardState extends State<PreviewCard> {
     }
   }
 
+  @override
+  void didUpdateWidget(PreviewCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Ping: what unselects all the cards may leave them where they are.
+    expanded.value = widget.selected;
+  }
+
   StreamSubscription? fileWriteSubscription;
   void fileWriteListener(FileOperation event) {
     if (event.filePath != widget.filePath) return;

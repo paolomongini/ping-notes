@@ -22,6 +22,7 @@ import 'package:ping_notes/data/file_manager/file_manager.dart';
 import 'package:ping_notes/data/prefs.dart';
 import 'package:ping_notes/data/routes.dart';
 import 'package:ping_notes/i18n/strings.g.dart';
+import 'package:ping_notes/pin/app/merge_notebooks.dart';
 import 'package:ping_notes/pin/app/notebook_paper.dart';
 import 'package:ping_notes/pin/app/trash_screen.dart';
 import 'package:ping_notes/pin/search/library_search_screen.dart'; // Pin
@@ -242,6 +243,10 @@ class _BrowsePageState extends State<BrowsePage> {
                 unselectNotes: () => selectedFiles.value = [],
               ),
               NotebookPaperButton(selectedFiles: selectedFiles.value), // Pin
+              MergeNotebooksButton(
+                selectedFiles: selectedFiles.value,
+                unselectNotes: () => selectedFiles.value = [],
+              ), // Pin
               ExportNoteButton(selectedFiles: selectedFiles.value),
             ],
     );
