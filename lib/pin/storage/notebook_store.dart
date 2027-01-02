@@ -106,14 +106,43 @@ class NotebookStore {
 
   /// Opens the notebook in [root] as it was at [point], read-only. The
   /// present stays open too, as long as the handle.
-  Future<NotebookHandle> openPast(Directory root, HistoryPoint point) async {
+  Future<NotebookHandle> openPast(Directory root, HistoryPoint point) =>
+      _openReadOnly(root, (present) => present.directory.history.read(point));
+
+  /// Opens only page [pageId] of the notebook in [root], read-only, as it is
+  /// in [version].
+  Future<NotebookHandle> openVersion(
+    Directory root,
+    String pageId,
+    PageVersion version,
+  ) => _openReadOnly(root, (present) async {
+    final now = present.notebook.outline;
+    return NotebookOutline(
+      id: now.id,
+      title: now.title,
+      chapters: [
+        Chapter(id: 'version', title: now.title, items: [PageRef(pageId)]),
+      ],
+      // No versions to go to from here, but what is in doubt is shown.
+      conflicts: {
+        if (now.conflicts[pageId] case final conflict?)
+          pageId: PageConflict(doubts: conflict.doubts),
+      },
+      settings: now.settings,
+    ).toManifest(files: {pageId: version.file}, revision: 0);
+  });
+
+  Future<NotebookHandle> _openReadOnly(
+    Directory root,
+    Future<Manifest> Function(NotebookSession present) read,
+  ) async {
     final present = await open(root);
     final directory = present.session.directory;
     final history = directory.history..viewers += 1;
     try {
       // A cleanup already going on may be deleting this very point.
       await present.session.saver.idle;
-      final (manifest, _) = repairManifest(await history.read(point));
+      final (manifest, _) = repairManifest(await read(present.session));
       final past = _session(directory, manifest, readOnly: true);
       return NotebookHandle._(past, () async {
         history.viewers--;

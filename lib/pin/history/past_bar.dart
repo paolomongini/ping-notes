@@ -1,28 +1,20 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:ping_notes/pin/editor/pin_tools.dart';
 
-/// The bar under a past state of a notebook: the tools that copy, and the
-/// ways to bring something back.
+/// The bar under something read-only, a past state of a notebook or a version
+/// of a page: the tools that copy, and the [actions] that bring it back.
 class PastBar extends StatelessWidget {
   const new({
     super.key,
     required this.tools,
-    required this.busy,
     required this.onCopyText,
-    required this.onRestoreNotebook,
-    required this.onRestorePage,
-    required this.onAddPage,
+    required this.actions,
   });
 
   final PinToolState tools;
 
-  /// Something is being brought back: nothing else can be asked.
-  final bool busy;
-
   final VoidCallback onCopyText;
-  final VoidCallback onRestoreNotebook;
-  final VoidCallback onRestorePage;
-  final VoidCallback onAddPage;
+  final List<Widget> actions;
 
   @override
   Widget build(BuildContext context) => Material(
@@ -65,18 +57,7 @@ class PastBar extends StatelessWidget {
                 ],
               ),
             ),
-            OutlinedButton(
-              onPressed: busy ? null : onAddPage,
-              child: const Text('Add as a new page'),
-            ),
-            OutlinedButton(
-              onPressed: busy ? null : onRestorePage,
-              child: const Text('Restore this page'),
-            ),
-            FilledButton(
-              onPressed: busy ? null : onRestoreNotebook,
-              child: const Text('Restore notebook'),
-            ),
+            ...actions,
           ],
         ),
       ),

@@ -32,6 +32,10 @@ import 'package:ping_notes/pin/history/restore.dart';
 import 'package:ping_notes/pin/images/image_clipboard.dart';
 import 'package:ping_notes/pin/images/image_sources.dart';
 import 'package:ping_notes/pin/images/insert_images.dart';
+import 'package:ping_notes/pin/merge/conflict_bar.dart';
+import 'package:ping_notes/pin/merge/sideways_swipe.dart';
+import 'package:ping_notes/pin/merge/solve_conflict.dart';
+import 'package:ping_notes/pin/merge/versions_screen.dart';
 import 'package:ping_notes/pin/model/manifest.dart';
 import 'package:ping_notes/pin/model/page_data.dart';
 import 'package:ping_notes/pin/model/pin_id.dart';
@@ -78,6 +82,7 @@ class PinNotebookScreen extends StatefulWidget {
     this.initialMatch = 0,
     this.preview = false,
     this.past,
+    this.version,
   });
 
   /// Notebook folder, relative to the documents folder.
@@ -100,6 +105,11 @@ class PinNotebookScreen extends StatefulWidget {
   /// Shows the notebook as it was then, read-only. Pops with a
   /// [HistoryResult] when something of it was brought back.
   final HistoryPoint? past;
+
+  /// Shows only one version of a page in doubt, in the same way.
+  final ShownVersion? version;
+
+  bool get _looksBack => past != null || version != null;
 
   @override
   State<PinNotebookScreen> createState() => _PinNotebookScreenState();
@@ -297,16 +307,21 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
       final root = Directory(
         p.join(FileManager.documentsDirectory, _relative(widget.path)),
       );
-      final past = widget.past;
-      final handle = past == null
-          ? await pinNotebookStore.open(root)
-          : await pinNotebookStore.openPast(root, past);
+      final handle = switch ((widget.past, widget.version)) {
+        (final past?, _) => await pinNotebookStore.openPast(root, past),
+        (_, final version?) => await pinNotebookStore.openVersion(
+          root,
+          version.pageId,
+          version.conflict.versions[version.index],
+        ),
+        _ => await pinNotebookStore.open(root),
+      };
       if (!mounted) {
         await handle.close();
         return;
       }
-      if (past != null) _tools.select(PinTool.hand);
-      if (!widget.preview && past == null) {
+      if (widget._looksBack) _tools.select(PinTool.hand);
+      if (!widget.preview && !widget._looksBack) {
         PinLibrary.markRecentlyOpened(widget.path);
       }
       final directory = handle.session.directory;
@@ -519,11 +534,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
   Future<void> _openHistory() async {
     final handle = _handle;
     if (handle == null) return;
-    // Nobody may be left editing something that is replaced.
-    if (_zoomWindow != null) _toggleZoomWindow();
-    _markdown?.stop();
-    _selection?.clear();
-    _lasso?.clear();
+    _leaveEditing();
     final result = await Navigator.of(context).push<HistoryResult>(
       MaterialPageRoute(
         builder: (_) => HistoryScreen(
@@ -533,7 +544,18 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
         ),
       ),
     );
-    if (result == null || !mounted) return;
+    if (result != null && mounted) _showResult(result);
+  }
+
+  /// Nobody may be left editing something that is replaced.
+  void _leaveEditing() {
+    if (_zoomWindow != null) _toggleZoomWindow();
+    _markdown?.stop();
+    _selection?.clear();
+    _lasso?.clear();
+  }
+
+  void _showResult(HistoryResult result) {
     _showMessage(result.message);
     if (result.pageId case final id?) _openPlace((pageId: id, y: 0));
   }
@@ -595,6 +617,153 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
         },
       ),
     );
+  }
+
+  // ---- Pages in doubt ----
+
+  /// The page in doubt last gone to: a page and its post-its may all be.
+  String? _pickedDoubt;
+
+  /// The page in doubt on screen: the numbered page being looked at, or what
+  /// is fastened to it.
+  String? _doubtOnScreen() {
+    if (widget.version case final version?) return version.pageId;
+    final outline = _handle?.notebook.outline;
+    final place = _place.value?.pageId;
+    if (outline == null || place == null) return null;
+    final here = [
+      for (final id in outline.withAttached([place]))
+        if (outline.conflicts.containsKey(id)) id,
+    ];
+    return here.contains(_pickedDoubt) ? _pickedDoubt : here.firstOrNull;
+  }
+
+  void _nextDoubt() {
+    final outline = _handle?.notebook.outline;
+    if (outline == null) return;
+    final ids = [
+      for (final (:pageId, number: _) in outline.readingOrder)
+        if (outline.conflicts.containsKey(pageId)) pageId,
+    ];
+    if (ids.isEmpty) return;
+    final id = ids[(ids.indexOf(_doubtOnScreen() ?? '') + 1) % ids.length];
+    _pickedDoubt = id;
+    if (outline.attachmentOf(id) == null) {
+      _openPlace((pageId: id, y: 0));
+    } else {
+      _showPageOrSheet(id);
+    }
+  }
+
+  Future<void> _showVersion(String pageId, int index) async {
+    final conflict = _handle?.notebook.outline.conflicts[pageId];
+    if (conflict == null || index < 0 || index >= conflict.versions.length) {
+      return;
+    }
+    _leaveEditing();
+    final result = await Navigator.of(context).push<HistoryResult>(
+      versionsRoute(
+        VersionsScreen(
+          path: widget.path,
+          pageId: pageId,
+          conflict: conflict,
+          first: index,
+        ),
+      ),
+    );
+    if (result != null && mounted) _showResult(result);
+  }
+
+  void _useVersion(ShownVersion shown) {
+    final version = shown.conflict.versions[shown.index];
+    unawaited(
+      _bringBack(
+        'What was in doubt is as in ${versionName(version)}. Ctrl+Z goes back.',
+        (present) async {
+          await present.useVersion(shown.pageId, version);
+          return null;
+        },
+      ),
+    );
+  }
+
+  void _addVersion(ShownVersion shown) {
+    final version = shown.conflict.versions[shown.index];
+    unawaited(
+      _bringBack(
+        'The page of ${versionName(version)} was added.',
+        (present) => present.addVersion(shown.pageId, version),
+      ),
+    );
+  }
+
+  Future<void> _keepMerged(String pageId) async {
+    _leaveEditing();
+    try {
+      await _handle?.session.keepMerged(pageId);
+      _showMessage('Nothing more in doubt here. Ctrl+Z goes back.');
+    } on Object catch (e) {
+      _showMessage('Not saved: $e');
+    }
+  }
+
+  /// Over the pages while some are in doubt.
+  Widget _conflictBar(NotebookHandle handle) => ListenableBuilder(
+    listenable: Listenable.merge([handle.notebook, _place]),
+    builder: (context, _) {
+      final conflicts = handle.notebook.outline.conflicts;
+      if (conflicts.isEmpty) return const SizedBox.shrink();
+      final id = _doubtOnScreen();
+      return ConflictBar(
+        count: conflicts.length,
+        conflict: conflicts[id],
+        shown: ConflictBar.merged,
+        onShow: (index) => unawaited(_showVersion(id!, index)),
+        onNext: _nextDoubt,
+        onDone: id == null || handle.notebook.readOnly
+            ? null
+            : () => unawaited(_keepMerged(id)),
+      );
+    },
+  );
+
+  Widget _underConflictBar(NotebookHandle? handle, Widget pages) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      // There at once: it must not jump going from a version to another.
+      if (widget.version case final version?)
+        ConflictBar(
+          count: 1,
+          conflict: version.conflict,
+          shown: version.index,
+          onShow: version.onShow,
+        )
+      else if (handle != null && !widget.preview && widget.past == null)
+        _conflictBar(handle),
+      Expanded(
+        child: SidewaysSwipe(
+          enabled: _canSwipe,
+          onSwipe: _onSwipe,
+          child: pages,
+        ),
+      ),
+    ],
+  );
+
+  /// Sideways is free for the versions only when the page fits the width.
+  bool _canSwipe() =>
+      !widget.preview &&
+      widget.past == null &&
+      !_pen.isNear &&
+      _camera.relativeZoom <= 1.02 &&
+      _doubtOnScreen() != null;
+
+  void _onSwipe(int by) {
+    if (widget.version case final version?) {
+      version.onShow(version.index + by);
+    } else if (by > 0) {
+      unawaited(_showVersion(_doubtOnScreen()!, 0));
+    }
   }
 
   /// Copies what is written on the page, sheet or post-it in the middle of
@@ -1049,7 +1218,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
   void _rememberPosition() {
     final notebook = _handle?.notebook;
     final layout = _viewportKey.currentState?.layout;
-    if (widget.preview || widget.past != null) return;
+    if (widget.preview || widget._looksBack) return;
     if (notebook == null || layout == null) return;
     if (_camera.viewSize.isEmpty) return;
     final origin = _camera.origin;
@@ -1243,7 +1412,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
       handle
           .close()
           .then((_) {
-            if (!widget.preview && widget.past == null) {
+            if (!widget.preview && !widget._looksBack) {
               return PinLibrary.updateThumbnail(handle.session.directory);
             }
           })
@@ -1469,7 +1638,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
     final lasso = _lasso;
     if (lasso != null &&
         !widget.preview &&
-        (!notebook.readOnly || widget.past != null)) {
+        (!notebook.readOnly || widget._looksBack)) {
       if (_tools.tool == PinTool.lasso || _tools.tool == PinTool.hand) {
         lasso.tap(hit.slot.pageId, hit.point, _tapScale);
       }
@@ -1786,7 +1955,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
             Flexible(
               child: Text(switch (widget.past) {
                 final past? => 'As it was: ${historyTime(past.time)}',
-                null =>
+                _ =>
                   handle?.notebook.outline.title ??
                       p.basenameWithoutExtension(widget.path),
               }, overflow: TextOverflow.ellipsis),
@@ -1812,7 +1981,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
               icon: const Icon(Icons.open_in_full),
               onPressed: handle == null ? null : _openFull,
             ),
-          if (!widget.preview && widget.past == null)
+          if (!widget.preview && !widget._looksBack)
             IconButton(
               tooltip: 'History',
               icon: const Icon(Icons.history),
@@ -1839,192 +2008,225 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
       ),
       body: _withSidebar(
         context,
-        Focus(
-          focusNode: _pagesFocus,
-          autofocus: true,
-          onKeyEvent: _onPageKey,
-          child: Listener(
-            // A click on the pages gives them the keyboard, unless it
-            // started writing text (the editor keeps it).
-            onPointerDown: (_) {
-              if (!(_markdown?.isActive ?? false)) _pagesFocus.requestFocus();
-            },
-            child: switch ((handle, tiles, _error)) {
-              (_, _, final Object error) => Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Text('Cannot open the notebook:\n$error'),
-                ),
-              ),
-              (final NotebookHandle handle, final TileCache tiles, _) => Stack(
-                children: [
-                  Positioned.fill(
-                    child: RulerGestures(
-                      ruler: _ruler,
-                      takes: (event) => _input?.movesRuler(event) ?? false,
-                      onMeasureTap: (box) => unawaited(_typeMeasure(box)),
-                      child: PinViewport(
-                        onWheel: (event) => _ruler.wheel(
-                          event.localPosition,
-                          event.scrollDelta.dy,
-                          time: event.timeStamp,
-                        ),
-                        key: _viewportKey,
-                        notebook: handle.notebook,
-                        camera: _camera,
-                        input: widget.preview ? null : _input,
-                        sheets: _sheets,
-                        onMenu: (hit, global) => unawaited(
-                          _openPageMenu(hit.slot.pageId, global, hit.point),
-                        ),
-                        // Not with the pens: there it may be the palm.
-                        menuOnLongPress: () =>
-                            !_tools.tool.draws && _tools.tool != PinTool.eraser,
-                        buildStrip: (context, strip, scale) => SheetStripView(
-                          notebook: handle.notebook,
-                          strip: strip,
-                          scale: scale,
-                          onTap: () => _toggleSheet(strip.pageId),
-                          onMenu: (global) =>
-                              unawaited(_openPageMenu(strip.pageId, global)),
-                        ),
-                        buildNoteStrip: (context, strip, scale) =>
-                            PostItStripView(
-                              notebook: handle.notebook,
-                              sheets: _sheets,
-                              strip: strip,
-                              worldAt: (global) =>
-                                  _viewportKey.currentState!.worldAt(global),
-                              targetAt: (world) => _viewportKey
-                                  .currentState!
-                                  .layout
-                                  .dropTarget(world),
-                              canMove:
-                                  !widget.preview && !handle.notebook.readOnly,
-                              onTap: () => _toggleNote(strip.pageId),
-                              onMenu: (global) => unawaited(
-                                _openPageMenu(strip.pageId, global),
-                              ),
-                            ),
-                        onTap: (hit, global) => unawaited(_onTap(hit, global)),
-                        onDoubleTap: _onDoubleTap,
-                        onFingerTaps: widget.preview ? null : _onFingerTaps,
-                        pen: _pen,
-                        takesTouch: (event) =>
-                            _input?.movesRuler(event) ?? false,
-                        cursorAt: _cursorAt,
-                        overlayBuilder: (context, camera) => Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            if (_search case final search?)
-                              CustomPaint(
-                                painter: SearchHighlightPainter(
-                                  search: search,
-                                  camera: camera,
-                                  visibleSlots: (world) =>
-                                      _viewportKey.currentState?.layout.visible(
-                                        world,
-                                      ) ??
-                                      const [],
-                                ),
-                              ),
-                            if (_selection case final selection?)
-                              CustomPaint(
-                                painter: TextSelectionPainter(
-                                  selection: selection.selection,
-                                  selectedMark: selection.selectedMark,
-                                  camera: camera,
-                                  color: Theme.of(context).colorScheme.primary
-                                      .withValues(alpha: 0.3),
-                                ),
-                              ),
-                            if (_lasso case final lasso?)
-                              LassoOverlay(
-                                lasso: lasso,
-                                camera: camera,
-                                buildElements: (slot, ids) => PinPageView(
-                                  notebook: handle.notebook,
-                                  info: PageViewInfo(
-                                    slot: slot,
-                                    scale: camera.scale,
-                                    visible: Rect.zero,
-                                  ),
-                                  tiles: tiles,
-                                  only: ids,
-                                  assetPath: (asset) => handle.session.directory
-                                      .assetFile(asset)
-                                      .path,
-                                ),
-                              ),
-                            CustomPaint(
-                              painter: RulerPainter(
-                                ruler: _ruler,
-                                camera: camera,
-                                colors: Theme.of(context).colorScheme,
-                                font: Theme.of(context)
-                                    .textTheme
-                                    .bodyMedium
-                                    ?.fontFamily,
-                              ),
-                            ),
-                            if (ink != null)
-                              CustomPaint(
-                                painter: LiveInkPainter(
-                                  live: ink.live,
-                                  origin: camera.origin,
-                                  scale: camera.scale,
-                                ),
-                              ),
-                          ],
-                        ),
-                        pageBuilder: (context, info) => PinPageView(
-                          notebook: handle.notebook,
-                          info: info,
-                          tiles: tiles,
-                          hidden: ink?.hidden,
-                          markdown: _markdown,
-                          writingGuides: _writingGuides,
-                          assetPath: (asset) =>
-                              handle.session.directory.assetFile(asset).path,
-                        ),
-                      ),
-                    ),
+        _underConflictBar(
+          handle,
+          Focus(
+            focusNode: _pagesFocus,
+            autofocus: true,
+            onKeyEvent: _onPageKey,
+            child: Listener(
+              // A click on the pages gives them the keyboard, unless it
+              // started writing text (the editor keeps it).
+              onPointerDown: (_) {
+                if (!(_markdown?.isActive ?? false)) _pagesFocus.requestFocus();
+              },
+              child: switch ((handle, tiles, _error)) {
+                (_, _, final Object error) => Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text('Cannot open the notebook:\n$error'),
                   ),
-                  if (_zoomWindow case final window?)
-                    Positioned.fill(
-                      child: ZoomWindowBox(
-                        window: window,
-                        camera: _camera,
-                        pen: _pen,
+                ),
+                (final NotebookHandle handle, final TileCache tiles, _) =>
+                  Stack(
+                    children: [
+                      Positioned.fill(
+                        child: RulerGestures(
+                          ruler: _ruler,
+                          takes: (event) => _input?.movesRuler(event) ?? false,
+                          onMeasureTap: (box) => unawaited(_typeMeasure(box)),
+                          child: PinViewport(
+                            onWheel: (event) => _ruler.wheel(
+                              event.localPosition,
+                              event.scrollDelta.dy,
+                              time: event.timeStamp,
+                            ),
+                            key: _viewportKey,
+                            notebook: handle.notebook,
+                            camera: _camera,
+                            input: widget.preview ? null : _input,
+                            sheets: _sheets,
+                            onMenu: (hit, global) => unawaited(
+                              _openPageMenu(hit.slot.pageId, global, hit.point),
+                            ),
+                            // Not with the pens: there it may be the palm.
+                            menuOnLongPress: () =>
+                                !_tools.tool.draws &&
+                                _tools.tool != PinTool.eraser,
+                            buildStrip: (context, strip, scale) =>
+                                SheetStripView(
+                                  notebook: handle.notebook,
+                                  strip: strip,
+                                  scale: scale,
+                                  onTap: () => _toggleSheet(strip.pageId),
+                                  onMenu: (global) => unawaited(
+                                    _openPageMenu(strip.pageId, global),
+                                  ),
+                                ),
+                            buildNoteStrip: (context, strip, scale) =>
+                                PostItStripView(
+                                  notebook: handle.notebook,
+                                  sheets: _sheets,
+                                  strip: strip,
+                                  worldAt: (global) => _viewportKey
+                                      .currentState!
+                                      .worldAt(global),
+                                  targetAt: (world) => _viewportKey
+                                      .currentState!
+                                      .layout
+                                      .dropTarget(world),
+                                  canMove:
+                                      !widget.preview &&
+                                      !handle.notebook.readOnly,
+                                  onTap: () => _toggleNote(strip.pageId),
+                                  onMenu: (global) => unawaited(
+                                    _openPageMenu(strip.pageId, global),
+                                  ),
+                                ),
+                            onTap: (hit, global) =>
+                                unawaited(_onTap(hit, global)),
+                            onDoubleTap: _onDoubleTap,
+                            onFingerTaps: widget.preview ? null : _onFingerTaps,
+                            pen: _pen,
+                            takesTouch: (event) =>
+                                _input?.movesRuler(event) ?? false,
+                            cursorAt: _cursorAt,
+                            overlayBuilder: (context, camera) => Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                if (_search case final search?)
+                                  CustomPaint(
+                                    painter: SearchHighlightPainter(
+                                      search: search,
+                                      camera: camera,
+                                      visibleSlots: (world) =>
+                                          _viewportKey.currentState?.layout
+                                              .visible(world) ??
+                                          const [],
+                                    ),
+                                  ),
+                                if (_selection case final selection?)
+                                  CustomPaint(
+                                    painter: TextSelectionPainter(
+                                      selection: selection.selection,
+                                      selectedMark: selection.selectedMark,
+                                      camera: camera,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .primary
+                                          .withValues(alpha: 0.3),
+                                    ),
+                                  ),
+                                if (_lasso case final lasso?)
+                                  LassoOverlay(
+                                    lasso: lasso,
+                                    camera: camera,
+                                    buildElements: (slot, ids) => PinPageView(
+                                      notebook: handle.notebook,
+                                      info: PageViewInfo(
+                                        slot: slot,
+                                        scale: camera.scale,
+                                        visible: Rect.zero,
+                                      ),
+                                      tiles: tiles,
+                                      only: ids,
+                                      assetPath: (asset) => handle
+                                          .session
+                                          .directory
+                                          .assetFile(asset)
+                                          .path,
+                                    ),
+                                  ),
+                                CustomPaint(
+                                  painter: RulerPainter(
+                                    ruler: _ruler,
+                                    camera: camera,
+                                    colors: Theme.of(context).colorScheme,
+                                    font: Theme.of(context)
+                                        .textTheme
+                                        .bodyMedium
+                                        ?.fontFamily,
+                                  ),
+                                ),
+                                if (ink != null)
+                                  CustomPaint(
+                                    painter: LiveInkPainter(
+                                      live: ink.live,
+                                      origin: camera.origin,
+                                      scale: camera.scale,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            pageBuilder: (context, info) => PinPageView(
+                              notebook: handle.notebook,
+                              info: info,
+                              tiles: tiles,
+                              hidden: ink?.hidden,
+                              markdown: _markdown,
+                              writingGuides: _writingGuides,
+                              assetPath: (asset) => handle.session.directory
+                                  .assetFile(asset)
+                                  .path,
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
-                  if (_lasso case final lasso?)
-                    LassoMenu(lasso: lasso, camera: _camera),
-                  if (_selection case final selection?)
-                    TextSelectionMenu(
-                      selection: selection.selection,
-                      selectedMark: selection.selectedMark,
-                      camera: _camera,
-                      onCopy: _copySelection,
-                      canEdit: !handle.notebook.readOnly,
-                      onMark: _mark,
-                      onDelete: _deleteMark,
-                    ),
-                ],
-              ),
-              _ => const Center(child: CircularProgressIndicator()),
-            },
+                      if (_zoomWindow case final window?)
+                        Positioned.fill(
+                          child: ZoomWindowBox(
+                            window: window,
+                            camera: _camera,
+                            pen: _pen,
+                          ),
+                        ),
+                      if (_lasso case final lasso?)
+                        LassoMenu(lasso: lasso, camera: _camera),
+                      if (_selection case final selection?)
+                        TextSelectionMenu(
+                          selection: selection.selection,
+                          selectedMark: selection.selectedMark,
+                          camera: _camera,
+                          onCopy: _copySelection,
+                          canEdit: !handle.notebook.readOnly,
+                          onMark: _mark,
+                          onDelete: _deleteMark,
+                        ),
+                    ],
+                  ),
+                _ => const Center(child: CircularProgressIndicator()),
+              },
+            ),
           ),
         ),
       ),
-      bottomNavigationBar: widget.past != null && handle != null
+      bottomNavigationBar: widget._looksBack && handle != null
           ? PastBar(
               tools: _tools,
-              busy: _restoring,
               onCopyText: _copyPageText,
-              onRestoreNotebook: () => _restoreNotebook(widget.past!),
-              onRestorePage: () => _restorePage(widget.past!, asNew: false),
-              onAddPage: () => _restorePage(widget.past!, asNew: true),
+              actions: [
+                for (final (label, action) in [
+                  if (widget.past case final past?) ...[
+                    (
+                      'Add as a new page',
+                      () => _restorePage(past, asNew: true),
+                    ),
+                    (
+                      'Restore this page',
+                      () => _restorePage(past, asNew: false),
+                    ),
+                    ('Restore notebook', () => _restoreNotebook(past)),
+                  ],
+                  if (widget.version case final version?) ...[
+                    ('Add as a new page', () => _addVersion(version)),
+                    ('Use this version', () => _useVersion(version)),
+                  ],
+                ])
+                  OutlinedButton(
+                    onPressed: _restoring ? null : action,
+                    child: Text(label),
+                  ),
+              ],
             )
           : widget.preview || handle == null || handle.notebook.readOnly
           ? null

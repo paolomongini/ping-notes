@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:ping_notes/pin/app/conflict_mark.dart';
 import 'package:ping_notes/pin/app/pin_library.dart';
 
 /// Title of a home-screen card, with a label saying whether it is a Pin
@@ -41,6 +42,7 @@ class PinCardTitle extends StatelessWidget {
             ),
           ),
         ),
+        if (isPin) ConflictMark(path: filePath),
       ],
     );
   }

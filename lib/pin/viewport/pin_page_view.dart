@@ -9,8 +9,10 @@ import 'package:ping_notes/pin/elements/ink_element.dart';
 import 'package:ping_notes/pin/elements/markdown/markdown_element.dart';
 import 'package:ping_notes/pin/elements/markdown/md_view.dart';
 import 'package:ping_notes/pin/elements/pin_element.dart';
+import 'package:ping_notes/pin/elements/placed_element.dart';
 import 'package:ping_notes/pin/elements/stroke/stroke_element.dart';
 import 'package:ping_notes/pin/elements/stroke/stroke_render.dart';
+import 'package:ping_notes/pin/merge/conflict_bar.dart';
 import 'package:ping_notes/pin/model/geometry.dart';
 import 'package:ping_notes/pin/model/manifest.dart';
 import 'package:ping_notes/pin/model/open_notebook.dart';
@@ -58,8 +60,8 @@ class PinPageView extends StatefulWidget {
   /// Maps an asset name to its file on disk.
   final String Function(String asset) assetPath;
 
-  /// Yellow veil on pages created by a sync conflict (not in exports).
-  static const conflictTint = Color(0x40FFD600);
+  /// Veil on what is in doubt after a merge (not in exports).
+  static const doubtTint = Color(0x38FFA000);
 
   @override
   State<PinPageView> createState() => _PinPageViewState();
@@ -154,9 +156,6 @@ class _PinPageViewState extends State<PinPageView> {
             children: page == null ? const [] : _elements(page, const {}),
           );
         }
-        final conflict = widget.notebook.outline.conflicts.containsKey(
-          widget.info.pageId,
-        );
         final postIt = widget.info.slot.postIt;
         return DecoratedBox(
           decoration: BoxDecoration(
@@ -221,7 +220,8 @@ class _PinPageViewState extends State<PinPageView> {
                       size: 48 * widget.info.scale.clamp(0.3, 3),
                     ),
                   ),
-                if (conflict) const ColoredBox(color: PinPageView.conflictTint),
+                if (_doubts.contains(PageConflict.pageItself))
+                  const ColoredBox(color: PinPageView.doubtTint),
               ],
             ),
           ),
@@ -351,7 +351,40 @@ class _PinPageViewState extends State<PinPageView> {
             pencilShader: _pencilShader,
           ),
         ),
+      ..._doubtMarks(page, toScreen),
     ];
+  }
+
+  /// What is in doubt on this page after a merge.
+  Set<String> get _doubts =>
+      widget.notebook.outline.conflicts[widget.info.pageId]?.doubts ?? const {};
+
+  static final _doubtBox = BoxDecoration(
+    color: PinPageView.doubtTint,
+    border: Border.all(color: doubtColor),
+    borderRadius: BorderRadius.circular(2),
+  );
+
+  /// Around the strokes, images… in doubt. A text has its own.
+  Iterable<Widget> _doubtMarks(PageData page, double toScreen) sync* {
+    final doubts = _doubts;
+    if (doubts.isEmpty || widget.only != null) return;
+    for (final element in page.elements) {
+      if (!doubts.contains(element.id)) continue;
+      if (element case final PlacedElement placed
+          when element is! MarkdownElement) {
+        final box = placed.boundsWith(0).inflate(4);
+        yield Positioned.fromRect(
+          rect: Rect.fromLTRB(
+            box.left * toScreen,
+            box.top * toScreen,
+            box.right * toScreen,
+            box.bottom * toScreen,
+          ),
+          child: IgnorePointer(child: DecoratedBox(decoration: _doubtBox)),
+        );
+      }
+    }
   }
 
   TextGrid get _grid => TextGrid.of(widget.notebook.outline.settings);
@@ -419,6 +452,8 @@ class _PinPageViewState extends State<PinPageView> {
                           width: 0.75,
                         ),
                       )
+                    : _doubts.contains(element.id) && !editing
+                    ? _doubtBox
                     : null,
                 constraints: editing && element.layout == MarkdownLayout.free
                     ? const BoxConstraints(minHeight: 18)

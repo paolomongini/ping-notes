@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ping_notes/data/prefs.dart';
 import 'package:ping_notes/pin/elements/standard_elements.dart';
+import 'package:ping_notes/pin/merge/conflict_bar.dart';
 import 'package:ping_notes/pin/model/geometry.dart';
 import 'package:ping_notes/pin/model/manifest.dart';
 import 'package:ping_notes/pin/model/open_notebook.dart';
@@ -649,6 +650,17 @@ class _PagesPanelState extends State<PagesPanel> {
                   ),
                   child: _thumbnail(index, _width),
                 ),
+                if (_notebook.outline
+                    .withAttached([id])
+                    .any(_notebook.outline.conflicts.containsKey))
+                  const Positioned(
+                    right: _gap,
+                    top: 2,
+                    child: Tooltip(
+                      message: 'In doubt: two devices changed the same things',
+                      child: Icon(Icons.error, color: doubtColor),
+                    ),
+                  ),
                 if (_selected.isNotEmpty)
                   Positioned(
                     left: _gap,
