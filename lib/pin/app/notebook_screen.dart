@@ -28,8 +28,12 @@ import 'package:saber/pin/images/insert_images.dart';
 import 'package:saber/pin/model/manifest.dart';
 import 'package:saber/pin/model/page_data.dart';
 import 'package:saber/pin/model/pin_id.dart';
+import 'package:saber/pin/paper/paper.dart';
 import 'package:saber/pin/paper/paper_dialog.dart';
 import 'package:saber/pin/paper/text_grid.dart';
+import 'package:saber/pin/ruler/guide.dart';
+import 'package:saber/pin/ruler/ruler_controller.dart';
+import 'package:saber/pin/ruler/ruler_view.dart';
 import 'package:saber/pin/search/notebook_search.dart';
 import 'package:saber/pin/search/search_ui.dart';
 import 'package:saber/pin/sheets/post_it.dart';
@@ -99,6 +103,27 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
   TextSelectionController? _selection;
   MarkdownEditing? _markdown;
   LassoController? _lasso;
+
+  late final _ruler = RulerController(camera: _camera, linesAt: _linesAt);
+
+  /// The lines of the paper at a point of the world.
+  PaperLines? _linesAt(Offset world) {
+    final notebook = _handle?.notebook;
+    final slot = _viewportKey.currentState?.layout.nearest(world);
+    if (notebook == null || slot == null) return null;
+    final lines = PaperPainter.of(
+      notebook.loadedPage(slot.pageId)?.background,
+      page: notebook.pageSize(slot.pageId),
+      settings: notebook.outline.settings,
+    )?.lines;
+    return lines == null
+        ? null
+        : (
+            corner: slot.rect.topLeft + lines.corner,
+            step: lines.step,
+            columns: lines.columns,
+          );
+  }
 
   /// Whether the pages show their text margins (the Write tool is on).
   final _writingGuides = ValueNotifier(false);
@@ -177,6 +202,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
         notebook: handle.notebook,
         tools: _tools,
         texts: texts,
+        ruler: _ruler,
       );
       final selection = TextSelectionController(
         notebook: handle.notebook,
@@ -224,6 +250,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
           onPlacePostIt: _placePostIt,
           lasso: _lasso,
           camera: _camera,
+          ruler: _ruler,
         );
         _search = NotebookSearch(
           notebook: handle.notebook,
@@ -999,6 +1026,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
           .then((_) => warmPdfText(handle.session.directory.root))
           .ignore();
     }
+    _ruler.dispose();
     _camera.dispose();
     _place.dispose();
     _sheets.dispose();
@@ -1234,6 +1262,12 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
   MouseCursor _cursorAt(PageHit hit) {
     final selection = _selection;
     final tool = _tools.tool;
+    if (_ruler.grabsAt(
+      hit.slot.rect.topLeft + hit.point,
+      drawing: tool.draws,
+    )) {
+      return SystemMouseCursors.grab;
+    }
     if (tool == PinTool.write) return SystemMouseCursors.text;
     if (tool == PinTool.postIt) return SystemMouseCursors.copy;
     if (tool == PinTool.lasso || tool == PinTool.hand) {
@@ -1481,108 +1515,124 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
               (final NotebookHandle handle, final TileCache tiles, _) => Stack(
                 children: [
                   Positioned.fill(
-                    child: PinViewport(
-                      key: _viewportKey,
-                      notebook: handle.notebook,
-                      camera: _camera,
-                      input: widget.preview ? null : _input,
-                      sheets: _sheets,
-                      onMenu: (hit, global) => unawaited(
-                        _openPageMenu(hit.slot.pageId, global, hit.point),
-                      ),
-                      // Not with the pens: there it may be the palm.
-                      menuOnLongPress: () =>
-                          !_tools.tool.draws && _tools.tool != PinTool.eraser,
-                      buildStrip: (context, strip, scale) => SheetStripView(
+                    child: RulerGestures(
+                      ruler: _ruler,
+                      takes: (event) => _input?.movesRuler(event) ?? false,
+                      child: PinViewport(
+                        onWheel: (event) => _ruler.wheel(
+                          event.localPosition,
+                          event.scrollDelta.dy,
+                        ),
+                        key: _viewportKey,
                         notebook: handle.notebook,
-                        strip: strip,
-                        scale: scale,
-                        onTap: () => _toggleSheet(strip.pageId),
-                        onMenu: (global) =>
-                            unawaited(_openPageMenu(strip.pageId, global)),
-                      ),
-                      buildNoteStrip: (context, strip, scale) =>
-                          PostItStripView(
-                            notebook: handle.notebook,
-                            sheets: _sheets,
-                            strip: strip,
-                            worldAt: (global) =>
-                                _viewportKey.currentState!.worldAt(global),
-                            targetAt: (world) => _viewportKey
-                                .currentState!
-                                .layout
-                                .dropTarget(world),
-                            canMove:
-                                !widget.preview && !handle.notebook.readOnly,
-                            onTap: () => _toggleNote(strip.pageId),
-                            onMenu: (global) =>
-                                unawaited(_openPageMenu(strip.pageId, global)),
-                          ),
-                      onTap: (hit, global) => unawaited(_onTap(hit, global)),
-                      onDoubleTap: _onDoubleTap,
-                      cursorAt: _cursorAt,
-                      overlayBuilder: (context, camera) => Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          if (_search case final search?)
-                            CustomPaint(
-                              painter: SearchHighlightPainter(
-                                search: search,
-                                camera: camera,
-                                visibleSlots: (world) =>
-                                    _viewportKey.currentState?.layout.visible(
-                                      world,
-                                    ) ??
-                                    const [],
+                        camera: _camera,
+                        input: widget.preview ? null : _input,
+                        sheets: _sheets,
+                        onMenu: (hit, global) => unawaited(
+                          _openPageMenu(hit.slot.pageId, global, hit.point),
+                        ),
+                        // Not with the pens: there it may be the palm.
+                        menuOnLongPress: () =>
+                            !_tools.tool.draws && _tools.tool != PinTool.eraser,
+                        buildStrip: (context, strip, scale) => SheetStripView(
+                          notebook: handle.notebook,
+                          strip: strip,
+                          scale: scale,
+                          onTap: () => _toggleSheet(strip.pageId),
+                          onMenu: (global) =>
+                              unawaited(_openPageMenu(strip.pageId, global)),
+                        ),
+                        buildNoteStrip: (context, strip, scale) =>
+                            PostItStripView(
+                              notebook: handle.notebook,
+                              sheets: _sheets,
+                              strip: strip,
+                              worldAt: (global) =>
+                                  _viewportKey.currentState!.worldAt(global),
+                              targetAt: (world) => _viewportKey
+                                  .currentState!
+                                  .layout
+                                  .dropTarget(world),
+                              canMove:
+                                  !widget.preview && !handle.notebook.readOnly,
+                              onTap: () => _toggleNote(strip.pageId),
+                              onMenu: (global) => unawaited(
+                                _openPageMenu(strip.pageId, global),
                               ),
                             ),
-                          if (_selection case final selection?)
-                            CustomPaint(
-                              painter: TextSelectionPainter(
-                                selection: selection.selection,
-                                selectedMark: selection.selectedMark,
-                                camera: camera,
-                                color: Theme.of(context).colorScheme.primary
-                                    .withValues(alpha: 0.3),
-                              ),
-                            ),
-                          if (_lasso case final lasso?)
-                            LassoOverlay(
-                              lasso: lasso,
-                              camera: camera,
-                              buildElements: (slot, ids) => PinPageView(
-                                notebook: handle.notebook,
-                                info: PageViewInfo(
-                                  slot: slot,
-                                  scale: camera.scale,
-                                  visible: Rect.zero,
+                        onTap: (hit, global) => unawaited(_onTap(hit, global)),
+                        onDoubleTap: _onDoubleTap,
+                        cursorAt: _cursorAt,
+                        overlayBuilder: (context, camera) => Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            if (_search case final search?)
+                              CustomPaint(
+                                painter: SearchHighlightPainter(
+                                  search: search,
+                                  camera: camera,
+                                  visibleSlots: (world) =>
+                                      _viewportKey.currentState?.layout.visible(
+                                        world,
+                                      ) ??
+                                      const [],
                                 ),
-                                tiles: tiles,
-                                only: ids,
-                                assetPath: (asset) => handle.session.directory
-                                    .assetFile(asset)
-                                    .path,
                               ),
-                            ),
-                          if (ink != null)
+                            if (_selection case final selection?)
+                              CustomPaint(
+                                painter: TextSelectionPainter(
+                                  selection: selection.selection,
+                                  selectedMark: selection.selectedMark,
+                                  camera: camera,
+                                  color: Theme.of(context).colorScheme.primary
+                                      .withValues(alpha: 0.3),
+                                ),
+                              ),
+                            if (_lasso case final lasso?)
+                              LassoOverlay(
+                                lasso: lasso,
+                                camera: camera,
+                                buildElements: (slot, ids) => PinPageView(
+                                  notebook: handle.notebook,
+                                  info: PageViewInfo(
+                                    slot: slot,
+                                    scale: camera.scale,
+                                    visible: Rect.zero,
+                                  ),
+                                  tiles: tiles,
+                                  only: ids,
+                                  assetPath: (asset) => handle.session.directory
+                                      .assetFile(asset)
+                                      .path,
+                                ),
+                              ),
                             CustomPaint(
-                              painter: LiveInkPainter(
-                                live: ink.live,
-                                origin: camera.origin,
-                                scale: camera.scale,
+                              painter: RulerPainter(
+                                ruler: _ruler,
+                                camera: camera,
+                                colors: Theme.of(context).colorScheme,
                               ),
                             ),
-                        ],
-                      ),
-                      pageBuilder: (context, info) => PinPageView(
-                        notebook: handle.notebook,
-                        info: info,
-                        tiles: tiles,
-                        hidden: ink?.hidden,
-                        markdown: _markdown,
-                        writingGuides: _writingGuides,
-                        assetPath: (asset) =>
-                            handle.session.directory.assetFile(asset).path,
+                            if (ink != null)
+                              CustomPaint(
+                                painter: LiveInkPainter(
+                                  live: ink.live,
+                                  origin: camera.origin,
+                                  scale: camera.scale,
+                                ),
+                              ),
+                          ],
+                        ),
+                        pageBuilder: (context, info) => PinPageView(
+                          notebook: handle.notebook,
+                          info: info,
+                          tiles: tiles,
+                          hidden: ink?.hidden,
+                          markdown: _markdown,
+                          writingGuides: _writingGuides,
+                          assetPath: (asset) =>
+                              handle.session.directory.assetFile(asset).path,
+                        ),
                       ),
                     ),
                   ),
@@ -1616,6 +1666,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
               onRedo: _redo,
               onColorPicked: _onColorPicked,
               onPaste: _paste,
+              ruler: _ruler,
               onInsertImage: (source) => unawaited(_pickImages(source)),
               onFontSizePicked: _onFontSizePicked,
               onInsert: (snippet) =>

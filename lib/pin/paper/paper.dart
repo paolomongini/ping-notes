@@ -7,6 +7,7 @@ import 'package:saber/pin/elements/pin_element.dart';
 import 'package:saber/pin/model/geometry.dart';
 import 'package:saber/pin/model/page_data.dart';
 import 'package:saber/pin/paper/text_grid.dart';
+import 'package:saber/pin/ruler/guide.dart';
 import 'package:sbn/canvas_background_pattern.dart';
 
 /// Points in a millimetre.
@@ -194,6 +195,25 @@ class PaperPainter extends CustomPainter {
 
   /// See-through paper has see-through lines.
   final double opacity;
+
+  /// The lines a ruler can follow, in points of the page; null on paper that
+  /// has none at equal distances, like music.
+  PaperLines? get lines {
+    final grid = this.grid, step = paper.spacing!;
+    return switch (patternOf(paper)) {
+      .grid || .dots => (
+        corner: grid?.squares.topLeft ?? Offset.zero,
+        step: step,
+        columns: true,
+      ),
+      .lined || .collegeLtr || .collegeRtl || .cornell => (
+        corner: Offset(0, grid?.text.top ?? 0),
+        step: step,
+        columns: false,
+      ),
+      .none || .staffs || .tablature => null,
+    };
+  }
 
   /// Seen on white, on a colored post-it and over a PDF.
   static const _gray = Color(0xff757575);

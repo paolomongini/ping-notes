@@ -8,6 +8,7 @@ import 'package:saber/pin/elements/markdown/md_view.dart';
 import 'package:saber/pin/elements/text_mark/text_mark_element.dart';
 import 'package:saber/pin/images/image_sources.dart';
 import 'package:saber/pin/model/edit_history.dart';
+import 'package:saber/pin/ruler/ruler_controller.dart';
 import 'package:saber/pin/sheets/post_it.dart';
 
 /// Tools, color, size and undo/redo for a Pin notebook.
@@ -28,6 +29,7 @@ class PinToolbar extends StatelessWidget {
     this.onInsert,
     this.onPaste,
     this.onInsertImage,
+    this.ruler,
   });
 
   final PinToolState tools;
@@ -46,6 +48,9 @@ class PinToolbar extends StatelessWidget {
 
   /// Pastes objects, or an image from another app.
   final VoidCallback? onPaste;
+
+  /// The ruler and the protractor; no button for them without it.
+  final RulerController? ruler;
 
   /// Lets the user pick images to put on the page.
   final ValueChanged<PinImageSource>? onInsertImage;
@@ -221,9 +226,21 @@ class PinToolbar extends StatelessWidget {
       for (final MapEntry(key: tool, value: (icon, label))
           in _toolIcons.entries)
         if (tool == PinToolState.plainPens.first)
-          _PenButton(
-            tools: tools,
+          _HoldButton(
+            icon: _toolIcons[tools.plainPen]!.$1,
+            label: _toolIcons[tools.plainPen]!.$2,
+            isSelected: PinToolState.plainPens.contains(tools.tool),
             style: selectedStyle(PinToolState.plainPens.contains(tools.tool)),
+            onPressed: () => tools.select(tools.plainPen),
+            menu: () => [
+              for (final pen in PinToolState.plainPens)
+                _HoldButton.entry(
+                  _toolIcons[pen]!.$1,
+                  _toolIcons[pen]!.$2,
+                  () => tools.select(pen),
+                  selected: pen == tools.plainPen,
+                ),
+            ],
           )
         else if (!PinToolState.plainPens.contains(tool))
           IconButton(
@@ -233,6 +250,33 @@ class PinToolbar extends StatelessWidget {
             style: selectedStyle(tools.tool == tool),
             onPressed: () => tools.select(tool),
           ),
+      if (ruler case final ruler?)
+        ValueListenableBuilder(
+          valueListenable: ruler.mode,
+          builder: (context, mode, _) => _HoldButton(
+            icon: ruler.last.icon,
+            label: ruler.last.label,
+            isSelected: mode.shown != null,
+            style: selectedStyle(mode.shown != null),
+            onPressed: ruler.toggle,
+            menu: () => [
+              for (final kind in RulerKind.values)
+                _HoldButton.entry(
+                  kind.icon,
+                  kind.label,
+                  () => ruler.show(kind),
+                  selected: kind == mode.shown,
+                ),
+              const PopupMenuDivider(),
+              _HoldButton.entry(
+                Icons.grid_4x4,
+                'Snap to the paper',
+                () => ruler.setSnaps(snaps: !mode.snaps),
+                selected: mode.snaps,
+              ),
+            ],
+          ),
+        ),
       if (PinImageSource.available case [final only])
         IconButton(
           tooltip: 'Insert an image',
@@ -387,75 +431,92 @@ class PinToolbar extends StatelessWidget {
   }
 }
 
-/// The pens in one button: a tap takes the last one used; held, or with the
-/// right button of the mouse, it offers them all.
-class _PenButton extends StatelessWidget {
-  const new({required this.tools, required this.style});
+/// A button with more under it: held, or with the right button of the mouse,
+/// it opens a menu.
+class _HoldButton extends StatelessWidget {
+  const new({
+    required this.icon,
+    required this.label,
+    required this.isSelected,
+    required this.style,
+    required this.onPressed,
+    required this.menu,
+  });
 
-  final PinToolState tools;
+  final IconData icon;
+  final String label;
+  final bool isSelected;
   final ButtonStyle style;
+  final VoidCallback onPressed;
 
-  Future<void> _choose(BuildContext context) async {
+  /// What the menu offers; picking an entry runs its value.
+  final List<PopupMenuEntry<VoidCallback>> Function() menu;
+
+  Future<void> _open(BuildContext context) async {
     final overlay =
         Overlay.of(context).context.findRenderObject()! as RenderBox;
     final button = context.findRenderObject()! as RenderBox;
-    final pen = await showMenu<PinTool>(
+    final action = await showMenu<VoidCallback>(
       context: context,
       position: RelativeRect.fromRect(
         button.localToGlobal(Offset.zero, ancestor: overlay) & button.size,
         Offset.zero & overlay.size,
       ),
-      initialValue: tools.plainPen,
-      items: [
-        for (final pen in PinToolState.plainPens)
-          PopupMenuItem(
-            value: pen,
-            child: Row(
-              children: [
-                Icon(PinToolbar._toolIcons[pen]!.$1, size: 20),
-                const SizedBox(width: 12),
-                Text(PinToolbar._toolIcons[pen]!.$2),
-              ],
-            ),
-          ),
-      ],
+      items: menu(),
     );
-    if (pen != null) tools.select(pen);
+    action?.call();
   }
 
+  static PopupMenuItem<VoidCallback> entry(
+    IconData icon,
+    String label,
+    VoidCallback action, {
+    bool selected = false,
+  }) => PopupMenuItem(
+    value: action,
+    child: Row(
+      children: [
+        Icon(icon, size: 20),
+        const SizedBox(width: 12),
+        Flexible(child: Text(label)),
+        if (selected) ...[
+          const SizedBox(width: 12),
+          const Icon(Icons.check, size: 18),
+        ],
+      ],
+    ),
+  );
+
   @override
-  Widget build(BuildContext context) {
-    final (icon, label) = PinToolbar._toolIcons[tools.plainPen]!;
-    return Tooltip(
-      message: '$label (hold or right-click for others)',
-      // Holding it opens the menu.
-      triggerMode: TooltipTriggerMode.manual,
-      child: GestureDetector(
-        onLongPress: () {
-          Feedback.forLongPress(context);
-          _choose(context);
-        },
-        onSecondaryTap: () => _choose(context),
-        child: IconButton(
-          isSelected: PinToolState.plainPens.contains(tools.tool),
-          style: style,
-          icon: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Icon(icon),
-              // There is more under it.
-              const Positioned(
-                right: -8,
-                bottom: -8,
-                child: Icon(Icons.arrow_drop_down, size: 14),
-              ),
-            ],
-          ),
-          onPressed: () => tools.select(tools.plainPen),
+  Widget build(BuildContext context) => Tooltip(
+    message: '$label (hold or right-click for others)',
+    // Holding it opens the menu.
+    triggerMode: TooltipTriggerMode.manual,
+    child: GestureDetector(
+      onLongPress: () {
+        Feedback.forLongPress(context);
+        _open(context);
+      },
+      onSecondaryTap: () => _open(context),
+      child: IconButton(
+        isSelected: isSelected,
+        style: style,
+        icon: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Icon(icon),
+            // There is more under it.
+            const Positioned(
+              right: -8,
+              bottom: -8,
+              child: Icon(Icons.arrow_drop_down, size: 14),
+            ),
+          ],
         ),
+        onPressed: onPressed,
       ),
-    );
-  }
+    ),
+  );
 }
 
 /// A button choosing which mark color the color bar sets, showing it.

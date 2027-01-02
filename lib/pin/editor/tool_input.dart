@@ -5,6 +5,7 @@ import 'package:saber/pin/editor/lasso_controller.dart';
 import 'package:saber/pin/editor/markdown_editing.dart';
 import 'package:saber/pin/editor/pin_tools.dart';
 import 'package:saber/pin/editor/text_selection_controller.dart';
+import 'package:saber/pin/ruler/ruler_controller.dart';
 import 'package:saber/pin/viewport/page_layout.dart';
 import 'package:saber/pin/viewport/pin_viewport.dart';
 import 'package:saber/pin/viewport/viewport_camera.dart';
@@ -21,6 +22,7 @@ class PinToolInput extends ChangeNotifier implements ViewportInput {
     this.onPlacePostIt,
     this.lasso,
     this.camera,
+    this.ruler,
   }) {
     tools.addListener(_onToolChanged);
     // The ink controller already forwards tool changes.
@@ -40,6 +42,13 @@ class PinToolInput extends ChangeNotifier implements ViewportInput {
   /// Where the pages are on screen: the Hand tool takes only the presses on
   /// what is picked, the others scroll.
   final ViewportCamera? camera;
+
+  final RulerController? ruler;
+
+  /// Whether a press moves the ruler: no tool gets it.
+  bool movesRuler(PointerDownEvent event) =>
+      !InkController.wantsEraser(event) &&
+      (ruler?.takes(event, drawing: tools.tool.draws) ?? false);
 
   /// A click with the Post-it tool.
   final void Function(PageHit hit)? onPlacePostIt;
@@ -77,6 +86,10 @@ class PinToolInput extends ChangeNotifier implements ViewportInput {
     // The last press may have ended on a strip, without getting here.
     _toMarkdown = false;
     _consumed = false;
+    if (movesRuler(event)) {
+      _target = null;
+      return false;
+    }
     _placesPostIt = _postItTool && !InkController.wantsEraser(event);
     if (_placesPostIt) {
       _target = null;

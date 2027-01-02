@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:perfect_freehand/perfect_freehand.dart';
 import 'package:saber/components/canvas/_stroke.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/data/tools/eraser.dart';
@@ -18,6 +19,8 @@ import 'package:saber/pin/model/geometry.dart';
 import 'package:saber/pin/model/open_notebook.dart';
 import 'package:saber/pin/model/page_data.dart';
 import 'package:saber/pin/model/pin_id.dart';
+import 'package:saber/pin/ruler/guide.dart';
+import 'package:saber/pin/ruler/ruler_controller.dart';
 import 'package:saber/pin/text/page_text.dart';
 import 'package:saber/pin/text/pdf_text_cache.dart';
 import 'package:saber/pin/viewport/page_layout.dart';
@@ -57,7 +60,7 @@ final class LiveStroke {
 /// screen never draws. The back of the pen and the pen's side buttons
 /// erase, whatever the tool.
 class InkController extends ChangeNotifier implements ViewportInput {
-  new({required this.notebook, required this.tools, this.texts}) {
+  new({required this.notebook, required this.tools, this.texts, this.ruler}) {
     tools.addListener(notifyListeners);
   }
 
@@ -66,6 +69,12 @@ class InkController extends ChangeNotifier implements ViewportInput {
 
   /// PDF text, for the highlighter's "snap to text" option.
   final PdfTextCache? texts;
+
+  /// A stroke that starts beside it follows it.
+  final RulerController? ruler;
+
+  /// What the stroke being drawn follows.
+  Guide? _guide;
 
   /// Set while drawing a highlighter stroke that may snap to PDF text.
   ({PdfBackground source, PageSize size})? _snap;
@@ -139,10 +148,24 @@ class InkController extends ChangeNotifier implements ViewportInput {
       // Usually ready before the pen lifts.
       texts.of(background.asset, background.page, size).ignore();
     }
-    final options = pen.options.copyWith(
+    var options = pen.options.copyWith(
       size: pen.options.size * saberUnitsToPoints,
       isComplete: false,
     );
+    final guide = _guide = ruler?.startGuide(hit.slot.rect.topLeft + hit.point);
+    if (guide != null) {
+      _snap = null;
+      _shape = null;
+      // Exactly on the guide, and as thick all along.
+      options = options.copyWith(
+        thinning: 0,
+        smoothing: 0,
+        streamline: 0,
+        simulatePressure: false,
+        start: StrokeEndOptions.start(taperEnabled: false),
+        end: StrokeEndOptions.end(taperEnabled: false),
+      );
+    }
     final stroke = Stroke(
       color: pen.color,
       pressureEnabled: pen.pressureEnabled,
@@ -155,14 +178,37 @@ class InkController extends ChangeNotifier implements ViewportInput {
     live.value = LiveStroke(
       slot: hit.slot,
       stroke: stroke,
-      hidden: _shape != null && _shape != ShapeKind.freehand,
+      hidden: guide != null || _shape != null && _shape != ShapeKind.freehand,
     );
-    _addPoint(hit.point, _pressure(event));
+    if (guide == null) {
+      _addPoint(hit.point, _pressure(event));
+    } else {
+      _follow(guide, hit.point);
+    }
+  }
+
+  /// Shows the line along [guide] as far as [point].
+  void _follow(Guide guide, Offset point) {
+    final current = live.value;
+    if (current == null) return;
+    final corner = current.slot.rect.topLeft;
+    live.value = current.withShape(
+      _element(current.stroke, [
+        for (final on in guide.extend(corner + point)) ...[
+          on.dx - corner.dx,
+          on.dy - corner.dy,
+          double.nan,
+        ],
+      ]),
+    );
+    ruler?.guideMoved();
   }
 
   @override
   void pointerMove(PointerMoveEvent event, Offset pagePoint, double scale) {
     switch (_mode) {
+      case _Mode.draw when _guide != null:
+        _follow(_guide!, pagePoint);
       case _Mode.draw:
         _addPoint(pagePoint, _pressure(event));
         _previewShape(scale);
@@ -187,6 +233,8 @@ class InkController extends ChangeNotifier implements ViewportInput {
         break;
     }
     _mode = null;
+    _guide = null;
+    ruler?.endGuide();
     _snap = null;
     _shape = null;
     _recognizing?.cancel();
@@ -268,6 +316,12 @@ class InkController extends ChangeNotifier implements ViewportInput {
 
   void _commitStroke(String pageId) {
     final current = live.value;
+    if (_guide != null) {
+      if (current?.shape case final line?) {
+        notebook.addElements(pageId, [line]);
+      }
+      return;
+    }
     if (current == null || _points.isEmpty) return;
     final stroke = current.stroke;
     switch (_shape) {

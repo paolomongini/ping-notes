@@ -65,6 +65,7 @@ class PinViewport extends StatefulWidget {
     this.overlayBuilder,
     this.onTap,
     this.onDoubleTap,
+    this.onWheel,
     this.cursorAt,
     this.sheets,
     this.onMenu,
@@ -113,6 +114,10 @@ class PinViewport extends StatefulWidget {
   /// Two taps by a device that scrolls; whether the tool has used them. If
   /// not, they fit the page to the width.
   final bool Function(PageHit hit, Offset global)? onDoubleTap;
+
+  /// The wheel at a point of the view, before it scrolls or zooms; whether
+  /// something there has used it.
+  final bool Function(PointerScrollEvent event)? onWheel;
 
   /// The mouse cursor over a point of a page.
   final MouseCursor Function(PageHit hit)? cursorAt;
@@ -404,6 +409,7 @@ class PinViewportState extends State<PinViewport>
 
   void _onPointerSignal(PointerSignalEvent event) {
     if (event is! PointerScrollEvent) return;
+    if (widget.onWheel?.call(event) ?? false) return;
     stopInertia();
     final keys = HardwareKeyboard.instance;
     if (keys.isControlPressed || keys.isMetaPressed) {

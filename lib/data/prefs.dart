@@ -499,6 +499,13 @@ class Stows {
     volatile: !_isOnMainIsolate,
   );
 
+  // Pin: the ruler and the protractor follow the lines of the paper.
+  final pinRulerSnaps = PlainStow(
+    'pinRulerSnaps',
+    false,
+    volatile: !_isOnMainIsolate,
+  );
+
   final locale = PlainStow('locale', '', volatile: !_isOnMainIsolate);
 
   final sentryConsent = PlainStow(
