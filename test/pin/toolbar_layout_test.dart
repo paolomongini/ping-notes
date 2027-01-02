@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/toolbar/color_bar.dart';
@@ -72,7 +73,7 @@ void main() {
         expect(tester.takeException(), isNull, reason: '$tool at $width');
         if (width < 1024) continue;
         for (final label in [
-          'Fountain pen',
+          'Highlighter',
           'Shapes',
           'Hand: move objects, scroll',
         ]) {
@@ -84,6 +85,50 @@ void main() {
         }
       }
     }
+  });
+
+  testWidgets('the pens share a button: held or right-clicked, it offers all', (
+    tester,
+  ) async {
+    final tools = PinToolState();
+    addTearDown(tools.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          bottomNavigationBar: PinToolbar(
+            tools: tools,
+            history: EditHistory(),
+            historyChanges: tools,
+            onUndo: () {},
+            onRedo: () {},
+          ),
+        ),
+      ),
+    );
+    Finder button(String pen) =>
+        find.byTooltip('$pen (hold or right-click for others)');
+    expect(find.text('Fountain pen'), findsNothing);
+    expect(tools.tool, PinTool.ballpointPen, reason: 'to begin with');
+    await tester.longPress(button('Ballpoint pen'));
+    await tester.pumpAndSettle();
+    expect(find.text('Highlighter'), findsNothing);
+    await tester.tap(find.text('Fountain pen'));
+    await tester.pumpAndSettle();
+    expect(tools.tool, PinTool.fountainPen);
+
+    // From another tool, a tap goes back to the last pen.
+    await tester.tap(find.byTooltip('Highlighter'));
+    await tester.pumpAndSettle();
+    await tester.tap(button('Fountain pen'));
+    await tester.pumpAndSettle();
+    expect(tools.tool, PinTool.fountainPen);
+
+    await tester.tap(button('Fountain pen'), buttons: kSecondaryMouseButton);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pencil'));
+    await tester.pumpAndSettle();
+    expect(tools.tool, PinTool.pencil);
+    expect(button('Pencil'), findsOneWidget);
   });
 
   testWidgets('Text tool: two mark colors, separate from the pens', (

@@ -64,6 +64,7 @@ class PinViewport extends StatefulWidget {
     this.input,
     this.overlayBuilder,
     this.onTap,
+    this.onDoubleTap,
     this.cursorAt,
     this.sheets,
     this.onMenu,
@@ -108,6 +109,10 @@ class PinViewport extends StatefulWidget {
   /// A tap on a page by a device that scrolls (a finger; any device with
   /// the hand tool), e.g. to follow a link.
   final void Function(PageHit hit, Offset global)? onTap;
+
+  /// Two taps by a device that scrolls; whether the tool has used them. If
+  /// not, they fit the page to the width.
+  final bool Function(PageHit hit, Offset global)? onDoubleTap;
 
   /// The mouse cursor over a point of a page.
   final MouseCursor Function(PageHit hit)? cursorAt;
@@ -505,6 +510,15 @@ class PinViewportState extends State<PinViewport>
                           onTapUp: widget.onTap == null ? null : _onTapUp,
                           onDoubleTapDown: (details) {
                             if (_toolTookGesture) return;
+                            final hit = _hitAt(details.localPosition);
+                            if (hit != null &&
+                                (widget.onDoubleTap?.call(
+                                      hit,
+                                      details.globalPosition,
+                                    ) ??
+                                    false)) {
+                              return;
+                            }
                             camera.fitWidth(focal: details.localPosition);
                           },
                           onDoubleTap: () {},

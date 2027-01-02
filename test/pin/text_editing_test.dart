@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -12,6 +13,7 @@ import 'package:saber/data/flavor_config.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/pin/app/notebook_screen.dart';
 import 'package:saber/pin/app/pin_app.dart';
+import 'package:saber/pin/editor/touch_keyboard.dart';
 import 'package:saber/pin/elements/markdown/markdown_element.dart';
 import 'package:saber/pin/elements/markdown/md_view.dart';
 import 'package:saber/pin/import/new_notebook.dart';
@@ -48,6 +50,12 @@ Ultimo paragrafo con testo normale.''';
 
 /// Writing text on the real screen: selection over more than one block,
 /// clipboard, keyboard, and what a key builds again.
+/// The keyboard with keys, and the one on screen.
+const _keyboards = TargetPlatformVariant({
+  TargetPlatform.linux,
+  TargetPlatform.android,
+});
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setupMockPathProvider();
@@ -169,6 +177,14 @@ void main() {
   EditableText editor(WidgetTester tester) =>
       tester.widget<EditableText>(find.byType(EditableText));
 
+  /// The text of the block being written, without what the keyboards on
+  /// screen need before it.
+  TextEditingController written(WidgetTester tester) =>
+      switch (editor(tester).controller) {
+        final TouchKeyboardController field => field.inner,
+        final controller => controller,
+      };
+
   String source(PinViewportState view) => [
     for (final e in view.widget.notebook.loadedPage('pg_1')!.elements)
       if (e is MarkdownElement) e.source,
@@ -246,6 +262,172 @@ void main() {
     }
   }
 
+  testWidgets('the keyboard on screen of an iPad deletes and adds lines', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    try {
+      final view = await open(tester);
+      final field = tester.testTextInput;
+      // As iOS does: nothing at all if nothing is before the caret.
+      Future<void> backspace() async {
+        final value = TextEditingValue.fromJSON(field.editingState!.cast());
+        final at = value.selection.start;
+        if (at == 0) return;
+        field.updateEditingValue(
+          TextEditingValue(
+            text: value.text.replaceRange(at - 1, at, ''),
+            selection: TextSelection.collapsed(offset: at - 1),
+          ),
+        );
+        await tester.pump();
+        await tester.pump();
+      }
+
+      await tester.tapAt(
+        before(tester, 'Ultimo'),
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pump(const Duration(milliseconds: 400));
+      await settle(
+        tester,
+        () => find.byType(EditableText).evaluate().isNotEmpty,
+      );
+      await key(tester, LogicalKeyboardKey.arrowUp);
+      await key(tester, LogicalKeyboardKey.arrowDown);
+      await key(tester, LogicalKeyboardKey.home);
+
+      // Every line above goes away, one Backspace each.
+      final start = _notes.indexOf('Ultimo');
+      var breaks = 0;
+      while (_notes[start - 1 - breaks] == '\n') {
+        breaks++;
+      }
+      expect(breaks, greaterThan(0));
+      for (var i = 1; i <= breaks; i++) {
+        await backspace();
+        expect(source(view), _notes.replaceRange(start - i, start, ''));
+      }
+
+      // Enter twice and back; a list goes on by itself, and ends.
+      final joined = source(view);
+      await type(tester, '\n');
+      await type(tester, '\n');
+      expect(source(view).length, greaterThan(joined.length));
+      await key(tester, LogicalKeyboardKey.keyA);
+      view.widget.notebook.undo();
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+
+      // All of it replaced by a list.
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
+      await tester.pump();
+      await type(tester, '- a\nb');
+      expect(source(view), '- a\n- b');
+      await type(tester, '\n\n');
+      expect(source(view), '- a\n- b\n');
+      await backspace();
+      expect(source(view), '- a\n- b');
+
+      // At the very start there is nothing to delete, and typing goes on.
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.home);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
+      await tester.pump();
+      await backspace();
+      await backspace();
+      expect(source(view), '- a\n- b');
+      await type(tester, 'x');
+      expect(source(view), 'x- a\n- b');
+      await close(tester);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
+  testWidgets('a finger writes too, with the keyboard of an iPad', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    try {
+      final view = await open(tester);
+      Future<void> tap(Offset at, {bool twice = false}) async {
+        await tester.tapAt(at);
+        if (twice) {
+          await tester.pump(const Duration(milliseconds: 80));
+          await tester.tapAt(at);
+        }
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.pump();
+        await tester.pump();
+      }
+
+      // On a text: the caret is there, and the keyboard.
+      await tap(before(tester, 'normale'));
+      expect(editor(tester).focusNode.hasFocus, isTrue);
+      expect(tester.testTextInput.isVisible, isTrue);
+      await type(tester, 'più ');
+      expect(source(view), endsWith('testo più normale.'));
+
+      // Put away, a tap brings the keyboard back.
+      tester.testTextInput.hide();
+      await tap(before(tester, 'Ultimo'));
+      expect(tester.testTextInput.isVisible, isTrue);
+
+      // The keyboard does not cover the line being written.
+      tester.view.viewInsets = const FakeViewPadding(bottom: 600);
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pumpAndSettle(const Duration(milliseconds: 50));
+      final pages = tester.getRect(find.byType(PinViewport));
+      expect(pages.height, lessThan(600));
+      final line = tester.getRect(find.byType(EditableText));
+      expect(pages.top <= line.top && line.bottom <= pages.bottom, isTrue);
+      tester.view.resetViewInsets();
+      await tester.pumpAndSettle(const Duration(milliseconds: 50));
+
+      // Two taps: a word; where nothing is, a free text. No zoom.
+      final scale = view.camera.scale;
+      await tap(before(tester, 'paragrafo con'), twice: true);
+      expect(
+        written(tester).selection.textInside(written(tester).text),
+        'paragrafo',
+      );
+      final slot = view.layout.slotOf('pg_2')!;
+      view.camera.jumpTo(slot.rect.top);
+      await tester.pump();
+      await settle(
+        tester,
+        () => view.widget.notebook.loadedPage('pg_2') != null,
+      );
+      List<MarkdownElement> second() => [
+        ...view.widget.notebook
+            .loadedPage('pg_2')!
+            .elements
+            .whereType<MarkdownElement>(),
+      ];
+      Offset at(Offset point) =>
+          tester.getTopLeft(find.byType(PinViewport)) +
+          view.camera.toScreen(slot.rect.topLeft + point);
+      await tap(at(const Offset(200, 300)), twice: true);
+      await type(tester, 'libero');
+      expect(second().single.layout, MarkdownLayout.free);
+      expect(second().single.source, 'libero');
+
+      // One tap where nothing is: the text of the page.
+      await tap(at(const Offset(200, 150)));
+      await type(tester, 'pagina');
+      final flow = second().where((e) => e.layout == MarkdownLayout.flow);
+      expect(flow.single.source.trim(), 'pagina');
+      expect(view.camera.scale, scale);
+      expect(tester.takeException(), isNull);
+      await close(tester);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
   testWidgets('writing in a line keeps every line on its square', (
     tester,
   ) async {
@@ -256,15 +438,12 @@ void main() {
       final at = before(tester, block);
       await tester.tapAt(at, kind: PointerDeviceKind.mouse);
       await tester.pump(const Duration(milliseconds: 400));
-      await settle(
-        tester,
-        () => editor(tester).controller.text.contains(block),
-      );
+      await settle(tester, () => written(tester).text.contains(block));
       expect(before(tester, 'Ultimo paragrafo'), last, reason: block);
       expect(before(tester, block).dy, closeTo(at.dy, 1.5), reason: block);
     }
     await close(tester);
-  });
+  }, variant: _keyboards);
 
   testWidgets('only the line that does not fit goes to the next page', (
     tester,
@@ -290,7 +469,7 @@ void main() {
       'line ${fitting + 1}',
     );
     await close(tester);
-  });
+  }, variant: _keyboards);
 
   testWidgets('select, copy, cut, paste and type over more blocks', (
     tester,
@@ -357,8 +536,7 @@ void main() {
     // With the mouse: the menu.
     await click(tester, before(tester, 'normale'), times: 2);
     expect(
-      editor(tester).controller.selection
-          .textInside(editor(tester).controller.text),
+      written(tester).selection.textInside(written(tester).text),
       'normale',
       reason: 'a double click selects the word, also if the hand moves',
     );
@@ -393,7 +571,7 @@ void main() {
     expect(clipboard, 'Seconda riga del paragrafo.');
     expect(tester.takeException(), isNull);
     await close(tester);
-  });
+  }, variant: _keyboards);
 
   testWidgets('the keyboard goes through the blocks as one text', (
     tester,
@@ -444,7 +622,7 @@ void main() {
     var last = '';
     for (var i = 0; i < 60 && last != 'Ultimo paragrafo'; i++) {
       await key(tester, LogicalKeyboardKey.arrowDown);
-      last = editor(tester).controller.text.split(' con').first;
+      last = written(tester).text.split(' con').first;
     }
     expect(last, 'Ultimo paragrafo');
 
@@ -492,15 +670,13 @@ void main() {
         .renderEditable;
     final at = render.localToGlobal(
       render
-          .getLocalRectForCaret(
-            TextPosition(offset: editor(tester).controller.text.length),
-          )
+          .getLocalRectForCaret(TextPosition(offset: render.plainText.length))
           .center,
     );
     expect(shown.contains(at), isTrue, reason: '$at in $shown');
     expect(tester.takeException(), isNull);
     await close(tester);
-  });
+  }, variant: _keyboards);
 
   testWidgets('typing and selecting leave the other blocks alone', (
     tester,
@@ -543,7 +719,7 @@ void main() {
     await type(tester, '§');
     expect(source(view), contains('ha §massimo.'));
     await close(tester);
-  });
+  }, variant: _keyboards);
 
   testWidgets('caret and selection after undo, clicks, PageDown, accents', (
     tester,
@@ -552,8 +728,8 @@ void main() {
     const end = _notes.length;
     int caret() =>
         source(view).length -
-        editor(tester).controller.text.length +
-        editor(tester).controller.selection.extentOffset;
+        written(tester).text.length +
+        written(tester).selection.extentOffset;
 
     // Undo of repeated text: the caret stays where the text changed.
     await click(tester, before(tester, 'normale'));
@@ -588,7 +764,12 @@ void main() {
     final state = tester.state<EditableTextState>(find.byType(EditableText));
     state.userUpdateTextEditingValue(
       state.textEditingValue.copyWith(
-        selection: const TextSelection.collapsed(offset: 3),
+        selection: TextSelection.collapsed(
+          offset:
+              3 +
+              state.textEditingValue.text.length -
+              written(tester).text.length,
+        ),
       ),
       SelectionChangedCause.keyboard,
     );
@@ -600,7 +781,7 @@ void main() {
 
     // An accent composed over a selection of all the blocks.
     await key(tester, LogicalKeyboardKey.keyA, control: true);
-    final part = editor(tester).controller.value;
+    final part = written(tester).value;
     tester.testTextInput.updateEditingValue(
       part.copyWith(
         text: '´',
@@ -610,10 +791,7 @@ void main() {
     );
     await tester.pump();
     expect(source(view), '´');
-    expect(
-      editor(tester).controller.value.composing,
-      const TextRange(start: 0, end: 1),
-    );
+    expect(written(tester).value.composing, const TextRange(start: 0, end: 1));
     await key(tester, LogicalKeyboardKey.keyZ, control: true);
     expect(source(view), _notes);
 
@@ -622,8 +800,8 @@ void main() {
     clipboard = '\n\n**a** e **b**';
     await key(tester, LogicalKeyboardKey.keyV, control: true);
     await key(tester, LogicalKeyboardKey.home, shift: true);
-    if (editor(tester).controller.selection.isCollapsed) {
-      final text = editor(tester).controller.text;
+    if (written(tester).selection.isCollapsed) {
+      final text = written(tester).text;
       state.userUpdateTextEditingValue(
         TextEditingValue(
           text: text,
@@ -638,5 +816,5 @@ void main() {
     await key(tester, LogicalKeyboardKey.keyB, control: true);
     expect(source(view), endsWith('\na e b'));
     await close(tester);
-  });
+  }, variant: _keyboards);
 }

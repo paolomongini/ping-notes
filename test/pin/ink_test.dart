@@ -84,7 +84,7 @@ void main() {
     final added = strokes();
     expect(added, hasLength(1));
     final stroke = added.single;
-    expect(stroke.tool, 'fountainPen');
+    expect(stroke.tool, 'ballpointPen');
     expect(stroke.pointCount, greaterThanOrEqualTo(10));
     // The first point is where the pen went down, converted to the page.
     final world = camera.toWorld(const Offset(300, 400));
@@ -192,7 +192,7 @@ void main() {
       to: const Offset(400, 550),
     );
     expect(strokes(), isEmpty);
-    expect(tools.tool, PinTool.fountainPen, reason: 'tool unchanged');
+    expect(tools.tool, PinTool.ballpointPen, reason: 'tool unchanged');
   });
 
   testWidgets('a read-only notebook takes no ink', (tester) async {

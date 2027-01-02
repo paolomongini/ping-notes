@@ -970,7 +970,7 @@ $$\lambda = \frac{v}{f} = \frac{340}{680} = 0.5\,\text{m}$$
       await tester.pump();
 
       // ---- Search ----
-      await tool('Fountain pen');
+      await tool('Ballpoint pen (hold or right-click for others)');
       stows.pinSearchRegex.value = true;
       screen(900, 560);
       await look('pg_w1', 1.3, const Offset(-20, 60));

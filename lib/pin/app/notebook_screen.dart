@@ -323,7 +323,13 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     _place.value = place;
   }
 
+  Size _viewSize = Size.zero;
+
   void _onCameraMoved() {
+    // The keyboard on screen takes half of it: not where one is writing.
+    final size = _camera.viewSize;
+    if (size.height < _viewSize.height) _markdown?.followCaret();
+    _viewSize = size;
     if (_changingPages || _pickedPlace != null) return;
     _openedAt = null;
     _place.value = _placeOnScreen();
@@ -1193,6 +1199,10 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     if (_markdown?.tryCopy(hit.slot.pageId, global) ?? false) {
       return;
     }
+    if (_tools.tool == PinTool.write && !widget.preview && !notebook.readOnly) {
+      _markdown?.tap(hit, global);
+      return;
+    }
     final lasso = _lasso;
     if (lasso != null && !widget.preview && !notebook.readOnly) {
       if (_tools.tool == PinTool.lasso || _tools.tool == PinTool.hand) {
@@ -1211,6 +1221,14 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     if (link != null && mounted) {
       await _followLink(hit.slot, source, link.target);
     }
+  }
+
+  /// Two taps of a finger with the Write tool do what a double click does.
+  bool _onDoubleTap(PageHit hit, Offset global) {
+    if (_tools.tool != PinTool.write || widget.preview) return false;
+    if (_handle?.notebook.readOnly ?? true) return false;
+    _markdown?.tap(hit, global, twice: true);
+    return true;
   }
 
   MouseCursor _cursorAt(PageHit hit) {
@@ -1501,6 +1519,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
                                 unawaited(_openPageMenu(strip.pageId, global)),
                           ),
                       onTap: (hit, global) => unawaited(_onTap(hit, global)),
+                      onDoubleTap: _onDoubleTap,
                       cursorAt: _cursorAt,
                       overlayBuilder: (context, camera) => Stack(
                         fit: StackFit.expand,

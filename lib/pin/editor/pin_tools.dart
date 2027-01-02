@@ -52,7 +52,7 @@ const saberUnitsToPoints = 595.2756 / 1000;
 /// objects, and changes are saved in Saber's preferences, so Pin and Saber
 /// share colors and sizes.
 class PinToolState extends ChangeNotifier {
-  PinTool _tool = PinTool.fountainPen;
+  PinTool _tool = PinTool.ballpointPen;
   PinTool get tool => _tool;
   set tool(PinTool tool) {
     if (tool == _tool) return;
@@ -61,7 +61,7 @@ class PinToolState extends ChangeNotifier {
   }
 
   /// The last drawing tool, to return to after the eraser or the hand.
-  PinTool lastPen = PinTool.fountainPen;
+  PinTool lastPen = PinTool.ballpointPen;
 
   late final pens = <PinTool, Pen>{
     PinTool.fountainPen: Pen.fountainPen(),
@@ -71,7 +71,18 @@ class PinToolState extends ChangeNotifier {
     PinTool.shapes: ShapePen(),
   };
 
+  /// The pens that share one button, which takes the last one used.
+  static const plainPens = [
+    PinTool.ballpointPen,
+    PinTool.fountainPen,
+    PinTool.pencil,
+  ];
+
+  PinTool get plainPen => _plainPen;
+  PinTool _plainPen = PinTool.ballpointPen;
+
   void select(PinTool tool) {
+    if (plainPens.contains(tool)) _plainPen = tool;
     if (tool.draws) lastPen = tool;
     this.tool = tool;
   }

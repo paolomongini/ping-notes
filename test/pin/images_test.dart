@@ -360,7 +360,9 @@ void main() {
       expect(images(tester, note), isEmpty);
 
       // With a pen in hand, a finger held still is the palm: no menu.
-      await tester.tap(find.byTooltip('Ballpoint pen'));
+      await tester.tap(
+        find.byTooltip('Ballpoint pen (hold or right-click for others)'),
+      );
       await tester.pumpAndSettle();
       await tester.longPressAt(at('pg_One', const Offset(100, 300)));
       await tester.pumpAndSettle();

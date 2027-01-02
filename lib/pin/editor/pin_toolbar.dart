@@ -82,8 +82,8 @@ class PinToolbar extends StatelessWidget {
   static const height = 56.0;
 
   static const _toolIcons = <PinTool, (IconData, String)>{
-    PinTool.fountainPen: (Icons.edit, 'Fountain pen'),
     PinTool.ballpointPen: (Icons.create_outlined, 'Ballpoint pen'),
+    PinTool.fountainPen: (Icons.edit, 'Fountain pen'),
     PinTool.highlighter: (Icons.highlight, 'Highlighter'),
     PinTool.pencil: (Icons.draw_outlined, 'Pencil'),
     PinTool.shapes: (Icons.category_outlined, 'Shapes'),
@@ -220,13 +220,19 @@ class PinToolbar extends StatelessWidget {
     return [
       for (final MapEntry(key: tool, value: (icon, label))
           in _toolIcons.entries)
-        IconButton(
-          tooltip: label,
-          isSelected: tools.tool == tool,
-          icon: Icon(icon),
-          style: selectedStyle(tools.tool == tool),
-          onPressed: () => tools.select(tool),
-        ),
+        if (tool == PinToolState.plainPens.first)
+          _PenButton(
+            tools: tools,
+            style: selectedStyle(PinToolState.plainPens.contains(tools.tool)),
+          )
+        else if (!PinToolState.plainPens.contains(tool))
+          IconButton(
+            tooltip: label,
+            isSelected: tools.tool == tool,
+            icon: Icon(icon),
+            style: selectedStyle(tools.tool == tool),
+            onPressed: () => tools.select(tool),
+          ),
       if (PinImageSource.available case [final only])
         IconButton(
           tooltip: 'Insert an image',
@@ -378,6 +384,77 @@ class PinToolbar extends StatelessWidget {
         ),
       ],
     ];
+  }
+}
+
+/// The pens in one button: a tap takes the last one used; held, or with the
+/// right button of the mouse, it offers them all.
+class _PenButton extends StatelessWidget {
+  const new({required this.tools, required this.style});
+
+  final PinToolState tools;
+  final ButtonStyle style;
+
+  Future<void> _choose(BuildContext context) async {
+    final overlay =
+        Overlay.of(context).context.findRenderObject()! as RenderBox;
+    final button = context.findRenderObject()! as RenderBox;
+    final pen = await showMenu<PinTool>(
+      context: context,
+      position: RelativeRect.fromRect(
+        button.localToGlobal(Offset.zero, ancestor: overlay) & button.size,
+        Offset.zero & overlay.size,
+      ),
+      initialValue: tools.plainPen,
+      items: [
+        for (final pen in PinToolState.plainPens)
+          PopupMenuItem(
+            value: pen,
+            child: Row(
+              children: [
+                Icon(PinToolbar._toolIcons[pen]!.$1, size: 20),
+                const SizedBox(width: 12),
+                Text(PinToolbar._toolIcons[pen]!.$2),
+              ],
+            ),
+          ),
+      ],
+    );
+    if (pen != null) tools.select(pen);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final (icon, label) = PinToolbar._toolIcons[tools.plainPen]!;
+    return Tooltip(
+      message: '$label (hold or right-click for others)',
+      // Holding it opens the menu.
+      triggerMode: TooltipTriggerMode.manual,
+      child: GestureDetector(
+        onLongPress: () {
+          Feedback.forLongPress(context);
+          _choose(context);
+        },
+        onSecondaryTap: () => _choose(context),
+        child: IconButton(
+          isSelected: PinToolState.plainPens.contains(tools.tool),
+          style: style,
+          icon: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Icon(icon),
+              // There is more under it.
+              const Positioned(
+                right: -8,
+                bottom: -8,
+                child: Icon(Icons.arrow_drop_down, size: 14),
+              ),
+            ],
+          ),
+          onPressed: () => tools.select(tools.plainPen),
+        ),
+      ),
+    );
   }
 }
 
