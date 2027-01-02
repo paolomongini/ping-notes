@@ -195,9 +195,7 @@ class NotebookHistory {
       if (_pageFiles.containsKey(point.name)) continue;
       try {
         final manifest = await read(point);
-        _pageFiles[point.name] = {
-          for (final entry in manifest.pages.values) entry.file,
-        };
+        _pageFiles[point.name] = manifest.pageFiles;
       } on Object catch (e) {
         log.warning('Nothing cleaned up: ${point.name} cannot be read: $e');
         return result;
@@ -210,7 +208,7 @@ class NotebookHistory {
       _pageFiles.remove(point.name);
     }
 
-    final now = {for (final entry in current.pages.values) entry.file};
+    final now = current.pageFiles;
     final past = {for (final files in _pageFiles.values) ...files};
     if (_livePages.existsSync()) {
       await for (final entity in _livePages.list()) {

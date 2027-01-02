@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
-
+import 'package:flutter/foundation.dart';
 import 'package:ping_notes/pin/elements/pin_element.dart';
 import 'package:ping_notes/pin/model/geometry.dart';
 
@@ -79,11 +79,92 @@ final class Chapter extends ChapterItem {
   }
 }
 
+/// One of the versions of a page in doubt, as a device saved it.
+final class PageVersion {
+  const new({required this.file, required this.device, required this.time});
+
+  /// File name inside `pages/`, or compressed in the history.
+  final String file;
+
+  /// The name of the device, shown to the user.
+  final String device;
+  final DateTime time;
+
+  Json toJson() => {
+    'file': file,
+    'device': device,
+    'time': time.toUtc().toIso8601String(),
+  };
+
+  static PageVersion? tryParse(Object? json) {
+    if (json is! Json) return null;
+    final file = json['file'], time = json['time'], device = json['device'];
+    if (file is! String) return null;
+    return PageVersion(
+      file: file,
+      device: device is String ? device : '?',
+      time:
+          (time is String ? DateTime.tryParse(time) : null)?.toUtc() ??
+          DateTime.utc(1970),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) => other is PageVersion && other.file == file;
+
+  @override
+  int get hashCode => file.hashCode;
+}
+
+/// Two devices changed the same things of a page: what is in doubt, and the
+/// versions to choose from.
+final class PageConflict {
+  new({
+    this.base,
+    List<PageVersion> versions = const [],
+    Set<String> doubts = const {},
+  }) : versions = List.unmodifiable(versions),
+       doubts = Set.unmodifiable(doubts);
+
+  /// In [doubts], stands for the page itself: its paper, its size.
+  static const pageItself = 'page';
+
+  /// The file of the last version both had, if there are two [versions] and
+  /// it is known.
+  final String? base;
+  final List<PageVersion> versions;
+
+  /// The elements of the merged page that are in doubt.
+  final Set<String> doubts;
+
+  Iterable<String> get files => [?base, for (final v in versions) v.file];
+
+  Json toJson() => {
+    'base': ?base,
+    'versions': [for (final version in versions) version.toJson()],
+    'doubts': doubts.toList()..sort(),
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is PageConflict &&
+      other.base == base &&
+      listEquals(other.versions, versions) &&
+      setEquals(other.doubts, doubts);
+
+  @override
+  int get hashCode => Object.hash(
+    base,
+    Object.hashAll(versions),
+    Object.hashAllUnordered(doubts),
+  );
+}
+
 /// Where the current version of a page is stored.
 final class PageEntry {
   const new({
     required this.file,
-    this.conflict = false,
+    this.conflict,
     this.size,
     this.extra = const {},
   });
@@ -95,19 +176,23 @@ final class PageEntry {
   /// reading its file. Null in manifests written before it was added.
   final PageSize? size;
 
-  /// Set on the copy created when two devices changed the same page.
-  /// Shown with a yellow background until the user resolves it.
-  final bool conflict;
+  /// Set when two devices changed the same things of the page, until the
+  /// user decides.
+  final PageConflict? conflict;
 
   /// Unknown fields, written back unchanged.
   final Json extra;
 
-  static const _keys = {'file', 'conflict', 'size'};
+  static const _keys = {..._keysWithoutSize, 'size'};
+
+  /// Every file the page needs, the versions in doubt included.
+  Iterable<String> get files => [file, ...?conflict?.files];
 
   Json toJson() => {
     ...extra,
     'file': file,
-    'conflict': conflict,
+    'conflict': conflict != null,
+    ...?conflict?.toJson(),
     if (size != null) 'size': size!.toJson(),
   };
 
@@ -122,13 +207,35 @@ final class PageEntry {
     }
     return PageEntry(
       file: json['file']! as String,
-      conflict: json['conflict'] as bool? ?? false,
+      conflict: json['conflict'] == true
+          ? PageConflict(
+              base: switch (json['base']) {
+                final String file => file,
+                _ => null,
+              },
+              versions: [
+                if (json['versions'] case final List<Object?> versions)
+                  for (final version in versions)
+                    ?PageVersion.tryParse(version),
+              ],
+              doubts: {
+                if (json['doubts'] case final List<Object?> doubts)
+                  ...doubts.whereType<String>(),
+              },
+            )
+          : null,
       size: size,
       extra: extraFields(json, size == null ? _keysWithoutSize : _keys),
     );
   }
 
-  static const _keysWithoutSize = {'file', 'conflict'};
+  static const _keysWithoutSize = {
+    'file',
+    'conflict',
+    'base',
+    'versions',
+    'doubts',
+  };
 }
 
 final class Bookmark {
@@ -359,7 +466,7 @@ final class Manifest {
   ///
   /// 2 added [attachments]. A notebook of format 1 has none and is read as
   /// it is; the next save writes it as 2.
-  /// 3 added [savedAt] and the `history` folder: an older Pin would delete
+  /// 3 added [savedAt], the versions of pages in doubt and the `history` folder: an older Pin would delete
   /// the page files that only the history uses, so it opens it read-only.
   static const currentFormat = 3;
 
@@ -411,6 +518,11 @@ final class Manifest {
     'bookmarks',
     'attachments',
     'settings',
+  };
+
+  /// Every page file this state needs.
+  Set<String> get pageFiles => {
+    for (final entry in pages.values) ...entry.files,
   };
 
   /// Page ids in reading order across all chapters. The pages fastened to

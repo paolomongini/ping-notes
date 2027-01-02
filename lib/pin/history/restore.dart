@@ -122,7 +122,10 @@ extension RestoreFromHistory on NotebookSession {
                   outline.bookmarks.every((b) => b.id != bookmark.id))
                 bookmark,
         ],
-        conflicts: outline.conflicts.difference(removed),
+        conflicts: {
+          for (final MapEntry(:key, :value) in outline.conflicts.entries)
+            if (!removed.contains(key) && (asNew || key != pageId)) key: value,
+        },
       );
       final id = brought[pageId]!.id;
       if (asNew || there == null) {

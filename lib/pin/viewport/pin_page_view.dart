@@ -154,7 +154,7 @@ class _PinPageViewState extends State<PinPageView> {
             children: page == null ? const [] : _elements(page, const {}),
           );
         }
-        final conflict = widget.notebook.outline.conflicts.contains(
+        final conflict = widget.notebook.outline.conflicts.containsKey(
           widget.info.pageId,
         );
         final postIt = widget.info.slot.postIt;

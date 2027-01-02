@@ -23,13 +23,13 @@ final class NotebookOutline {
     List<Chapter> chapters = const [],
     List<Bookmark> bookmarks = const [],
     this.attachments = const {},
-    Set<String> conflicts = const {},
+    Map<String, PageConflict> conflicts = const {},
     Map<String, Json> pageEntryExtras = const {},
     this.settings = const {},
     this.extra = const {},
   }) : chapters = List.unmodifiable(chapters),
        bookmarks = List.unmodifiable(bookmarks),
-       conflicts = Set.unmodifiable(conflicts),
+       conflicts = Map.unmodifiable(conflicts),
        pageEntryExtras = Map.unmodifiable(pageEntryExtras);
 
   final String id;
@@ -40,8 +40,8 @@ final class NotebookOutline {
   /// The pages fastened to other pages, by mother.
   final Map<String, List<Attachment>> attachments;
 
-  /// Pages created by a sync conflict, shown with a yellow background.
-  final Set<String> conflicts;
+  /// The pages where two devices changed the same things, by page.
+  final Map<String, PageConflict> conflicts;
 
   /// Unknown fields of manifest page entries (from a newer Pin), so they
   /// survive the manifest being rebuilt on save.
@@ -58,7 +58,7 @@ final class NotebookOutline {
     attachments: manifest.attachments,
     conflicts: {
       for (final MapEntry(:key, :value) in manifest.pages.entries)
-        if (value.conflict) key,
+        key: ?value.conflict,
     },
     pageEntryExtras: {
       for (final MapEntry(:key, :value) in manifest.pages.entries)
@@ -93,7 +93,7 @@ final class NotebookOutline {
         for (final pageId in allPageIds)
           pageId: PageEntry(
             file: files[pageId]!,
-            conflict: conflicts.contains(pageId),
+            conflict: conflicts[pageId],
             size: sizes[pageId],
             extra: pageEntryExtras[pageId] ?? const {},
           ),
@@ -220,7 +220,7 @@ final class NotebookOutline {
     List<Chapter>? chapters,
     List<Bookmark>? bookmarks,
     Map<String, List<Attachment>>? attachments,
-    Set<String>? conflicts,
+    Map<String, PageConflict>? conflicts,
     Json? settings,
   }) => NotebookOutline(
     id: id,
@@ -299,7 +299,10 @@ final class NotebookOutline {
     'chapters': [for (final chapter in chapters) chapter.toChapterJson()],
     'bookmarks': [for (final bookmark in bookmarks) bookmark.toJson()],
     'attachments': Attachment.allToJson(attachments),
-    'conflicts': conflicts.toList()..sort(),
+    'conflicts': {
+      for (final MapEntry(:key, :value) in conflicts.entries)
+        key: value.toJson(),
+    },
     'pageEntryExtras': pageEntryExtras,
     'settings': settings,
     'extra': extra,

@@ -48,7 +48,9 @@ class Fixture {
           const Bookmark(id: 'bm_1', pageId: 'pg_2', title: 'Teorema'),
           const Bookmark(id: 'bm_2', pageId: 'pg_5', title: 'Regole'),
         ],
-        conflicts: {'pg_3'},
+        conflicts: {
+          'pg_3': PageConflict(doubts: {'el_1'}),
+        },
       ),
       loadPage: (id) async {
         loads.add(id);
@@ -144,8 +146,7 @@ void main() {
       'deletePages': (nb) => nb.deletePages({'pg_2', 'pg_3', 'pg_5'}),
       'movePages': (nb) =>
           nb.movePages(['pg_5', 'pg_1'], const Position('ch_b', 1)),
-      'setConflict': (nb) => nb.setConflict('pg_1', conflict: true),
-      'clearConflict': (nb) => nb.setConflict('pg_3', conflict: false),
+      'resolveConflict': (nb) => nb.resolveConflict('pg_3'),
       'addChapter top level': (nb) => nb.addChapter('Integrali'),
       'addChapter nested': (nb) =>
           nb.addChapter('Sotto', at: const Position('ch_b', 0)),
@@ -577,7 +578,7 @@ void main() {
         revision: 3,
       );
       expect(manifest.problems(), isEmpty);
-      expect(manifest.pages['pg_3']!.conflict, isTrue);
+      expect(manifest.pages['pg_3']!.conflict, isNotNull);
       expect(NotebookOutline.fromManifest(manifest).toJson(), outline.toJson());
     });
 

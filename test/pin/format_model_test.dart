@@ -405,16 +405,27 @@ void main() {
     });
 
     test('conflict flag round-trips', () {
+      final conflict = PageConflict(
+        base: 'pg_b.0.json',
+        versions: [
+          PageVersion(
+            file: 'pg_b.2.json',
+            device: 'iPad',
+            time: DateTime.utc(2027, 1, 2, 3),
+          ),
+        ],
+        doubts: {'el_1', PageConflict.pageItself},
+      );
       final manifest = sampleManifest();
       final withConflict = manifest.copyWith(
         pages: {
           ...manifest.pages,
-          'pg_b': const PageEntry(file: 'pg_b.1.json', conflict: true),
+          'pg_b': PageEntry(file: 'pg_b.1.json', conflict: conflict),
         },
       );
       final back = Manifest.decode(withConflict.encode());
-      expect(back.pages['pg_b']!.conflict, isTrue);
-      expect(back.pages['pg_a']!.conflict, isFalse);
+      expect(back.pages['pg_b']!.conflict, conflict);
+      expect(back.pages['pg_a']!.conflict, isNull);
     });
 
     test('a newer format is detected', () {

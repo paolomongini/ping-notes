@@ -1,5 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:ping_notes/pin/elements/pin_element.dart';
+import 'package:ping_notes/pin/merge/notebook_merge.dart';
+import 'package:ping_notes/pin/merge/page_merge.dart';
+import 'package:ping_notes/pin/merge/three_way.dart';
 import 'package:ping_notes/pin/model/edit_history.dart';
 import 'package:ping_notes/pin/model/geometry.dart';
 import 'package:ping_notes/pin/model/manifest.dart';
@@ -476,14 +479,21 @@ class OpenNotebook extends ChangeNotifier {
     return newIds;
   }
 
-  /// Marks or clears the yellow "conflict" flag of a page.
-  void setConflict(String pageId, {required bool conflict}) {
+  /// The page is as the user wants it: nothing is in doubt any more. With
+  /// [page], its content becomes that one, in the same undo step.
+  void resolveConflict(String pageId, {PageData? page}) {
     _requireWritable();
-    final conflicts = {..._outline.conflicts};
-    conflict ? conflicts.add(pageId) : conflicts.remove(pageId);
-    _setOutline(
-      conflict ? 'Mark conflict' : 'Conflict resolved',
-      _outline.copyWith(conflicts: conflicts),
+    if (!_outline.conflicts.containsKey(pageId)) return;
+    _apply(
+      NotebookEdit(
+        label: 'Conflict resolved',
+        outlineBefore: _outline,
+        outlineAfter: _outline.copyWith(
+          conflicts: {..._outline.conflicts}..remove(pageId),
+        ),
+        pagesBefore: {if (page != null) pageId: _requireLoaded(pageId)},
+        pagesAfter: {pageId: ?page},
+      ),
     );
   }
 
@@ -649,7 +659,7 @@ class OpenNotebook extends ChangeNotifier {
     _requireWritable();
     final edit = history.takeUndo();
     if (edit == null) return false;
-    _apply(edit.inverse, record: false);
+    _apply(_overOutside(edit.inverse), record: false);
     return true;
   }
 
@@ -658,8 +668,75 @@ class OpenNotebook extends ChangeNotifier {
     _requireWritable();
     final edit = history.takeRedo();
     if (edit == null) return false;
-    _apply(edit, record: false);
+    _apply(_overOutside(edit), record: false);
     return true;
+  }
+
+  // ---- Changes from outside ----
+
+  /// Takes in what another device changed: the merged [outline] and the
+  /// [pages] that are different now (null: deleted). Not an undo step, and
+  /// undoing what was done here leaves it there.
+  void applyOutside({
+    required NotebookOutline outline,
+    required Map<String, PageData?> pages,
+  }) {
+    _requireWritable();
+    history.seal();
+    _apply(
+      NotebookEdit(
+        label: 'Other device',
+        outlineBefore: _outline,
+        outlineAfter: outline,
+        pagesBefore: {for (final id in pages.keys) id: _pages[id]},
+        pagesAfter: pages,
+      ),
+      record: false,
+    );
+  }
+
+  /// An undo or redo [edit] puts back whole pages and the whole structure. If
+  /// they are no longer as the edit left them, because something came from
+  /// outside, only what the edit itself changed is put back.
+  NotebookEdit _overOutside(NotebookEdit edit) {
+    final wasOutline = edit.outlineBefore, toOutline = edit.outlineAfter;
+    final touched = {
+      for (final MapEntry(key: id, value: page) in edit.pagesBefore.entries)
+        if (!identical(page, _pages[id])) id,
+    };
+    if (touched.isEmpty &&
+        (wasOutline == null || identical(wasOutline, _outline))) {
+      return edit;
+    }
+    final outline = wasOutline == null || toOutline == null
+        ? _outline
+        : mergeOutlines(
+            wasOutline,
+            _outline,
+            toOutline,
+            changed: (side, id) => side == Side.ours
+                ? touched.contains(id)
+                : !identical(edit.pagesBefore[id], edit.pagesAfter[id]),
+          );
+    final pages = <String, PageData?>{};
+    for (final MapEntry(key: id, value: to) in edit.pagesAfter.entries) {
+      final was = edit.pagesBefore[id], now = _pages[id];
+      if (!outline.containsPage(id)) {
+        if (now != null) pages[id] = null;
+      } else if (now == null || to == null || !touched.contains(id)) {
+        // Deleted by one and changed by the other stays, as changed.
+        if (to ?? now case final page?) pages[id] = page;
+      } else {
+        pages[id] = mergePages(was, now, to, prefer: Side.ours).page;
+      }
+    }
+    return NotebookEdit(
+      label: edit.label,
+      outlineBefore: _outline,
+      outlineAfter: outline,
+      pagesBefore: {for (final id in pages.keys) id: _pages[id]},
+      pagesAfter: pages,
+    );
   }
 
   // ---- Internals ----
@@ -714,7 +791,8 @@ class OpenNotebook extends ChangeNotifier {
           for (final b in outline.bookmarks)
             if (!ids.contains(b.pageId)) b,
         ],
-        conflicts: outline.conflicts.difference(ids),
+        conflicts: {...outline.conflicts}
+          ..removeWhere((id, _) => ids.contains(id)),
         attachments: {
           for (final MapEntry(key: mother, value: children)
               in outline.attachments.entries)
