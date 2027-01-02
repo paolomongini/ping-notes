@@ -6,6 +6,7 @@ import 'package:ping_notes/data/file_manager/file_manager.dart';
 import 'package:ping_notes/data/prefs.dart';
 import 'package:ping_notes/pages/editor/editor.dart';
 import 'package:ping_notes/pin/app/pin_app.dart';
+import 'package:ping_notes/pin/app/pin_files.dart';
 import 'package:ping_notes/pin/app/pin_library.dart';
 import 'package:ping_notes/pin/app/pin_sync.dart';
 import 'package:ping_notes/pin/import/new_notebook.dart';
@@ -24,7 +25,7 @@ class NotebookInUseException implements Exception {
 /// in Recent and Browse. Paths are library paths (`/folder/Name.ping`).
 abstract final class PinNotebookFiles {
   static Directory directoryOf(String path) => Directory(
-    p.join(FileManager.documentsDirectory, path.replaceFirst('/', '')),
+    p.join(PinLibrary.notebooksDirectory, path.replaceFirst('/', '')),
   );
 
   /// The folder name [rename] would use for [name] (without `.ping`).
@@ -35,15 +36,39 @@ abstract final class PinNotebookFiles {
   /// open, e.g. because its last save failed.
   static Future<void> _requireClosed(String path) async {
     final dir = directoryOf(path);
+    await pinFiles.idle;
     for (var i = 0; i < 40 && pinNotebookStore.isOpen(dir); i++) {
       await Future<void>.delayed(const Duration(milliseconds: 50));
     }
     if (pinNotebookStore.isOpen(dir)) throw NotebookInUseException(path);
   }
 
-  /// Where what is deleted stays for a while.
-  static LibraryTrash get trash =>
+  /// Where deleted notebooks stay for a while.
+  static LibraryTrash get _trash =>
+      LibraryTrash(Directory(PinLibrary.notebooksDirectory));
+
+  /// The same for the notes of Saber, and for notebooks from when they were
+  /// folders in the library.
+  static LibraryTrash get _libraryTrash =>
       LibraryTrash(Directory(p.normalize(FileManager.documentsDirectory)));
+
+  static List<LibraryTrash> get _trashes => [
+    _trash,
+    if (PinLibrary.workDirectory != null) _libraryTrash,
+  ];
+
+  /// What was deleted, the last first.
+  static Future<List<Trashed>> trashed() async =>
+      [for (final trash in _trashes) ...await trash.list()]
+        ..sort((a, b) => b.deleted.compareTo(a.deleted));
+
+  static Future<void> expireTrash() async {
+    for (final trash in _trashes) {
+      await trash.expire();
+    }
+  }
+
+  static Future<void> deleteForGood(Trashed trashed) => _trash.delete(trashed);
 
   /// Moves a notebook to the trash.
   ///
@@ -55,7 +80,8 @@ abstract final class PinNotebookFiles {
     await _requireClosed(path);
     final dir = directoryOf(path);
     await pinSync.noteDeleted(dir);
-    if (dir.existsSync()) await trash.put(dir);
+    if (dir.existsSync()) await _trash.put(dir);
+    await pinFiles.deleteFile(path);
     placed(path, null);
   }
 
@@ -66,7 +92,7 @@ abstract final class PinNotebookFiles {
       final note = FileManager.getFile('$path$extension');
       if (!note.existsSync()) continue;
       final name = p.basename(note.path);
-      await trash.putNote(note, [
+      await _libraryTrash.putNote(note, [
         for (final file in note.parent.listSync().whereType<File>())
           if (p.basename(file.path).startsWith('$name.') &&
               FileManager.assetFileRegex.hasMatch(file.path))
@@ -78,9 +104,16 @@ abstract final class PinNotebookFiles {
 
   /// Takes [trashed] out of the trash. Returns its library path.
   static Future<String> restore(Trashed trashed) async {
+    final trash = _trashes.firstWhere(
+      (each) => p.isWithin(each.library.path, trashed.directory.path),
+    );
     final back = await trash.restore(trashed);
-    var path = PinLibrary.relativePath(Directory(back.path));
-    if (back is File) path = p.posix.withoutExtension(path);
+    var path = PinLibrary.libraryPath(back.path, from: trash.library.path);
+    if (back is File) {
+      path = p.posix.withoutExtension(path);
+    } else {
+      await pinFiles.look();
+    }
     PinLibrary.markRecentlyOpened(path);
     placed(null, path);
     return path;
@@ -156,6 +189,7 @@ abstract final class PinNotebookFiles {
     String name,
   ) async {
     final target = uniqueNotebookFolder(directoryOf(toFolder), name);
+    await target.parent.create(recursive: true);
     await directoryOf(path).rename(target.path);
     final targetPath = PinLibrary.relativePath(target);
     placed(path, targetPath);

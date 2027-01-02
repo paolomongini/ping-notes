@@ -30,6 +30,7 @@ import 'package:ping_notes/pages/logs.dart';
 import 'package:ping_notes/pages/user/login.dart';
 import 'package:ping_notes/pin/app/old_names.dart';
 import 'package:ping_notes/pin/app/pin_app.dart';
+import 'package:ping_notes/pin/app/pin_files.dart';
 import 'package:ping_notes/pin/app/pin_sync.dart';
 import 'package:printing/printing.dart';
 import 'package:window_manager/window_manager.dart';
@@ -132,6 +133,7 @@ Future<void> appRunner(List<String> args) async {
 
   HttpOverrides.global = NcHttpOverrides();
   runApp(SentryWidget(child: TranslationProvider(child: const App())));
+  pinFiles.begin(); // Pin
   unawaited(pinSync.start()); // Pin
   if (Platform.isAndroid || Platform.isIOS) {
     // Pin: versions before the sync of notebooks left a task there.
@@ -147,6 +149,7 @@ Future<void> _renameOldNotebooks() async {
   final recents = stows.recentFiles.value;
   final renamed = OldNames.recentsAfterRename(recents, library);
   if (!listEquals(recents, renamed)) stows.recentFiles.value = renamed;
+  await pinFiles.start();
 }
 
 void setLocale() {

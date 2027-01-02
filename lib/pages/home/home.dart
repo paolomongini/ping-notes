@@ -8,6 +8,7 @@ import 'package:ping_notes/pages/home/browse.dart';
 import 'package:ping_notes/pages/home/recent_notes.dart';
 import 'package:ping_notes/pages/home/settings.dart';
 import 'package:ping_notes/pages/home/whiteboard.dart';
+import 'package:ping_notes/pin/app/vanished_notice.dart';
 
 class HomePage extends StatefulWidget {
   const new({super.key, required this.subpage, required this.path});
@@ -74,7 +75,12 @@ class _HomePageState extends State<HomePage> {
 
     return ResponsiveNavbar(
       selectedIndex: HomePage.subpages.indexOf(widget.subpage),
-      body: body,
+      body: Column(
+        children: [
+          const VanishedNotice(), // Pin
+          Expanded(child: body),
+        ],
+      ),
     );
   }
 

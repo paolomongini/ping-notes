@@ -8,6 +8,7 @@ import 'package:ping_notes/data/editor/editor_core_info.dart';
 import 'package:ping_notes/data/file_manager/file_manager.dart';
 import 'package:ping_notes/pin/app/pin_app.dart';
 import 'package:ping_notes/pin/app/pin_library.dart';
+import 'package:ping_notes/pin/app/pin_notebook_files.dart';
 import 'package:ping_notes/pin/import/new_notebook.dart';
 import 'package:ping_notes/pin/import/pdf_import.dart';
 import 'package:ping_notes/pin/import/saber_import.dart';
@@ -26,9 +27,7 @@ Future<void> pinImportFromPicker(BuildContext context, String? path) async {
   if (filePath == null || !context.mounted) return;
 
   final folder = path ?? '/';
-  final parent = Directory(
-    p.join(FileManager.documentsDirectory, folder.replaceFirst('/', '')),
-  );
+  final parent = PinNotebookFiles.directoryOf(folder);
   final messenger = ScaffoldMessenger.of(context);
   final lower = filePath.toLowerCase();
 
@@ -100,9 +99,7 @@ Future<void> pinImportFromPicker(BuildContext context, String? path) async {
 /// and opens it, ready to write or draw.
 Future<void> pinCreateNotebook(BuildContext context, String? path) async {
   final folder = path ?? '/';
-  final parent = Directory(
-    p.join(FileManager.documentsDirectory, folder.replaceFirst('/', '')),
-  );
+  final parent = PinNotebookFiles.directoryOf(folder);
   final messenger = ScaffoldMessenger.of(context);
   try {
     final notebook = await createNotebook(

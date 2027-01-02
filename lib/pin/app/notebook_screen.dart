@@ -7,7 +7,6 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
-import 'package:ping_notes/data/file_manager/file_manager.dart';
 import 'package:ping_notes/data/prefs.dart';
 import 'package:ping_notes/pin/app/pin_app.dart';
 import 'package:ping_notes/pin/app/pin_library.dart';
@@ -301,7 +300,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
   Future<void> _open() async {
     try {
       final root = Directory(
-        p.join(FileManager.documentsDirectory, _relative(widget.path)),
+        p.join(PinLibrary.notebooksDirectory, _relative(widget.path)),
       );
       final handle = switch (widget.past) {
         final past? => await pinNotebookStore.openPast(root, past),

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:ping_notes/data/file_manager/file_manager.dart';
+import 'package:ping_notes/pin/app/pin_notebook_files.dart';
 import 'package:ping_notes/pin/merge/conflict_bar.dart';
 import 'package:ping_notes/pin/storage/notebook_directory.dart';
 
@@ -49,8 +50,7 @@ class _ConflictMarkState extends State<ConflictMark> {
     try {
       final manifest = await File(
         p.join(
-          FileManager.documentsDirectory,
-          path.replaceFirst('/', ''),
+          PinNotebookFiles.directoryOf(path).path,
           NotebookDirectory.manifestName,
         ),
       ).readAsString();

@@ -55,12 +55,10 @@ class _PreviewCardState extends State<PreviewCard> {
   void didChangeDependencies() {
     super.didChangeDependencies();
 
-    final imageFile = FileManager.getFile(
-      // Pin: notebooks keep their preview inside the notebook folder.
-      PinLibrary.isNotebookPath(widget.filePath)
-          ? PinLibrary.thumbnailPath(widget.filePath)
-          : '${widget.filePath}${Editor.extension}.p',
-    );
+    // Pin: notebooks keep their preview inside the notebook folder.
+    final imageFile = PinLibrary.isNotebookPath(widget.filePath)
+        ? PinLibrary.thumbnailFile(widget.filePath)
+        : FileManager.getFile('${widget.filePath}${Editor.extension}.p');
     if (isThisATest) {
       // Avoid FileImages in tests
       thumbnail.image = imageFile.existsSync()

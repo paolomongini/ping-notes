@@ -104,7 +104,7 @@ class NotebookStore {
 
   /// Called when nobody has the notebook in that folder open any more, and all
   /// of it is saved.
-  void Function(Directory root)? onClosed;
+  final onClosed = <void Function(Directory root)>[];
 
   final _sessions = <String, Future<NotebookSession>>{};
 
@@ -254,7 +254,9 @@ class NotebookStore {
       _sessions.remove(key);
       session.saver.dispose();
       session.notebook.dispose();
-      onClosed?.call(session.directory.root);
+      for (final each in onClosed.toList()) {
+        each(session.directory.root);
+      }
     }
   }
 

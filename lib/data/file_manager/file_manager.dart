@@ -17,6 +17,7 @@ import 'package:ping_notes/data/prefs.dart';
 import 'package:ping_notes/i18n/strings.g.dart';
 import 'package:ping_notes/pages/editor/editor.dart';
 import 'package:ping_notes/pin/app/old_names.dart';
+import 'package:ping_notes/pin/app/pin_files.dart';
 import 'package:ping_notes/pin/app/pin_library.dart';
 import 'package:ping_notes/pin/app/pin_notebook_files.dart';
 import 'package:ping_notes/pin/app/pin_sync.dart';
@@ -92,7 +93,7 @@ class FileManager {
       );
 
   static Future<void> migrateDataDir() =>
-      pinSync.pausedWhile(_migrateDataDir); // Pin
+      pinSync.pausedWhile(() => pinFiles.exclusive(_migrateDataDir)); // Pin
 
   static Future<void> _migrateDataDir() async {
     final oldDir = Directory(documentsDirectory);
@@ -517,7 +518,16 @@ class FileManager {
         newName;
     // Pin: nothing may be written in the notebooks inside meanwhile.
     await pinSync.pausedWhile(
-      () => directory.rename(documentsDirectory + newPath),
+      () => pinFiles.exclusive(() async {
+        await directory.rename(documentsDirectory + newPath);
+        final notebooks = PinNotebookFiles.directoryOf(directoryPath);
+        final target = PinNotebookFiles.directoryOf(newPath);
+        if (PinLibrary.workDirectory != null &&
+            notebooks.existsSync() &&
+            !target.existsSync()) {
+          await notebooks.rename(target.path);
+        }
+      }),
     );
 
     for (final child in children) {
@@ -538,7 +548,10 @@ class FileManager {
 
     if (recursive) {
       // Pin: notebooks are deleted whole, and on the server too.
-      for (final notebook in await notebooksUnder(directory)) {
+      await pinFiles.look();
+      for (final notebook in await notebooksUnder(
+        PinNotebookFiles.directoryOf(directoryPath),
+      )) {
         await PinNotebookFiles.delete(PinLibrary.relativePath(notebook));
       }
       // Pin: notes go to the trash too.
@@ -547,7 +560,9 @@ class FileManager {
         if (entity.path.endsWith(Editor.extension) ||
             entity.path.endsWith(Editor.extensionOldJson)) {
           await PinNotebookFiles.deleteNote(
-            p.withoutExtension(PinLibrary.relativePath(Directory(entity.path))),
+            p.withoutExtension(
+              PinLibrary.libraryPath(entity.path, from: documentsDirectory),
+            ),
           );
         }
       }
@@ -591,50 +606,58 @@ class FileManager {
     final List<String> directories = [], files = [];
 
     final dir = Directory(documentsDirectory + directory);
-    if (!dir.existsSync()) return null;
+    // Pin: the notebooks are listed from the folders they are worked on in.
+    final notebooksDir = PinLibrary.workDirectory == null
+        ? null
+        : PinNotebookFiles.directoryOf(directory);
+    if (!dir.existsSync() && !(notebooksDir?.existsSync() ?? false)) {
+      return null;
+    }
 
     final int directoryPrefixLength = directory.endsWith('/')
         ? directory.length
         : directory.length + 1; // +1 for the trailing slash
-    final allChildren = await dir
-        .list()
-        .map((FileSystemEntity entity) {
-          final filePath = entity.path.substring(documentsDirectory.length);
+    final allChildren =
+        await (dir.existsSync()
+                ? dir.list()
+                : const Stream<FileSystemEntity>.empty())
+            .map((FileSystemEntity entity) {
+              final filePath = entity.path.substring(documentsDirectory.length);
 
-          // directories don't need any further processing
-          if (entity is Directory) return filePath;
+              // directories don't need any further processing
+              if (entity is Directory) return filePath;
 
-          // filter out reserved files
-          if (Editor.isReservedPath(filePath)) return null;
+              // filter out reserved files
+              if (Editor.isReservedPath(filePath)) return null;
 
-          late final isSbn2 = filePath.endsWith(Editor.extension);
-          late final isSbn1 = filePath.endsWith(Editor.extensionOldJson);
+              late final isSbn2 = filePath.endsWith(Editor.extension);
+              late final isSbn1 = filePath.endsWith(Editor.extensionOldJson);
 
-          if (!includeExtensions) {
-            if (isSbn2) {
-              return filePath.substring(
-                0,
-                filePath.length - Editor.extension.length,
-              );
-            } else if (isSbn1) {
-              return filePath.substring(
-                0,
-                filePath.length - Editor.extensionOldJson.length,
-              );
-            } else {
-              return null; // filePath is name of some asset
-            }
-          } else if (!includeAssets) {
-            final isAsset = !isSbn2 && !isSbn1;
-            if (isAsset) return null;
-          }
+              if (!includeExtensions) {
+                if (isSbn2) {
+                  return filePath.substring(
+                    0,
+                    filePath.length - Editor.extension.length,
+                  );
+                } else if (isSbn1) {
+                  return filePath.substring(
+                    0,
+                    filePath.length - Editor.extensionOldJson.length,
+                  );
+                } else {
+                  return null; // filePath is name of some asset
+                }
+              } else if (!includeAssets) {
+                final isAsset = !isSbn2 && !isSbn1;
+                if (isAsset) return null;
+              }
 
-          return filePath;
-        })
-        .where((String? file) => file != null)
-        // remove parent folder
-        .map((file) => file!.substring(directoryPrefixLength))
-        .toList();
+              return filePath;
+            })
+            .where((String? file) => file != null)
+            // remove parent folder
+            .map((file) => file!.substring(directoryPrefixLength))
+            .toList();
 
     for (final child in allChildren) {
       // Pin: hidden folders (the trash) are not for the library.
@@ -643,7 +666,7 @@ class FileManager {
       }
       // Pin: a notebook folder is listed as a note, not as a folder.
       if (NotebookDirectory.isNotebook(child)) {
-        files.add(child);
+        if (notebooksDir == null) files.add(child);
         continue;
       }
       if (FileManager.isDirectory(directory + child) &&
@@ -653,6 +676,19 @@ class FileManager {
         // if the file is an asset, don't add it to the list of files
       } else {
         files.add(child);
+      }
+    }
+
+    if (notebooksDir != null && notebooksDir.existsSync()) {
+      for (final each in notebooksDir.listSync(followLinks: false)) {
+        final name = p.basename(each.path);
+        if (each is! Directory || name.startsWith('.')) continue;
+        if (NotebookDirectory.isNotebook(name)) {
+          files.add(name);
+        } else if (!directories.contains(name) &&
+            (await notebooksUnder(each)).isNotEmpty) {
+          directories.add(name);
+        }
       }
     }
 
@@ -716,7 +752,10 @@ class FileManager {
     // Delete entries for files that have been deleted outside of the app
     for (final file in stows.recentFiles.value.toList()) {
       // Pin: notebooks are folders, so check for a directory too.
-      if (!doesFileExist(file) && !isDirectory(file)) _removeReferences(file);
+      final isThere = PinLibrary.isNotebookPath(file)
+          ? PinNotebookFiles.directoryOf(file).existsSync()
+          : doesFileExist(file) || isDirectory(file);
+      if (!isThere) _removeReferences(file);
     }
     return stows.recentFiles.value
         .map((String filePath) {

@@ -32,13 +32,26 @@ abstract final class PinLibrary {
   /// The title shown on a card: the folder name without `.ping`.
   static String displayName(String path) => p.basenameWithoutExtension(path);
 
+  /// Where the folders of the notebooks are, if not in the library itself:
+  /// there, a notebook is then a file.
+  static String? workDirectory;
+
+  /// The folder that has those of the notebooks, each at its library path.
+  static String get notebooksDirectory =>
+      p.normalize(workDirectory ?? FileManager.documentsDirectory);
+
+  /// A notebook's preview.
+  static File thumbnailFile(String notebookPath) => workDirectory == null
+      ? FileManager.getFile(thumbnailPath(notebookPath))
+      : File('$workDirectory${thumbnailPath(notebookPath)}');
+
   /// Path (relative to the documents folder) of a notebook's preview.
   static String thumbnailPath(String notebookPath) =>
       '$notebookPath/$thumbnailName';
 
-  /// Relative path of an absolute notebook folder.
+  /// Library path of an absolute notebook folder.
   static String relativePath(Directory root) =>
-      libraryPath(root.path, from: FileManager.documentsDirectory);
+      libraryPath(root.path, from: notebooksDirectory);
 
   /// [path] relative to [from], as the app writes it: a leading `/` and `/`
   /// separators on every platform (Windows paths use `\`).

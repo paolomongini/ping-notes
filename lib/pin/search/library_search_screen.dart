@@ -4,9 +4,9 @@ import 'dart:io';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
-import 'package:ping_notes/data/file_manager/file_manager.dart';
 import 'package:ping_notes/pin/app/notebook_screen.dart';
 import 'package:ping_notes/pin/app/pin_app.dart';
+import 'package:ping_notes/pin/app/pin_library.dart';
 import 'package:ping_notes/pin/search/library_search.dart';
 import 'package:ping_notes/pin/search/pdf_text_store.dart';
 import 'package:ping_notes/pin/search/search_ui.dart';
@@ -84,7 +84,7 @@ class _LibrarySearchScreenState extends State<LibrarySearchScreen> {
     if (!mounted) return;
     setState(() {
       _search = LibrarySearch(
-        documents: Directory(FileManager.documentsDirectory),
+        documents: Directory(PinLibrary.notebooksDirectory),
         store: store,
         openSession: pinNotebookStore.sessionIfOpen,
       );

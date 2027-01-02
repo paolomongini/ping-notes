@@ -6,6 +6,7 @@ import 'package:path/path.dart' as p;
 import 'package:ping_notes/pin/app/pin_library.dart';
 import 'package:ping_notes/pin/import/new_notebook.dart';
 import 'package:ping_notes/pin/storage/atomic_file.dart';
+import 'package:ping_notes/pin/storage/file_place.dart';
 import 'package:ping_notes/pin/storage/notebook_directory.dart';
 import 'package:ping_notes/pin/sync/sync_state.dart';
 
@@ -181,6 +182,9 @@ class LibraryTrash {
       parent,
       p.basenameWithoutExtension(trashed.name),
     );
+    // Its `.ping` file is to be written again.
+    final place = FilePlace.fileIn(from);
+    if (place.existsSync()) await place.delete();
     await from.rename(target.path);
     for (final file in [_stateOf(target), _infoOf(target, isNotebook: true)]) {
       try {

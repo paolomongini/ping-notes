@@ -18,9 +18,8 @@ final class FilePlace {
     this.mustWrite = false,
   });
 
-  /// Inside the library: relative to it, with `/` (on iOS the library itself
-  /// moves with every update of the app). Elsewhere: the whole path.
-  /// Null if there is no such file any more.
+  /// Relative to the library, with `/`: on iOS the library itself moves with
+  /// every update of the app. Null if there is no such file any more.
   final String? path;
 
   /// What the file says: where a merge starts from, if somebody else changes
@@ -28,7 +27,8 @@ final class FilePlace {
   /// original.
   final Manifest manifest;
 
-  /// Of the file at that moment. Null: to be looked at again.
+  /// Of the file at that moment. Null: it was never there, or it has to be
+  /// looked at again.
   final int? size;
   final DateTime? modified;
 
@@ -46,6 +46,14 @@ final class FilePlace {
     modified: modified,
     checked: checked,
     mustWrite: mustWrite,
+  );
+
+  /// The same, to be written again whatever it says.
+  FilePlace toWrite() => FilePlace(
+    path: path,
+    manifest: manifest,
+    checked: checked,
+    mustWrite: true,
   );
 
   /// [manifest] is what the file says, as [stat] found it.

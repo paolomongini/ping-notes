@@ -12,6 +12,7 @@ import 'package:ping_notes/data/file_manager/file_manager.dart';
 import 'package:ping_notes/data/nextcloud/nextcloud_client_extension.dart';
 import 'package:ping_notes/data/prefs.dart';
 import 'package:ping_notes/pin/app/pin_app.dart';
+import 'package:ping_notes/pin/app/pin_files.dart';
 import 'package:ping_notes/pin/app/pin_library.dart';
 import 'package:ping_notes/pin/app/pin_notebook_files.dart';
 import 'package:ping_notes/pin/storage/notebook_directory.dart';
@@ -344,7 +345,7 @@ class PinSync extends ChangeNotifier with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     pinNotebookStore
       ..onSaved = _onSaved
-      ..onClosed = _onClosed;
+      ..onClosed.add(_onClosed);
     FileManager.fileWriteStream.stream.listen((_) => soon(_afterSave));
     _ticker = Timer.periodic(_every, (_) {
       // A timer may be late after the computer was asleep.
@@ -353,7 +354,7 @@ class PinSync extends ChangeNotifier with WidgetsBindingObserver {
     });
     _onAccount();
     // Also for who never logs in.
-    unawaited(PinNotebookFiles.trash.expire());
+    unawaited(PinNotebookFiles.expireTrash());
   }
 
   /// Another account, or none: the three values change one after the other.
@@ -494,7 +495,7 @@ class PinSync extends ChangeNotifier with WidgetsBindingObserver {
 
   /// That of the account and of the folder in use now.
   Future<LibrarySync> _current() async {
-    final folder = Directory(p.normalize(FileManager.documentsDirectory));
+    final folder = Directory(PinLibrary.notebooksDirectory);
     final known = _library;
     if (known != null && known.library.path == folder.path) return known;
     known?.stop();
@@ -617,6 +618,18 @@ class PinSync extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Something was written in the background: shown by the library screens.
   void _onPlaced(Directory? from, Directory? to) {
+    _show(from, to);
+    // The files follow.
+    pinFiles.soon();
+  }
+
+  /// The same for what was found in the files of the library.
+  void placed(Directory? from, Directory to) {
+    _show(from, to);
+    soon(_afterSave);
+  }
+
+  void _show(Directory? from, Directory? to) {
     if (from?.path != to?.path) {
       PinNotebookFiles.placed(
         from == null ? null : PinLibrary.relativePath(from),

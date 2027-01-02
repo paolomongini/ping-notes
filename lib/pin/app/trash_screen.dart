@@ -28,7 +28,7 @@ class _TrashScreenState extends State<TrashScreen> {
     _writes = FileManager.fileWriteStream.stream.listen((event) {
       if (event.type == FileOperationType.delete) unawaited(_look());
     });
-    unawaited(PinNotebookFiles.trash.expire().whenComplete(_look));
+    unawaited(PinNotebookFiles.expireTrash().whenComplete(_look));
   }
 
   @override
@@ -38,7 +38,7 @@ class _TrashScreenState extends State<TrashScreen> {
   }
 
   Future<void> _look() async {
-    final all = await PinNotebookFiles.trash.list();
+    final all = await PinNotebookFiles.trashed();
     if (mounted) setState(() => _all = all);
   }
 
@@ -81,7 +81,7 @@ class _TrashScreenState extends State<TrashScreen> {
     if (sure != true || !mounted) return;
     await PinNotebookFiles.guarded(context, () async {
       for (final each in which) {
-        await PinNotebookFiles.trash.delete(each);
+        await PinNotebookFiles.deleteForGood(each);
       }
     });
     await _look();
