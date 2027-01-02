@@ -409,10 +409,11 @@ class PinViewportState extends State<PinViewport>
 
   void _onPointerSignal(PointerSignalEvent event) {
     if (event is! PointerScrollEvent) return;
-    if (widget.onWheel?.call(event) ?? false) return;
-    stopInertia();
     final keys = HardwareKeyboard.instance;
-    if (keys.isControlPressed || keys.isMetaPressed) {
+    final zooms = keys.isControlPressed || keys.isMetaPressed;
+    if (!zooms && (widget.onWheel?.call(event) ?? false)) return;
+    stopInertia();
+    if (zooms) {
       camera.zoomAt(
         event.localPosition,
         ViewportCamera.wheelZoomFactor(event.scrollDelta.dy),

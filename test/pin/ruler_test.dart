@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
@@ -601,6 +602,16 @@ void main() {
       await tester.pump();
       expect(ruler.angle, before - 1);
       expect(camera.origin, origin);
+      // With Ctrl it still zooms.
+      final (scale, angle) = (camera.scale, ruler.angle);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendEventToBinding(mouse.scroll(const Offset(0, -53)));
+      await tester.pump();
+      expect(camera.scale, greaterThan(scale));
+      expect(ruler.angle, angle);
+      await tester.sendEventToBinding(mouse.scroll(const Offset(0, 53)));
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pump();
 
       // A tap on the angle, also of the pen: it is typed.
       Future<void> type(
