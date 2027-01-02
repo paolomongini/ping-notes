@@ -52,7 +52,11 @@ RULES = [
     (r"com\.adilhanney\.saber", APP_ID),
     (r"saber-notes/saber/blob/main\b", "paolomongini/ping-notes/blob/pin"),
     (r"(raw\.githubusercontent\.com)/saber-notes/saber/main\b", r"\1/paolomongini/ping-notes/pin"),
-    (r"saber-notes/saber(?!/(issues|pull|tree|commits)\b)", "paolomongini/ping-notes"),
+    # Not its issues, the image of its tests and the link that thanks it (#readme).
+    (
+        r"saber-notes/saber(?!/(issues|pull|tree|commits)\b|_test_env|#readme)",
+        "paolomongini/ping-notes",
+    ),
 ]
 
 # The name in the texts, also with the endings of other languages. These lines

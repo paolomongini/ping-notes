@@ -10,7 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 class const AppInfo({super.key}) extends StatelessWidget {
   static final Uri saberUrl = Uri.parse(
-    'https://github.com/paolomongini/ping-notes',
+    'https://github.com/saber-notes/saber#readme',
   );
   static final Uri privacyPolicyUrl = Uri.parse(
     'https://github.com/paolomongini/ping-notes/blob/pin/privacy_policy.md',

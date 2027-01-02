@@ -31,13 +31,10 @@ FutureOr<void> initSentry(FutureOr<void> Function() appRunner) async {
   SentryWidgetsFlutterBinding.ensureInitialized();
   Stows.markAsOnMainIsolate();
   await stows.sentryConsent.waitUntilRead();
-  _isSentryEnabled = switch (stows.sentryConsent.value) {
-    .unknown => false,
-    .granted => true,
-    .denied => false,
-  };
+  // Ping: a consent given to Saber must not turn off the logs (see main.dart).
+  _isSentryEnabled = isSentryAvailable && stows.sentryConsent.value == .granted;
 
-  if (!isSentryAvailable || !isSentryEnabled) {
+  if (!isSentryEnabled) {
     return appRunner();
   }
 

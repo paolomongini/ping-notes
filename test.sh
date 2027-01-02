@@ -50,7 +50,7 @@ if [ ! -d "${PUB_CACHE:=$HOME/.pub-cache}" ]; then
 fi
 
 buildName=$(grep -oP "(?<=buildName = ').*(?=')" lib/data/version.dart)
-IMAGE_NAME="ghcr.io/paolomongini/ping-notes_test_env:$buildName"
+IMAGE_NAME="ghcr.io/saber-notes/saber_test_env:$buildName"
 CONTAINER_NAME="ping_notes_test_container"
 
 # Remove image and container by running `./test.sh --clean`
