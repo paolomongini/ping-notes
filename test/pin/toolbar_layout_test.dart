@@ -131,6 +131,90 @@ void main() {
     expect(button('Pencil'), findsOneWidget);
   });
 
+  testWidgets('thickness: a step at a time, typed, or a usual one', (
+    tester,
+  ) async {
+    final tools = PinToolState();
+    final sizes = {
+      for (final tool in [PinTool.ballpointPen, PinTool.highlighter])
+        tool: tools.pens[tool]!.options.size,
+    };
+    addTearDown(() {
+      sizes.forEach((tool, size) => (tools..select(tool)).size = size);
+      tools.dispose();
+    });
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(platform: TargetPlatform.iOS),
+        home: Scaffold(
+          bottomNavigationBar: PinToolbar(
+            tools: tools,
+            history: EditHistory(),
+            historyChanges: tools,
+            onUndo: () {},
+            onRedo: () {},
+          ),
+        ),
+      ),
+    );
+    Future<void> tap(Finder what) async {
+      await tester.tap(what);
+      await tester.pumpAndSettle();
+    }
+
+    final value = find.byTooltip('Thickness: type it or pick one');
+    tools.size = 5;
+    await tester.pumpAndSettle();
+    expect(find.text('1.05 mm'), findsOneWidget);
+    await tap(find.byTooltip('Thicker'));
+    expect(find.text('1.1 mm'), findsOneWidget);
+    await tap(find.byTooltip('Thicker'));
+    expect(find.text('1.2 mm'), findsOneWidget);
+    await tap(find.byTooltip('Thinner'));
+    expect(find.text('1.1 mm'), findsOneWidget);
+
+    await tap(value);
+    await tap(find.text('0.7'));
+    expect(tools.millimetres, closeTo(0.7, 1e-9));
+
+    // Typed, with a comma; the keyboard does not cover the panel.
+    await tap(value);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 900);
+    addTearDown(tester.view.reset);
+    await tester.enterText(find.byType(TextField), '0,45');
+    await tester.pumpAndSettle();
+    expect(
+      tester.getBottomLeft(find.byType(TextField)).dy,
+      lessThan(600 - 900 / tester.view.devicePixelRatio),
+    );
+    await tap(find.byTooltip('Done'));
+    tester.view.resetViewInsets();
+    expect(tools.millimetres, closeTo(0.45, 1e-9));
+
+    // Too much is the most there is; nothing typed changes nothing.
+    await tap(value);
+    await tester.enterText(find.byType(TextField), '90');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(tools.size, tools.currentPen.sizeMax);
+    await tap(value);
+    await tester.enterText(find.byType(TextField), '');
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsNothing);
+    expect(tools.size, tools.currentPen.sizeMax);
+
+    tools
+      ..select(PinTool.highlighter)
+      ..millimetres = 10.5;
+    await tester.pumpAndSettle();
+    await tap(find.byTooltip('Thinner'));
+    expect(find.text('10 mm'), findsOneWidget);
+    await tap(find.byTooltip('Thinner'));
+    expect(find.text('9 mm'), findsOneWidget);
+  });
+
   testWidgets('Text tool: two mark colors, separate from the pens', (
     tester,
   ) async {
@@ -178,7 +262,7 @@ void main() {
     await tester.tap(find.byTooltip('Text: select and copy from the PDF'));
     await tester.pump();
     expect(find.byTooltip('Highlight color'), findsOneWidget);
-    expect(find.byType(Slider), findsNothing); // no size for text
+    expect(find.byTooltip('Thicker'), findsNothing); // no size for text
 
     // Highlights: picked with the highlighter's transparency.
     tools.color = Colors.green;

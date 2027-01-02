@@ -12,11 +12,15 @@ class RulerGestures extends StatelessWidget {
     super.key,
     required this.ruler,
     required this.takes,
+    this.onMeasureTap,
     required this.child,
   });
 
   final RulerController ruler;
   final bool Function(PointerDownEvent event) takes;
+
+  /// The measure was tapped; where it is, in the coordinates of this widget.
+  final void Function(Rect box)? onMeasureTap;
   final Widget child;
 
   @override
@@ -35,7 +39,13 @@ class RulerGestures extends StatelessWidget {
             rotation: details.rotation,
             zoom: details.scale,
           ))
-          ..onDone = ruler.dragEnd,
+          ..onDone = ruler.dragEnd
+          ..onTap = (position) {
+            final box = ruler.measureBox;
+            if (box == null || !box.contains(position)) return;
+            ruler.tapped();
+            onMeasureTap?.call(ruler.measureBox ?? box);
+          },
       ),
     },
     child: child,
@@ -50,10 +60,18 @@ class _RulerRecognizer extends ScaleGestureRecognizer {
   /// the fingers that were left did not move.
   VoidCallback? onDone;
 
+  /// After [onDone], if one finger came and went without moving.
+  void Function(Offset position)? onTap;
+
+  PointerDownEvent? _tap;
+
   @override
   void didStopTrackingLastPointer(int pointer) {
     super.didStopTrackingLastPointer(pointer);
     onDone?.call();
+    final tap = _tap;
+    _tap = null;
+    if (tap != null) onTap?.call(tap.localPosition);
   }
 
   @override
@@ -65,6 +83,18 @@ class _RulerRecognizer extends ScaleGestureRecognizer {
 
   @override
   void handleEvent(PointerEvent event) {
+    switch (event) {
+      case PointerDownEvent():
+        _tap = pointerCount == 0 ? event : null;
+      case PointerCancelEvent():
+        _tap = null;
+      case _:
+        if (_tap case final tap?
+            when (event.position - tap.position).distance > kTouchSlop ||
+                event.timeStamp - tap.timeStamp > kLongPressTimeout) {
+          _tap = null;
+        }
+    }
     super.handleEvent(event);
     if (event is PointerDownEvent) resolve(GestureDisposition.accepted);
   }
@@ -174,13 +204,20 @@ class RulerPainter extends CustomPainter {
         ], true),
       );
     }
+    for (final crossing in ruler.ruler.crossings) {
+      canvas.drawCircle(
+        camera.toScreen(crossing),
+        4,
+        Paint()..color = colors.primary,
+      );
+    }
     final guide = ruler.guide;
     _label(
       canvas,
       center,
       guide == null
-          ? '${ruler.angle}°'
-          : '${ruler.angle}°  ·  ${guide.measure}',
+          ? ruler.measureText
+          : '${ruler.measureText}  ·  ${guide.measure}',
     );
   }
 
@@ -252,13 +289,12 @@ class RulerPainter extends CustomPainter {
         ..drawLine(at - down, at + down, cross);
     }
     final guide = ruler.guide;
-    final measure =
-        guide?.measure ??
-        'r ${(ruler.protractor.radius / _millimetre / 10).toStringAsFixed(1)}'
-            ' cm';
-    // Never on the center.
-    if (guide != null || radius > 50) {
-      _label(canvas, center + const Offset(0, 28), measure);
+    if (guide != null || RulerController.hasRoomForMeasure(radius)) {
+      _label(
+        canvas,
+        center + RulerController.measureOffset,
+        guide?.measure ?? ruler.measureText,
+      );
     }
   }
 

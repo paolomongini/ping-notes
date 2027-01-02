@@ -15,6 +15,7 @@ import 'package:saber/pin/editor/ink_controller.dart';
 import 'package:saber/pin/editor/lasso_controller.dart';
 import 'package:saber/pin/editor/lasso_overlay.dart';
 import 'package:saber/pin/editor/markdown_editing.dart';
+import 'package:saber/pin/editor/number_panel.dart';
 import 'package:saber/pin/editor/pin_toolbar.dart';
 import 'package:saber/pin/editor/pin_tools.dart';
 import 'package:saber/pin/editor/text_selection_controller.dart';
@@ -1259,9 +1260,33 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     return true;
   }
 
+  /// Types the angle of the ruler or the radius of the protractor; [box] is
+  /// where it is written, on the pages.
+  Future<void> _typeMeasure(Rect box) async {
+    final pages = _viewportKey.currentContext!.findRenderObject()! as RenderBox;
+    final isRuler = _ruler.shown == RulerKind.ruler;
+    final value = await showNumberPanel(
+      context,
+      anchor: MatrixUtils.transformRect(pages.getTransformTo(null), box),
+      label: isRuler ? 'Angle' : 'Radius',
+      value: _ruler.measure,
+      unit: isRuler ? '°' : 'cm',
+      usual: isRuler
+          ? const [0, 30, 45, 60, 90, 120, 135, 150]
+          : const [1, 2, 3, 4, 5, 6, 8, 10],
+    );
+    if (value != null && mounted) _ruler.setMeasure(value);
+  }
+
   MouseCursor _cursorAt(PageHit hit) {
     final selection = _selection;
     final tool = _tools.tool;
+    if (_ruler.measureBox?.contains(
+          _camera.toScreen(hit.slot.rect.topLeft + hit.point),
+        ) ??
+        false) {
+      return SystemMouseCursors.click;
+    }
     if (_ruler.grabsAt(
       hit.slot.rect.topLeft + hit.point,
       drawing: tool.draws,
@@ -1518,10 +1543,12 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
                     child: RulerGestures(
                       ruler: _ruler,
                       takes: (event) => _input?.movesRuler(event) ?? false,
+                      onMeasureTap: (box) => unawaited(_typeMeasure(box)),
                       child: PinViewport(
                         onWheel: (event) => _ruler.wheel(
                           event.localPosition,
                           event.scrollDelta.dy,
+                          time: event.timeStamp,
                         ),
                         key: _viewportKey,
                         notebook: handle.notebook,

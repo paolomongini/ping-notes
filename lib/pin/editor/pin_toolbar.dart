@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/toolbar/color_bar.dart';
+import 'package:saber/pin/editor/number_panel.dart';
 import 'package:saber/pin/editor/pin_tools.dart';
 import 'package:saber/pin/editor/shapes.dart';
 import 'package:saber/pin/elements/markdown/md_view.dart';
@@ -158,19 +159,7 @@ class PinToolbar extends StatelessWidget {
                   ),
                   if (tools.tool.draws) ...[
                     const _Divider(),
-                    SizedBox(
-                      width: _sliderWidth,
-                      child: Slider(
-                        value: tools.size.clamp(
-                          tools.currentPen.sizeMin,
-                          tools.currentPen.sizeMax,
-                        ),
-                        min: tools.currentPen.sizeMin,
-                        max: tools.currentPen.sizeMax,
-                        label: tools.size.round().toString(),
-                        onChanged: (value) => tools.size = value,
-                      ),
-                    ),
+                    SizedBox(width: _sizeWidth, child: _PenSize(tools)),
                   ],
                   const _Divider(),
                   // Only these depend on the history: the rest (and Saber's color
@@ -203,7 +192,7 @@ class PinToolbar extends StatelessWidget {
     );
   }
 
-  static const _sliderWidth = 140.0;
+  static const _sizeWidth = 140.0;
 
   bool get _showsColors =>
       tools.tool != PinTool.eraser &&
@@ -215,7 +204,7 @@ class PinToolbar extends StatelessWidget {
       2 * _Divider.width +
       2 * kMinInteractiveDimension +
       4 +
-      (tools.tool.draws ? _Divider.width + _sliderWidth : 0) +
+      (tools.tool.draws ? _Divider.width + _sizeWidth : 0) +
       (_showsColors ? 96 : 0);
 
   List<Widget> _tools(ColorScheme colors) {
@@ -517,6 +506,96 @@ class _HoldButton extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// How thick the pen is, in millimetres: a little less, the value (tapped,
+/// another can be typed or picked), a little more.
+class _PenSize extends StatelessWidget {
+  const new(this.tools);
+
+  final PinToolState tools;
+
+  static const _usual = [0.3, 0.5, 0.7, 1.0, 1.5, 2.0, 3.0, 5.0];
+  static const _usualHighlighter = [3.0, 4.0, 5.0, 6.0, 8.0, 10.0, 15.0, 20.0];
+
+  bool get _isHighlighter => tools.tool == PinTool.highlighter;
+
+  /// To the next tenth of a millimetre, or whole one for the highlighter.
+  void _step(int by) {
+    final perMillimetre = _isHighlighter ? 1 : 10;
+    final at = tools.millimetres * perMillimetre;
+    final from = by > 0 ? (at + 1e-6).floor() : (at - 1e-6).ceil();
+    tools.millimetres = (from + by) / perMillimetre;
+  }
+
+  Future<void> _pick(BuildContext context) async {
+    final box = context.findRenderObject()! as RenderBox;
+    final tool = tools.tool;
+    final value = await showNumberPanel(
+      context,
+      anchor: box.localToGlobal(Offset.zero) & box.size,
+      label: 'Thickness',
+      value: tools.millimetres,
+      unit: 'mm',
+      usual: [
+        for (final size in _isHighlighter ? _usualHighlighter : _usual)
+          if (size <= tools.maxMillimetres) size,
+      ],
+      // On a tablet the keyboard comes only if the field is tapped.
+      typesAtOnce: switch (Theme.of(context).platform) {
+        TargetPlatform.iOS || TargetPlatform.android => false,
+        _ => true,
+      },
+    );
+    if (value != null && tools.tool == tool) tools.millimetres = value;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final size = tools.millimetres;
+    Widget step(IconData icon, String label, int by, {required bool can}) =>
+        IconButton(
+          tooltip: label,
+          icon: Icon(icon, size: 20),
+          padding: EdgeInsets.zero,
+          style: IconButton.styleFrom(
+            fixedSize: const Size(36, 44),
+            minimumSize: Size.zero,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          onPressed: can ? () => _step(by) : null,
+        );
+    return Row(
+      children: [
+        step(
+          Icons.remove,
+          'Thinner',
+          -1,
+          can: size > tools.minMillimetres + 1e-6,
+        ),
+        Expanded(
+          child: Builder(
+            builder: (context) => Tooltip(
+              message: 'Thickness: type it or pick one',
+              child: TextButton(
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  minimumSize: const Size(0, 44),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                onPressed: () => _pick(context),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text('${shortNumber(size)} mm', maxLines: 1),
+                ),
+              ),
+            ),
+          ),
+        ),
+        step(Icons.add, 'Thicker', 1, can: size < tools.maxMillimetres - 1e-6),
+      ],
+    );
+  }
 }
 
 /// A button choosing which mark color the color bar sets, showing it.

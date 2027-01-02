@@ -136,9 +136,104 @@ void main() {
           // The line is not under the ruler.
           expect(place.below, greaterThan(place.halfWidth));
         }
-        turnTo(30);
+        turnTo(20);
         expect(ruler.ruler.halfWidth * camera.scale, closeTo(36, 1e-6));
       }
+    });
+
+    test('at 30 and 60 degrees both lines go through crossings', () {
+      for (final zoom in [0.4, 1.0, 1.7]) {
+        camera.zoomAt(const Offset(500, 400), zoom / camera.scale);
+        for (final angle in [30, 60, 120, 150]) {
+          turnTo(angle);
+          final place = ruler.ruler;
+          expect(place.crossings, hasLength(2));
+          for (final (i, side) in [place.above, place.below].indexed) {
+            final at = (place.crossings[i] - const Offset(3, 5)) / 20;
+            expect(at.dx, closeTo(at.dx.round(), 1e-6));
+            expect(at.dy, closeTo(at.dy.round(), 1e-6));
+            final away = place.crossings[i] - place.center;
+            expect(
+              away.dx * place.across.dx + away.dy * place.across.dy,
+              closeTo(side, 1e-6),
+              reason: '$angle at $zoom',
+            );
+          }
+          expect(place.halfWidth * camera.scale, closeTo(36, 14));
+          // Once there it stays.
+          ruler
+            ..dragStart(touch: true)
+            ..dragEnd();
+          expect((ruler.ruler.center - place.center).distance, lessThan(1e-6));
+        }
+      }
+    });
+
+    test('the wheel stops at easy angles, and is precise when slow', () {
+      var now = Duration.zero;
+      double turn(int notches, int milliseconds) {
+        for (var i = 0; i < notches; i++) {
+          now += Duration(milliseconds: milliseconds);
+          ruler.wheel(camera.toScreen(ruler.ruler.center), -53, time: now);
+        }
+        return ruler.angle;
+      }
+
+      for (final snaps in [false, true]) {
+        ruler
+          ..setSnaps(snaps: snaps)
+          ..setMeasure(20);
+        now += const Duration(seconds: 1);
+        // Quick: to 30, where a few notches more change nothing.
+        expect(turn(5, 40), 30);
+        expect(turn(3, 40), 30);
+        expect(turn(20, 40), greaterThan(30));
+        // Slow: every degree, also just beside an easy one.
+        ruler.setMeasure(44);
+        expect(turn(1, 500), 45);
+        expect(turn(1, 500), 46);
+        // Neither: a degree each, but 60 is still easy to hit.
+        ruler.setMeasure(55);
+        expect(turn(5, 150), 60);
+        expect(turn(4, 150), 60);
+        expect(turn(1, 150), 61);
+        // Round past the end.
+        ruler.setMeasure(178);
+        now += const Duration(seconds: 1);
+        expect(turn(4, 40), 0);
+      }
+    });
+
+    test('a typed measure is exact, until it is turned or resized', () {
+      Offset middle() => camera.toScreen(ruler.ruler.center);
+      ruler.setMeasure(22.5);
+      expect(ruler.measureText, '22.5°');
+      ruler.wheel(middle(), -100);
+      expect(ruler.angle, 23);
+      ruler.setMeasure(210);
+      expect(ruler.angle, 30);
+      ruler.setMeasure(179.999);
+      expect(ruler.angle, 0);
+
+      ruler
+        ..show(RulerKind.protractor)
+        ..setMeasure(3.25);
+      expect(ruler.protractor.radius, closeTo(3.25 * 72 / 2.54, 1e-9));
+      expect(ruler.measureText, 'r 3.25 cm');
+      // Moved it is still so, and on a crossing.
+      ruler
+        ..dragStart(touch: true)
+        ..drag(
+          focal: Offset.zero,
+          by: const Offset(33, 0),
+          rotation: 0,
+          zoom: 1,
+        )
+        ..dragEnd();
+      expect(ruler.measure, closeTo(3.25, 1e-9));
+      expect((ruler.protractor.center.dx - 3) % 20, closeTo(0, 1e-9));
+      ruler.wheel(camera.toScreen(ruler.protractor.center), -100);
+      expect(ruler.protractor.radius % 20, closeTo(0, 1e-9));
     });
 
     test('on ruled paper only when flat; on blank paper never', () {
@@ -424,6 +519,35 @@ void main() {
       expect(ruler.angle, before - 1);
       expect(camera.origin, origin);
 
+      // A tap on the angle, also of the pen: it is typed.
+      Future<void> type(
+        String value, {
+        PointerDeviceKind kind = PointerDeviceKind.touch,
+      }) async {
+        final at =
+            tester.getTopLeft(find.byType(PinViewport)) +
+            ruler.measureBox!.center;
+        // A double click opens it once.
+        await tester.tapAt(at, kind: kind);
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.tapAt(at, kind: kind);
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField), value);
+        await tester.pump();
+        await shot(tester, 'typed');
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pumpAndSettle();
+        expect(find.byType(TextField), findsNothing);
+      }
+
+      final drawn = count();
+      await type('12,5', kind: PointerDeviceKind.stylus);
+      expect(ruler.angle, 12.5);
+      await type('30');
+      expect(ruler.angle, 30);
+      expect(count(), drawn, reason: 'the pen did not draw');
+      await shot(tester, 'ruler_30');
+
       // Far from it the pen is free.
       place = ruler.ruler;
       pen = await draw([
@@ -481,6 +605,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(ruler.isLoose, isFalse);
       expect(ruler.shownProtractor.radius, greaterThan(radius));
+
+      await type('4', kind: PointerDeviceKind.mouse);
+      expect(ruler.measure, closeTo(4, 1e-9));
 
       // Put away, the pen is free again.
       await tester.tap(button('Protractor'));

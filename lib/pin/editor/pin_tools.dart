@@ -194,6 +194,14 @@ class PinToolState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// How thick the pen is on paper. Saber's units are thousandths of the
+  /// width of a page, here an A4.
+  double get millimetres => size * _unit;
+  set millimetres(double value) => size = value / _unit;
+  double get minMillimetres => currentPen.sizeMin * _unit;
+  double get maxMillimetres => currentPen.sizeMax * _unit;
+  static const _unit = 210 / 1000;
+
   /// Pen size in Saber units (as in Saber's size slider).
   double get size => currentPen.options.size;
   set size(double size) {

@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/data/prefs.dart';
+import 'package:saber/pin/editor/number_panel.dart';
 import 'package:saber/pin/ruler/guide.dart';
 import 'package:saber/pin/viewport/viewport_camera.dart';
 
@@ -30,6 +31,10 @@ typedef RulerPlace = ({
   /// How far the two lines are from the center.
   double above,
   double below,
+
+  /// The crossings of the paper that the two lines go through, if it was put
+  /// there for them.
+  List<Offset> crossings,
 });
 
 /// The ruler and the protractor: one at a time lies on the pages, moves with
@@ -62,12 +67,16 @@ class RulerController extends ChangeNotifier {
 
   Offset _center = Offset.zero;
 
-  /// Whole degrees from 0 to 179, counterclockwise as in geometry.
-  int get angle => _angle;
-  var _angle = 0;
+  /// Degrees from 0 to 180, counterclockwise as in geometry. Whole ones,
+  /// unless typed.
+  double get angle => _angle;
+  double _angle = 0;
 
   /// Before it follows the paper.
   double _radius = 0;
+
+  /// The radius was typed: it stays so, whatever the paper.
+  var _typedRadius = false;
 
   /// What the pen is following; the ruler stays still meanwhile (the hand
   /// that holds the pen may rest on it).
@@ -102,6 +111,7 @@ class RulerController extends ChangeNotifier {
     if (shown == null || !view.contains(_center)) _center = view.center;
     if (_radius == 0 || _radius * 2 > view.longestSide * 1.5) {
       _radius = view.shortestSide * 0.28;
+      _typedRadius = false;
     }
     _last = kind;
     mode.value = (shown: kind, snaps: snaps);
@@ -110,6 +120,7 @@ class RulerController extends ChangeNotifier {
 
   void setSnaps({required bool snaps}) {
     stows.pinRulerSnaps.value = snaps;
+    _typedRadius = false;
     mode.value = (shown: shown, snaps: snaps);
     notifyListeners();
   }
@@ -118,21 +129,31 @@ class RulerController extends ChangeNotifier {
 
   PaperLines? get _lines => snaps ? linesAt(_center) : null;
 
+  /// At these angles no line of the paper goes the way of the ruler, but its
+  /// two lines can go through the crossings.
+  bool _meetsCrossings(PaperLines? lines) =>
+      lines != null &&
+      lines.columns &&
+      const [30.0, 60.0, 120.0, 150.0].contains(_angle);
+
   /// Between the lines that go the way of the ruler; null if none do.
   double? _stepOf(PaperLines? lines) => lines == null
       ? null
       : switch (_angle) {
-          0 => lines.step,
-          90 when lines.columns => lines.step,
+          0.0 => lines.step,
+          90.0 when lines.columns => lines.step,
           // Through the crossings.
-          45 || 135 when lines.columns => lines.step / sqrt2,
+          45.0 || 135.0 when lines.columns => lines.step / sqrt2,
           _ => null,
         };
 
   /// Whether to show where it will go: at other angles the ruler stays where
   /// it is let go.
   bool get hasProjection =>
-      isLoose && (shown != RulerKind.ruler || _stepOf(_lines) != null);
+      isLoose &&
+      (shown != RulerKind.ruler ||
+          _stepOf(_lines) != null ||
+          _meetsCrossings(_lines));
 
   RulerPlace get ruler {
     final scale = camera.scale;
@@ -164,14 +185,47 @@ class RulerController extends ChangeNotifier {
         at = nearest(raw + above) - above;
       }
     }
+    var center = _center + across * (at - raw);
+    var crossings = const <Offset>[];
+    if (_meetsCrossings(lines)) {
+      final (:corner, :step, columns: _) = lines!;
+      Offset whole(Offset at) =>
+          Offset(at.dx.roundToDouble(), at.dy.roundToDouble());
+      // From a crossing on one line to one on the other: the one that
+      // changes the thickness least.
+      final wide = below - above;
+      final foot = whole(across * (wide / step));
+      var over = foot * step;
+      for (var x = -2.0; x <= 2; x++) {
+        for (var y = -2.0; y <= 2; y++) {
+          final other = (foot + Offset(x, y)) * step;
+          if ((offsetOf(other) - wide).abs() < (offsetOf(over) - wide).abs()) {
+            over = other;
+          }
+        }
+      }
+      final both = (offsetOf(over) - wide).abs() <= wide * 0.35;
+      if (both) {
+        below = offsetOf(over) / 2;
+        above = -below;
+        half = below - apart;
+      }
+      // The middle of the upper line, where the ruler counts from, is on a
+      // crossing.
+      final crossing =
+          corner + whole((_center + across * above - corner) / step) * step;
+      center = crossing - across * above;
+      crossings = [crossing, if (both) crossing + over];
+    }
     return (
-      center: _center + across * (at - raw),
+      center: center,
       along: along,
       across: across,
       halfLength: max(240, camera.viewSize.longestSide * 0.4) / scale,
       halfWidth: half,
       above: above,
       below: below,
+      crossings: crossings,
     );
   }
 
@@ -187,8 +241,71 @@ class RulerController extends ChangeNotifier {
         columns ? nearest(_center.dx, corner.dx) : _center.dx,
         nearest(_center.dy, corner.dy),
       ),
-      radius: max(1, (_radius / step).round()) * step,
+      radius: _typedRadius ? _radius : max(1, (_radius / step).round()) * step,
     );
+  }
+
+  // ---- The measure in the middle ----
+
+  static const _centimetre = 72 / 2.54;
+
+  /// The angle of the ruler in degrees, or the radius of the protractor in
+  /// centimetres.
+  double get measure =>
+      shown == RulerKind.protractor ? protractor.radius / _centimetre : _angle;
+
+  String get measureText => shown != RulerKind.protractor
+      ? '${shortNumber(_angle)}°'
+      : _typedRadius
+      ? 'r ${shortNumber(measure)} cm'
+      : 'r ${measure.toStringAsFixed(1)} cm';
+
+  /// Exactly this, as typed.
+  void setMeasure(double value) {
+    if (_guide != null || shown == null || !value.isFinite) return;
+    if (shown == RulerKind.protractor) {
+      _radius = value.clamp(0.5, 100) * _centimetre;
+      _typedRadius = true;
+    } else {
+      // To a hundredth, as it is written.
+      _freeAngle = _angle = (value * 100).round() % 18000 / 100;
+    }
+    notifyListeners();
+  }
+
+  /// Where the measure is written, on screen; null if it cannot be changed
+  /// now.
+  Rect? get measureBox {
+    if (_guide != null) return null;
+    switch (shown) {
+      case null:
+        return null;
+      case RulerKind.ruler:
+        return Rect.fromCenter(
+          center: camera.toScreen(shownRuler.center),
+          width: 76,
+          height: 40,
+        );
+      case RulerKind.protractor:
+        final place = shownProtractor;
+        final radius = place.radius * camera.scale;
+        if (!hasRoomForMeasure(radius)) return null;
+        return Rect.fromCenter(
+          center: camera.toScreen(place.center) + measureOffset,
+          width: min(112, radius * 1.4),
+          height: 36,
+        );
+    }
+  }
+
+  /// On the protractor it is never on the center.
+  static const measureOffset = Offset(0, 28);
+  static bool hasRoomForMeasure(double radius) => radius > 50;
+
+  /// It was only touched, not moved: it goes back to where it was.
+  void tapped() {
+    _center = _beforeDrag;
+    notifyListeners();
   }
 
   // ---- Who gets a press ----
@@ -229,6 +346,11 @@ class RulerController extends ChangeNotifier {
     if (event.kind == PointerDeviceKind.touch && _touching) return true;
     final depth = _depth(camera.toWorld(event.localPosition));
     if (depth == null || depth < 0) return false;
+    // Also a pen can tap the measure to change it.
+    if (event.kind == PointerDeviceKind.stylus &&
+        (measureBox?.contains(event.localPosition) ?? false)) {
+      return true;
+    }
     return switch (event.kind) {
       PointerDeviceKind.touch => true,
       PointerDeviceKind.mouse =>
@@ -288,12 +410,17 @@ class RulerController extends ChangeNotifier {
   /// As the fingers have turned it, in degrees; [angle] is a whole one.
   double _freeAngle = 0;
 
+  Offset _beforeDrag = Offset.zero;
+
   // Since the last [dragStart], already taken in.
   double _turned = 0, _zoomed = 1;
 
   /// Also when a finger is added or lifted, and the others go on.
   void dragStart({required bool touch}) {
-    if (!_dragging) _settle();
+    if (!_dragging) {
+      _settle();
+      _beforeDrag = _center;
+    }
     _dragging = true;
     _touching = touch;
     _turned = 0;
@@ -319,7 +446,7 @@ class RulerController extends ChangeNotifier {
         _center = place.center;
         _radius = place.radius;
     }
-    _freeAngle = _angle.toDouble();
+    _freeAngle = _angle;
   }
 
   /// Whether it is away from the place where it will go, which is then shown
@@ -339,6 +466,7 @@ class RulerController extends ChangeNotifier {
       halfWidth: place.halfWidth,
       above: place.above,
       below: place.below,
+      crossings: const [],
     );
   }
 
@@ -366,14 +494,16 @@ class RulerController extends ChangeNotifier {
           _freeAngle -= turn * 180 / pi;
           final free = _freeAngle % 180;
           _angle =
-              _easy.firstWhere(
-                (easy) => (free - easy).abs() <= 1.5,
-                orElse: free.round,
-              ) %
+              _easy
+                  .firstWhere(
+                    (easy) => (free - easy).abs() <= 1.5,
+                    orElse: free.round,
+                  )
+                  .toDouble() %
               180;
         }
       case RulerKind.protractor:
-        _resizeTo(_radius * grown);
+        if (grown != 1) _resizeTo(_radius * grown);
     }
     notifyListeners();
   }
@@ -389,12 +519,15 @@ class RulerController extends ChangeNotifier {
         );
   }
 
-  void _resizeTo(double radius) =>
-      _radius = radius.clamp(24 / camera.scale, 3000.0);
+  void _resizeTo(double radius) {
+    _radius = radius.clamp(24 / camera.scale, 3000.0);
+    _typedRadius = false;
+  }
 
-  /// The wheel over it: a degree at a time, or a square when it follows the
-  /// paper. False if it is not for it.
-  bool wheel(Offset screen, double by) {
+  /// The wheel over it: a degree at a time (see [_turnBy]), or a square when
+  /// it follows the paper. [time] is when, to tell a quick turn of the wheel.
+  /// False if it is not for it.
+  bool wheel(Offset screen, double by, {Duration? time}) {
     final depth = _depth(camera.toWorld(screen));
     if (depth == null || depth < 0 || by == 0) return false;
     if (_guide != null) return true;
@@ -404,8 +537,15 @@ class RulerController extends ChangeNotifier {
     _wheel -= steps;
     if (steps == 0) return true;
     if (shown == RulerKind.ruler) {
-      _angle = (_angle - steps) % 180;
-      _freeAngle = _angle.toDouble();
+      final since = time == null || _wheelTime == null
+          ? null
+          : time - _wheelTime!;
+      _wheelTime = time;
+      _turnBy(
+        -steps,
+        goesOn: since != null && since < _pause,
+        isQuick: since != null && since < _quick && by.abs() >= 20,
+      );
     } else {
       final lines = _lines;
       _resizeTo(
@@ -419,6 +559,37 @@ class RulerController extends ChangeNotifier {
   }
 
   double _wheel = 0;
+  Duration? _wheelTime;
+
+  /// Steps of the wheel that an easy angle still takes before letting go.
+  var _held = 0;
+
+  static const _pause = Duration(milliseconds: 300);
+  static const _quick = Duration(milliseconds: 90);
+
+  /// A degree each step, three if the wheel [isQuick]. It never goes past an
+  /// easy angle without stopping there, and while the wheel [goesOn] it stays
+  /// a little; after a pause the next step leaves it at once.
+  void _turnBy(int steps, {required bool goesOn, required bool isQuick}) {
+    if (!goesOn) _held = 0;
+    final way = steps.sign;
+    for (var i = 0; i < steps.abs(); i++) {
+      if (_held > 0) {
+        _held--;
+        continue;
+      }
+      for (var degree = 0; degree < (isQuick ? 3 : 1); degree++) {
+        // From a typed angle to the next whole one.
+        final from = way > 0 ? _angle.floor() : _angle.ceil();
+        _angle = (from + way) % 180;
+        if (_easy.contains(_angle)) {
+          _held = 4;
+          break;
+        }
+      }
+    }
+    _freeAngle = _angle;
+  }
 
   @override
   void dispose() {
