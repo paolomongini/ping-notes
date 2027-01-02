@@ -2,10 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:logging/logging.dart';
+import 'package:ping_notes/pin/elements/pin_element.dart';
 import 'package:ping_notes/pin/history/notebook_history.dart';
 import 'package:ping_notes/pin/model/geometry.dart';
 import 'package:ping_notes/pin/model/manifest.dart';
 import 'package:ping_notes/pin/model/open_notebook.dart';
+import 'package:ping_notes/pin/model/outline.dart';
 import 'package:ping_notes/pin/model/page_data.dart';
 import 'package:ping_notes/pin/storage/notebook_directory.dart';
 
@@ -24,6 +26,7 @@ class NotebookSaver {
     required this.notebook,
     required this.directory,
     required this._committed,
+    required this.registry,
     this.delay = const Duration(seconds: 2),
     this.now = DateTime.now,
   }) {
@@ -35,6 +38,7 @@ class NotebookSaver {
 
   final OpenNotebook notebook;
   final NotebookDirectory directory;
+  final ElementRegistry registry;
 
   /// Wait this long after the last change before saving.
   final Duration delay;
@@ -82,6 +86,52 @@ class NotebookSaver {
       await _keepCommitted();
     });
     _running = run.catchError((_) {});
+    return run;
+  }
+
+  /// Replaces what is on disk, and the model, with what [change] makes of it:
+  /// a merge with another device. Its page files must already be written.
+  ///
+  /// Returns false, with nothing changed, if something was written here
+  /// meanwhile or [canApply] says no: ask again. What was there is kept in
+  /// the history first.
+  Future<bool> takeIn(
+    Future<Manifest> Function(Manifest committed) change, {
+    bool Function()? canApply,
+  }) {
+    flush().ignore();
+    final run = _running.then((_) async {
+      if (lastError.value case final error?) throw error;
+      final before = _committed;
+      final next = await change(before);
+      final pages = <String, PageData?>{
+        for (final id in before.pages.keys)
+          if (!next.pages.containsKey(id)) id: null,
+        for (final MapEntry(key: id, value: entry) in next.pages.entries)
+          if (before.pages[id]?.file != entry.file)
+            id: await directory.readPage(id, entry, registry),
+      };
+      await _keepCommitted();
+      if (_disposed ||
+          notebook.hasUnsavedChanges ||
+          !(canApply?.call() ?? true)) {
+        return false;
+      }
+      // From here to the commit nothing waits: what is written later is
+      // written over this. If the commit fails it is saved like any change.
+      final outline = NotebookOutline.fromManifest(next);
+      notebook.applyOutside(outline: outline, pages: pages);
+      await directory.commit(next, previous: before);
+      _committed = next;
+      notebook.markSaved(
+        savedPages: {
+          for (final MapEntry(:key, :value) in pages.entries) key: ?value,
+        },
+        savedOutline: outline,
+      );
+      return true;
+    });
+    _running = run.then((_) {}, onError: (_) {});
     return run;
   }
 

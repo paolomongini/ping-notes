@@ -39,6 +39,10 @@ class NotebookSession {
     return directory.readPage(pageId, entry, _registry);
   }
 
+  /// A page as it is in one of its files.
+  Future<PageData> readPageFile(String pageId, String file) =>
+      directory.readPage(pageId, PageEntry(file: file), _registry);
+
   var _users = 0;
 
   /// Incremented by every release that brings [_users] to zero. Only the
@@ -207,6 +211,7 @@ class NotebookStore {
       notebook: notebook,
       directory: directory,
       committed: manifest,
+      registry: registry,
       delay: saveDelay,
       now: now,
     );

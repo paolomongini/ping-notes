@@ -5,6 +5,7 @@ import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
 import 'package:ping_notes/pin/model/manifest.dart';
 import 'package:ping_notes/pin/storage/atomic_file.dart';
+import 'package:ping_notes/pin/sync/sync_state.dart';
 
 /// A past state of a notebook: a manifest it had, kept in `history/`.
 @immutable
@@ -76,9 +77,9 @@ typedef TidyResult = ({List<String> deleted, List<String> archived});
 /// Page files are immutable, so a past state is only its manifest, plus the
 /// page files it names that must not be deleted.
 class NotebookHistory {
-  new(Directory root)
-    : directory = Directory(p.join(root.path, 'history')),
-      _livePages = Directory(p.join(root.path, 'pages'));
+  new(this._root)
+    : directory = Directory(p.join(_root.path, 'history')),
+      _livePages = Directory(p.join(_root.path, 'pages'));
 
   static final log = Logger('NotebookHistory');
 
@@ -91,6 +92,7 @@ class NotebookHistory {
   /// …up to this age, then one a month.
   static const keepDaily = Duration(days: 30);
 
+  final Directory _root;
   final Directory directory;
   final Directory _livePages;
 
@@ -102,6 +104,9 @@ class NotebookHistory {
   /// While it is above zero someone is looking at the past: [tidy] does
   /// nothing.
   var viewers = 0;
+
+  /// Page files just received, that no manifest names yet.
+  final arriving = <String>{};
 
   /// The page files of each point. Points never change.
   final _pageFiles = <String, Set<String>>{};
@@ -208,7 +213,18 @@ class NotebookHistory {
       _pageFiles.remove(point.name);
     }
 
-    final now = current.pageFiles;
+    // What the last exchange with the server left is where the next merge
+    // starts from.
+    final Set<String> synced;
+    try {
+      final state = await SyncState.read(_root);
+      synced = state?.head.manifest.pageFiles ?? const {};
+    } on Object catch (e) {
+      log.warning('Nothing cleaned up: the sync state cannot be read: $e');
+      return result;
+    }
+
+    final now = {...current.pageFiles, ...synced, ...arriving};
     final past = {for (final files in _pageFiles.values) ...files};
     if (_livePages.existsSync()) {
       await for (final entity in _livePages.list()) {
