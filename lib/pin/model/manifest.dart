@@ -344,6 +344,7 @@ final class Manifest {
     required this.title,
     this.revision = 0,
     this.parentRevisionHash,
+    this.savedAt,
     List<Chapter> chapters = const [],
     Map<String, PageEntry> pages = const {},
     List<Bookmark> bookmarks = const [],
@@ -358,7 +359,9 @@ final class Manifest {
   ///
   /// 2 added [attachments]. A notebook of format 1 has none and is read as
   /// it is; the next save writes it as 2.
-  static const currentFormat = 2;
+  /// 3 added [savedAt] and the `history` folder: an older Pin would delete
+  /// the page files that only the history uses, so it opens it read-only.
+  static const currentFormat = 3;
 
   final int format;
   final String id;
@@ -369,6 +372,9 @@ final class Manifest {
 
   /// Used by sync to find the common ancestor of two versions.
   final String? parentRevisionHash;
+
+  /// When it was committed (UTC). Null in notebooks from before format 3.
+  final DateTime? savedAt;
 
   final List<Chapter> chapters;
   final Map<String, PageEntry> pages;
@@ -399,6 +405,7 @@ final class Manifest {
     'title',
     'revision',
     'parentRevisionHash',
+    'savedAt',
     'chapters',
     'pages',
     'bookmarks',
@@ -461,6 +468,7 @@ final class Manifest {
     'title': title,
     'revision': revision,
     'parentRevisionHash': parentRevisionHash,
+    'savedAt': ?savedAt?.toUtc().toIso8601String(),
     'chapters': [for (final chapter in chapters) chapter.toChapterJson()],
     'pages': {
       for (final MapEntry(:key, :value) in pages.entries) key: value.toJson(),
@@ -476,6 +484,10 @@ final class Manifest {
     title: json['title']! as String,
     revision: json['revision'] as int? ?? 0,
     parentRevisionHash: json['parentRevisionHash'] as String?,
+    savedAt: switch (json['savedAt']) {
+      final String time => DateTime.tryParse(time)?.toUtc(),
+      _ => null,
+    },
     chapters: [
       for (final chapter in json['chapters'] as List? ?? const [])
         Chapter.fromJson(chapter as Json),
@@ -517,6 +529,7 @@ final class Manifest {
     title: title ?? this.title,
     revision: revision ?? this.revision,
     parentRevisionHash: parentRevisionHash,
+    savedAt: savedAt,
     chapters: chapters ?? this.chapters,
     pages: pages ?? this.pages,
     bookmarks: bookmarks ?? this.bookmarks,

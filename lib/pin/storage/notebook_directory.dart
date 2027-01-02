@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
 import 'package:ping_notes/pin/elements/pin_element.dart';
+import 'package:ping_notes/pin/history/notebook_history.dart';
 import 'package:ping_notes/pin/model/geometry.dart';
 import 'package:ping_notes/pin/model/manifest.dart';
 import 'package:ping_notes/pin/model/page_data.dart';
@@ -47,6 +48,7 @@ class NotebookReadOnlyException implements Exception {
 /// manifest.json            the commit: the only file ever replaced
 /// pages/<id>.<hash>.json   page contents, immutable
 /// assets/<sha256>.<ext>    PDFs and images, immutable, named by content
+/// history/                 past states: see [NotebookHistory]
 /// ```
 class NotebookDirectory {
   new(this.root);
@@ -57,6 +59,8 @@ class NotebookDirectory {
   static const assetsDirName = 'assets';
 
   final Directory root;
+
+  late final history = NotebookHistory(root);
 
   File get manifestFile => File(p.join(root.path, manifestName));
   Directory get pagesDir => Directory(p.join(root.path, pagesDirName));
@@ -118,6 +122,7 @@ class NotebookDirectory {
     }
   }
 
+  /// Also finds the pages that only the history uses.
   /// Throws [PageUnreadableException] if the file is missing or corrupt.
   Future<PageData> readPage(
     String pageId,
@@ -125,16 +130,22 @@ class NotebookDirectory {
     ElementRegistry registry,
   ) async {
     try {
-      final page = PageData.decode(
-        await pageFile(entry.file).readAsBytes(),
-        registry,
-      );
+      final page = PageData.decode(await _pageBytes(entry.file), registry);
       if (page.id != pageId) {
         throw FormatException('File holds page ${page.id}');
       }
       return page;
     } on Object catch (e) {
       throw PageUnreadableException(pageId, entry.file, e);
+    }
+  }
+
+  Future<List<int>> _pageBytes(String fileName) async {
+    try {
+      return await pageFile(fileName).readAsBytes();
+    } on FileSystemException {
+      if (!history.hasPageFile(fileName)) rethrow;
+      return history.readPageFile(fileName);
     }
   }
 
@@ -183,31 +194,22 @@ class NotebookDirectory {
     await writeFileAtomically(manifestFile, manifest.encode());
   }
 
-  /// Deletes page files no manifest in [keep] refers to, and temporary files
-  /// left by interrupted writes. Returns the deleted file names.
-  ///
-  /// Pass the current manifest plus any other version still needed (e.g. the
-  /// last synced one, which merges use as the common ancestor).
-  Future<List<String>> deleteUnreferencedPageFiles(
-    Iterable<Manifest> keep,
-  ) async {
-    final referenced = {
-      for (final manifest in keep)
-        for (final entry in manifest.pages.values) entry.file,
-    };
+  /// Deletes the temporary files left by interrupted writes. Only before
+  /// anything is written: one may belong to a write going on.
+  Future<List<String>> deleteTemporaryFiles() async {
     final deleted = <String>[];
-    for (final dir in [root, pagesDir, assetsDir]) {
+    for (final dir in [
+      root,
+      pagesDir,
+      assetsDir,
+      history.directory,
+      history.pagesDir,
+    ]) {
       if (!dir.existsSync()) continue;
       await for (final entity in dir.list()) {
-        if (entity is! File) continue;
-        final name = p.basename(entity.path);
-        final isTemp = name.endsWith(tempFileSuffix);
-        final isOrphanPage =
-            dir.path == pagesDir.path && !referenced.contains(name);
-        if (isTemp || isOrphanPage) {
-          await entity.delete();
-          deleted.add(name);
-        }
+        if (entity is! File || !entity.path.endsWith(tempFileSuffix)) continue;
+        await entity.delete();
+        deleted.add(p.basename(entity.path));
       }
     }
     return deleted;

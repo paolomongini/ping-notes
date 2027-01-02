@@ -243,13 +243,11 @@ class LassoController extends ChangeNotifier implements ViewportInput {
   };
 
   @override
-  bool accepts(PointerDownEvent event) =>
-      !notebook.readOnly &&
-      switch (event.kind) {
-        PointerDeviceKind.stylus => true,
-        PointerDeviceKind.mouse => event.buttons == kPrimaryMouseButton,
-        _ => false,
-      };
+  bool accepts(PointerDownEvent event) => switch (event.kind) {
+    PointerDeviceKind.stylus => true,
+    PointerDeviceKind.mouse => event.buttons == kPrimaryMouseButton,
+    _ => false,
+  };
 
   @override
   void pointerDown(PointerDownEvent event, PageHit hit, double scale) {
@@ -290,6 +288,9 @@ class LassoController extends ChangeNotifier implements ViewportInput {
     switch (_mode!) {
       case _Mode.loop:
         _loop.add(pagePoint);
+      case _Mode.move || _Mode.resize when notebook.readOnly:
+        // Only to pick and copy.
+        return;
       case _Mode.move:
         // A finger is never still: it may be a tap or a long press.
         final slop = event.kind == PointerDeviceKind.touch ? 8 : 3;

@@ -23,7 +23,12 @@ import 'package:ping_notes/pin/editor/text_selection_controller.dart';
 import 'package:ping_notes/pin/editor/text_selection_overlay.dart';
 import 'package:ping_notes/pin/editor/tool_input.dart';
 import 'package:ping_notes/pin/elements/markdown/markdown_element.dart';
+import 'package:ping_notes/pin/elements/pin_element.dart';
 import 'package:ping_notes/pin/elements/text_mark/text_mark_element.dart';
+import 'package:ping_notes/pin/history/history_screen.dart';
+import 'package:ping_notes/pin/history/notebook_history.dart';
+import 'package:ping_notes/pin/history/past_bar.dart';
+import 'package:ping_notes/pin/history/restore.dart';
 import 'package:ping_notes/pin/images/image_clipboard.dart';
 import 'package:ping_notes/pin/images/image_sources.dart';
 import 'package:ping_notes/pin/images/insert_images.dart';
@@ -72,6 +77,7 @@ class PinNotebookScreen extends StatefulWidget {
     this.initialQuery,
     this.initialMatch = 0,
     this.preview = false,
+    this.past,
   });
 
   /// Notebook folder, relative to the documents folder.
@@ -90,6 +96,10 @@ class PinNotebookScreen extends StatefulWidget {
   /// Shown beside the search results: no tools (only scrolling), not added
   /// to Recent, and a button opens it full screen at the same place.
   final bool preview;
+
+  /// Shows the notebook as it was then, read-only. Pops with a
+  /// [HistoryResult] when something of it was brought back.
+  final HistoryPoint? past;
 
   @override
   State<PinNotebookScreen> createState() => _PinNotebookScreenState();
@@ -287,12 +297,18 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
       final root = Directory(
         p.join(FileManager.documentsDirectory, _relative(widget.path)),
       );
-      final handle = await pinNotebookStore.open(root);
+      final past = widget.past;
+      final handle = past == null
+          ? await pinNotebookStore.open(root)
+          : await pinNotebookStore.openPast(root, past);
       if (!mounted) {
         await handle.close();
         return;
       }
-      if (!widget.preview) PinLibrary.markRecentlyOpened(widget.path);
+      if (past != null) _tools.select(PinTool.hand);
+      if (!widget.preview && past == null) {
+        PinLibrary.markRecentlyOpened(widget.path);
+      }
       final directory = handle.session.directory;
       if (!File(p.join(directory.root.path, PinLibrary.thumbnailName))
           .existsSync()) {
@@ -384,7 +400,9 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
       final page = widget.initialPageId;
       if (page != null) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) _showPageOrSheet(page);
+          if (mounted && handle.notebook.outline.containsPage(page)) {
+            _showPageOrSheet(page);
+          }
         });
       } else if (!widget.preview) {
         WidgetsBinding.instance.addPostFrameCallback((_) => _restorePosition());
@@ -493,6 +511,107 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
       _setPicked(place);
     });
     WidgetsBinding.instance.scheduleFrame();
+  }
+
+  // ---- History ----
+
+  /// Shows the past states of this notebook, and what was brought back.
+  Future<void> _openHistory() async {
+    final handle = _handle;
+    if (handle == null) return;
+    // Nobody may be left editing something that is replaced.
+    if (_zoomWindow != null) _toggleZoomWindow();
+    _markdown?.stop();
+    _selection?.clear();
+    _lasso?.clear();
+    final result = await Navigator.of(context).push<HistoryResult>(
+      MaterialPageRoute(
+        builder: (_) => HistoryScreen(
+          path: widget.path,
+          root: handle.session.directory.root,
+          pageId: _pageOnScreen(),
+        ),
+      ),
+    );
+    if (result == null || !mounted) return;
+    _showMessage(result.message);
+    if (result.pageId case final id?) _openPlace((pageId: id, y: 0));
+  }
+
+  /// Something of the past is being brought back.
+  var _restoring = false;
+
+  /// Runs [restore] on the notebook of today, then goes back to it.
+  /// [restore] returns the page to show, if any.
+  Future<void> _bringBack(
+    String message,
+    Future<String?> Function(NotebookSession present) restore,
+  ) async {
+    final handle = _handle;
+    if (handle == null || _restoring) return;
+    setState(() => _restoring = true);
+    final navigator = Navigator.of(context);
+    try {
+      final present = await pinNotebookStore.open(
+        handle.session.directory.root,
+      );
+      final String? pageId;
+      try {
+        pageId = await restore(present.session);
+      } finally {
+        await present.close();
+      }
+      if (mounted) navigator.pop((message: message, pageId: pageId));
+    } on Object catch (e) {
+      _showMessage('Not restored: $e');
+    } finally {
+      if (mounted) setState(() => _restoring = false);
+    }
+  }
+
+  void _restoreNotebook(HistoryPoint point) => unawaited(
+    _bringBack(
+      'Notebook of ${historyTime(point.time)} restored. Ctrl+Z goes back.',
+      (present) async {
+        final page = _pageOnScreen();
+        await present.restoreNotebook(point);
+        return page;
+      },
+    ),
+  );
+
+  void _restorePage(HistoryPoint point, {required bool asNew}) {
+    final page = _pageOnScreen();
+    if (page == null) return;
+    unawaited(
+      _bringBack(
+        asNew
+            ? 'Page of ${historyTime(point.time)} added.'
+            : 'Page of ${historyTime(point.time)} restored. Ctrl+Z goes back.',
+        (present) async {
+          if (asNew) return present.addPageFrom(point, page);
+          await present.restorePage(point, page);
+          return page;
+        },
+      ),
+    );
+  }
+
+  /// Copies what is written on the page, sheet or post-it in the middle of
+  /// the screen, as Markdown.
+  void _copyPageText() {
+    final page = _handle?.notebook.loadedPage(_writingPage() ?? '');
+    final text = [
+      for (final element in page?.elements ?? const <PinElement>[])
+        if (element is MarkdownElement && element.source.trim().isNotEmpty)
+          element.source.trim(),
+    ].join('\n\n');
+    if (text.isEmpty) {
+      _showMessage('There is no written text on this page.');
+      return;
+    }
+    Clipboard.setData(ClipboardData(text: text));
+    _showMessage('Text copied');
   }
 
   /// Runs a [change] that moves or removes pages, then puts the page being
@@ -930,7 +1049,8 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
   void _rememberPosition() {
     final notebook = _handle?.notebook;
     final layout = _viewportKey.currentState?.layout;
-    if (widget.preview || notebook == null || layout == null) return;
+    if (widget.preview || widget.past != null) return;
+    if (notebook == null || layout == null) return;
     if (_camera.viewSize.isEmpty) return;
     final origin = _camera.origin;
     final slot = layout.nearestPage(origin);
@@ -1123,7 +1243,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
       handle
           .close()
           .then((_) {
-            if (!widget.preview) {
+            if (!widget.preview && widget.past == null) {
               return PinLibrary.updateThumbnail(handle.session.directory);
             }
           })
@@ -1347,7 +1467,9 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
       return;
     }
     final lasso = _lasso;
-    if (lasso != null && !widget.preview && !notebook.readOnly) {
+    if (lasso != null &&
+        !widget.preview &&
+        (!notebook.readOnly || widget.past != null)) {
       if (_tools.tool == PinTool.lasso || _tools.tool == PinTool.hand) {
         lasso.tap(hit.slot.pageId, hit.point, _tapScale);
       }
@@ -1662,11 +1784,12 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
                 onPressed: handle == null ? null : _toggleSidebar,
               ),
             Flexible(
-              child: Text(
-                handle?.notebook.outline.title ??
-                    p.basenameWithoutExtension(widget.path),
-                overflow: TextOverflow.ellipsis,
-              ),
+              child: Text(switch (widget.past) {
+                final past? => 'As it was: ${historyTime(past.time)}',
+                null =>
+                  handle?.notebook.outline.title ??
+                      p.basenameWithoutExtension(widget.path),
+              }, overflow: TextOverflow.ellipsis),
             ),
           ],
         ),
@@ -1688,6 +1811,14 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
               tooltip: 'Open full screen',
               icon: const Icon(Icons.open_in_full),
               onPressed: handle == null ? null : _openFull,
+            ),
+          if (!widget.preview && widget.past == null)
+            IconButton(
+              tooltip: 'History',
+              icon: const Icon(Icons.history),
+              onPressed: handle == null
+                  ? null
+                  : () => unawaited(_openHistory()),
             ),
           IconButton(
             tooltip: 'Search (Ctrl+F)',
@@ -1886,8 +2017,16 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
           ),
         ),
       ),
-      bottomNavigationBar:
-          widget.preview || handle == null || handle.notebook.readOnly
+      bottomNavigationBar: widget.past != null && handle != null
+          ? PastBar(
+              tools: _tools,
+              busy: _restoring,
+              onCopyText: _copyPageText,
+              onRestoreNotebook: () => _restoreNotebook(widget.past!),
+              onRestorePage: () => _restorePage(widget.past!, asNew: false),
+              onAddPage: () => _restorePage(widget.past!, asNew: true),
+            )
+          : widget.preview || handle == null || handle.notebook.readOnly
           ? null
           : Column(
               mainAxisSize: MainAxisSize.min,

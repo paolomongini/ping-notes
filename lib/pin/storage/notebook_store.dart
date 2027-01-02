@@ -5,6 +5,8 @@ import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
 import 'package:ping_notes/pin/elements/pin_element.dart';
 import 'package:ping_notes/pin/elements/standard_elements.dart';
+import 'package:ping_notes/pin/history/notebook_history.dart';
+import 'package:ping_notes/pin/model/manifest.dart';
 import 'package:ping_notes/pin/model/manifest_repair.dart';
 import 'package:ping_notes/pin/model/open_notebook.dart';
 import 'package:ping_notes/pin/model/outline.dart';
@@ -45,10 +47,9 @@ class NotebookSession {
 /// Every [NotebookStore.open] returns a new handle; call [close] exactly once
 /// when done. The notebook stays open while any handle is open.
 class NotebookHandle {
-  new _(this._store, this._key, this.session);
+  new _(this.session, this._release);
 
-  final NotebookStore _store;
-  final String _key;
+  final Future<void> Function() _release;
   final NotebookSession session;
   var _closed = false;
 
@@ -60,20 +61,27 @@ class NotebookHandle {
   Future<void> close() {
     if (_closed) return Future.value();
     _closed = true;
-    return _store._release(_key);
+    return _release();
   }
 }
 
 /// Keeps exactly one [OpenNotebook] per notebook folder, however many panes
 /// show it, so two panes never hold diverging copies.
 class NotebookStore {
-  new({this.registry, this.saveDelay = const Duration(seconds: 2)});
+  new({
+    this.registry,
+    this.saveDelay = const Duration(seconds: 2),
+    this.now = DateTime.now,
+  });
 
   static final log = Logger('NotebookStore');
 
   /// Element types to read; defaults to [standardElements].
   final ElementRegistry? registry;
   final Duration saveDelay;
+
+  /// The clock, for tests.
+  final DateTime Function() now;
 
   final _sessions = <String, Future<NotebookSession>>{};
 
@@ -93,7 +101,31 @@ class NotebookStore {
       rethrow;
     }
     session._users++;
-    return NotebookHandle._(this, key, session);
+    return NotebookHandle._(session, () => _release(key));
+  }
+
+  /// Opens the notebook in [root] as it was at [point], read-only. The
+  /// present stays open too, as long as the handle.
+  Future<NotebookHandle> openPast(Directory root, HistoryPoint point) async {
+    final present = await open(root);
+    final directory = present.session.directory;
+    final history = directory.history..viewers += 1;
+    try {
+      // A cleanup already going on may be deleting this very point.
+      await present.session.saver.idle;
+      final (manifest, _) = repairManifest(await history.read(point));
+      final past = _session(directory, manifest, readOnly: true);
+      return NotebookHandle._(past, () async {
+        history.viewers--;
+        await present.close();
+        past.saver.dispose();
+        past.notebook.dispose();
+      });
+    } catch (_) {
+      history.viewers--;
+      await present.close();
+      rethrow;
+    }
   }
 
   /// The session of the notebook in [root] if it is open (or opening),
@@ -117,7 +149,7 @@ class NotebookStore {
     final original = await directory.readManifest();
     final readOnly = original.isNewerFormat;
 
-    // Repair before anything else: cleanup below deletes page files the
+    // Repair before anything else: the cleanup deletes page files the
     // manifest does not reference, so pages in no chapter must be recovered
     // into one first.
     final (manifest, repairs) = repairManifest(original);
@@ -129,10 +161,21 @@ class NotebookStore {
         await directory.commit(manifest, previous: original);
       }
       // Leftovers of an interrupted save.
-      final deleted = await directory.deleteUnreferencedPageFiles([manifest]);
+      final deleted = await directory.deleteTemporaryFiles();
       if (deleted.isNotEmpty) log.info('Cleaned up $deleted');
     }
+    final session = _session(directory, manifest, readOnly: readOnly);
+    // Nobody waits for it: with a long history it takes a moment.
+    unawaited(session.saver.tidy());
+    return session;
+  }
 
+  /// [manifest] of the notebook in [directory], in memory.
+  NotebookSession _session(
+    NotebookDirectory directory,
+    Manifest manifest, {
+    required bool readOnly,
+  }) {
     final registry = this.registry ?? standardElements;
     late final NotebookSaver saver;
     final notebook = OpenNotebook(
@@ -155,6 +198,7 @@ class NotebookStore {
       directory: directory,
       committed: manifest,
       delay: saveDelay,
+      now: now,
     );
     return NotebookSession._(directory, notebook, saver, registry);
   }

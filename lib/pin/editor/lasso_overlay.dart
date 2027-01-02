@@ -94,6 +94,7 @@ class _LassoPainter extends CustomPainter {
     canvas
       ..drawRect(frame, Paint()..color = color.withValues(alpha: 0.05))
       ..drawPath(_dashed(Path()..addRect(frame)), line);
+    if (lasso.notebook.readOnly) return;
     for (final each in LassoController.corners) {
       final corner = camera
           .rectToScreen(LassoController.cornerOf(box, camera.scale, each))
@@ -139,6 +140,7 @@ class LassoMenu extends StatelessWidget {
   );
 
   Widget? _menu(BuildContext context) {
+    final canChange = !lasso.notebook.readOnly;
     final box = lasso.worldBounds;
     if (box == null || lasso.isBusy || lasso.live != null) return null;
     final frame = camera.rectToScreen(box);
@@ -162,10 +164,13 @@ class LassoMenu extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             for (final (icon, label, action) in [
-              (Icons.control_point_duplicate, 'Duplicate', lasso.duplicate),
+              if (canChange)
+                (Icons.control_point_duplicate, 'Duplicate', lasso.duplicate),
               (Icons.copy, 'Copy (Ctrl+C)', lasso.copy),
-              (Icons.cut, 'Cut (Ctrl+X)', lasso.cut),
-              (Icons.delete_outline, 'Delete (Del)', lasso.delete),
+              if (canChange) ...[
+                (Icons.cut, 'Cut (Ctrl+X)', lasso.cut),
+                (Icons.delete_outline, 'Delete (Del)', lasso.delete),
+              ],
             ])
               IconButton(
                 tooltip: label,

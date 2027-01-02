@@ -167,13 +167,17 @@ void main() {
     File(p.join(notebook.pagesDir.path, 'x.json.wq$tempFileSuffix'))
         .writeAsStringSync('partial');
 
-    final deleted = await notebook.deleteUnreferencedPageFiles([
-      current,
-      baseWithOld,
-    ]);
+    await notebook.history.add(baseWithOld, DateTime.utc(2027));
+    expect(await notebook.deleteTemporaryFiles(), ['x.json.wq$tempFileSuffix']);
+    final (:deleted, :archived) = await notebook.history.tidy(current);
 
-    expect(deleted, unorderedEquals([orphan, 'x.json.wq$tempFileSuffix']));
-    final remaining = filesIn(notebook.pagesDir);
+    expect(deleted, [orphan]);
+    expect(archived, [oldFile]);
+    final remaining = [
+      ...filesIn(notebook.pagesDir),
+      for (final name in filesIn(notebook.history.pagesDir))
+        name.replaceFirst('.gz', ''),
+    ];
     for (final entry in [
       ...current.pages.values,
       ...baseWithOld.pages.values,

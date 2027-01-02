@@ -600,6 +600,36 @@ class OpenNotebook extends ChangeNotifier {
     );
   }
 
+  // ---- History ----
+
+  /// Replaces the structure, and the [pages] given (null: the page goes), in
+  /// one undo step. Used to bring back a past state.
+  ///
+  /// [unreadable] are pages being replaced whose present content cannot be
+  /// read; any other must be loaded.
+  void replaceWith(
+    String label, {
+    required NotebookOutline outline,
+    required Map<String, PageData?> pages,
+    Set<String> unreadable = const {},
+  }) {
+    _requireWritable();
+    _apply(
+      NotebookEdit(
+        label: label,
+        outlineBefore: _outline,
+        outlineAfter: outline,
+        pagesBefore: {
+          for (final id in pages.keys)
+            id: _outline.containsPage(id) && !unreadable.contains(id)
+                ? _requireLoaded(id)
+                : null,
+        },
+        pagesAfter: pages,
+      ),
+    );
+  }
+
   // ---- Undo / redo ----
 
   /// Returns false if there was nothing to undo.

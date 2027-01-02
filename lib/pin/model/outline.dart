@@ -76,6 +76,7 @@ final class NotebookOutline {
     Map<String, PageSize> sizes = const {},
     required int revision,
     String? parentRevisionHash,
+    DateTime? savedAt,
   }) {
     final missing = allPageIds.where((id) => !files.containsKey(id)).toList();
     if (missing.isNotEmpty) {
@@ -86,6 +87,7 @@ final class NotebookOutline {
       title: title,
       revision: revision,
       parentRevisionHash: parentRevisionHash,
+      savedAt: savedAt,
       chapters: chapters,
       pages: {
         for (final pageId in allPageIds)

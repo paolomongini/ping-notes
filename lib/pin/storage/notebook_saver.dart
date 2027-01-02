@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:logging/logging.dart';
+import 'package:ping_notes/pin/history/notebook_history.dart';
 import 'package:ping_notes/pin/model/geometry.dart';
 import 'package:ping_notes/pin/model/manifest.dart';
 import 'package:ping_notes/pin/model/open_notebook.dart';
@@ -15,12 +16,16 @@ import 'package:ping_notes/pin/storage/notebook_directory.dart';
 /// manifest. Only one save runs at a time. If a save fails, the changes stay
 /// marked unsaved and the next change or [flush] tries again: nothing is
 /// dropped.
+///
+/// Before the first save of every slot of time, the state on disk is kept in
+/// the notebook's history.
 class NotebookSaver {
   new({
     required this.notebook,
     required this.directory,
     required this._committed,
     this.delay = const Duration(seconds: 2),
+    this.now = DateTime.now,
   }) {
     // OpenNotebook notifies on every edit, page content included.
     notebook.addListener(_onChange);
@@ -33,6 +38,8 @@ class NotebookSaver {
 
   /// Wait this long after the last change before saving.
   final Duration delay;
+
+  final DateTime Function() now;
 
   Manifest _committed;
 
@@ -65,10 +72,65 @@ class NotebookSaver {
     return run;
   }
 
+  /// Saves, then keeps that state in the history whatever the slot, so that
+  /// what comes next can be taken back. Throws if it cannot be kept.
+  Future<void> checkpoint() {
+    flush().ignore();
+    final run = _running.then((_) async {
+      if (notebook.readOnly) return;
+      if (lastError.value case final error?) throw error;
+      await _keepCommitted();
+    });
+    _running = run.catchError((_) {});
+    return run;
+  }
+
+  /// Completes when the saves and cleanups asked so far are over.
+  Future<void> get idle => _running;
+
+  /// Cleans up the files no longer used, after the saves already asked.
+  Future<void> tidy() => _running = _running.then((_) => _tidy());
+
+  Future<void> _tidy() async {
+    if (notebook.readOnly) return;
+    try {
+      final (:deleted, :archived) = await directory.history.tidy(_committed);
+      if (deleted.isNotEmpty) log.info('Cleaned up $deleted');
+      if (archived.isNotEmpty) log.fine('Only in the history now: $archived');
+    } on Object catch (e, st) {
+      // Only space on disk: the notebook is fine, and the next time retries.
+      log.warning('Could not clean up ${notebook.outline.id}', e, st);
+    }
+  }
+
+  Future<void> _keepCommitted() async =>
+      directory.history.add(_committed, _committedAt());
+
+  /// Notebooks from before format 3 do not say when they were saved.
+  DateTime _committedAt() =>
+      _committed.savedAt ?? directory.manifestFile.lastModifiedSync();
+
+  /// Keeps the state about to be replaced if it is the last of its slot.
+  /// A problem here must not stop the new changes from being saved.
+  Future<bool> _keepForHistory(DateTime time) async {
+    try {
+      if (!NotebookHistory.startsNewSlot(_committedAt(), time)) {
+        return false;
+      }
+      await _keepCommitted();
+      return true;
+    } on Object catch (e, st) {
+      log.warning('No history point for ${notebook.outline.id}', e, st);
+      return false;
+    }
+  }
+
   Future<void> _save() async {
     if (notebook.readOnly || !notebook.hasUnsavedChanges) return;
 
     final outline = notebook.outline;
+    final time = now().toUtc();
+    var kept = false;
     final pages = <String, PageData>{
       for (final id in notebook.dirtyPages) id: notebook.loadedPage(id)!,
     };
@@ -96,7 +158,9 @@ class NotebookSaver {
         sizes: sizes,
         revision: _committed.revision + 1,
         parentRevisionHash: _committed.revisionHash,
+        savedAt: time,
       );
+      kept = await _keepForHistory(time);
       await directory.commit(manifest, previous: _committed);
       _committed = manifest;
       notebook.markSaved(savedPages: pages, savedOutline: outline);
@@ -107,6 +171,8 @@ class NotebookSaver {
       lastError.value = e;
       rethrow;
     }
+
+    if (kept) await _tidy();
 
     // Changes made while saving get their own save.
     if (notebook.hasUnsavedChanges && !_disposed) _onChange();
