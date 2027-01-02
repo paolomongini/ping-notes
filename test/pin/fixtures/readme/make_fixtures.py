@@ -24,6 +24,8 @@ WORDS = [
     "crest", "trough", "on the exam!", "why?", "ask in class", "buy a rope", "do this first",
     "Inclined plane", "N", "mg", "friction", "energy, not matter", "node", "same speed",
     "My examples", "loose rope: slow", "tight rope: fast",
+    "leg", "hypotenuse", "Light", "it is a wave too", "it travels in a vacuum",
+    "300 000 km every second", "from the book",
 ]
 random.seed(4)
 

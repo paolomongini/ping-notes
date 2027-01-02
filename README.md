@@ -13,17 +13,64 @@ All the features described below are included in the free app, and you can creat
 As a comparison, the free plan of Goodnotes [is limited to three notebooks](https://support.goodnotes.com/hc/en-us/articles/13808767840015).
 You can use Ping Notes offline and without an account, because the notebooks are stored as folders on your device.
 
-[Handwriting](#handwriting) · [PDFs](#pdfs) · [Markdown](#markdown-and-formulas) · [Outline](#outline) · [Pages](#pages) · [Side sheets](#side-sheets) · [Post-its](#post-its) · [Search](#search) · [Roadmap](#roadmap)
+[Handwriting](#handwriting) · [Zoom window](#zoom-window) · [Ruler](#ruler-and-protractor) · [Paper](#paper) · [PDFs](#pdfs) · [Markdown](#markdown-and-formulas) · [Outline](#outline) · [Pages](#pages) · [Side sheets](#side-sheets) · [Post-its](#post-its) · [Images](#images) · [Search](#search) · [Roadmap](#roadmap)
 
 ## Handwriting
 
-You can write with a fountain pen, a ballpoint, a pencil or a highlighter, and each of them remembers its own color and size.
-If you sketch a line, a rectangle, a circle or a triangle with the shape tool, the app replaces the sketch with a clean shape when you lift the pen.
+You can write with a ballpoint, a fountain pen, a pencil or a highlighter, and each of them remembers its own color and its thickness in millimetres.
+The three pens share one button, which opens this menu when you hold it or click it with the right button.
+
+<img src="docs/images/pens.png" width="420" alt="The menu of the pens, with the Shapes option at the bottom">
+
+If you turn on "Shapes", the pen you are using also draws clean shapes.
+You sketch a line, a rectangle, a circle or a triangle, and the sketch is replaced when you lift the pen.
 
 ![A block on an inclined plane, drawn by hand, with an arrow and its name selected by the lasso](docs/images/drawing.png)
 
 With the lasso you circle a part of a drawing, such as the green arrow in this picture, and then you move it, resize it, recolor it or copy it.
 A selection can also be dropped on another page or on a post-it.
+
+On a touch screen you can rest your hand on the page, because touches are ignored while the pen is writing.
+A double tap with one finger picks the eraser, and after you have erased something the previous tool comes back.
+To undo you tap twice with two fingers, and with three taps you redo.
+These gestures can be changed in the settings.
+
+## Zoom window
+
+If you want small and tidy handwriting, you can write it large in the zoom window.
+This window shows a part of the page enlarged at the bottom of the screen, and what you write there appears in its real size inside the blue box on the page.
+
+![Handwritten notes on a ruled page, with the last two lines enlarged in the window below](docs/images/zoom-window.png)
+
+When your writing reaches the light blue area on the right, the window moves ahead after a short pause.
+At the end of a line it goes to the beginning of the next one, at the distance you have chosen.
+You can also move the box yourself, by dragging its tab or by tapping the page where you want to write.
+
+## Ruler and protractor
+
+The ruler lies on the page like a real one, and a pen that starts next to its edge draws a straight line.
+You move it with one finger and turn it with two (or with the mouse wheel), while the angle and the length of the line are written on it.
+
+![A line drawn along the ruler, at 30 degrees, with its length in centimetres and in squares](docs/images/ruler.png)
+
+For arcs and circles there is a protractor, which shows how many degrees you have drawn.
+
+![An arc of 120 degrees drawn around the protractor](docs/images/protractor.png)
+
+On squared paper they can follow the squares, so that the lines you draw lie on those of the paper.
+If you need an exact value, you tap the angle of the ruler or the radius of the protractor and type it.
+
+## Paper
+
+Pages can be blank, squared, ruled, dotted, or made for music and for Cornell notes.
+On squared and ruled paper the typed text follows the lines, as you would do by hand, and the squares are as large as its size requires (if you prefer, you can set them yourself).
+
+![Typed text and a right triangle on squared paper, both aligned with the squares](docs/images/paper.png)
+
+You can choose one paper for the whole notebook or a different one for some pages.
+Squares and lines can also be drawn over the pages of a PDF.
+
+<img src="docs/images/paper-choice.png" width="380" alt="The window in which the paper and the size of the text are chosen">
 
 ## PDFs
 
@@ -38,7 +85,6 @@ Text can also be underlined, struck through and copied.
 
 ![The first page with selected words highlighted, and a formula, a part of the figure and a handwritten note highlighted by hand](docs/images/pdf.png)
 
-Many apps convert the pages of a PDF into images, which become blurry when you zoom in.
 Ping Notes keeps the original file and draws the visible part of the page again at each zoom level, so small print and figures remain sharp up to 1000%.
 
 ![The word "wavelength" at 1000% zoom, with sharp edges](docs/images/pdf-zoom.png)
@@ -103,6 +149,15 @@ A click on the adhesive strip lifts the post-it and uncovers the cell without th
 |---|---|
 | ![The parts of a cell, named by hand on a transparent post-it](docs/images/postit-down.png) | ![The page with the post-it lifted, and the cell without names](docs/images/postit-lifted.png) |
 
+## Images
+
+Images can be pasted from the clipboard or inserted from a file, and on a tablet also from the photos or the camera.
+With the hand tool you select an image, move it and resize it from its corners, and then you can write over it.
+
+![An image of a cell selected with the hand tool, next to a handwritten note](docs/images/image.png)
+
+The hand tool works in the same way with text blocks and drawings.
+
 ## Search
 
 You can search in the open notebook or in all your notebooks at once.
@@ -124,12 +179,14 @@ In order; it may change.
 - [x] Notebooks, PDFs, handwriting, Markdown, search
 - [x] Outline, page thumbnails, post-its, side sheets
 - [x] Lasso and shapes
+- [x] Squared and ruled paper, images
+- [x] Ruler, protractor and zoom window
 - [ ] iPad, with Apple Pencil
 - [ ] Vector PDF export
 - [ ] Sync with Nextcloud
 - [ ] Android
 - [ ] Two notebooks side by side, and copying pages between them
-- [ ] Inserting pictures, tags and links between notes
+- [ ] Tags and links between notes
 - [ ] Translations
 
 ## Build
