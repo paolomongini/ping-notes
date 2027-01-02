@@ -123,6 +123,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
       notebook.loadedPage(slot.pageId)?.background,
       page: notebook.pageSize(slot.pageId),
       settings: notebook.outline.settings,
+      stick: notebook.outline.stickOf(slot.pageId),
     )?.lines;
     return lines == null
         ? null
@@ -177,6 +178,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
       notebook.pageSize(slot.pageId),
       notebook.loadedPage(slot.pageId)?.background,
       TextGrid.of(notebook.outline.settings),
+      stick: notebook.outline.stickOf(slot.pageId),
     ).text.shift(slot.rect.topLeft);
   }
 

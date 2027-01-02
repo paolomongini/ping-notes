@@ -42,7 +42,7 @@ final class LiveStroke {
   /// A Saber stroke, so the live ink looks exactly like the saved ink.
   final Stroke stroke;
 
-  /// The shape the stroke will become (Shapes tool).
+  /// The shape the stroke will become.
   final StrokeElement? shape;
 
   /// A shape is being dragged: the way the pointer went is not shown.
@@ -97,7 +97,7 @@ class InkController extends ChangeNotifier implements ViewportInput {
   String? _pageId;
   final _points = <double>[];
 
-  /// What the Shapes tool is drawing; null with the other pens.
+  /// The shape the pen is drawing; null if it draws freely.
   ShapeKind? _shape;
 
   /// Next look at which shape a freehand stroke resembles.
@@ -142,7 +142,7 @@ class InkController extends ChangeNotifier implements ViewportInput {
     _mode = _Mode.draw;
     final pen = tools.currentPen;
     _snap = null;
-    _shape = tools.tool == PinTool.shapes ? tools.shapeKind : null;
+    _shape = tools.activeShape;
     final background = page.background;
     final texts = this.texts;
     if (pen is Highlighter &&
@@ -321,9 +321,14 @@ class InkController extends ChangeNotifier implements ViewportInput {
       .withShape(shape == null ? null : _shapeElement(current.stroke, shape));
 
   static StrokeElement _shapeElement(Stroke stroke, DrawnShape shape) =>
-      _element(stroke, [
-        for (final point in shape.points) ...[point.dx, point.dy, double.nan],
-      ], shape: shape.shape);
+      _element(
+        stroke,
+        [
+          for (final point in shape.points) ...[point.dx, point.dy, double.nan],
+        ],
+        shape: shape.shape,
+        isExact: true,
+      );
 
   void _commitStroke(String pageId) {
     final current = live.value;
@@ -369,8 +374,19 @@ class InkController extends ChangeNotifier implements ViewportInput {
     Stroke stroke,
     List<double> points, {
     StrokeShape? shape,
+    bool isExact = false,
   }) {
-    final options = stroke.options;
+    // A shape keeps its corners, and is as thick all along.
+    final options = isExact
+        ? stroke.options.copyWith(
+            thinning: 0,
+            smoothing: 0,
+            streamline: 0,
+            simulatePressure: false,
+            start: StrokeEndOptions.start(taperEnabled: false),
+            end: StrokeEndOptions.end(taperEnabled: false),
+          )
+        : stroke.options;
     return StrokeElement(
       id: PinId.element(),
       tool: stroke.toolId.id,
@@ -435,7 +451,7 @@ class InkController extends ChangeNotifier implements ViewportInput {
     for (final element in page.elements.whereType<InkElement>()) {
       if (_erasing.contains(element.id)) continue;
       for (final stroke in element.inkStrokes) {
-        if (stroke.shape == null && stroke.tool != ToolId.shapePen.id) {
+        if (!stroke.isExact) {
           byStroke[StrokeRender.saberStroke(stroke)] = element.id;
         } else if (stroke.hits(point, eraser.size, 0)) {
           hits.add(element.id);

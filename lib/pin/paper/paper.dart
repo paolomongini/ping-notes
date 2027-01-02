@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/canvas/_canvas_background_painter.dart';
 import 'package:saber/pin/elements/pin_element.dart';
 import 'package:saber/pin/model/geometry.dart';
+import 'package:saber/pin/model/manifest.dart';
 import 'package:saber/pin/model/page_data.dart';
 import 'package:saber/pin/paper/text_grid.dart';
 import 'package:saber/pin/ruler/guide.dart';
@@ -166,6 +167,7 @@ class PaperPainter extends CustomPainter {
     required PageSize page,
     required Json settings,
     double opacity = 1,
+    StickSide? stick,
   }) {
     final paper = switch (background) {
       PatternBackground() => background,
@@ -178,7 +180,7 @@ class PaperPainter extends CustomPainter {
       paper: measured(paper, settings),
       page: page,
       grid: text.rules(patternOf(paper))
-          ? PageGrid.of(page, background, text)
+          ? PageGrid.of(page, background, text, stick: stick)
           : null,
       opacity: opacity,
     );

@@ -4,7 +4,6 @@ import 'package:saber/data/prefs.dart';
 import 'package:saber/data/tools/highlighter.dart';
 import 'package:saber/data/tools/pen.dart';
 import 'package:saber/data/tools/pencil.dart';
-import 'package:saber/data/tools/shape_pen.dart';
 import 'package:saber/pin/editor/recent_colors.dart';
 import 'package:saber/pin/editor/shapes.dart';
 import 'package:saber/pin/elements/text_mark/text_mark_element.dart';
@@ -16,8 +15,6 @@ enum PinTool {
   highlighter,
   pencil,
 
-  /// Lines, arrows, rectangles…: see [ShapeKind].
-  shapes,
   eraser,
 
   /// Picks strokes, images and free texts to move, resize, copy…
@@ -39,8 +36,7 @@ enum PinTool {
       this == fountainPen ||
       this == ballpointPen ||
       this == highlighter ||
-      this == pencil ||
-      this == shapes;
+      this == pencil;
 }
 
 /// Saber's pen sizes are in units of a 1000-wide page; Pin pages are in
@@ -68,7 +64,6 @@ class PinToolState extends ChangeNotifier {
     PinTool.ballpointPen: Pen.ballpointPen(),
     PinTool.highlighter: Highlighter(),
     PinTool.pencil: Pencil(),
-    PinTool.shapes: ShapePen(),
   };
 
   /// The pens that share one button, which takes the last one used.
@@ -81,13 +76,34 @@ class PinToolState extends ChangeNotifier {
   PinTool get plainPen => _plainPen;
   PinTool _plainPen = PinTool.ballpointPen;
 
+  /// The tools for text, which share a button in the same way.
+  static const textTools = [PinTool.write, PinTool.text];
+
+  PinTool get textTool => _textTool;
+  PinTool _textTool = PinTool.write;
+
   void select(PinTool tool) {
     if (plainPens.contains(tool)) _plainPen = tool;
+    if (textTools.contains(tool)) _textTool = tool;
     if (tool.draws) lastPen = tool;
     this.tool = tool;
   }
 
-  /// What the Shapes tool draws.
+  /// Whether the plain pens draw shapes ([shapeKind]), with their own color
+  /// and thickness. Off at first.
+  bool get drawsShapes => _drawsShapes;
+  var _drawsShapes = false;
+  set drawsShapes(bool value) {
+    if (value == _drawsShapes) return;
+    _drawsShapes = value;
+    notifyListeners();
+  }
+
+  /// What the pen in use turns into a shape; null if nothing.
+  ShapeKind? get activeShape =>
+      _drawsShapes && plainPens.contains(_tool) ? _shapeKind : null;
+
+  /// What the pens draw with [drawsShapes].
   ShapeKind get shapeKind => _shapeKind;
   var _shapeKind = ShapeKind.freehand;
   set shapeKind(ShapeKind kind) {
@@ -184,8 +200,6 @@ class PinToolState extends ChangeNotifier {
         stows.lastHighlighterColor.value = value;
       case Pencil():
         stows.lastPencilColor.value = value;
-      case ShapePen():
-        stows.lastShapePenColor.value = value;
       case _ when pen.toolId == ToolId.ballpointPen:
         stows.lastBallpointPenColor.value = value;
       case _:
@@ -215,9 +229,6 @@ class PinToolState extends ChangeNotifier {
       case Pencil():
         stows.lastPencilOptions.value = options;
         stows.lastPencilOptions.notifyListeners();
-      case ShapePen():
-        stows.lastShapePenOptions.value = options;
-        stows.lastShapePenOptions.notifyListeners();
       case _ when pen.toolId == ToolId.ballpointPen:
         stows.lastBallpointPenOptions.value = options;
         stows.lastBallpointPenOptions.notifyListeners();

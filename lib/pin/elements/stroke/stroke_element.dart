@@ -160,6 +160,13 @@ final class StrokeElement extends PinElement
   /// Set for shape-pen strokes; [points] is then usually empty.
   final StrokeShape? shape;
 
+  /// Whether it goes straight from a point to the next one: shapes, whatever
+  /// the pen, and what was drawn along the ruler.
+  bool get isExact =>
+      shape != null ||
+      tool == 'ShapePen' ||
+      pen['smoothing'] == 0 && pen['streamline'] == 0;
+
   int get pointCount => points.length ~/ 3;
 
   /// The line it follows, in the middle of the ink.

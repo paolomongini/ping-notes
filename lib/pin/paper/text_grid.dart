@@ -5,6 +5,7 @@ import 'package:saber/pin/elements/markdown/markdown_element.dart';
 import 'package:saber/pin/elements/markdown/md_view.dart';
 import 'package:saber/pin/elements/pin_element.dart';
 import 'package:saber/pin/model/geometry.dart';
+import 'package:saber/pin/model/manifest.dart';
 import 'package:saber/pin/model/page_data.dart';
 import 'package:sbn/canvas_background_pattern.dart';
 
@@ -117,8 +118,37 @@ final class PageGrid {
     required this.square,
   });
 
-  /// For a page of this [size] with this [background].
-  factory of(PageSize size, PageBackground? background, TextGrid grid) {
+  /// For a page of this [size] with this [background]. A post-it has its
+  /// sticky side at [stick].
+  factory of(
+    PageSize size,
+    PageBackground? background,
+    TextGrid grid, {
+    StickSide? stick,
+  }) {
+    final page = PageGrid._ofPage(size, background, grid);
+    if (stick == null) return page;
+    // Small: only the sticky side keeps its margin. Up and down what the
+    // squares leave, as the lines of the text are on them.
+    final edge = Offset(
+      _postItMargin,
+      grid.isFree ? _postItMargin : page.squares.top,
+    );
+    double at(StickSide side, double usual, double small) =>
+        side == stick ? usual : small;
+    return PageGrid._(
+      text: Rect.fromLTRB(
+        at(.left, page.text.left, edge.dx),
+        at(.top, page.text.top, edge.dy),
+        at(.right, page.text.right, size.width - edge.dx),
+        at(.bottom, page.text.bottom, size.height - edge.dy),
+      ),
+      squares: page.squares,
+      square: page.square,
+    );
+  }
+
+  factory _ofPage(PageSize size, PageBackground? background, TextGrid grid) {
     final side = MdTypography.marginOf(size.width);
     final top = MdTypography.topMarginOf(size);
     if (grid.isFree) {
@@ -181,6 +211,7 @@ final class PageGrid {
 
   static const _border = 4.0;
   static const _leastMargin = 15.0;
+  static const _postItMargin = 8.0;
   static const _afterMargin = 3.0;
 
   /// The usual distance of the margin line from the edge, in points.

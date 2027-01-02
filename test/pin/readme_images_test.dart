@@ -956,7 +956,7 @@ $$\lambda = \frac{v}{f} = \frac{340}{680} = 0.5\,\text{m}$$
       await shot(tester, 'drawing');
 
       // ---- Writing in Markdown ----
-      await tool('Write: Markdown text');
+      await tool('Write: Markdown text (hold or right-click for others)');
       screen(900, 640);
       await look('pg_1', 1.3, const Offset(-20, 60));
       final click = await tester.startGesture(

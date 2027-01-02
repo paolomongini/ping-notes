@@ -64,8 +64,12 @@ class MarkdownEditing extends ChangeNotifier {
   TextGrid get _grid => TextGrid.of(notebook.outline.settings);
 
   /// Where the text and the squares of [page] are.
-  PageGrid _gridOf(PageData page) =>
-      PageGrid.of(page.size, page.background, _grid);
+  PageGrid _gridOf(PageData page) => PageGrid.of(
+    page.size,
+    page.background,
+    _grid,
+    stick: notebook.outline.stickOf(page.id),
+  );
 
   final controller = MarkdownSourceController();
 
