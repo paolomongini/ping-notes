@@ -19,6 +19,7 @@ import 'package:ping_notes/pages/editor/editor.dart';
 import 'package:ping_notes/pin/app/old_names.dart';
 import 'package:ping_notes/pin/app/pin_library.dart';
 import 'package:ping_notes/pin/app/pin_notebook_files.dart';
+import 'package:ping_notes/pin/app/pin_sync.dart';
 import 'package:ping_notes/pin/storage/library_folder.dart';
 import 'package:ping_notes/pin/storage/notebook_directory.dart';
 import 'package:saver_gallery/saver_gallery.dart';
@@ -90,7 +91,10 @@ class FileManager {
         isOnlyOurs: Platform.isIOS || Platform.isAndroid,
       );
 
-  static Future<void> migrateDataDir() async {
+  static Future<void> migrateDataDir() =>
+      pinSync.pausedWhile(_migrateDataDir); // Pin
+
+  static Future<void> _migrateDataDir() async {
     final oldDir = Directory(documentsDirectory);
     final newDir = Directory(await getDocumentsDirectory());
     if (oldDir.path == newDir.path) return;
@@ -511,7 +515,10 @@ class FileManager {
     final String newPath =
         directoryPath.substring(0, directoryPath.lastIndexOf('/') + 1) +
         newName;
-    await directory.rename(documentsDirectory + newPath);
+    // Pin: nothing may be written in the notebooks inside meanwhile.
+    await pinSync.pausedWhile(
+      () => directory.rename(documentsDirectory + newPath),
+    );
 
     for (final child in children) {
       _renameReferences(directoryPath + child, newPath + child);

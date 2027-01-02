@@ -73,6 +73,9 @@ class LibrarySync {
     return run;
   }
 
+  /// Completes when no notebook is being exchanged.
+  Future<void> get idle => Future.wait(_locks.values.toList());
+
   /// Runs [action] (a rename, a move, a deletion) while nothing is exchanged
   /// for [notebook]; an exchange going on is interrupted.
   Future<T> hold<T>(Directory notebook, Future<T> Function() action) {

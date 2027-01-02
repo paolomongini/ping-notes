@@ -552,7 +552,7 @@ class NotebookSync {
         unused[name] = from.toIso8601String();
       }
     }
-    await file.parent.create(recursive: true);
+    await file.parent.create();
     await writeFileAtomically(
       file,
       utf8.encode(

@@ -383,7 +383,7 @@ void main() {
     const path = 'Readable/School/Maths/Maths.md';
     expect(
       utf8.decode(remote.files[path]!.$1),
-      '# Maths\n\n## Limits\n\n\$x\$\n',
+      startsWith('# Maths\n\n## Limits\n\n\$x\$\n'),
     );
 
     // Another name: the old one goes away.
@@ -405,6 +405,51 @@ void main() {
     await handle.close();
     await settle();
     expect(copy(), contains('later'));
+  });
+
+  test('copies to read of a notebook and a folder with one name', () async {
+    Set<String> copies() => {
+      for (final path in remote.files.keys)
+        if (path.startsWith('Readable/')) path.substring(9),
+    };
+    await ipad.create('School.pin');
+    await ipad.create('School/Maths.pin');
+    await settle();
+    expect(copies(), {'School/School.md', 'School/Maths/Maths.md'});
+    await ipad.rename('School.pin', 'Old.pin');
+    await settle();
+    expect(copies(), {'Old/Old.md', 'School/Maths/Maths.md'});
+
+    // Into a folder with its own name.
+    await ipad.rename('Old.pin', 'Old/Old.pin');
+    await settle();
+    expect(copies(), {'Old/Old/Old.md', 'School/Maths/Maths.md'});
+
+    // The name passes to another one.
+    await ipad.rename('School/Maths.pin', 'School/Logic.pin');
+    await ipad.create('School/Maths.pin');
+    await settle();
+    expect(copies(), {
+      'Old/Old/Old.md',
+      'School/Logic/Logic.md',
+      'School/Maths/Maths.md',
+    });
+  });
+
+  test('a notebook that went away while exchanging leaves no ghost', () async {
+    await share();
+    await ipad.write('Notes.pin', 'el_b');
+    remote.before = (request) async {
+      if (!request.startsWith('replace')) return;
+      remote.before = null;
+      ipad.at('Notes.pin').renameSync(ipad.at('Other.pin').path);
+    };
+    await ipad.sync.pass();
+    expect(ipad.at('Notes.pin').existsSync(), isFalse);
+    await settle();
+    expect(await ipad.notebooks(), ['Other.pin']);
+    expect(await linux.notebooks(), ['Notes.pin']);
+    expect(await linux.texts('Notes.pin'), {'el_a', 'el_b'});
   });
 
   for (var seed = 0; seed < 6; seed++) {

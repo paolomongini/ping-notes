@@ -99,7 +99,8 @@ final class SyncState {
 
   Future<void> write(Directory notebook) async {
     final file = fileIn(notebook);
-    await file.parent.create(recursive: true);
+    // Not recursive: a notebook that went away must not leave a ghost.
+    await file.parent.create();
     await writeFileAtomically(file, utf8.encode(jsonEncode(toJson())));
   }
 }

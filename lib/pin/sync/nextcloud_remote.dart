@@ -43,7 +43,11 @@ class NextcloudRemote implements RemoteStore {
   /// The folder of the app on the server.
   final String root;
 
+  /// Without any news from the server for this long, it is not there.
   static const _timeout = Duration(seconds: 60);
+
+  /// Nothing says how much of a file has left: time for a slow network.
+  static const _slowestBytesPerSecond = 20000;
 
   Uri _uri(String path) => _base.replace(
     pathSegments: [
@@ -66,9 +70,22 @@ class NextcloudRemote implements RemoteStore {
         ...headers,
       });
     if (body != null) request.bodyBytes = Uint8List.fromList(body);
+    final answer = await _client
+        .send(request)
+        .timeout(
+          _timeout +
+              Duration(
+                seconds: request.contentLength ~/ _slowestBytesPerSecond,
+              ),
+        );
     return http.Response.fromStream(
-      await _client.send(request).timeout(_timeout),
-    ).timeout(_timeout);
+      http.StreamedResponse(
+        http.ByteStream(answer.stream.timeout(_timeout)),
+        answer.statusCode,
+        contentLength: answer.contentLength,
+        headers: answer.headers,
+      ),
+    );
   }
 
   Never _refused(http.Response response, String path) =>

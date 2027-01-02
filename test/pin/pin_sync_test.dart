@@ -163,6 +163,36 @@ void main() {
     await tester.pump(const Duration(minutes: 6));
   });
 
+  testWidgets('another folder for the notes: no notebook is doubled', (
+    tester,
+  ) async {
+    final before = FileManager.documentsDirectory;
+    await tester.runAsync(() async {
+      for (var i = 0; i < 5; i++) {
+        await NotebookDirectory.create(at('/S/N$i.pin'), title: 'N$i');
+      }
+      logIn();
+      await pinSync.run();
+      await FileManager.renameDirectory('/S', 'T');
+      expect(at('/T').listSync(), hasLength(5));
+      unawaited(pinSync.run());
+      stows.customDataDir.value = '${temp.path}/moved';
+      final moved = FileManager.migrateDataDir();
+      unawaited(pinSync.run());
+      await moved;
+      await pinSync.run();
+      await pinSync.run();
+      expect(FileManager.documentsDirectory, isNot(before));
+      expect(at('/T').listSync(), hasLength(5));
+      expect(at('/S').existsSync(), isFalse);
+    });
+    expect(pinSync.status, SyncStatus.idle);
+    logOut();
+    server.files.clear();
+    server.folders.clear();
+    await tester.pump(const Duration(minutes: 6));
+  });
+
   testWidgets('what comes waits for the finger, then it is on the page', (
     tester,
   ) async {

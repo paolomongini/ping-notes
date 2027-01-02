@@ -139,18 +139,16 @@ class PinSync extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> _run() async {
     if (!stows.loggedIn) return;
-    final LibrarySync library;
-    try {
-      library = await _current();
-    } on Object catch (e, st) {
-      log.severe('Cannot start', e, st);
-      return _set(SyncStatus.waiting, '$e');
-    }
+    if (_paused > 0) return;
+    LibrarySync? library;
     // What goes on in a moment is not worth showing.
     final shown = Timer(const Duration(milliseconds: 400), () {
-      if (identical(library, _library)) _set(SyncStatus.working);
+      if (library != null && identical(library, _library)) {
+        _set(SyncStatus.working);
+      }
     });
     try {
+      library = await _current();
       await library.pass();
       if (!identical(library, _library)) return;
       _retry = null;
@@ -167,7 +165,7 @@ class PinSync extends ChangeNotifier with WidgetsBindingObserver {
     } on SyncStoppedException {
       // Another account.
     } on Object catch (e, st) {
-      if (!identical(library, _library)) return;
+      if (library != null && !identical(library, _library)) return;
       log.warning('Sync failed: $e', e, st);
       final wait = _retry = switch (_retry) {
         null => _firstRetry,
@@ -205,6 +203,8 @@ class PinSync extends ChangeNotifier with WidgetsBindingObserver {
     known?.stop();
     final device = await _deviceName();
     final deletions = await _deletionsHere();
+    // Logged out, or something else began, in the meantime.
+    if (!stows.loggedIn || _paused > 0) throw SyncStoppedException();
     return _library = LibrarySync(
       library: folder,
       store: pinNotebookStore,
@@ -285,6 +285,25 @@ class PinSync extends ChangeNotifier with WidgetsBindingObserver {
   /// is exchanged for it.
   Future<T> hold<T>(Directory notebook, Future<T> Function() action) =>
       _library?.hold(notebook, action) ?? action();
+
+  var _paused = 0;
+
+  /// Runs [action], which moves many notebooks at once, while nothing at all
+  /// is exchanged.
+  Future<T> pausedWhile<T>(Future<T> Function() action) async {
+    _paused++;
+    try {
+      final library = _library;
+      library?.stop();
+      _library = null;
+      await _running;
+      await library?.idle;
+      return await action();
+    } finally {
+      _paused--;
+      soon();
+    }
+  }
 
   /// To be called before [notebook] is deleted by the user.
   Future<void> noteDeleted(Directory notebook) async {

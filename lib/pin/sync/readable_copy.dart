@@ -59,12 +59,15 @@ class ReadableCopy {
       link: (asset) => '${up}notebooks/$id/assets/$asset',
     );
     final before = await _pathThere(id);
-    await remote.write('$path/${path.split('/').last}.md', utf8.encode(text));
+    await remote.write(
+      _fileIn(path),
+      utf8.encode('$text\n${_signature(id)}\n'),
+    );
     if (before != path) {
       await remote.write(_pointer(id), utf8.encode(path));
-      if (before != null) await remote.delete(before);
+      if (before != null) await _deleteAt(before, id);
     }
-    await note.parent.create(recursive: true);
+    await note.parent.create();
     await writeFileAtomically(note, utf8.encode(jsonEncode({'hash': hash})));
   }
 
@@ -72,8 +75,27 @@ class ReadableCopy {
   Future<void> delete(String id) async {
     final path = await _pathThere(id);
     if (path == null) return;
-    await remote.delete(path);
+    await _deleteAt(path, id);
     await remote.delete(_pointer(id));
+  }
+
+  static String _fileIn(String path) => '$path/${path.split('/').last}.md';
+
+  /// The last line, not shown by what displays Markdown: another notebook may
+  /// have taken the same name since.
+  static String _signature(String id) => '<!-- Ping notebook $id -->';
+
+  /// Only the copy of [id]: the folder may also hold those of a folder of the
+  /// library with the same name.
+  Future<void> _deleteAt(String path, String id) async {
+    final file = await remote.read(_fileIn(path));
+    if (file != null &&
+        utf8
+            .decode(file.bytes, allowMalformed: true)
+            .contains(_signature(id))) {
+      await remote.delete(_fileIn(path));
+    }
+    if ((await remote.list(path)).isEmpty) await remote.delete(path);
   }
 
   Future<String?> _hashIn(File note) async {
