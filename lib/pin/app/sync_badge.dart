@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:ping_notes/pin/app/pin_library.dart';
 import 'package:ping_notes/pin/app/pin_sync.dart';
+import 'package:ping_notes/pin/app/sync_panel.dart';
 import 'package:ping_notes/pin/model/open_notebook.dart';
 
 /// The symbols of the synchronization, the same everywhere: a green tick,
@@ -10,6 +13,10 @@ import 'package:ping_notes/pin/model/open_notebook.dart';
       SyncMark.synced => (Icons.check_circle, Colors.green.shade600),
       SyncMark.syncing => (Icons.sync, Colors.orange.shade700),
       SyncMark.problem => (Icons.sync_problem, ColorScheme.of(context).error),
+      SyncMark.held => (
+        Icons.pause_circle_outline,
+        ColorScheme.of(context).onSurfaceVariant,
+      ),
       SyncMark.offline => (
         Icons.cloud_off,
         ColorScheme.of(context).onSurfaceVariant,
@@ -38,7 +45,10 @@ class const SyncBadge({
       return IconButton(
         tooltip: shown.message,
         icon: Icon(icon, color: color),
-        onPressed: pinSync.now,
+        // During a pause a tap must not end it by mistake.
+        onPressed: () => pinSync.isPaused
+            ? unawaited(showSyncPanel(context))
+            : pinSync.now(),
       );
     },
   );

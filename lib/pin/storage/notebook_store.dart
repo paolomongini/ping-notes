@@ -102,6 +102,10 @@ class NotebookStore {
   /// written here.
   void Function(Directory root)? onSaved;
 
+  /// Called when nobody has the notebook in that folder open any more, and all
+  /// of it is saved.
+  void Function(Directory root)? onClosed;
+
   final _sessions = <String, Future<NotebookSession>>{};
 
   /// Opens the notebook in [root], or joins it if it is already open.
@@ -250,6 +254,7 @@ class NotebookStore {
       _sessions.remove(key);
       session.saver.dispose();
       session.notebook.dispose();
+      onClosed?.call(session.directory.root);
     }
   }
 

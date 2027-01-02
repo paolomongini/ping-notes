@@ -26,6 +26,7 @@ class const SyncingButton({super.key}) extends HookWidget {
       SyncStatus.idle => SyncMark.synced,
       SyncStatus.working => SyncMark.syncing,
       SyncStatus.waiting => SyncMark.problem,
+      SyncStatus.paused => SyncMark.held,
     };
     if (mark == null) {
       return IconButton(
@@ -48,6 +49,7 @@ class const SyncingButton({super.key}) extends HookWidget {
         onSecondaryTap: showList,
         child: IconButton(
           onPressed: () {
+            if (mark == SyncMark.held) return showList();
             if (mark == SyncMark.problem && message != null) {
               ScaffoldMessenger.maybeOf(context)
                 ?..hideCurrentSnackBar()

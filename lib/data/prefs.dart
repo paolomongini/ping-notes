@@ -15,6 +15,7 @@ import 'package:ping_notes/data/sentry/sentry_consent.dart';
 import 'package:ping_notes/data/tools/highlighter.dart';
 import 'package:ping_notes/data/tools/pen.dart';
 import 'package:ping_notes/pin/editor/tap_gestures.dart';
+import 'package:ping_notes/pin/sync/sync_mode.dart';
 import 'package:sbn/canvas_background_pattern.dart';
 import 'package:sbn/tool_id.dart';
 import 'package:stow/stow.dart';
@@ -332,6 +333,22 @@ class Stows {
   final recentFiles = PlainStow(
     'recentFiles',
     <String>[],
+    volatile: !_isOnMainIsolate,
+  );
+
+  /// Ping: when the open notebooks are synchronized.
+  final pinSyncMode = PlainStow(
+    'pinSyncMode',
+    SyncMode.live,
+    codec: const EnumCodec(SyncMode.values),
+    volatile: !_isOnMainIsolate,
+  );
+
+  /// Ping: nothing is synchronized until then, in milliseconds since the
+  /// epoch. 0: it is not paused; -1: until the user says so.
+  final pinSyncPausedUntil = PlainStow(
+    'pinSyncPausedUntil',
+    0,
     volatile: !_isOnMainIsolate,
   );
 

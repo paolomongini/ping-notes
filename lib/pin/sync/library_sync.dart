@@ -46,6 +46,7 @@ class LibrarySync {
     this.onProgress,
     this.onStep,
     this.onDeletion,
+    this.isHeld,
   }) : _readable = ReadableCopy(sync.remote);
 
   static final log = Logger('LibrarySync');
@@ -69,6 +70,9 @@ class LibrarySync {
   /// not to be wanted ([done] false).
   final void Function(SyncState state, {required bool done})? onDeletion;
 
+  /// Whether a notebook is to be left alone for now.
+  final bool Function(Directory root)? isHeld;
+
   final ReadableCopy _readable;
 
   late final _trash = LibraryTrash(library);
@@ -83,6 +87,12 @@ class LibrarySync {
 
   /// Ends what is going on as soon as possible, for good.
   void stop() => _stopped = true;
+
+  /// While it is true nothing is exchanged, and what is going on ends as soon
+  /// as possible.
+  var isPaused = false;
+
+  bool get _mustEnd => _stopped || isPaused;
 
   // ---- One at a time ----
 
@@ -117,7 +127,7 @@ class LibrarySync {
     });
   }
 
-  bool _mustStop(String key) => _stopped || _wanted.contains(key);
+  bool _mustStop(String key) => _mustEnd || _wanted.contains(key);
 
   // ---- The library ----
 
@@ -188,7 +198,7 @@ class LibrarySync {
         final made = await sync.fetch(
           id,
           library,
-          isStopped: () => _stopped,
+          isStopped: () => _mustEnd,
           onFound: (head) {
             expected = Directory(
               p.joinAll([
@@ -224,7 +234,7 @@ class LibrarySync {
 
   Future<void> _exchange(Directory root, String? tag) async {
     final key = _keyOf(root);
-    if (!root.existsSync()) return;
+    if (!root.existsSync() || (isHeld?.call(root) ?? false)) return;
     if (tag != null && await _isSettled(root, tag)) {
       onStep?.call(root, SyncStep.same);
       return;
@@ -340,11 +350,11 @@ class LibrarySync {
     Directory? root,
     Future<void> Function() action,
   ) async {
-    if (_stopped) throw SyncStoppedException();
+    if (_mustEnd) throw SyncStoppedException();
     try {
       await action();
     } on SyncStoppedException {
-      if (_stopped) rethrow;
+      if (_mustEnd) rethrow;
     } on Object catch (e, st) {
       final onlyThis =
           e is RemoteDamagedException ||

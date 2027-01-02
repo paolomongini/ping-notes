@@ -1,9 +1,11 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
+import 'package:ping_notes/data/prefs.dart';
 import 'package:ping_notes/pin/app/pin_library.dart';
 import 'package:ping_notes/pin/app/pin_sync.dart';
 import 'package:ping_notes/pin/app/sync_badge.dart';
+import 'package:ping_notes/pin/sync/sync_mode.dart';
 
 /// What the synchronization does, notebook by notebook.
 Future<void> showSyncPanel(BuildContext context) => showDialog<void>(
@@ -24,6 +26,7 @@ class const _SyncPanel() extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _header(context),
+            if (pinSync.status != SyncStatus.off) const _When(),
             const Divider(height: 1),
             Flexible(
               child: ListView(
@@ -56,6 +59,7 @@ class const _SyncPanel() extends StatelessWidget {
         SyncMark.problem,
         pinSync.message ?? 'Not connected',
       ),
+      SyncStatus.paused => (SyncMark.held, pinSync.pauseMessage),
     };
     final (icon, color) = syncLook(context, mark);
     return Padding(
@@ -65,14 +69,65 @@ class const _SyncPanel() extends StatelessWidget {
           Icon(icon, color: color),
           const SizedBox(width: 16),
           Expanded(child: Text(text, style: TextTheme.of(context).titleMedium)),
-          TextButton(
-            onPressed: pinSync.status == SyncStatus.off ? null : pinSync.now,
-            child: const Text('Sync now'),
-          ),
+          if (pinSync.isPaused && pinSync.status != SyncStatus.off)
+            TextButton(onPressed: pinSync.resume, child: const Text('Resume'))
+          else
+            TextButton(
+              onPressed: pinSync.status == SyncStatus.off ? null : pinSync.now,
+              child: const Text('Sync now'),
+            ),
         ],
       ),
     );
   }
+}
+
+/// When to synchronize, and a pause.
+class const _When() extends StatelessWidget {
+  static const _pauses = [
+    ('30 minutes', Duration(minutes: 30)),
+    ('1 hour', Duration(hours: 1)),
+    ('2 hours', Duration(hours: 2)),
+    ('8 hours', Duration(hours: 8)),
+    ('24 hours', Duration(hours: 24)),
+    ('Until I resume', null),
+  ];
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 0, 8, 12),
+    child: Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        SegmentedButton<SyncMode>(
+          showSelectedIcon: false,
+          segments: const [
+            ButtonSegment(value: SyncMode.live, label: Text('While I write')),
+            ButtonSegment(value: SyncMode.onClose, label: Text('When I close')),
+          ],
+          selected: {stows.pinSyncMode.value},
+          onSelectionChanged: (chosen) => pinSync.setMode(chosen.single),
+        ),
+        if (!pinSync.isPaused)
+          MenuAnchor(
+            menuChildren: [
+              for (final (label, time) in _pauses)
+                MenuItemButton(
+                  onPressed: () => pinSync.pause(time),
+                  child: Text(label),
+                ),
+            ],
+            builder: (context, menu, _) => TextButton.icon(
+              onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+              icon: const Icon(Icons.pause_circle_outline),
+              label: const Text('Pause'),
+            ),
+          ),
+      ],
+    ),
+  );
 }
 
 class const _Title(final String text) extends StatelessWidget {
@@ -89,6 +144,11 @@ class const _Line(final SyncItem item) extends StatelessWidget {
     final colors = ColorScheme.of(context);
     final (icon, color, text) = switch (item.kind) {
       SyncItemKind.syncing => (Icons.sync, Colors.orange.shade700, 'Syncing'),
+      SyncItemKind.held => (
+        Icons.pause_circle_outline,
+        colors.onSurfaceVariant,
+        pinSync.isPaused ? 'Waiting' : 'Synced when you close it',
+      ),
       SyncItemKind.deleting => (
         Icons.delete_outline,
         Colors.orange.shade700,
