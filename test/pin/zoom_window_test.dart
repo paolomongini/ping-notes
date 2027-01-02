@@ -203,6 +203,32 @@ void main() {
     expect(line / step, closeTo((line / step).round(), 1e-6));
     expect(line, greaterThan(18));
 
+    // Zoomed along a line, the next one begins where this one did.
+    final start = window.box;
+    await tester.tap(find.byTooltip('Ahead'));
+    await rest();
+    for (var i = 0; i < 4; i++) {
+      await tester.tap(find.byTooltip('Larger'));
+      await rest();
+    }
+    await tester.tap(find.byTooltip('New line'));
+    await rest();
+    expect(window.box.left, closeTo(start.left, 1e-6));
+    for (var i = 0; i < 4; i++) {
+      await tester.tap(find.byTooltip('Smaller'));
+      await rest();
+    }
+    // Gone back by hand to correct something, it stays there.
+    await write(0.3, 0.7);
+    await tester.drag(panel, const Offset(200, 0));
+    await rest();
+    window.moveBy(const Offset(60, 0));
+    await rest();
+    await write(0.5, 0.6);
+    final corrected = window.box;
+    await rest();
+    expect(window.box, corrected);
+
     // A finger on the page says where to write: lines begin there.
     final place = corner + const Offset(300, 200);
     await tester.tapAt(

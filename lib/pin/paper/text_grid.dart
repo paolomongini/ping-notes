@@ -134,8 +134,19 @@ final class PageGrid {
       _postItMargin,
       grid.isFree ? _postItMargin : page.squares.top,
     );
+    // The text starts after the margin line, if the paper has one.
+    final lined = switch (background) {
+      final PatternBackground paper => paper,
+      PdfBackground(:final over) => over,
+      _ => null,
+    };
+    final line = lined != null && marginLineOf(lined, size.width) != null
+        ? CanvasBackgroundPattern.fromName(lined.pattern) == .collegeRtl
+              ? StickSide.right
+              : StickSide.left
+        : null;
     double at(StickSide side, double usual, double small) =>
-        side == stick ? usual : small;
+        side == stick || side == line ? usual : small;
     return PageGrid._(
       text: Rect.fromLTRB(
         at(.left, page.text.left, edge.dx),

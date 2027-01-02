@@ -329,7 +329,7 @@ class PinViewportState extends State<PinViewport>
 
   /// Here, or in another view.
   void _onPenDown() {
-    _taps.spoil();
+    _taps.cancel();
     if (_touches.isEmpty) return;
     _isPalm = true;
     if (_beforeTouch case (:final origin, :final scale)?) {

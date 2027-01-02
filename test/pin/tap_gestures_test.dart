@@ -105,6 +105,7 @@ void main() {
       Duration hold = const Duration(milliseconds: 60),
       Duration pause = const Duration(milliseconds: 100),
       Offset slide = Offset.zero,
+      bool rest = true,
     }) async {
       for (var i = 0; i < times; i++) {
         final down = [
@@ -118,7 +119,7 @@ void main() {
         }
         await tester.pump(pause);
       }
-      await tester.pump(const Duration(milliseconds: 400));
+      if (rest) await tester.pump(const Duration(milliseconds: 400));
     }
 
     await draw(200);
@@ -132,6 +133,13 @@ void main() {
     expect(count(), 1);
     expect(find.text('Undo'), findsOneWidget, reason: 'it says so');
     await tap(fingers: 2, times: 3);
+    expect(count(), 2);
+    // A palm that settles twice just before the pen does not undo.
+    await tap(fingers: 2, pause: const Duration(milliseconds: 30), rest: false);
+    await draw(250);
+    await tester.pump(const Duration(seconds: 1));
+    expect(count(), 3);
+    await tap(fingers: 2);
     expect(count(), 2);
     // One finger: the eraser, until it has erased something.
     Future<void> erase(double y) async {

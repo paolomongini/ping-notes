@@ -36,7 +36,7 @@ class ZoomWindow extends ChangeNotifier implements ViewportInput {
          ),
        ),
        _lineStart = left.dx,
-       _lineTop = left.dy {
+       _lineMiddle = left.dy {
     _slide =
         AnimationController(
             vsync: vsync,
@@ -98,7 +98,9 @@ class ZoomWindow extends ChangeNotifier implements ViewportInput {
   /// Where the line being written begins: the next one begins there too, so
   /// that columns and lists stay in line.
   double _lineStart;
-  double _lineTop;
+
+  /// The middle of the box on that line: zooming does not move it.
+  double _lineMiddle;
 
   /// The farthest ink since the window last moved.
   double? _reach;
@@ -170,7 +172,7 @@ class ZoomWindow extends ChangeNotifier implements ViewportInput {
       );
     }
     _lineStart = to.dx;
-    _lineTop = to.dy;
+    _lineMiddle = to.dy + box.height / 2;
     _goTo(to);
     return true;
   }
@@ -201,7 +203,7 @@ class ZoomWindow extends ChangeNotifier implements ViewportInput {
   void focusOn(Offset world) {
     final to = Offset(world.dx - box.width * 0.1, world.dy - box.height / 2);
     _lineStart = to.dx;
-    _lineTop = to.dy;
+    _lineMiddle = world.dy;
     _goTo(to);
   }
 
@@ -214,10 +216,10 @@ class ZoomWindow extends ChangeNotifier implements ViewportInput {
   /// As wide as [width] points, from the same corner.
   void resize(double width) {
     _stop();
-    camera.goBack(
-      box.topLeft,
-      camera.viewSize.width / width.clamp(narrowest, widest),
-    );
+    final scale = camera.viewSize.width / width.clamp(narrowest, widest);
+    // Still the same line.
+    _lineMiddle += (camera.viewSize.height / scale - box.height) / 2;
+    camera.goBack(box.topLeft, scale);
   }
 
   /// Around the middle of its left side, where one writes.
@@ -256,13 +258,15 @@ class ZoomWindow extends ChangeNotifier implements ViewportInput {
 
   void _onCamera() {
     if (_sliding) return;
-    final corner = box.topLeft;
-    if ((corner.dy - _lineTop).abs() > line / 2) {
-      _lineTop = corner.dy;
-      _lineStart = corner.dx;
-      _reach = null;
-    } else if (corner.dx < _lineStart) {
-      _lineStart = corner.dx;
+    // Moved by hand: what was written before does not take it ahead.
+    _reach = null;
+    _next?.cancel();
+    final left = box.left, middle = box.center.dy;
+    if ((middle - _lineMiddle).abs() > line / 2) {
+      _lineMiddle = middle;
+      _lineStart = left;
+    } else if (left < _lineStart) {
+      _lineStart = left;
     }
   }
 

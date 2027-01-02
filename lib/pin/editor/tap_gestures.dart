@@ -82,6 +82,13 @@ class FingerTaps {
     _finish();
   }
 
+  /// The pen came: the taps before it may have been the palm.
+  void cancel() {
+    _spoiled = true;
+    _last = null;
+    _forget?.cancel();
+  }
+
   /// No other tap follows the ones before.
   void _finish() {
     _forget?.cancel();

@@ -88,6 +88,20 @@ void main() {
   });
 
   test('a post-it has a margin only at its sticky side', () {
+    for (final (pattern, left) in [('college', true), ('college-rtl', false)]) {
+      const size = PageSize(170, 150);
+      final paper = PatternBackground(pattern: pattern);
+      final line = PageGrid.marginLineOf(paper, size.width)!;
+      final text = PageGrid.of(
+        size,
+        paper,
+        const TextGrid(),
+        stick: StickSide.top,
+      ).text;
+      // After the margin line of the paper.
+      expect(left ? text.left : size.width - text.right, greaterThan(line));
+      expect(left ? size.width - text.right : text.left, 8);
+    }
     for (final grid in [
       const TextGrid(),
       const TextGrid(size: 14),
