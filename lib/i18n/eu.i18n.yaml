@@ -221,10 +221,7 @@ login:
       followPrompts(OUTDATED): Zerbitzuaren/Interfazen zuzenko eskaerak jarraitzen baduzu
       browserDidntOpen(OUTDATED): Sida sartzeko orria ez zen ireki? Klikatu herian
     whereToStoreData(OUTDATED): "Zer datuak saite nahi duzu:"
-    saberNcServer(OUTDATED): Saber-en Nextcloud servera
-    otherNcServer(OUTDATED): Bezeroak beste Nextcloud serbereko
     serverUrl(OUTDATED): URL-a serverra
-    loginWithSaber(OUTDATED): Saberare sartu
     loginWithNextcloud(OUTDATED): Sartu Nextcloud-arekin
   encLoginStep:
     encFaq:
@@ -246,7 +243,6 @@ login:
     wrongEncPassword(OUTDATED): Dekriptazioa ebaldi ez zen eskaintzen pasahitza. Mesedez, berriro saiatu sartzen.
     connectionFailed(OUTDATED): Sobertzen lagundu nahi du serverare konektatzeari. Mesedez, berriro entzun gero.
   title(OUTDATED): Sartu
-  signup(rich,OUTDATED): Ez duiko barketarekin, ${linkToSignup(Hitzaro daite)!}
   notYou(rich,OUTDATED): Ez ez daude? ${undoLogin(Zergar bat aukera egin)}.
 profile:
   quickLinks:
@@ -261,13 +257,12 @@ profile:
     a(OUTDATED): |-
       0. Aurrekoak sinkronizatuta dagoela ziurtatu (aurrekoak sinkronizazio-progresua etorrizko aurrekoan ikusi).
       1. Ping Notes-etik irten.
-      2. Goian duzun serveraren webgunean joan eta 'Saber' gehiago ez. Horrek serverareko zure nota guztiak ez ditu.
+      2. Goian duzun serveraren webgunean joan eta 'Ping Notes' gehiago ez. Horrek serverareko zure nota guztiak ez ditu.
       3. Berriro itzuli Ping Notes-era. Itzulera sartzen zutegun bitartean enkripzio-leheniz berria aukeratu huts.
       4. Beste gailuetan ere, irten eta berriro itzultzea ez ahaztu.
   - q(OUTDATED): Nola esan dezaket kontua ez?
     a(OUTDATED): |-
       Ir agertzen duen "@:profile.quickLinks.deleteAccount" botoia aprezatu eta behar baduzu, sartu.
-      Saber serbizar ofiziala erabiltzen ari zaren kasuan, kontua unegatze-periobe bat (1 aste) pasatiz ezera da itxiko. Hala esateko, adilhanney@disroot.org berrera kontaktatu dezakezu ez denbora horretan ezabaketa huts egiteko.
       Zerrenda bateko serbizar erabiltzen ari zaren kasuan, kontua ezabatzeko aukera ez zaitezke aurkitzea: informazio gehiago eskatzeko serbizarren gizurtasun politikari joratu behar duzu.
   title(OUTDATED): Nire perfilak
   logout(OUTDATED): Irera sartzea
@@ -281,7 +276,6 @@ appInfo:
     Based on Saber Copyright © 2022-$buildYear Adil Hanney
     Program hau gabe ez du garantia betea. Software argintza da eta kondizio zehatzak emandenez berratu dezake.
   debug(OUTDATED): DEBUG
-  sponsorButton(OUTDATED): Hona aprekatzen utesi edo gordeta gehiago erosi
   licenseButton(OUTDATED): Hiru honetan klikatu erakunde informazio gehiago ikusteko
   privacyPolicyButton(OUTDATED): Hiru honetan klikatu eta ikusu gizurtasun politizikia.
 update:

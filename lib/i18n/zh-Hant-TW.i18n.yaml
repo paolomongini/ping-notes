@@ -189,7 +189,6 @@ login:
   title: 登入
   form:
     agreeToPrivacyPolicy(rich): 登入即表示您同意 ${linkToPrivacyPolicy(隱私權政策)}。
-  signup(rich): 還沒有帳號？ ${linkToSignup(立即註冊)}！
   notYou(rich): 不是你？ ${undoLogin(選擇另一個帳號)}。
   status:
     loggedOut: 已登出
@@ -199,10 +198,7 @@ login:
     loggedIn: 已使用 Nextcloud 登入
   ncLoginStep:
     whereToStoreData: 選擇您要儲存資料的位置：
-    saberNcServer: Saber 的 Nextcloud 伺服器
-    otherNcServer: 其他 Nextcloud 伺服器
     serverUrl: 伺服器網址
-    loginWithSaber: 使用 Saber 登入
     loginWithNextcloud: 使用 Nextcloud 登入
     loginFlow:
       pleaseAuthorize: 請授權 Ping Notes 存取您的 Nextcloud 帳號
@@ -246,13 +242,12 @@ profile:
     a: |-
       0. 確定同步處理已完成（請參閱主畫面上的同步處理進度）。
       1. 登出 Ping Notes，在登出前確保同步已經完成，這樣您就不會丟失任何資料（在主畫面上可以看到同步進度）。
-      2. 進入您的伺服器網站並登入，刪除「Saber」資料夾，這將從伺服器上刪除您所有的筆記。
+      2. 進入您的伺服器網站並登入，刪除「Ping Notes」資料夾，這將從伺服器上刪除您所有的筆記。
       3. 重新登入 Ping Notes，您可以在登入時選擇一個新的加密密碼。
       4. 也不要忘記在您的其他裝置上登出並重新登入 Ping Notes。
   - q: 如何刪除我的帳號？
     a: |-
       點選上面的「@:profile.quickLinks.deleteAccount」按鈕，如果需要請登入。
-      如果您使用的是官方 Saber 伺服器，您的帳戶將在一週的寬限期後被刪除，您可以在此期間用電子郵件聯絡我：adilhanney@disroot.org，以取消刪除。
       如果您使用的是第三方伺服器，則可能沒有刪除帳號的選項，您需要檢視伺服器的隱私權政策以了解更多資訊。
 appInfo:
   licenseNotice: |-
@@ -260,7 +255,6 @@ appInfo:
     Based on Saber  版權所有 © 2022-$buildYear  Adil Hanney
     本程式不提供任何形式的保證。這是一款自由軟體，您可在特定條件下自由轉散發。
   debug: DEBUG
-  sponsorButton: 點擊此處贊助我或購買更多儲存空間
   licenseButton: 點擊此處檢視更多授權條款資訊
   privacyPolicyButton: 點擊此處檢視隱私權政策
 update:

@@ -7,6 +7,7 @@ import 'package:ping_notes/data/nextcloud/nextcloud_client_extension.dart';
 import 'package:ping_notes/data/nextcloud/ping_syncer.dart';
 import 'package:ping_notes/data/prefs.dart';
 
+import 'utils/fake_nextcloud.dart';
 import 'utils/test_mock_channel_handlers.dart';
 import 'utils/test_random.dart';
 
@@ -23,8 +24,11 @@ void main() async {
     FlavorConfig.setup();
     await FileManager.init();
 
+    final server = await FakeNextcloud.start();
+    addTearDown(server.stop);
+    stows.url.value = server.url;
     stows.username.value = 'test.issue.118';
-    stows.ncPassword.value = 'riNLA-2fXWY-Kay3x-jEMX5-bZr6m';
+    stows.ncPassword.value = 'password';
     stows.encPassword.value = 'test.issue.118';
 
     final client = PingSyncInterface.client!;
@@ -33,7 +37,10 @@ void main() async {
     final localFile = FileManager.getFile('/helloworld${randomString(10)}.txt');
     final syncFile = await syncer.interface.getSyncFileFromLocalFile(localFile);
     printOnFailure(syncFile.toString());
-    expect(syncFile.remotePath, matches(RegExp(r'^Saber/[a-zA-Z0-9]+\.sbe$')));
+    expect(
+      syncFile.remotePath,
+      matches(RegExp(r'^Ping Notes/[a-zA-Z0-9]+\.sbe$')),
+    );
 
     // Create local file
     const content = 'Hello, world!';
@@ -54,6 +61,13 @@ void main() async {
       remoteFile,
     );
     expect(syncFile2, equals(syncFile));
+
+    // The list of the whole folder finds the same file
+    final listed = await PingSyncInterface.findRemoteFiles();
+    expect(
+      listed.map((file) => file.path.path),
+      unorderedEquals(['Ping Notes/config.sbc', syncFile.remotePath]),
+    );
 
     // Download
     final downBytes = await syncer.interface.downloadRemoteFile(syncFile);

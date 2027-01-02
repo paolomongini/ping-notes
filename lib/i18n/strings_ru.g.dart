@@ -147,11 +147,6 @@ class _Translations$login$ru extends Translations$login$en {
 	// Translations
 	@override String get title => 'Авторизация';
 	@override late final _Translations$login$form$ru form = _Translations$login$form$ru._(_root);
-	@override TextSpan signup({required InlineSpanBuilder linkToSignup}) => TextSpan(children: [
-		const TextSpan(text: 'У вас нет учётной записи? '),
-		linkToSignup('Зарегистрируйтесь сейчас'),
-		const TextSpan(text: '!'),
-	]);
 	@override TextSpan notYou({required InlineSpanBuilder undoLogin}) => TextSpan(children: [
 		const TextSpan(text: 'Не вы? '),
 		undoLogin('Выбрать другую учётную запись'),
@@ -193,7 +188,6 @@ class _Translations$appInfo$ru extends Translations$appInfo$en {
 	// Translations
 	@override String licenseNotice({required Object buildYear}) => 'Ping Notes  Copyright © 2026-${buildYear}  Paolo Mongini\nBased on Saber  Copyright © 2022-${buildYear}  Adil Hanney\nЭта программа поставляется без каких-либо гарантий. Это бесплатное программное обеспечение, и вы можете распространять его при определенных условиях.';
 	@override String get debug => 'ОТЛАДКА';
-	@override String get sponsorButton => 'Проспонсируйте меня или купите дополнительное пространство';
 	@override String get licenseButton => 'Просмотрите дополнительную информацию о лицензии';
 	@override String get privacyPolicyButton => 'Просмотр политики конфиденциальности';
 }
@@ -582,10 +576,7 @@ class _Translations$login$ncLoginStep$ru extends Translations$login$ncLoginStep$
 
 	// Translations
 	@override String get whereToStoreData => 'Выберите, где вы хотите хранить свои данные:';
-	@override String get saberNcServer => 'Saber Nextcloud сервер';
-	@override String get otherNcServer => 'Другой Nextcloud сервер';
 	@override String get serverUrl => 'URL-адрес сервера';
-	@override String get loginWithSaber => 'Войти с помощью Saber';
 	@override String get loginWithNextcloud => 'Войти с помощью Nextcloud';
 	@override late final _Translations$login$ncLoginStep$loginFlow$ru loginFlow = _Translations$login$ncLoginStep$loginFlow$ru._(_root);
 }
@@ -651,7 +642,7 @@ class _Translations$profile$faq$2$ru extends Translations$profile$faq$2$en {
 
 	// Translations
 	@override String get q => 'Как изменить свой пароль шифрования?';
-	@override String get a => '1. Выйдите из Ping Notes. Перед выходом убедитесь, что синхронизация завершена, чтобы не потерять данные (см. синхронизацию на главном экране).\n2. Перейдите на веб-сайт своего сервера и удалите папку «Saber». Это приведет к удалению всех ваших заметок с сервера.\n3. Снова войдите в Ping Notes. Вы можете создать новый пароль шифрования при входе в систему.\n4. Не забудьте выйти и снова войти в Ping Notes на других своих устройствах.';
+	@override String get a => '1. Выйдите из Ping Notes. Перед выходом убедитесь, что синхронизация завершена, чтобы не потерять данные (см. синхронизацию на главном экране).\n2. Перейдите на веб-сайт своего сервера и удалите папку «Ping Notes». Это приведет к удалению всех ваших заметок с сервера.\n3. Снова войдите в Ping Notes. Вы можете создать новый пароль шифрования при входе в систему.\n4. Не забудьте выйти и снова войти в Ping Notes на других своих устройствах.';
 }
 
 // Path: profile.faq.3
@@ -662,7 +653,7 @@ class _Translations$profile$faq$3$ru extends Translations$profile$faq$3$en {
 
 	// Translations
 	@override String get q => 'Как я могу удалить свою учётную запись?';
-	@override String get a => 'Нажмите кнопку "${_root.profile.quickLinks.deleteAccount}" выше и войдите в систему, если необходимо.\nЕсли вы используете официальный сервер Saber, ваша учётная запись будет удалена по истечении 1-недельного льготного периода. Вы можете связаться со мной по адресу adilhanney@disroot.org в течение этого периода, чтобы отменить удаление.\nЕсли вы используете сторонний сервер, то у вас может не быть возможности удалить свою учётную запись. Вам нужно будет ознакомиться с политикой конфиденциальности сервера, для получения дополнительной информации.';
+	@override String get a => 'Нажмите кнопку "${_root.profile.quickLinks.deleteAccount}" выше и войдите в систему, если необходимо.\nЕсли вы используете сторонний сервер, то у вас может не быть возможности удалить свою учётную запись. Вам нужно будет ознакомиться с политикой конфиденциальности сервера, для получения дополнительной информации.';
 }
 
 // Path: editor.toolbar

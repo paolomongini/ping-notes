@@ -84,11 +84,11 @@ ca:
       autosave(OUTDATED): Auto-save
       shapeRecognitionDelay(OUTDATED): Shape recognition delay
       autoStraightenLines(OUTDATED): Auto straighten lines
-      customDataDir(OUTDATED): Custom Saber folder
+      customDataDir(OUTDATED): Custom Ping Notes folder
       sentry(OUTDATED): Error reporting
     prefDescriptions:
       hyperlegibleFont(OUTDATED): Increases legibility for users with low vision
-      allowInsecureConnections(OUTDATED): (Not recommended) Allow Saber to connect to servers with self-signed/untrusted certificates
+      allowInsecureConnections(OUTDATED): (Not recommended) Allow Ping Notes to connect to servers with self-signed/untrusted certificates
       preferGreyscale(OUTDATED): For e-ink displays
       autoClearWhiteboardOnExit(OUTDATED): Clears the whiteboard after you exit the app
       disableEraserAfterUse(OUTDATED): Automatically switches back to the pen after using the eraser
@@ -129,7 +129,7 @@ ca:
       title(OUTDATED): Reset this setting?
       button(OUTDATED): Reset
     resyncEverything(OUTDATED): Resync everything
-    openDataDir(OUTDATED): Open Saber folder
+    openDataDir(OUTDATED): Open Ping Notes folder
     customDataDir:
       cancel(OUTDATED): Cancel
       select(OUTDATED): Select
@@ -148,7 +148,6 @@ ca:
     title(OUTDATED): Login
     form:
       agreeToPrivacyPolicy(rich)(OUTDATED): By logging in, you agree to the ${linkToPrivacyPolicy(Privacy Policy)}.
-    signup(rich)(OUTDATED): Don't have an account yet? ${linkToSignup(Sign up now)}!
     notYou(rich)(OUTDATED): Not you? ${undoLogin(Choose another account)}.
     status:
       loggedOut(OUTDATED): Logged out
@@ -158,18 +157,15 @@ ca:
       loggedIn(OUTDATED): Logged in with Nextcloud
     ncLoginStep:
       whereToStoreData(OUTDATED): "Choose where you want to store your data:"
-      saberNcServer(OUTDATED): Saber's Nextcloud server
-      otherNcServer(OUTDATED): Other Nextcloud server
       serverUrl(OUTDATED): Server URL
-      loginWithSaber(OUTDATED): Login with Saber
       loginWithNextcloud(OUTDATED): Login with Nextcloud
       loginFlow:
-        pleaseAuthorize(OUTDATED): Please authorize Saber to access your Nextcloud account
+        pleaseAuthorize(OUTDATED): Please authorize Ping Notes to access your Nextcloud account
         followPrompts(OUTDATED): Please follow the prompts in the Nextcloud interface
         browserDidntOpen(OUTDATED): Login page didn't open? Click here
     encLoginStep:
       enterEncPassword(OUTDATED): "To protect your data, please enter your encryption password:"
-      newToPing(OUTDATED): New to Saber? Just enter a new encryption password.
+      newToPing(OUTDATED): New to Ping Notes? Just enter a new encryption password.
       encPassword(OUTDATED): Encryption password
       encFaqTitle(OUTDATED): Frequently asked questions
       wrongEncPassword(OUTDATED): Decryption failed with the provided password. Please try entering it again.
@@ -291,7 +287,7 @@ es:
       sentry:
         inactiveUntilRestart(OUTDATED): Inactive until you restart the app
     resyncEverything(OUTDATED): Resync everything
-    openDataDir(OUTDATED): Open Saber folder
+    openDataDir(OUTDATED): Open Ping Notes folder
     customDataDir:
       cancel(OUTDATED): Cancel
       select(OUTDATED): Select
@@ -313,18 +309,15 @@ es:
       almostDone(OUTDATED): Almost ready for syncing, tap to finish logging in
     ncLoginStep:
       whereToStoreData(OUTDATED): "Choose where you want to store your data:"
-      saberNcServer(OUTDATED): Saber's Nextcloud server
-      otherNcServer(OUTDATED): Other Nextcloud server
       serverUrl(OUTDATED): Server URL
-      loginWithSaber(OUTDATED): Login with Saber
       loginWithNextcloud(OUTDATED): Login with Nextcloud
       loginFlow:
-        pleaseAuthorize(OUTDATED): Please authorize Saber to access your Nextcloud account
+        pleaseAuthorize(OUTDATED): Please authorize Ping Notes to access your Nextcloud account
         followPrompts(OUTDATED): Please follow the prompts in the Nextcloud interface
         browserDidntOpen(OUTDATED): Login page didn't open? Click here
     encLoginStep:
       enterEncPassword(OUTDATED): "To protect your data, please enter your encryption password:"
-      newToPing(OUTDATED): New to Saber? Just enter a new encryption password.
+      newToPing(OUTDATED): New to Ping Notes? Just enter a new encryption password.
       encPassword(OUTDATED): Encryption password
       encFaqTitle(OUTDATED): Frequently asked questions
       wrongEncPassword(OUTDATED): Decryption failed with the provided password. Please try entering it again.
@@ -338,7 +331,7 @@ es:
       - q: I haven't set an encryption password yet. Where do I get it?
         a: |-
           Choose a new encryption password and enter it above.
-          Saber will generate your encryption keys from this password automatically.
+          Ping Notes will generate your encryption keys from this password automatically.
       - q: Can I use the same password as my Nextcloud account?
         a: Yes, but keep in mind that it would be easier for the server administrator or someone else to access your notes if they gain access to your Nextcloud account.
   profile:
@@ -385,7 +378,7 @@ eu:
     create:
       newNote(OUTDATED): New note
       importNote(OUTDATED): Import note
-    welcome(OUTDATED): Welcome to Saber
+    welcome(OUTDATED): Welcome to Ping Notes
     invalidFormat(OUTDATED): The file you selected is not supported. Please select an sbn, sbn2, sba, or pdf file.
     noFiles(OUTDATED): No files found
     noPreviewAvailable(OUTDATED): No preview available
@@ -443,7 +436,7 @@ eu:
       simpleGrid(OUTDATED): Simple grid
   sentry:
     consent:
-      title(OUTDATED): Help improve Saber?
+      title(OUTDATED): Help improve Ping Notes?
       description:
         question(OUTDATED): Would you like to automatically report unexpected errors? This helps me identify and fix issues faster.
         scope(OUTDATED): The reports may contain information about the error and your device. I've made every effort to filter out personal data but some may remain.
@@ -468,7 +461,7 @@ eu:
       layoutSize(OUTDATED): Layout type
       customAccentColor(OUTDATED): Custom accent color
       hyperlegibleFont(OUTDATED): Atkinson Hyperlegible font
-      shouldCheckForUpdates(OUTDATED): Check for Saber updates
+      shouldCheckForUpdates(OUTDATED): Check for Ping Notes updates
       shouldAlwaysAlertForUpdates(OUTDATED): Faster updates
       allowInsecureConnections(OUTDATED): Allow insecure connections
       editorToolbarAlignment(OUTDATED): Toolbar position
@@ -487,11 +480,11 @@ eu:
       autosave(OUTDATED): Auto-save
       shapeRecognitionDelay(OUTDATED): Shape recognition delay
       autoStraightenLines(OUTDATED): Auto straighten lines
-      customDataDir(OUTDATED): Custom Saber folder
+      customDataDir(OUTDATED): Custom Ping Notes folder
       sentry(OUTDATED): Error reporting
     prefDescriptions:
       hyperlegibleFont(OUTDATED): Increases legibility for users with low vision
-      allowInsecureConnections(OUTDATED): (Not recommended) Allow Saber to connect to servers with self-signed/untrusted certificates
+      allowInsecureConnections(OUTDATED): (Not recommended) Allow Ping Notes to connect to servers with self-signed/untrusted certificates
       preferGreyscale(OUTDATED): For e-ink displays
       autoClearWhiteboardOnExit(OUTDATED): Clears the whiteboard after you exit the app
       disableEraserAfterUse(OUTDATED): Automatically switches back to the pen after using the eraser
@@ -532,7 +525,7 @@ eu:
       title(OUTDATED): Reset this setting?
       button(OUTDATED): Reset
     resyncEverything(OUTDATED): Resync everything
-    openDataDir(OUTDATED): Open Saber folder
+    openDataDir(OUTDATED): Open Ping Notes folder
     customDataDir:
       cancel(OUTDATED): Cancel
       select(OUTDATED): Select
@@ -551,7 +544,6 @@ eu:
     title(OUTDATED): Login
     form:
       agreeToPrivacyPolicy(rich)(OUTDATED): By logging in, you agree to the ${linkToPrivacyPolicy(Privacy Policy)}.
-    signup(rich)(OUTDATED): Don't have an account yet? ${linkToSignup(Sign up now)}!
     notYou(rich)(OUTDATED): Not you? ${undoLogin(Choose another account)}.
     status:
       loggedOut(OUTDATED): Logged out
@@ -561,18 +553,15 @@ eu:
       loggedIn(OUTDATED): Logged in with Nextcloud
     ncLoginStep:
       whereToStoreData(OUTDATED): "Choose where you want to store your data:"
-      saberNcServer(OUTDATED): Saber's Nextcloud server
-      otherNcServer(OUTDATED): Other Nextcloud server
       serverUrl(OUTDATED): Server URL
-      loginWithSaber(OUTDATED): Login with Saber
       loginWithNextcloud(OUTDATED): Login with Nextcloud
       loginFlow:
-        pleaseAuthorize(OUTDATED): Please authorize Saber to access your Nextcloud account
+        pleaseAuthorize(OUTDATED): Please authorize Ping Notes to access your Nextcloud account
         followPrompts(OUTDATED): Please follow the prompts in the Nextcloud interface
         browserDidntOpen(OUTDATED): Login page didn't open? Click here
     encLoginStep:
       enterEncPassword(OUTDATED): "To protect your data, please enter your encryption password:"
-      newToPing(OUTDATED): New to Saber? Just enter a new encryption password.
+      newToPing(OUTDATED): New to Ping Notes? Just enter a new encryption password.
       encPassword(OUTDATED): Encryption password
       encFaqTitle(OUTDATED): Frequently asked questions
       wrongEncPassword(OUTDATED): Decryption failed with the provided password. Please try entering it again.
@@ -592,7 +581,6 @@ eu:
       Saber  Copyright © 2022-$buildYear  Adil Hanney
       This program comes with absolutely no warranty. This is free software, and you are welcome to redistribute it under certain conditions.
     debug(OUTDATED): DEBUG
-    sponsorButton(OUTDATED): Tap here to sponsor me or buy more storage
     licenseButton(OUTDATED): Tap here to view more license information
     privacyPolicyButton(OUTDATED): Tap here to view the privacy policy
   update:
@@ -696,7 +684,7 @@ eu:
       watchingServer(OUTDATED): You are currently watching for updates on the server. Editing is disabled in this mode.
       corrupted(OUTDATED): Failed to load note. It may be corrupted or still being downloaded.
     versionTooNew:
-      title(OUTDATED): This note was edited using a newer version of Saber
+      title(OUTDATED): This note was edited using a newer version of Ping Notes
       subtitle(OUTDATED): Editing this note may result in some information being lost. Do you want to ignore this and edit it anyway?
       allowEditing(OUTDATED): Allow editing
     quill:
@@ -739,7 +727,7 @@ fa:
       simpleGrid(OUTDATED): Simple grid
   sentry:
     consent:
-      title(OUTDATED): Help improve Saber?
+      title(OUTDATED): Help improve Ping Notes?
       description:
         question(OUTDATED): Would you like to automatically report unexpected errors? This helps me identify and fix issues faster.
         scope(OUTDATED): The reports may contain information about the error and your device. I've made every effort to filter out personal data but some may remain.
@@ -754,7 +742,7 @@ fa:
       autoDisableFingerDrawingWhenStylusDetected(OUTDATED): Auto-disable finger drawing
       autosave(OUTDATED): Auto-save
       autoStraightenLines(OUTDATED): Auto straighten lines
-      customDataDir(OUTDATED): Custom Saber folder
+      customDataDir(OUTDATED): Custom Ping Notes folder
       sentry(OUTDATED): Error reporting
     prefDescriptions:
       autoDisableFingerDrawingWhenStylusDetected(OUTDATED): Turn off finger drawing when a stylus is detected
@@ -766,7 +754,7 @@ fa:
         activeUntilRestart(OUTDATED): Active until you restart the app
         inactiveUntilRestart(OUTDATED): Inactive until you restart the app
     resyncEverything(OUTDATED): Resync everything
-    openDataDir(OUTDATED): Open Saber folder
+    openDataDir(OUTDATED): Open Ping Notes folder
     customDataDir:
       cancel(OUTDATED): Cancel
       select(OUTDATED): Select
@@ -788,18 +776,15 @@ fa:
       almostDone(OUTDATED): Almost ready for syncing, tap to finish logging in
     ncLoginStep:
       whereToStoreData(OUTDATED): "Choose where you want to store your data:"
-      saberNcServer(OUTDATED): Saber's Nextcloud server
-      otherNcServer(OUTDATED): Other Nextcloud server
       serverUrl(OUTDATED): Server URL
-      loginWithSaber(OUTDATED): Login with Saber
       loginWithNextcloud(OUTDATED): Login with Nextcloud
       loginFlow:
-        pleaseAuthorize(OUTDATED): Please authorize Saber to access your Nextcloud account
+        pleaseAuthorize(OUTDATED): Please authorize Ping Notes to access your Nextcloud account
         followPrompts(OUTDATED): Please follow the prompts in the Nextcloud interface
         browserDidntOpen(OUTDATED): Login page didn't open? Click here
     encLoginStep:
       enterEncPassword(OUTDATED): "To protect your data, please enter your encryption password:"
-      newToPing(OUTDATED): New to Saber? Just enter a new encryption password.
+      newToPing(OUTDATED): New to Ping Notes? Just enter a new encryption password.
       encPassword(OUTDATED): Encryption password
       encFaqTitle(OUTDATED): Frequently asked questions
       wrongEncPassword(OUTDATED): Decryption failed with the provided password. Please try entering it again.
@@ -813,7 +798,7 @@ fa:
       - q: I haven't set an encryption password yet. Where do I get it?
         a: |-
           Choose a new encryption password and enter it above.
-          Saber will generate your encryption keys from this password automatically.
+          Ping Notes will generate your encryption keys from this password automatically.
       - q: Can I use the same password as my Nextcloud account?
         a: Yes, but keep in mind that it would be easier for the server administrator or someone else to access your notes if they gain access to your Nextcloud account.
   profile:
@@ -886,7 +871,7 @@ ja:
     prefLabels:
       hideFingerDrawingToggle(OUTDATED): Hide the finger drawing toggle
       autoDisableFingerDrawingWhenStylusDetected(OUTDATED): Auto-disable finger drawing
-      customDataDir(OUTDATED): Custom Saber folder
+      customDataDir(OUTDATED): Custom Ping Notes folder
     prefDescriptions:
       hideFingerDrawing:
         fixedOn(OUTDATED): Finger drawing is fixed as enabled
@@ -927,7 +912,7 @@ ko:
     create:
       newNote(OUTDATED): New note
       importNote(OUTDATED): Import note
-    welcome(OUTDATED): Welcome to Saber
+    welcome(OUTDATED): Welcome to Ping Notes
     invalidFormat(OUTDATED): The file you selected is not supported. Please select an sbn, sbn2, sba, or pdf file.
     noFiles(OUTDATED): No files found
     noPreviewAvailable(OUTDATED): No preview available
@@ -985,7 +970,7 @@ ko:
       simpleGrid(OUTDATED): Simple grid
   sentry:
     consent:
-      title(OUTDATED): Help improve Saber?
+      title(OUTDATED): Help improve Ping Notes?
       description:
         question(OUTDATED): Would you like to automatically report unexpected errors? This helps me identify and fix issues faster.
         scope(OUTDATED): The reports may contain information about the error and your device. I've made every effort to filter out personal data but some may remain.
@@ -1010,7 +995,7 @@ ko:
       layoutSize(OUTDATED): Layout type
       customAccentColor(OUTDATED): Custom accent color
       hyperlegibleFont(OUTDATED): Atkinson Hyperlegible font
-      shouldCheckForUpdates(OUTDATED): Check for Saber updates
+      shouldCheckForUpdates(OUTDATED): Check for Ping Notes updates
       shouldAlwaysAlertForUpdates(OUTDATED): Faster updates
       allowInsecureConnections(OUTDATED): Allow insecure connections
       editorToolbarAlignment(OUTDATED): Toolbar position
@@ -1029,11 +1014,11 @@ ko:
       autosave(OUTDATED): Auto-save
       shapeRecognitionDelay(OUTDATED): Shape recognition delay
       autoStraightenLines(OUTDATED): Auto straighten lines
-      customDataDir(OUTDATED): Custom Saber folder
+      customDataDir(OUTDATED): Custom Ping Notes folder
       sentry(OUTDATED): Error reporting
     prefDescriptions:
       hyperlegibleFont(OUTDATED): Increases legibility for users with low vision
-      allowInsecureConnections(OUTDATED): (Not recommended) Allow Saber to connect to servers with self-signed/untrusted certificates
+      allowInsecureConnections(OUTDATED): (Not recommended) Allow Ping Notes to connect to servers with self-signed/untrusted certificates
       preferGreyscale(OUTDATED): For e-ink displays
       autoClearWhiteboardOnExit(OUTDATED): Clears the whiteboard after you exit the app
       disableEraserAfterUse(OUTDATED): Automatically switches back to the pen after using the eraser
@@ -1074,7 +1059,7 @@ ko:
       title(OUTDATED): Reset this setting?
       button(OUTDATED): Reset
     resyncEverything(OUTDATED): Resync everything
-    openDataDir(OUTDATED): Open Saber folder
+    openDataDir(OUTDATED): Open Ping Notes folder
     customDataDir:
       cancel(OUTDATED): Cancel
       select(OUTDATED): Select
@@ -1093,7 +1078,6 @@ ko:
     title(OUTDATED): Login
     form:
       agreeToPrivacyPolicy(rich)(OUTDATED): By logging in, you agree to the ${linkToPrivacyPolicy(Privacy Policy)}.
-    signup(rich)(OUTDATED): Don't have an account yet? ${linkToSignup(Sign up now)}!
     notYou(rich)(OUTDATED): Not you? ${undoLogin(Choose another account)}.
     status:
       loggedOut(OUTDATED): Logged out
@@ -1103,18 +1087,15 @@ ko:
       loggedIn(OUTDATED): Logged in with Nextcloud
     ncLoginStep:
       whereToStoreData(OUTDATED): "Choose where you want to store your data:"
-      saberNcServer(OUTDATED): Saber's Nextcloud server
-      otherNcServer(OUTDATED): Other Nextcloud server
       serverUrl(OUTDATED): Server URL
-      loginWithSaber(OUTDATED): Login with Saber
       loginWithNextcloud(OUTDATED): Login with Nextcloud
       loginFlow:
-        pleaseAuthorize(OUTDATED): Please authorize Saber to access your Nextcloud account
+        pleaseAuthorize(OUTDATED): Please authorize Ping Notes to access your Nextcloud account
         followPrompts(OUTDATED): Please follow the prompts in the Nextcloud interface
         browserDidntOpen(OUTDATED): Login page didn't open? Click here
     encLoginStep:
       enterEncPassword(OUTDATED): "To protect your data, please enter your encryption password:"
-      newToPing(OUTDATED): New to Saber? Just enter a new encryption password.
+      newToPing(OUTDATED): New to Ping Notes? Just enter a new encryption password.
       encPassword(OUTDATED): Encryption password
       encFaqTitle(OUTDATED): Frequently asked questions
       wrongEncPassword(OUTDATED): Decryption failed with the provided password. Please try entering it again.
@@ -1134,7 +1115,6 @@ ko:
       Saber  Copyright © 2022-$buildYear  Adil Hanney
       This program comes with absolutely no warranty. This is free software, and you are welcome to redistribute it under certain conditions.
     debug(OUTDATED): DEBUG
-    sponsorButton(OUTDATED): Tap here to sponsor me or buy more storage
     licenseButton(OUTDATED): Tap here to view more license information
     privacyPolicyButton(OUTDATED): Tap here to view the privacy policy
   update:
@@ -1238,7 +1218,7 @@ ko:
       watchingServer(OUTDATED): You are currently watching for updates on the server. Editing is disabled in this mode.
       corrupted(OUTDATED): Failed to load note. It may be corrupted or still being downloaded.
     versionTooNew:
-      title(OUTDATED): This note was edited using a newer version of Saber
+      title(OUTDATED): This note was edited using a newer version of Ping Notes
       subtitle(OUTDATED): Editing this note may result in some information being lost. Do you want to ignore this and edit it anyway?
       allowEditing(OUTDATED): Allow editing
     quill:
@@ -1378,7 +1358,7 @@ uk:
       lastModifiedOldToNew(OUTDATED): Edited (Oldest first)
   sentry:
     consent:
-      title(OUTDATED): Help improve Saber?
+      title(OUTDATED): Help improve Ping Notes?
       description:
         question(OUTDATED): Would you like to automatically report unexpected errors? This helps me identify and fix issues faster.
         scope(OUTDATED): The reports may contain information about the error and your device. I've made every effort to filter out personal data but some may remain.
@@ -1403,7 +1383,7 @@ uk:
       layoutSize(OUTDATED): Layout type
       customAccentColor(OUTDATED): Custom accent color
       hyperlegibleFont(OUTDATED): Atkinson Hyperlegible font
-      shouldCheckForUpdates(OUTDATED): Check for Saber updates
+      shouldCheckForUpdates(OUTDATED): Check for Ping Notes updates
       shouldAlwaysAlertForUpdates(OUTDATED): Faster updates
       allowInsecureConnections(OUTDATED): Allow insecure connections
       editorToolbarAlignment(OUTDATED): Toolbar position
@@ -1422,11 +1402,11 @@ uk:
       autosave(OUTDATED): Auto-save
       shapeRecognitionDelay(OUTDATED): Shape recognition delay
       autoStraightenLines(OUTDATED): Auto straighten lines
-      customDataDir(OUTDATED): Custom Saber folder
+      customDataDir(OUTDATED): Custom Ping Notes folder
       sentry(OUTDATED): Error reporting
     prefDescriptions:
       hyperlegibleFont(OUTDATED): Increases legibility for users with low vision
-      allowInsecureConnections(OUTDATED): (Not recommended) Allow Saber to connect to servers with self-signed/untrusted certificates
+      allowInsecureConnections(OUTDATED): (Not recommended) Allow Ping Notes to connect to servers with self-signed/untrusted certificates
       preferGreyscale(OUTDATED): For e-ink displays
       autoClearWhiteboardOnExit(OUTDATED): Clears the whiteboard after you exit the app
       disableEraserAfterUse(OUTDATED): Automatically switches back to the pen after using the eraser
@@ -1467,7 +1447,7 @@ uk:
       title(OUTDATED): Reset this setting?
       button(OUTDATED): Reset
     resyncEverything(OUTDATED): Resync everything
-    openDataDir(OUTDATED): Open Saber folder
+    openDataDir(OUTDATED): Open Ping Notes folder
     customDataDir:
       cancel(OUTDATED): Cancel
       select(OUTDATED): Select
@@ -1486,7 +1466,6 @@ uk:
     title(OUTDATED): Login
     form:
       agreeToPrivacyPolicy(rich)(OUTDATED): By logging in, you agree to the ${linkToPrivacyPolicy(Privacy Policy)}.
-    signup(rich)(OUTDATED): Don't have an account yet? ${linkToSignup(Sign up now)}!
     notYou(rich)(OUTDATED): Not you? ${undoLogin(Choose another account)}.
     status:
       loggedOut(OUTDATED): Logged out
@@ -1496,18 +1475,15 @@ uk:
       loggedIn(OUTDATED): Logged in with Nextcloud
     ncLoginStep:
       whereToStoreData(OUTDATED): "Choose where you want to store your data:"
-      saberNcServer(OUTDATED): Saber's Nextcloud server
-      otherNcServer(OUTDATED): Other Nextcloud server
       serverUrl(OUTDATED): Server URL
-      loginWithSaber(OUTDATED): Login with Saber
       loginWithNextcloud(OUTDATED): Login with Nextcloud
       loginFlow:
-        pleaseAuthorize(OUTDATED): Please authorize Saber to access your Nextcloud account
+        pleaseAuthorize(OUTDATED): Please authorize Ping Notes to access your Nextcloud account
         followPrompts(OUTDATED): Please follow the prompts in the Nextcloud interface
         browserDidntOpen(OUTDATED): Login page didn't open? Click here
     encLoginStep:
       enterEncPassword(OUTDATED): "To protect your data, please enter your encryption password:"
-      newToPing(OUTDATED): New to Saber? Just enter a new encryption password.
+      newToPing(OUTDATED): New to Ping Notes? Just enter a new encryption password.
       encPassword(OUTDATED): Encryption password
       encFaqTitle(OUTDATED): Frequently asked questions
       wrongEncPassword(OUTDATED): Decryption failed with the provided password. Please try entering it again.
@@ -1527,7 +1503,6 @@ uk:
       Saber  Copyright © 2022-$buildYear  Adil Hanney
       This program comes with absolutely no warranty. This is free software, and you are welcome to redistribute it under certain conditions.
     debug(OUTDATED): DEBUG
-    sponsorButton(OUTDATED): Tap here to sponsor me or buy more storage
     licenseButton(OUTDATED): Tap here to view more license information
     privacyPolicyButton(OUTDATED): Tap here to view the privacy policy
   update:
@@ -1631,7 +1606,7 @@ uk:
       watchingServer(OUTDATED): You are currently watching for updates on the server. Editing is disabled in this mode.
       corrupted(OUTDATED): Failed to load note. It may be corrupted or still being downloaded.
     versionTooNew:
-      title(OUTDATED): This note was edited using a newer version of Saber
+      title(OUTDATED): This note was edited using a newer version of Ping Notes
       subtitle(OUTDATED): Editing this note may result in some information being lost. Do you want to ignore this and edit it anyway?
       allowEditing(OUTDATED): Allow editing
     quill:
@@ -1677,7 +1652,7 @@ pt-BR:
       masonryGrid(OUTDATED): Masonry grid
   settings:
     prefLabels:
-      customDataDir(OUTDATED): Custom Saber folder
+      customDataDir(OUTDATED): Custom Ping Notes folder
       sentry(OUTDATED): Error reporting
     prefDescriptions:
       autoDisableFingerDrawingWhenStylusDetected(OUTDATED): Turn off finger drawing when a stylus is detected
@@ -1692,7 +1667,7 @@ pt-BR:
     layoutSizes:
       tablet(OUTDATED): Tablet
     resyncEverything(OUTDATED): Resync everything
-    openDataDir(OUTDATED): Open Saber folder
+    openDataDir(OUTDATED): Open Ping Notes folder
     customDataDir:
       cancel(OUTDATED): Cancel
       select(OUTDATED): Select
@@ -1714,18 +1689,15 @@ pt-BR:
       almostDone(OUTDATED): Almost ready for syncing, tap to finish logging in
     ncLoginStep:
       whereToStoreData(OUTDATED): "Choose where you want to store your data:"
-      saberNcServer(OUTDATED): Saber's Nextcloud server
-      otherNcServer(OUTDATED): Other Nextcloud server
       serverUrl(OUTDATED): Server URL
-      loginWithSaber(OUTDATED): Login with Saber
       loginWithNextcloud(OUTDATED): Login with Nextcloud
       loginFlow:
-        pleaseAuthorize(OUTDATED): Please authorize Saber to access your Nextcloud account
+        pleaseAuthorize(OUTDATED): Please authorize Ping Notes to access your Nextcloud account
         followPrompts(OUTDATED): Please follow the prompts in the Nextcloud interface
         browserDidntOpen(OUTDATED): Login page didn't open? Click here
     encLoginStep:
       enterEncPassword(OUTDATED): "To protect your data, please enter your encryption password:"
-      newToPing(OUTDATED): New to Saber? Just enter a new encryption password.
+      newToPing(OUTDATED): New to Ping Notes? Just enter a new encryption password.
       encPassword(OUTDATED): Encryption password
       encFaqTitle(OUTDATED): Frequently asked questions
       wrongEncPassword(OUTDATED): Decryption failed with the provided password. Please try entering it again.
@@ -1739,7 +1711,7 @@ pt-BR:
       - q: I haven't set an encryption password yet. Where do I get it?
         a: |-
           Choose a new encryption password and enter it above.
-          Saber will generate your encryption keys from this password automatically.
+          Ping Notes will generate your encryption keys from this password automatically.
       - q: Can I use the same password as my Nextcloud account?
         a: Yes, but keep in mind that it would be easier for the server administrator or someone else to access your notes if they gain access to your Nextcloud account.
   profile:

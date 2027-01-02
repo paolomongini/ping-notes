@@ -189,7 +189,6 @@ login:
   title: Bejelentkezés
   form:
     agreeToPrivacyPolicy(rich): A bejelentkezéssel elfogadja a ${linkToPrivacyPolicy(Adatvédelmi irányelvek)}.
-  signup(rich): Még nincsen fiókja? ${linkToSignup(Regisztrálás)}!
   notYou(rich): Nem Ön az? ${undoLogin(Fiókváltás)}.
   status:
     loggedOut: Kijelentkezve
@@ -199,10 +198,7 @@ login:
     loggedIn: Bejelentkezve a Nextclouddal
   ncLoginStep:
     whereToStoreData: "Válassza ki, hol szeretné tárolni az adatait:"
-    saberNcServer: A Saber Nextcloud szervere
-    otherNcServer: Másik Nextcloud szerver
     serverUrl: Szerver URL
-    loginWithSaber: Bejelentkezés Saber-rel
     loginWithNextcloud: Bejelentkezés Nextcloud-dal
     loginFlow:
       pleaseAuthorize: Kérjük, engedélyezze a Ping Notes számára a Nextcloud-fiókjához való hozzáférést
@@ -245,13 +241,12 @@ profile:
     a: |-
       0. Győződjön meg arról, hogy a szinkronizálás befejeződött (a szinkronizálás állapotát a kezdőképernyőn láthatja).
       1. Jelentkezzen ki a Ping Notes.
-      2. Nyissa meg a szerver weboldalát, és törölje a „Saber” mappát. Ez minden jegyzetét törli a szerverről.
+      2. Nyissa meg a szerver weboldalát, és törölje a „Ping Notes” mappát. Ez minden jegyzetét törli a szerverről.
       3. Jelentkezzen be újra a Ping Notes. Bejelentkezéskor új titkosítási jelszót választhat.
       4. Ne felejtkezzen el kijelentkezni, majd újra bejelentkezni a Ping Notes a többi eszközén is.
   - q: Hogyan törölhetem a fiókomat?
     a: |-
       Koppintson a fenti „@:profile.quickLinks.deleteAccount” gombra, és szükség esetén jelentkezzen be.
-      Ha a hivatalos Saber szervert használja, a fiókja 1 hetes türelmi idő után törlésre kerül. Ebben az időszakban a törlés visszavonásához vegye fel a kapcsolatot a következő e-mail címen: adilhanney@disroot.org.
       Ha harmadik féltől származó szervert használ, előfordulhat, hogy nincs lehetőség a fiók törlésére: további információért tekintse meg a szerver adatvédelmi szabályzatát.
   quotaUsageUncapped(OUTDATED): Használod a $used-t
 appInfo:
@@ -260,7 +255,6 @@ appInfo:
     Based on Saber Copyright © 2022-$buildYear Adil Hanney
     Ez a program nem tartalmaz semmilyen garanciát. Ez egy szabad szoftver, és bizonyos feltételek mellett szabadon terjeszthető.
   debug: DEBUG
-  sponsorButton: Ide kattintva támogathat engem vagy vásárolhat több tárhelyet
   licenseButton: További licencinformációk megtekintéséhez kattintson ide
   privacyPolicyButton: Kattintson ide az adatvédelmi nyilatkozat megtekintéséhez
 update:

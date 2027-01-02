@@ -200,10 +200,7 @@ login:
       followPrompts(OUTDATED): Si us plauseguda les instruccions a l'interfície de Nextcloud
       browserDidntOpen(OUTDATED): La pàgina de connexió no s'ha obert? Clic aquí
     whereToStoreData(OUTDATED): "Escollreu on où voleu guardar els teus dades:"
-    saberNcServer(OUTDATED): Serveur Nextcloud de Saber
-    otherNcServer(OUTDATED): Un servidor Nextcloud
     serverUrl(OUTDATED): URL del servidor
-    loginWithSaber(OUTDATED): Inglesar amb Saber
     loginWithNextcloud(OUTDATED): Inglesar amb Nextcloud
   encLoginStep:
     encFaq:
@@ -225,7 +222,6 @@ login:
     wrongEncPassword(OUTDATED): Descodificació fallada amb la contrasenya proporcionada. Si us plau, intenteu introduir-la de nou.
     connectionFailed(OUTDATED): Vaixament va tenir lloc connectar-se al servidor. Si us plau, intenteu de nou més tard.
   title(OUTDATED): Inloguin
-  signup(rich,OUTDATED): No tens aún? ${linkToSignup(Registra't-te ara)}.
   notYou(rich,OUTDATED): No tu? ${undoLogin(Elegir otra cuenta)}.
 profile:
   quickLinks:
@@ -245,7 +241,6 @@ appInfo:
     Based on Saber  Copyright © 2022-$buildYear  Adil Hanney
     Aquest programa no compta amb cap garantia. És programari lliure, i estàs en el teu dret de distribuir-ho sota certes condicions.
   debug: DEBUG
-  sponsorButton: Prem aquí per a mostrar-me el teu suport o ampliar l'emmagatzematge
   licenseButton: Prem aquí per a més informació sobre la llicència
   privacyPolicyButton: Prem aquí per a consultar la política de privacitat
 update:

@@ -147,11 +147,6 @@ class _Translations$login$cs extends Translations$login$en {
 	// Translations
 	@override String get title => 'Přihlášení';
 	@override late final _Translations$login$form$cs form = _Translations$login$form$cs._(_root);
-	@override TextSpan signup({required InlineSpanBuilder linkToSignup}) => TextSpan(children: [
-		const TextSpan(text: 'Ještě nemáte účet? '),
-		linkToSignup('Zaregistrujte se'),
-		const TextSpan(text: '!'),
-	]);
 	@override TextSpan notYou({required InlineSpanBuilder undoLogin}) => TextSpan(children: [
 		const TextSpan(text: 'Nejste to vy? '),
 		undoLogin('Zvolit jiný účet'),
@@ -193,7 +188,6 @@ class _Translations$appInfo$cs extends Translations$appInfo$en {
 	// Translations
 	@override String licenseNotice({required Object buildYear}) => 'Ping Notes  Copyright © 2026-${buildYear}  Paolo Mongini\nBased on Saber  Copyright © 2022-${buildYear}  Adil Hanney\nTento program je poskytován bez jakékoliv záruky. Jedná se o software poskytovaný zdarma, který je možné šířit při splnění určitých podmínek.';
 	@override String get debug => 'LADÍCÍ VERZE';
-	@override String get sponsorButton => 'Klepněte sem, pokud mě chcete sponzorovat nebo si přikoupit úložiště';
 	@override String get licenseButton => 'Klepněte sem pro zobrazení podrobnějších licenčních informací';
 	@override String get privacyPolicyButton => 'Klepněte sem pro zobrazení zásad ochrany osobních údajů';
 }
@@ -582,10 +576,7 @@ class _Translations$login$ncLoginStep$cs extends Translations$login$ncLoginStep$
 
 	// Translations
 	@override String get whereToStoreData => 'Zvolte si, kam chcete ukládat svá data:';
-	@override String get saberNcServer => 'Oficiální Nextcloud server aplikace Saber';
-	@override String get otherNcServer => 'Jiný Nextcloud server';
 	@override String get serverUrl => 'URL adresa serveru';
-	@override String get loginWithSaber => 'Přihlásit přes aplikaci Saber';
 	@override String get loginWithNextcloud => 'Přihlásit přes Nextcloud server';
 	@override late final _Translations$login$ncLoginStep$loginFlow$cs loginFlow = _Translations$login$ncLoginStep$loginFlow$cs._(_root);
 }
@@ -651,7 +642,7 @@ class _Translations$profile$faq$2$cs extends Translations$profile$faq$2$en {
 
 	// Translations
 	@override String get q => 'Jak změním své heslo pro šifrování?';
-	@override String get a => '0. Ujistěte se, že byla dokončena synchronizace (průběh synchronizace uvidíte na domovské obrazovce).\n1. Odhlašte se z aplikace Ping Notes.\n2. Přejděte na webovou stránku vašeho serveru a smažte složku „Saber“. Tím ze serveru odstraníte všechny poznámky.\n3. Opětovně se přihlašte do aplikace Ping Notes. Při přihlašování můžete zvolit nové heslo pro šifrování.\n4. Nezapomeňte se z aplikace Ping Notes odhlásit a opětovně se do ní přihlásit na ostatních zařízeních.';
+	@override String get a => '0. Ujistěte se, že byla dokončena synchronizace (průběh synchronizace uvidíte na domovské obrazovce).\n1. Odhlašte se z aplikace Ping Notes.\n2. Přejděte na webovou stránku vašeho serveru a smažte složku „Ping Notes“. Tím ze serveru odstraníte všechny poznámky.\n3. Opětovně se přihlašte do aplikace Ping Notes. Při přihlašování můžete zvolit nové heslo pro šifrování.\n4. Nezapomeňte se z aplikace Ping Notes odhlásit a opětovně se do ní přihlásit na ostatních zařízeních.';
 }
 
 // Path: profile.faq.3
@@ -662,7 +653,7 @@ class _Translations$profile$faq$3$cs extends Translations$profile$faq$3$en {
 
 	// Translations
 	@override String get q => 'Jak odstraním svůj účet?';
-	@override String get a => 'Klepněte na tlačítko „${_root.profile.quickLinks.deleteAccount}“ umístěné výše a přihlašte se, pokud to bude vyžadováno.\nPokud používáte oficiální server od aplikace Saber, bude váš účet odstraněn po uplynutí týdenní ochranné lhůty. Během této lhůty mě můžete kontaktovat pro odvolání zrušení účtu na adilhanney@disroot.org.\nPokud používáte server třetí strany, nemusí nabízet možnost odstranění účtu: pro více informací se bude třeba obrátit na zásady ochrany osobních údajů daného serveru.';
+	@override String get a => 'Klepněte na tlačítko „${_root.profile.quickLinks.deleteAccount}“ umístěné výše a přihlašte se, pokud to bude vyžadováno.\nPokud používáte server třetí strany, nemusí nabízet možnost odstranění účtu: pro více informací se bude třeba obrátit na zásady ochrany osobních údajů daného serveru.';
 }
 
 // Path: editor.toolbar

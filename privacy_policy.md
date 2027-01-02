@@ -14,7 +14,6 @@ Uninstalling the app can delete them, depending on the system, so keep a copy of
 The app can synchronize notes in the format of Saber (`.sbn2`) with a Nextcloud server that you choose.
 The notes are encrypted on your device before they are sent, and the address, the user name and the passwords are kept in the secure storage of the system.
 Whoever runs the server can see your account, when you connect and how large the files are.
-If you choose the server of Saber, its [privacy policy](https://saber.adil.hanney.org/privacy-policy/) applies.
 Notebooks made with Ping Notes (`.pin`) are not synchronized for now.
 
 ## Connections to GitHub

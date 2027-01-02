@@ -147,11 +147,6 @@ class _Translations$login$tr extends Translations$login$en {
 	// Translations
 	@override String get title => 'Giriş yap';
 	@override late final _Translations$login$form$tr form = _Translations$login$form$tr._(_root);
-	@override TextSpan signup({required InlineSpanBuilder linkToSignup}) => TextSpan(children: [
-		const TextSpan(text: 'Henüz hesabınız yok mu? '),
-		linkToSignup('Hesap oluşturmak için tıklayın'),
-		const TextSpan(text: '!'),
-	]);
 	@override TextSpan notYou({required InlineSpanBuilder undoLogin}) => TextSpan(children: [
 		const TextSpan(text: 'Siz değil misiniz? '),
 		undoLogin('Başka bir hesap seçin'),
@@ -193,7 +188,6 @@ class _Translations$appInfo$tr extends Translations$appInfo$en {
 	// Translations
 	@override String licenseNotice({required Object buildYear}) => 'Ping Notes  Copyright © 2026-${buildYear}  Paolo Mongini\nBased on Saber  Copyright © 2022-${buildYear}  Adil Hanney\nBu program hiçbir şeyi garanti etmez ve güvence vermez.\nBu program özgür (free) bir yazılımdır ve belli koşullar sağlandığında yeniden dağıtıma müsaittir.';
 	@override String get debug => 'DEBUG';
-	@override String get sponsorButton => 'Beni sponsorlamak veya daha fazla alan satın almak için buraya tıkla';
 	@override String get licenseButton => 'Lisans bilgisinin detaylarını görmek için buraya tıkla';
 	@override String get privacyPolicyButton => 'Gizlilik Politikasını görmek için buraya tıkla';
 }
@@ -582,10 +576,7 @@ class _Translations$login$ncLoginStep$tr extends Translations$login$ncLoginStep$
 
 	// Translations
 	@override String get whereToStoreData => 'Verilerinizi nerede saklamak istediğinizi seçin:';
-	@override String get saberNcServer => 'Saber\'ın resmi Nextcloud sunucus';
-	@override String get otherNcServer => 'Diğer Nextcloud sunucusu';
 	@override String get serverUrl => 'Sunucu URL\'i';
-	@override String get loginWithSaber => 'Saber ile giriş yap';
 	@override String get loginWithNextcloud => 'Nextcloud ile giriş yap';
 	@override late final _Translations$login$ncLoginStep$loginFlow$tr loginFlow = _Translations$login$ncLoginStep$loginFlow$tr._(_root);
 }
@@ -651,7 +642,7 @@ class _Translations$profile$faq$2$tr extends Translations$profile$faq$2$en {
 
 	// Translations
 	@override String get q => 'Şifreleme parolamı nasıl değiştirebilirim?';
-	@override String get a => '"1. Ping Notes\'dan çıkış yap. Veri kaybı yaşamamak için çıkış yapmadan önce senkronizasyonun tamamlandığından emin olun (ana sayfada senkronizasyon ilerlemesini görebilirsiniz)."\n2. Sunucu websitesine gidin ve \'Saber\' klasörünü silin. Bu sunucudaki tüm notları silecek.\n"3. Ping Notes\'a giriş yap. Tekrar giriş yaparken yeni şifreleme parolanızı belirleyebilirsiniz.\n4. Diğer cihazlarınızda da Ping Notes\'dan çıkış yapıp tekrar giriş yapmayı unutmayın.';
+	@override String get a => '"1. Ping Notes\'dan çıkış yap. Veri kaybı yaşamamak için çıkış yapmadan önce senkronizasyonun tamamlandığından emin olun (ana sayfada senkronizasyon ilerlemesini görebilirsiniz)."\n2. Sunucu websitesine gidin ve \'Ping Notes\' klasörünü silin. Bu sunucudaki tüm notları silecek.\n"3. Ping Notes\'a giriş yap. Tekrar giriş yaparken yeni şifreleme parolanızı belirleyebilirsiniz.\n4. Diğer cihazlarınızda da Ping Notes\'dan çıkış yapıp tekrar giriş yapmayı unutmayın.';
 }
 
 // Path: profile.faq.3
@@ -662,7 +653,7 @@ class _Translations$profile$faq$3$tr extends Translations$profile$faq$3$en {
 
 	// Translations
 	@override String get q => 'Hesabımı nasıl silebilirim?';
-	@override String get a => 'Üstte yer alan "${_root.profile.quickLinks.deleteAccount}" butonuna tıklayın, gerekirse giriş yapın.\nEğer resmi Saber sunucusunu kullanıyorsanız hesabınız 1 haftalık bekleme süresinden sonra silinecek. adilhanney@disroot.org adresinden benimle iletişime geçerek silinme talebini iptal edebilirsiniz.\nEğer üçüncü parti bir sunucu kullanıyorsanız hesabınızı silme seçeneği sunulmuyor olabilir: daha fazla bilgi için ilgili sunucunun gizlilik politikasını inceleyin.';
+	@override String get a => 'Üstte yer alan "${_root.profile.quickLinks.deleteAccount}" butonuna tıklayın, gerekirse giriş yapın.\nEğer üçüncü parti bir sunucu kullanıyorsanız hesabınızı silme seçeneği sunulmuyor olabilir: daha fazla bilgi için ilgili sunucunun gizlilik politikasını inceleyin.';
 }
 
 // Path: editor.toolbar

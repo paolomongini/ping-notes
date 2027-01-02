@@ -189,7 +189,6 @@ login:
   title: Login
   form:
     agreeToPrivacyPolicy(rich): Door in te loggen bent u eens met het ${linkToPrivacyPolicy(Privacy Policy)}.
-  signup(rich): Nog geen account? ${linkToSignup(Registreer nu)}!
   notYou(rich): Niet u? ${undoLogin(Kies een ander account)}.
   status:
     loggedOut: Uitgelogd
@@ -199,10 +198,7 @@ login:
     loggedIn: Ingelogd met Nextcloud
   ncLoginStep:
     whereToStoreData: "Kies welke opslag te gebruiken:"
-    saberNcServer: Saber's Nextcloud server
-    otherNcServer: Andere Nextcloud server
     serverUrl: Server URL
-    loginWithSaber: Inloggen met Saber
     loginWithNextcloud: Inloggen met Nextcloud
     loginFlow:
       pleaseAuthorize: Autoriseer Ping Notes bij je Nextcloud account
@@ -245,13 +241,12 @@ profile:
     a: |-
       0. Zorg dat de synchronisatie voltooid is (zie de voortgang van synchronisatie op het startscherm).
       1. Log uit bij Ping Notes.
-      2. Ga naar de website van je server en verwijder je 'Saber'-map. Dit verwijdert al je notities van de server.
+      2. Ga naar de website van je server en verwijder je 'Ping Notes'-map. Dit verwijdert al je notities van de server.
       3. Log weer in op Ping Notes. Je kunt een nieuw encryptiewachtwoord kiezen bij het inloggen.
       4. Vergeet niet uit te loggen en weer in te loggen op Ping Notes op je andere apparaten.
   - q: Hoe kan ik mijn account verwijderen?
     a: |-
       Tik op de knop "@:profile.quickLinks.deleteAccount" hierboven en log in indien nodig.
-      Als je de officiële Saber-server gebruikt, wordt je account na een periode van 1 week verwijderd. Je kunt me in deze periode op adilhanney@disroot.org contacteren om de verwijdering te annuleren.
       Als je een server van derden gebruikt, is er mogelijk geen optie om je account te verwijderen: je moet het privacybeleid van de server raadplegen voor meer informatie.
   quotaUsageUncapped(OUTDATED): Je gebruikt $used
 appInfo:
@@ -260,7 +255,6 @@ appInfo:
     Based on Saber  Copyright © 2022-$buildYear  Adil Hanney
     This program comes with absolutely no warranty. This is free software, and you are welcome to redistribute it under certain conditions.
   debug: DEBUG
-  sponsorButton: Klik hier om mij te sponsoren of om meer opslag te kopen
   licenseButton: Klik hier om meer licentie informatie te zien
   privacyPolicyButton: Klik hier voor het privacy policy
 update:

@@ -147,11 +147,6 @@ class _Translations$login$es extends Translations$login$en {
 	// Translations
 	@override String get title => 'Iniciar sesión';
 	@override late final _Translations$login$form$es form = _Translations$login$form$es._(_root);
-	@override TextSpan signup({required InlineSpanBuilder linkToSignup}) => TextSpan(children: [
-		const TextSpan(text: '¿Aún no tienes una cuenta? ¡'),
-		linkToSignup('Regístrate ahora'),
-		const TextSpan(text: '!'),
-	]);
 	@override late final _Translations$login$status$es status = _Translations$login$status$es._(_root);
 	@override late final _Translations$login$ncLoginStep$es ncLoginStep = _Translations$login$ncLoginStep$es._(_root);
 	@override late final _Translations$login$encLoginStep$es encLoginStep = _Translations$login$encLoginStep$es._(_root);
@@ -191,7 +186,6 @@ class _Translations$appInfo$es extends Translations$appInfo$en {
 	// Translations
 	@override String licenseNotice({required Object buildYear}) => 'Ping Notes  Copyright © 2026-${buildYear}  Paolo Mongini\nBased on Saber  Copyright © 2022-${buildYear}  Adil Hanney\nEste programa no tiene ninguna garantía. Es un software libre, y se puede redistribuir bajo ciertas condiciones.';
 	@override String get debug => 'DEBUG';
-	@override String get sponsorButton => 'Toca aquí para patrocinarme o comprar más almacenamiento';
 	@override String get licenseButton => 'Toca aquí para ver más información sobre la licencia';
 	@override String get privacyPolicyButton => 'Toca aquí para ver nuestra política de privacidad';
 }
@@ -581,10 +575,7 @@ class _Translations$login$ncLoginStep$es extends Translations$login$ncLoginStep$
 	// Translations
 	@override late final _Translations$login$ncLoginStep$loginFlow$es loginFlow = _Translations$login$ncLoginStep$loginFlow$es._(_root);
 	@override String get whereToStoreData => 'Elige dónde quieres almacenar tus datos:';
-	@override String get saberNcServer => 'Servidor Nextcloud de Saber';
-	@override String get otherNcServer => 'Otro servidor Nextcloud';
 	@override String get serverUrl => 'URL del servidor';
-	@override String get loginWithSaber => 'Iniciar sesión con Saber';
 	@override String get loginWithNextcloud => 'Iniciar sesión con Nextcloud';
 }
 
@@ -649,7 +640,7 @@ class _Translations$profile$faq$2$es extends Translations$profile$faq$2$en {
 
 	// Translations
 	@override String get q => '¿Cómo cambio mi contraseña de cifrado?';
-	@override String get a => '1. Cierra la sesión en Ping Notes. Asegúrate de que la sincronización se completó antes de cerrar la sesión para asegurarte de que no pierdes nada (puedes ver el progreso en la pantalla de inicio).\n2. Accede a la web de tu servidor y elimina la carpeta \'Saber\'. Esto eliminará todas las notas del servidor.\n3. Inicia sesión de nuevo en Ping Notes. Puedes elegir una nueva contraseña de cifrado al iniciar la sesión.\n4. No te olvides de cerrar e iniciar la sesión de Ping Notes de nuevo en el resto de tus dispositivos.';
+	@override String get a => '1. Cierra la sesión en Ping Notes. Asegúrate de que la sincronización se completó antes de cerrar la sesión para asegurarte de que no pierdes nada (puedes ver el progreso en la pantalla de inicio).\n2. Accede a la web de tu servidor y elimina la carpeta \'Ping Notes\'. Esto eliminará todas las notas del servidor.\n3. Inicia sesión de nuevo en Ping Notes. Puedes elegir una nueva contraseña de cifrado al iniciar la sesión.\n4. No te olvides de cerrar e iniciar la sesión de Ping Notes de nuevo en el resto de tus dispositivos.';
 }
 
 // Path: profile.faq.3
@@ -660,7 +651,7 @@ class _Translations$profile$faq$3$es extends Translations$profile$faq$3$en {
 
 	// Translations
 	@override String get q => '¿Cómo puedo eliminar mi cuenta?';
-	@override String get a => 'Pincha en el botón "${_root.profile.quickLinks.deleteAccount}", e inicia sesión si es necesario.\nSi estás usando el servidor oficial de Saber, tu cuenta se eliminará después de un periodo de una semana. Puedes contactar conmigo en la dirección adilhanney@disroot.org durante este tiempo para cancelar la eliminación.\nSi estás usando un servidor de terceros, puede ser que la opción de eliminar no exista: necesitas consultar la política de privacidad del servidor para más información.';
+	@override String get a => 'Pincha en el botón "${_root.profile.quickLinks.deleteAccount}", e inicia sesión si es necesario.\nSi estás usando un servidor de terceros, puede ser que la opción de eliminar no exista: necesitas consultar la política de privacidad del servidor para más información.';
 }
 
 // Path: editor.toolbar

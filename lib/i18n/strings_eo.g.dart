@@ -147,11 +147,6 @@ class _Translations$login$eo extends Translations$login$en {
 	// Translations
 	@override String get title => 'Ensaluto';
 	@override late final _Translations$login$form$eo form = _Translations$login$form$eo._(_root);
-	@override TextSpan signup({required InlineSpanBuilder linkToSignup}) => TextSpan(children: [
-		const TextSpan(text: 'Ĉu vi ankoraŭ ne havas konton? '),
-		linkToSignup('Sign up now'),
-		const TextSpan(text: '!'),
-	]);
 	@override TextSpan notYou({required InlineSpanBuilder undoLogin}) => TextSpan(children: [
 		const TextSpan(text: 'Ne vi? '),
 		undoLogin('Choose another account'),
@@ -193,7 +188,6 @@ class _Translations$appInfo$eo extends Translations$appInfo$en {
 	// Translations
 	@override String licenseNotice({required Object buildYear}) => 'Ping Notes  Copyright © 2026-${buildYear}  Paolo Mongini\nBased on Kopirajto de Saber © 2022-${buildYear} Adil Hanney\nĈi tiu programo havas neniun garantion. Ĉi tio estas senpaga programaro, kaj vi bonvenas redistribui ĝin kun certaj kondiĉoj.';
 	@override String get debug => 'SENERARIGADO';
-	@override String get sponsorButton => 'Frapu ĉi tie por sponsori min aŭ aĉeti pli da memorospaco';
 	@override String get licenseButton => 'Frapu ĉi tie por vidi pli da informoj pri la licenco';
 	@override String get privacyPolicyButton => 'Frapu ĉi tie por vidi la privatecopolitikon';
 }
@@ -582,10 +576,7 @@ class _Translations$login$ncLoginStep$eo extends Translations$login$ncLoginStep$
 
 	// Translations
 	@override String get whereToStoreData => 'Elektu kie vi volas konservi viajn datumojn:';
-	@override String get saberNcServer => 'Sabera Nextcloud-servilo';
-	@override String get otherNcServer => 'Aliaj Nextcloud-serviloj';
 	@override String get serverUrl => 'Retadreso de servilo';
-	@override String get loginWithSaber => 'Ensalutu per Saber-konto';
 	@override String get loginWithNextcloud => 'Ensalutu per Nextcloud-konto';
 	@override late final _Translations$login$ncLoginStep$loginFlow$eo loginFlow = _Translations$login$ncLoginStep$loginFlow$eo._(_root);
 }
@@ -651,7 +642,7 @@ class _Translations$profile$faq$2$eo extends Translations$profile$faq$2$en {
 
 	// Translations
 	@override String get q => 'Kiel mi ŝanĝas mian ĉifradopasvorton?';
-	@override String get a => '0. Certigu, ke la sinkronigado estas kompleta (vidu la sinkronigan progreson sur la ĉefekrano).\n1. Elsalutu el Ping Notes.\n2. Iru al la retejo de via servilo kaj forigu vian Saber-dosierujon. Ĉi tio forigos ĉiujn viajn notojn de la servilo.\n3. Reensalutu al Ping Notes. Vi povas elekti novan ĉifradopasvorton dum ensalutado.\n4. Ne forgesu elsaluti kaj reensaluti al Ping Notes ankaŭ per viaj aliaj aparatoj.';
+	@override String get a => '0. Certigu, ke la sinkronigado estas kompleta (vidu la sinkronigan progreson sur la ĉefekrano).\n1. Elsalutu el Ping Notes.\n2. Iru al la retejo de via servilo kaj forigu vian Ping Notes-dosierujon. Ĉi tio forigos ĉiujn viajn notojn de la servilo.\n3. Reensalutu al Ping Notes. Vi povas elekti novan ĉifradopasvorton dum ensalutado.\n4. Ne forgesu elsaluti kaj reensaluti al Ping Notes ankaŭ per viaj aliaj aparatoj.';
 }
 
 // Path: profile.faq.3
@@ -662,7 +653,7 @@ class _Translations$profile$faq$3$eo extends Translations$profile$faq$3$en {
 
 	// Translations
 	@override String get q => 'Kiel mi povas forigi mian konton?';
-	@override String get a => 'Frapetu la butonon "${_root.profile.quickLinks.deleteAccount}" supre, kaj ensalutu se necese.\nSe vi uzas la oficialan Saber-servilon, via konto estos forigita post 1-semajna indulgoperiodo. Vi povas kontakti min ĉe adilhanney@disroot.org dum ĉi tiu periodo por nuligi la forigon.\nSe vi uzas eksteran servilon, eble ne estos eblo forigi vian konton: vi devos konsulti la privatecopolitikon de la servilo por pliaj informoj.';
+	@override String get a => 'Frapetu la butonon "${_root.profile.quickLinks.deleteAccount}" supre, kaj ensalutu se necese.\nSe vi uzas eksteran servilon, eble ne estos eblo forigi vian konton: vi devos konsulti la privatecopolitikon de la servilo por pliaj informoj.';
 }
 
 // Path: editor.toolbar

@@ -150,10 +150,6 @@ class _Translations$login$eu extends Translations$login$en {
 	@override late final _Translations$login$ncLoginStep$eu ncLoginStep = _Translations$login$ncLoginStep$eu._(_root);
 	@override late final _Translations$login$encLoginStep$eu encLoginStep = _Translations$login$encLoginStep$eu._(_root);
 	@override String get title => 'Sartu';
-	@override TextSpan signup({required InlineSpanBuilder linkToSignup}) => TextSpan(children: [
-		const TextSpan(text: 'Ez duiko barketarekin, '),
-		linkToSignup('Hitzaro daite'),
-	]);
 	@override TextSpan notYou({required InlineSpanBuilder undoLogin}) => TextSpan(children: [
 		const TextSpan(text: 'Ez ez daude? '),
 		undoLogin('Zergar bat aukera egin'),
@@ -192,7 +188,6 @@ class _Translations$appInfo$eu extends Translations$appInfo$en {
 	// Translations
 	@override String licenseNotice({required Object buildYear}) => 'Ping Notes  Copyright © 2026-${buildYear}  Paolo Mongini\nBased on Saber Copyright © 2022-${buildYear} Adil Hanney\nProgram hau gabe ez du garantia betea. Software argintza da eta kondizio zehatzak emandenez berratu dezake.';
 	@override String get debug => 'DEBUG';
-	@override String get sponsorButton => 'Hona aprekatzen utesi edo gordeta gehiago erosi';
 	@override String get licenseButton => 'Hiru honetan klikatu erakunde informazio gehiago ikusteko';
 	@override String get privacyPolicyButton => 'Hiru honetan klikatu eta ikusu gizurtasun politizikia.';
 }
@@ -582,10 +577,7 @@ class _Translations$login$ncLoginStep$eu extends Translations$login$ncLoginStep$
 	// Translations
 	@override late final _Translations$login$ncLoginStep$loginFlow$eu loginFlow = _Translations$login$ncLoginStep$loginFlow$eu._(_root);
 	@override String get whereToStoreData => 'Zer datuak saite nahi duzu:';
-	@override String get saberNcServer => 'Saber-en Nextcloud servera';
-	@override String get otherNcServer => 'Bezeroak beste Nextcloud serbereko';
 	@override String get serverUrl => 'URL-a serverra';
-	@override String get loginWithSaber => 'Saberare sartu';
 	@override String get loginWithNextcloud => 'Sartu Nextcloud-arekin';
 }
 
@@ -650,7 +642,7 @@ class _Translations$profile$faq$2$eu extends Translations$profile$faq$2$en {
 
 	// Translations
 	@override String get q => 'Nola aldatzen dezaket nire szyfruaren adierazpenpasswarten?';
-	@override String get a => '0. Aurrekoak sinkronizatuta dagoela ziurtatu (aurrekoak sinkronizazio-progresua etorrizko aurrekoan ikusi).\n1. Ping Notes-etik irten.\n2. Goian duzun serveraren webgunean joan eta \'Saber\' gehiago ez. Horrek serverareko zure nota guztiak ez ditu.\n3. Berriro itzuli Ping Notes-era. Itzulera sartzen zutegun bitartean enkripzio-leheniz berria aukeratu huts.\n4. Beste gailuetan ere, irten eta berriro itzultzea ez ahaztu.';
+	@override String get a => '0. Aurrekoak sinkronizatuta dagoela ziurtatu (aurrekoak sinkronizazio-progresua etorrizko aurrekoan ikusi).\n1. Ping Notes-etik irten.\n2. Goian duzun serveraren webgunean joan eta \'Ping Notes\' gehiago ez. Horrek serverareko zure nota guztiak ez ditu.\n3. Berriro itzuli Ping Notes-era. Itzulera sartzen zutegun bitartean enkripzio-leheniz berria aukeratu huts.\n4. Beste gailuetan ere, irten eta berriro itzultzea ez ahaztu.';
 }
 
 // Path: profile.faq.3
@@ -661,7 +653,7 @@ class _Translations$profile$faq$3$eu extends Translations$profile$faq$3$en {
 
 	// Translations
 	@override String get q => 'Nola esan dezaket kontua ez?';
-	@override String get a => 'Ir agertzen duen "${_root.profile.quickLinks.deleteAccount}" botoia aprezatu eta behar baduzu, sartu.\nSaber serbizar ofiziala erabiltzen ari zaren kasuan, kontua unegatze-periobe bat (1 aste) pasatiz ezera da itxiko. Hala esateko, adilhanney@disroot.org berrera kontaktatu dezakezu ez denbora horretan ezabaketa huts egiteko.\nZerrenda bateko serbizar erabiltzen ari zaren kasuan, kontua ezabatzeko aukera ez zaitezke aurkitzea: informazio gehiago eskatzeko serbizarren gizurtasun politikari joratu behar duzu.';
+	@override String get a => 'Ir agertzen duen "${_root.profile.quickLinks.deleteAccount}" botoia aprezatu eta behar baduzu, sartu.\nZerrenda bateko serbizar erabiltzen ari zaren kasuan, kontua ezabatzeko aukera ez zaitezke aurkitzea: informazio gehiago eskatzeko serbizarren gizurtasun politikari joratu behar duzu.';
 }
 
 // Path: editor.toolbar

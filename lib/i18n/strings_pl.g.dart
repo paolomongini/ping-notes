@@ -147,11 +147,6 @@ class _Translations$login$pl extends Translations$login$en {
 	// Translations
 	@override String get title => 'Login';
 	@override late final _Translations$login$form$pl form = _Translations$login$form$pl._(_root);
-	@override TextSpan signup({required InlineSpanBuilder linkToSignup}) => TextSpan(children: [
-		const TextSpan(text: 'Nie masz jeszcze konta? '),
-		linkToSignup('Utwórz je teraz'),
-		const TextSpan(text: '!'),
-	]);
 	@override TextSpan notYou({required InlineSpanBuilder undoLogin}) => TextSpan(children: [
 		const TextSpan(text: 'To nie Ty? '),
 		undoLogin('Wybierz inne konto'),
@@ -193,7 +188,6 @@ class _Translations$appInfo$pl extends Translations$appInfo$en {
 	// Translations
 	@override String licenseNotice({required Object buildYear}) => 'Ping Notes  Copyright © 2026-${buildYear}  Paolo Mongini\nBased on Saber  Copyright © 2022-${buildYear}  Adil Hanney\nTen program jest dostarczany bez jakiejkolwiek gwarancji. Jest to wolne oprogramowanie i możesz je rozpowszechniać pod pewnymi warunkami.';
 	@override String get debug => 'DEBUGUJ';
-	@override String get sponsorButton => 'Kliknij tutaj aby mnie wesprzeć lub kupić więcej pamięci';
 	@override String get licenseButton => 'Kliknij tutaj aby wyświetlić więcej informacji o licencji';
 	@override String get privacyPolicyButton => 'Kliknij tutaj aby wyświetlić politykę prywatności';
 }
@@ -582,10 +576,7 @@ class _Translations$login$ncLoginStep$pl extends Translations$login$ncLoginStep$
 
 	// Translations
 	@override String get whereToStoreData => 'Wybierz gdzie przechowywać twoje dane:';
-	@override String get saberNcServer => 'Serwer Nextcloud Saber';
-	@override String get otherNcServer => 'Inny serwer Nextcloud';
 	@override String get serverUrl => 'Serwer URL';
-	@override String get loginWithSaber => 'Zaloguj przez Saber';
 	@override String get loginWithNextcloud => 'Zaloguj przez Nextcloud';
 	@override late final _Translations$login$ncLoginStep$loginFlow$pl loginFlow = _Translations$login$ncLoginStep$loginFlow$pl._(_root);
 }
@@ -651,7 +642,7 @@ class _Translations$profile$faq$2$pl extends Translations$profile$faq$2$en {
 
 	// Translations
 	@override String get q => 'Jak mogę zmienić moje hasło szyfrowania?';
-	@override String get a => '0. Upewnij się, że synchronizacja została zakończona (zobacz postęp synchronizacji na ekranie głównym).\n1. Wyloguj się z Ping Notes.\n2. Przejdź na stronę swojego serwera i usuń folder \'Saber\'. Spowoduje to usunięcie wszystkich Twoich notatek z serwera.\n3. Zaloguj się ponownie do Ping Notes. Podczas logowania możesz wybrać nowe hasło szyfrowania.\n4. Nie zapomnij wylogować się i zalogować ponownie do Ping Notes również na swoich innych urządzeniach.';
+	@override String get a => '0. Upewnij się, że synchronizacja została zakończona (zobacz postęp synchronizacji na ekranie głównym).\n1. Wyloguj się z Ping Notes.\n2. Przejdź na stronę swojego serwera i usuń folder \'Ping Notes\'. Spowoduje to usunięcie wszystkich Twoich notatek z serwera.\n3. Zaloguj się ponownie do Ping Notes. Podczas logowania możesz wybrać nowe hasło szyfrowania.\n4. Nie zapomnij wylogować się i zalogować ponownie do Ping Notes również na swoich innych urządzeniach.';
 }
 
 // Path: profile.faq.3
@@ -662,7 +653,7 @@ class _Translations$profile$faq$3$pl extends Translations$profile$faq$3$en {
 
 	// Translations
 	@override String get q => 'Jak mogę usunąć moje konto?';
-	@override String get a => 'Kliknij "${_root.profile.quickLinks.deleteAccount}" przycisk powyżej i zaloguj się jeżeli to wymagane.\nJeśli korzystasz z oficjalnego serwera Saber, Twoje konto zostanie usunięte po tygodniu. W tym czasie możesz skontaktować się ze mną pod adresem adilhanney@disroot.org, aby anulować usunięcie.\nJeśli korzystasz z serwera zewnętrznego, opcja usunięcia konta może nie być dostępna: aby uzyskać więcej informacji, musisz zapoznać się z polityką prywatności serwera.';
+	@override String get a => 'Kliknij "${_root.profile.quickLinks.deleteAccount}" przycisk powyżej i zaloguj się jeżeli to wymagane.\nJeśli korzystasz z serwera zewnętrznego, opcja usunięcia konta może nie być dostępna: aby uzyskać więcej informacji, musisz zapoznać się z polityką prywatności serwera.';
 }
 
 // Path: editor.toolbar

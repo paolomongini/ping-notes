@@ -147,11 +147,6 @@ class _Translations$login$ja extends Translations$login$en {
 	// Translations
 	@override String get title => 'ログイン';
 	@override late final _Translations$login$form$ja form = _Translations$login$form$ja._(_root);
-	@override TextSpan signup({required InlineSpanBuilder linkToSignup}) => TextSpan(children: [
-		const TextSpan(text: 'まだアカウントをお持ちでないですか？ '),
-		linkToSignup('今すぐ登録'),
-		const TextSpan(text: '!'),
-	]);
 	@override TextSpan notYou({required InlineSpanBuilder undoLogin}) => TextSpan(children: [
 		const TextSpan(text: 'お問い合わせ '),
 		undoLogin('別のアカウントを選択'),
@@ -193,7 +188,6 @@ class _Translations$appInfo$ja extends Translations$appInfo$en {
 	// Translations
 	@override String licenseNotice({required Object buildYear}) => 'Ping Notes  Copyright © 2026-${buildYear}  Paolo Mongini\nBased on Saber  Copyright © 2022-${buildYear}  Adil Hanney\nこのプログラムには一切の保証がありません。これはフリーソフトウェアであり、一定の条件下で再配布することを歓迎します。';
 	@override String get debug => 'デバッグ';
-	@override String get sponsorButton => '私のスポンサーになる、またはストレージを購入する際は、ここをタップしてください。';
 	@override String get licenseButton => 'ライセンス情報を見るには、ここをタップして';
 	@override String get privacyPolicyButton => 'プライバシーポリシーを見るには、ここをタップして';
 }
@@ -582,10 +576,7 @@ class _Translations$login$ncLoginStep$ja extends Translations$login$ncLoginStep$
 
 	// Translations
 	@override String get whereToStoreData => 'データを保存する場所を選択してください:';
-	@override String get saberNcServer => 'Saber の Nextcloud サーバー';
-	@override String get otherNcServer => 'その他のNextcloudサーバー';
 	@override String get serverUrl => 'サーバーのURL';
-	@override String get loginWithSaber => 'Saber にログイン';
 	@override String get loginWithNextcloud => 'Nextcloudでログイン';
 	@override late final _Translations$login$ncLoginStep$loginFlow$ja loginFlow = _Translations$login$ncLoginStep$loginFlow$ja._(_root);
 }
@@ -651,7 +642,7 @@ class _Translations$profile$faq$2$ja extends Translations$profile$faq$2$en {
 
 	// Translations
 	@override String get q => '暗号化パスワードの変更方法を教えてください。';
-	@override String get a => '1. Ping Notesからログアウトする。データが失われないように、ログアウトする前に同期が完了していることを確認してください（ホーム画面で同期の進行状況を確認できます）。\n2. サーバーのウェブサイトにアクセスし、「Saber」フォルダを削除してください。これにより、サーバーからすべてのメモが削除されます。\n3. セーバーに再ログインする。ログイン時に新しい暗号化パスワードを選択できます。\n4. 他のデバイスでもログアウトしてログインし直すことをお忘れなく。';
+	@override String get a => '1. Ping Notesからログアウトする。データが失われないように、ログアウトする前に同期が完了していることを確認してください（ホーム画面で同期の進行状況を確認できます）。\n2. サーバーのウェブサイトにアクセスし、「Ping Notes」フォルダを削除してください。これにより、サーバーからすべてのメモが削除されます。\n3. セーバーに再ログインする。ログイン時に新しい暗号化パスワードを選択できます。\n4. 他のデバイスでもログアウトしてログインし直すことをお忘れなく。';
 }
 
 // Path: profile.faq.3
@@ -662,7 +653,7 @@ class _Translations$profile$faq$3$ja extends Translations$profile$faq$3$en {
 
 	// Translations
 	@override String get q => 'アカウントを削除するにはどうすればよいですか？';
-	@override String get a => '上部の"${_root.profile.quickLinks.deleteAccount}"ボタンをタップし、必要であればログインしてください。Saber公式サーバーを利用している場合、1週間の猶予期間の後にアカウントが削除されます。この期間中であれば、adilhanney@disroot.orgまでご連絡いただければ、削除を取り消すことが可能です。サードパーティのサーバーをご利用の場合、アカウントを削除するオプションがない場合があります。詳細については、ご利用のサーバープライバシーポリシーをご確認ください。';
+	@override String get a => '上部の"${_root.profile.quickLinks.deleteAccount}"ボタンをタップし、必要であればログインしてください。サードパーティのサーバーをご利用の場合、アカウントを削除するオプションがない場合があります。詳細については、ご利用のサーバープライバシーポリシーをご確認ください。';
 }
 
 // Path: editor.toolbar

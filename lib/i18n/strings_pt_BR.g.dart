@@ -148,11 +148,6 @@ class _Translations$login$pt_BR extends Translations$login$pt {
 	// Translations
 	@override String get title => 'Login';
 	@override late final _Translations$login$form$pt_BR form = _Translations$login$form$pt_BR._(_root);
-	@override TextSpan signup({required InlineSpanBuilder linkToSignup}) => TextSpan(children: [
-		const TextSpan(text: 'Ainda não tem uma conta? '),
-		linkToSignup('Registre-se agora'),
-		const TextSpan(text: '!'),
-	]);
 	@override late final _Translations$login$status$pt_BR status = _Translations$login$status$pt_BR._(_root);
 	@override late final _Translations$login$ncLoginStep$pt_BR ncLoginStep = _Translations$login$ncLoginStep$pt_BR._(_root);
 	@override late final _Translations$login$encLoginStep$pt_BR encLoginStep = _Translations$login$encLoginStep$pt_BR._(_root);
@@ -192,7 +187,6 @@ class _Translations$appInfo$pt_BR extends Translations$appInfo$pt {
 	// Translations
 	@override String licenseNotice({required Object buildYear}) => 'Ping Notes  Copyright © 2026-${buildYear}  Paolo Mongini\nBased on Saber  Copyright © 2022-${buildYear}  Adil Hanney\nEste programa vem sem absolutamente nenhuma garantia. Este é um software livre e você pode redistribuí-lo sob certas condições.';
 	@override String get debug => 'DEBUG';
-	@override String get sponsorButton => 'Toque aqui para me patrocinar ou comprar mais armazenamento';
 	@override String get licenseButton => 'Toque aqui para ver mais informações de licença';
 	@override String get privacyPolicyButton => 'Toque aqui para ver a política de privacidade';
 }
@@ -579,12 +573,9 @@ class _Translations$login$ncLoginStep$pt_BR extends Translations$login$ncLoginSt
 	final TranslationsPtBr _root; // ignore: unused_field
 
 	// Translations
-	@override String get saberNcServer => 'Servidor Nextcloud de Saber';
 	@override String get serverUrl => 'URL do servidor';
 	@override late final _Translations$login$ncLoginStep$loginFlow$pt_BR loginFlow = _Translations$login$ncLoginStep$loginFlow$pt_BR._(_root);
 	@override String get whereToStoreData => 'Escolha onde deseja armazenar seus dados:';
-	@override String get otherNcServer => 'Outro servidor Nextcloud';
-	@override String get loginWithSaber => 'Faça login com Saber';
 	@override String get loginWithNextcloud => 'Faça login com Nextcloud';
 }
 
@@ -649,7 +640,7 @@ class _Translations$profile$faq$2$pt_BR extends Translations$profile$faq$2$en {
 
 	// Translations
 	@override String get q => 'Como eu mudo a minha senha de criptografia?';
-	@override String get a => '1. Saia da sua conta do Ping Notes. Tenha certeza de que a sincronização foi finalizada antes de sair, de modo que você não perca nenhum dado (veja o progresso da sincronização na tela inicial).\n2. Vá para o website do seu servidor e apague a sua pasta do Saber. Isso apagará todas as suas notas do servidor.\n3. Faça login na sua conta do Ping Notes. Você pode escolher uma nova senha de criptografia quando fizer login.\n4. Não se esqueça de sair e fazer login novamente no Ping Notes em seus outros dispositivos também.';
+	@override String get a => '1. Saia da sua conta do Ping Notes. Tenha certeza de que a sincronização foi finalizada antes de sair, de modo que você não perca nenhum dado (veja o progresso da sincronização na tela inicial).\n2. Vá para o website do seu servidor e apague a sua pasta do Ping Notes. Isso apagará todas as suas notas do servidor.\n3. Faça login na sua conta do Ping Notes. Você pode escolher uma nova senha de criptografia quando fizer login.\n4. Não se esqueça de sair e fazer login novamente no Ping Notes em seus outros dispositivos também.';
 }
 
 // Path: profile.faq.3
@@ -660,7 +651,7 @@ class _Translations$profile$faq$3$pt_BR extends Translations$profile$faq$3$en {
 
 	// Translations
 	@override String get q => 'Como eu posso apagar a minha conta?';
-	@override String get a => 'Toque no "${_root.profile.quickLinks.deleteAccount}" botão acima, e faça login se necessário.\nSe você estiver usando o servidor oficial do Saber, a sua conta será apagada depois de um período de carência de uma semana. Você pode entrar em contato comigo em adilhanney@disroot.org durante esse período para cancelar a exclusão.\nSe você estiver usando um servidor de terceiros, pode ser que não haja uma opção de apagar a sua conta: você precisará consultar a política de privacidade do servidor para mais informações.';
+	@override String get a => 'Toque no "${_root.profile.quickLinks.deleteAccount}" botão acima, e faça login se necessário.\nSe você estiver usando um servidor de terceiros, pode ser que não haja uma opção de apagar a sua conta: você precisará consultar a política de privacidade do servidor para mais informações.';
 }
 
 // Path: editor.toolbar

@@ -147,11 +147,6 @@ class _Translations$login$id extends Translations$login$en {
 	// Translations
 	@override String get title => 'Masuk';
 	@override late final _Translations$login$form$id form = _Translations$login$form$id._(_root);
-	@override TextSpan signup({required InlineSpanBuilder linkToSignup}) => TextSpan(children: [
-		const TextSpan(text: 'Belum punya akun? '),
-		linkToSignup('Daftar sekarang'),
-		const TextSpan(text: '!'),
-	]);
 	@override TextSpan notYou({required InlineSpanBuilder undoLogin}) => TextSpan(children: [
 		const TextSpan(text: 'Bukan kamu? '),
 		undoLogin('Pilih akun lain'),
@@ -193,7 +188,6 @@ class _Translations$appInfo$id extends Translations$appInfo$en {
 	// Translations
 	@override String licenseNotice({required Object buildYear}) => 'Ping Notes  Copyright © 2026-${buildYear}  Paolo Mongini\nBased on Saber  Copyright © 2022-${buildYear}  Adil Hanney\nProgram ini sama sekali tanpa garansi. Ini adalah perangkat lunak bebas, dan kamu dipersilakan untuk membagikannya kembali dengan ketentuan tertentu.';
 	@override String get debug => 'DEBUG';
-	@override String get sponsorButton => 'Ketuk di sini untuk mendukung saya atau membeli penyimpanan tambahan';
 	@override String get licenseButton => 'Ketuk di sini untuk melihat informasi lisensi lainnya';
 	@override String get privacyPolicyButton => 'Ketuk di sini untuk melihat kebijakan privasi';
 }
@@ -582,10 +576,7 @@ class _Translations$login$ncLoginStep$id extends Translations$login$ncLoginStep$
 
 	// Translations
 	@override String get whereToStoreData => 'Pilih tempat menyimpan datamu:';
-	@override String get saberNcServer => 'Server Nextcloud milik Saber';
-	@override String get otherNcServer => 'Server Nextcloud lain';
 	@override String get serverUrl => 'URL server';
-	@override String get loginWithSaber => 'Masuk dengan Saber';
 	@override String get loginWithNextcloud => 'Masuk dengan Nextcloud';
 	@override late final _Translations$login$ncLoginStep$loginFlow$id loginFlow = _Translations$login$ncLoginStep$loginFlow$id._(_root);
 }
@@ -651,7 +642,7 @@ class _Translations$profile$faq$2$id extends Translations$profile$faq$2$en {
 
 	// Translations
 	@override String get q => 'Bagaimana cara mengganti kata sandi enkripsi?';
-	@override String get a => '0. Pastikan sinkronisasi sudah selesai (lihat progres sinkronisasi di layar beranda).\n1. Keluar dari Ping Notes.\n2. Buka situs web server dan hapus folder \'Saber\'. Ini akan menghapus semua catatanmu dari server.\n3. Masuk lagi ke Ping Notes. Kamu bisa memilih kata sandi enkripsi baru saat masuk.\n4. Jangan lupa keluar dan masuk lagi ke Ping Notes di perangkat lainmu juga.';
+	@override String get a => '0. Pastikan sinkronisasi sudah selesai (lihat progres sinkronisasi di layar beranda).\n1. Keluar dari Ping Notes.\n2. Buka situs web server dan hapus folder \'Ping Notes\'. Ini akan menghapus semua catatanmu dari server.\n3. Masuk lagi ke Ping Notes. Kamu bisa memilih kata sandi enkripsi baru saat masuk.\n4. Jangan lupa keluar dan masuk lagi ke Ping Notes di perangkat lainmu juga.';
 }
 
 // Path: profile.faq.3
@@ -662,7 +653,7 @@ class _Translations$profile$faq$3$id extends Translations$profile$faq$3$en {
 
 	// Translations
 	@override String get q => 'Bagaimana cara menghapus akun saya?';
-	@override String get a => 'Ketuk tombol "${_root.profile.quickLinks.deleteAccount}" di atas, lalu masuk jika diminta.\nJika kamu memakai server resmi Saber, akunmu akan dihapus setelah masa tenggang 1 minggu. Selama masa ini, kamu bisa menghubungi saya di adilhanney@disroot.org untuk membatalkan penghapusan.\nJika kamu memakai server pihak ketiga, mungkin tidak ada opsi untuk menghapus akun: kamu perlu membaca kebijakan privasi server tersebut untuk informasi lebih lanjut.';
+	@override String get a => 'Ketuk tombol "${_root.profile.quickLinks.deleteAccount}" di atas, lalu masuk jika diminta.\nJika kamu memakai server pihak ketiga, mungkin tidak ada opsi untuk menghapus akun: kamu perlu membaca kebijakan privasi server tersebut untuk informasi lebih lanjut.';
 }
 
 // Path: editor.toolbar

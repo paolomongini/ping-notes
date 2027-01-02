@@ -147,11 +147,6 @@ class _Translations$login$ar extends Translations$login$en {
 	// Translations
 	@override String get title => 'تسجيل الدخول';
 	@override late final _Translations$login$form$ar form = _Translations$login$form$ar._(_root);
-	@override TextSpan signup({required InlineSpanBuilder linkToSignup}) => TextSpan(children: [
-		const TextSpan(text: 'لا تملك حسابا حتى الآن؟ '),
-		linkToSignup('سجل حساباً الأن'),
-		const TextSpan(text: '!'),
-	]);
 	@override TextSpan notYou({required InlineSpanBuilder undoLogin}) => TextSpan(children: [
 		const TextSpan(text: 'ليس أنت؟ '),
 		undoLogin('اختيار حساب آخر'),
@@ -193,7 +188,6 @@ class _Translations$appInfo$ar extends Translations$appInfo$en {
 	// Translations
 	@override String licenseNotice({required Object buildYear}) => 'Ping Notes  Copyright © 2026-${buildYear}  Paolo Mongini\nBased on Saber حقوق نشر © 2022-${buildYear}  Adil Hanney\nهذا البرنامج لا يأتي مع أي ضمان على الإطلاق. هذا برنامج مجاني، ونرحب بإعادة توزيعه في ظل ظروف معينة.';
 	@override String get debug => 'تصحيح أخطاء';
-	@override String get sponsorButton => 'انقر هنا لتدعمني أو شراء المزيد من مساحة التخزين';
 	@override String get licenseButton => 'انقر هنا لعرض المزيد من معلومات الترخيص';
 	@override String get privacyPolicyButton => 'انقر هنا لعرض سياسة الخصوصية';
 }
@@ -582,10 +576,7 @@ class _Translations$login$ncLoginStep$ar extends Translations$login$ncLoginStep$
 
 	// Translations
 	@override String get whereToStoreData => 'اختر المكان الذي تريد تخزين بياناتك فيه:';
-	@override String get saberNcServer => 'Nextcloud الى Saber خادم';
-	@override String get otherNcServer => 'اخر Nextcloud خادم';
 	@override String get serverUrl => 'عنوان الخادم';
-	@override String get loginWithSaber => 'Saber تسجيل الدخول باستخدام';
 	@override String get loginWithNextcloud => 'Nextcloud تسجيل الدخول باستخدام';
 	@override late final _Translations$login$ncLoginStep$loginFlow$ar loginFlow = _Translations$login$ncLoginStep$loginFlow$ar._(_root);
 }
@@ -651,7 +642,7 @@ class _Translations$profile$faq$2$ar extends Translations$profile$faq$2$en {
 
 	// Translations
 	@override String get q => 'كيف يمكنني تغيير كلمة مرور التشفير الخاصة بي؟';
-	@override String get a => '1. تسجيل الخروج من Ping Notes. تأكد من اكتمال المزامنة قبل تسجيل الخروج حتى لا تفقد أي بيانات (انظر تقدم المزامنة على الشاشة الرئيسية).\n2. اذهب إلى موقع الخادم الخاص بك واحذف مجلد "Saber" الخاص بك. سيؤدي هذا إلى حذف كافة ملاحظاتك من الخادم.\n3. قم بتسجيل الدخول مرة أخرى إلى Ping Notes. يمكنك اختيار كلمة مرور تشفير جديدة عند تسجيل الدخول.\n4. لا تنس تسجيل الخروج وتسجيل الدخول مرة أخرى إلى Ping Notes على أجهزتك الأخرى أيضًا.';
+	@override String get a => '1. تسجيل الخروج من Ping Notes. تأكد من اكتمال المزامنة قبل تسجيل الخروج حتى لا تفقد أي بيانات (انظر تقدم المزامنة على الشاشة الرئيسية).\n2. اذهب إلى موقع الخادم الخاص بك واحذف مجلد "Ping Notes" الخاص بك. سيؤدي هذا إلى حذف كافة ملاحظاتك من الخادم.\n3. قم بتسجيل الدخول مرة أخرى إلى Ping Notes. يمكنك اختيار كلمة مرور تشفير جديدة عند تسجيل الدخول.\n4. لا تنس تسجيل الخروج وتسجيل الدخول مرة أخرى إلى Ping Notes على أجهزتك الأخرى أيضًا.';
 }
 
 // Path: profile.faq.3
@@ -662,7 +653,7 @@ class _Translations$profile$faq$3$ar extends Translations$profile$faq$3$en {
 
 	// Translations
 	@override String get q => 'كيف يمكنني حذف حسابي؟';
-	@override String get a => 'انتقل إلى موقع الخادم الخاص بك وقم بتسجيل الدخول. ثم انتقل إلى الإعدادات> حذف الحساب.\nإذا كنت تستخدم خادم Saber الرسمي، فسيتم حذف حسابك بعد فترة سماح مدتها أسبوع. يمكنك الاتصال بي على adilhanney@disroot.org خلال هذه الفترة لإلغاء الحذف.\nإذا كنت تستخدم خادم جهة خارجية، فقد لا يكون هناك خيار لحذف حسابك: ستحتاج إلى استشارة خصوصية الخادم سياسة لمزيد من المعلومات.';
+	@override String get a => 'انتقل إلى موقع الخادم الخاص بك وقم بتسجيل الدخول. ثم انتقل إلى الإعدادات> حذف الحساب.\nإذا كنت تستخدم خادم جهة خارجية، فقد لا يكون هناك خيار لحذف حسابك: ستحتاج إلى استشارة خصوصية الخادم سياسة لمزيد من المعلومات.';
 }
 
 // Path: editor.toolbar

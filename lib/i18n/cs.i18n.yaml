@@ -189,7 +189,6 @@ login:
   title: Přihlášení
   form:
     agreeToPrivacyPolicy(rich): Přihlášením souhlasíte se ${linkToPrivacyPolicy(Zásadami ochrany osobních údajů)}.
-  signup(rich): Ještě nemáte účet? ${linkToSignup(Zaregistrujte se)}!
   notYou(rich): Nejste to vy? ${undoLogin(Zvolit jiný účet)}.
   status:
     loggedOut: Jste odhlášení
@@ -199,10 +198,7 @@ login:
     loggedIn: Jste přihlášeni pomocí Nextcloud účtu
   ncLoginStep:
     whereToStoreData: "Zvolte si, kam chcete ukládat svá data:"
-    saberNcServer: Oficiální Nextcloud server aplikace Saber
-    otherNcServer: Jiný Nextcloud server
     serverUrl: URL adresa serveru
-    loginWithSaber: Přihlásit přes aplikaci Saber
     loginWithNextcloud: Přihlásit přes Nextcloud server
     loginFlow:
       pleaseAuthorize: Autorizujte prosím aplikaci Ping Notes k přístupu na váš Nextcloud účet
@@ -246,13 +242,12 @@ profile:
     a: |-
       0. Ujistěte se, že byla dokončena synchronizace (průběh synchronizace uvidíte na domovské obrazovce).
       1. Odhlašte se z aplikace Ping Notes.
-      2. Přejděte na webovou stránku vašeho serveru a smažte složku „Saber“. Tím ze serveru odstraníte všechny poznámky.
+      2. Přejděte na webovou stránku vašeho serveru a smažte složku „Ping Notes“. Tím ze serveru odstraníte všechny poznámky.
       3. Opětovně se přihlašte do aplikace Ping Notes. Při přihlašování můžete zvolit nové heslo pro šifrování.
       4. Nezapomeňte se z aplikace Ping Notes odhlásit a opětovně se do ní přihlásit na ostatních zařízeních.
   - q: Jak odstraním svůj účet?
     a: |-
       Klepněte na tlačítko „@:profile.quickLinks.deleteAccount“ umístěné výše a přihlašte se, pokud to bude vyžadováno.
-      Pokud používáte oficiální server od aplikace Saber, bude váš účet odstraněn po uplynutí týdenní ochranné lhůty. Během této lhůty mě můžete kontaktovat pro odvolání zrušení účtu na adilhanney@disroot.org.
       Pokud používáte server třetí strany, nemusí nabízet možnost odstranění účtu: pro více informací se bude třeba obrátit na zásady ochrany osobních údajů daného serveru.
 appInfo:
   licenseNotice: |-
@@ -260,7 +255,6 @@ appInfo:
     Based on Saber  Copyright © 2022-$buildYear  Adil Hanney
     Tento program je poskytován bez jakékoliv záruky. Jedná se o software poskytovaný zdarma, který je možné šířit při splnění určitých podmínek.
   debug: LADÍCÍ VERZE
-  sponsorButton: Klepněte sem, pokud mě chcete sponzorovat nebo si přikoupit úložiště
   licenseButton: Klepněte sem pro zobrazení podrobnějších licenčních informací
   privacyPolicyButton: Klepněte sem pro zobrazení zásad ochrany osobních údajů
 update:

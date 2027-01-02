@@ -189,7 +189,6 @@ login:
   title: Login
   form:
     agreeToPrivacyPolicy(rich): Logując się, zgaszasz się na ${linkToPrivacyPolicy(Politykę Prywatności)}.
-  signup(rich): Nie masz jeszcze konta? ${linkToSignup(Utwórz je teraz)}!
   notYou(rich): To nie Ty? ${undoLogin(Wybierz inne konto)}.
   status:
     loggedOut: Wylogowano
@@ -199,10 +198,7 @@ login:
     loggedIn: Zalogowano przez Nextcloud
   ncLoginStep:
     whereToStoreData: "Wybierz gdzie przechowywać twoje dane:"
-    saberNcServer: Serwer Nextcloud Saber
-    otherNcServer: Inny serwer Nextcloud
     serverUrl: Serwer URL
-    loginWithSaber: Zaloguj przez Saber
     loginWithNextcloud: Zaloguj przez Nextcloud
     loginFlow:
       pleaseAuthorize: Proszę autoryzuj Ping Notes do używania twojego konta Nextcloud
@@ -246,13 +242,12 @@ profile:
     a: |-
       0. Upewnij się, że synchronizacja została zakończona (zobacz postęp synchronizacji na ekranie głównym).
       1. Wyloguj się z Ping Notes.
-      2. Przejdź na stronę swojego serwera i usuń folder 'Saber'. Spowoduje to usunięcie wszystkich Twoich notatek z serwera.
+      2. Przejdź na stronę swojego serwera i usuń folder 'Ping Notes'. Spowoduje to usunięcie wszystkich Twoich notatek z serwera.
       3. Zaloguj się ponownie do Ping Notes. Podczas logowania możesz wybrać nowe hasło szyfrowania.
       4. Nie zapomnij wylogować się i zalogować ponownie do Ping Notes również na swoich innych urządzeniach.
   - q: Jak mogę usunąć moje konto?
     a: |-
       Kliknij "@:profile.quickLinks.deleteAccount" przycisk powyżej i zaloguj się jeżeli to wymagane.
-      Jeśli korzystasz z oficjalnego serwera Saber, Twoje konto zostanie usunięte po tygodniu. W tym czasie możesz skontaktować się ze mną pod adresem adilhanney@disroot.org, aby anulować usunięcie.
       Jeśli korzystasz z serwera zewnętrznego, opcja usunięcia konta może nie być dostępna: aby uzyskać więcej informacji, musisz zapoznać się z polityką prywatności serwera.
 appInfo:
   licenseNotice: |-
@@ -260,7 +255,6 @@ appInfo:
     Based on Saber  Copyright © 2022-$buildYear  Adil Hanney
     Ten program jest dostarczany bez jakiejkolwiek gwarancji. Jest to wolne oprogramowanie i możesz je rozpowszechniać pod pewnymi warunkami.
   debug: DEBUGUJ
-  sponsorButton: Kliknij tutaj aby mnie wesprzeć lub kupić więcej pamięci
   licenseButton: Kliknij tutaj aby wyświetlić więcej informacji o licencji
   privacyPolicyButton: Kliknij tutaj aby wyświetlić politykę prywatności
 update:

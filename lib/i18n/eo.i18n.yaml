@@ -189,7 +189,6 @@ login:
   title: Ensaluto
   form:
     agreeToPrivacyPolicy(rich): Ensalutante, vi konsentas pri la ${linkToPrivacyPolicy(Privacy Policy)}.
-  signup(rich): Ĉu vi ankoraŭ ne havas konton? ${linkToSignup(Sign up now)}!
   notYou(rich): Ne vi? ${undoLogin(Choose another account)}.
   status:
     loggedOut: Elsalutita
@@ -199,10 +198,7 @@ login:
     loggedIn: Ensalutita per NextCloud-konto
   ncLoginStep:
     whereToStoreData: "Elektu kie vi volas konservi viajn datumojn:"
-    saberNcServer: Sabera Nextcloud-servilo
-    otherNcServer: Aliaj Nextcloud-serviloj
     serverUrl: Retadreso de servilo
-    loginWithSaber: Ensalutu per Saber-konto
     loginWithNextcloud: Ensalutu per Nextcloud-konto
     loginFlow:
       pleaseAuthorize: Bonvolu rajtigi Ping Notes por aliri vian NextCloud-konton
@@ -245,13 +241,12 @@ profile:
     a: |-
       0. Certigu, ke la sinkronigado estas kompleta (vidu la sinkronigan progreson sur la ĉefekrano).
       1. Elsalutu el Ping Notes.
-      2. Iru al la retejo de via servilo kaj forigu vian Saber-dosierujon. Ĉi tio forigos ĉiujn viajn notojn de la servilo.
+      2. Iru al la retejo de via servilo kaj forigu vian Ping Notes-dosierujon. Ĉi tio forigos ĉiujn viajn notojn de la servilo.
       3. Reensalutu al Ping Notes. Vi povas elekti novan ĉifradopasvorton dum ensalutado.
       4. Ne forgesu elsaluti kaj reensaluti al Ping Notes ankaŭ per viaj aliaj aparatoj.
   - q: Kiel mi povas forigi mian konton?
     a: |-
       Frapetu la butonon "@:profile.quickLinks.deleteAccount" supre, kaj ensalutu se necese.
-      Se vi uzas la oficialan Saber-servilon, via konto estos forigita post 1-semajna indulgoperiodo. Vi povas kontakti min ĉe adilhanney@disroot.org dum ĉi tiu periodo por nuligi la forigon.
       Se vi uzas eksteran servilon, eble ne estos eblo forigi vian konton: vi devos konsulti la privatecopolitikon de la servilo por pliaj informoj.
   quotaUsageUncapped(OUTDATED): Vi uzas $used
 appInfo:
@@ -260,7 +255,6 @@ appInfo:
     Based on Kopirajto de Saber © 2022-$buildYear Adil Hanney
     Ĉi tiu programo havas neniun garantion. Ĉi tio estas senpaga programaro, kaj vi bonvenas redistribui ĝin kun certaj kondiĉoj.
   debug: SENERARIGADO
-  sponsorButton: Frapu ĉi tie por sponsori min aŭ aĉeti pli da memorospaco
   licenseButton: Frapu ĉi tie por vidi pli da informoj pri la licenco
   privacyPolicyButton: Frapu ĉi tie por vidi la privatecopolitikon
 update:

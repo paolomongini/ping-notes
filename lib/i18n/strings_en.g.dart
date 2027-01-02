@@ -197,13 +197,6 @@ class Translations$login$en {
 
 	late final Translations$login$form$en form = Translations$login$form$en.internal(_root);
 
-	/// en: 'Don't have an account yet? ${linkToSignup(Sign up now)}!'
-	TextSpan signup({required InlineSpanBuilder linkToSignup}) => TextSpan(children: [
-		const TextSpan(text: 'Don\'t have an account yet? '),
-		linkToSignup('Sign up now'),
-		const TextSpan(text: '!'),
-	]);
-
 	/// en: 'Not you? ${undoLogin(Choose another account)}.'
 	TextSpan notYou({required InlineSpanBuilder undoLogin}) => TextSpan(children: [
 		const TextSpan(text: 'Not you? '),
@@ -265,9 +258,6 @@ class Translations$appInfo$en {
 
 	/// en: 'DEBUG'
 	String get debug => 'DEBUG';
-
-	/// en: 'Tap here to sponsor me or buy more storage'
-	String get sponsorButton => 'Tap here to sponsor me or buy more storage';
 
 	/// en: 'Tap here to view more license information'
 	String get licenseButton => 'Tap here to view more license information';
@@ -922,17 +912,8 @@ class Translations$login$ncLoginStep$en {
 	/// en: 'Choose where you want to store your data:'
 	String get whereToStoreData => 'Choose where you want to store your data:';
 
-	/// en: 'Saber's Nextcloud server'
-	String get saberNcServer => 'Saber\'s Nextcloud server';
-
-	/// en: 'Other Nextcloud server'
-	String get otherNcServer => 'Other Nextcloud server';
-
 	/// en: 'Server URL'
 	String get serverUrl => 'Server URL';
-
-	/// en: 'Login with Saber'
-	String get loginWithSaber => 'Login with Saber';
 
 	/// en: 'Login with Nextcloud'
 	String get loginWithNextcloud => 'Login with Nextcloud';
@@ -1029,8 +1010,8 @@ class Translations$profile$faq$2$en {
 	/// en: 'How do I change my encryption password?'
 	String get q => 'How do I change my encryption password?';
 
-	/// en: '0. Make sure syncing is complete (see the sync progress on the home screen). 1. Log out of Ping Notes. 2. Go to your server website and delete your 'Saber' folder. This will delete all your notes from the server. 3. Log back in to Ping Notes. You can choose a new encryption password when logging in. 4. Don't forget to log out and log back in to Ping Notes on your other devices too.'
-	String get a => '0. Make sure syncing is complete (see the sync progress on the home screen).\n1. Log out of Ping Notes.\n2. Go to your server website and delete your \'Saber\' folder. This will delete all your notes from the server.\n3. Log back in to Ping Notes. You can choose a new encryption password when logging in.\n4. Don\'t forget to log out and log back in to Ping Notes on your other devices too.';
+	/// en: '0. Make sure syncing is complete (see the sync progress on the home screen). 1. Log out of Ping Notes. 2. Go to your server website and delete your 'Ping Notes' folder. This will delete all your notes from the server. 3. Log back in to Ping Notes. You can choose a new encryption password when logging in. 4. Don't forget to log out and log back in to Ping Notes on your other devices too.'
+	String get a => '0. Make sure syncing is complete (see the sync progress on the home screen).\n1. Log out of Ping Notes.\n2. Go to your server website and delete your \'Ping Notes\' folder. This will delete all your notes from the server.\n3. Log back in to Ping Notes. You can choose a new encryption password when logging in.\n4. Don\'t forget to log out and log back in to Ping Notes on your other devices too.';
 }
 
 // Path: profile.faq.3
@@ -1044,8 +1025,8 @@ class Translations$profile$faq$3$en {
 	/// en: 'How can I delete my account?'
 	String get q => 'How can I delete my account?';
 
-	/// en: 'Tap on the "Delete account" button above, and login if needed. If you are using the official Saber server, your account will be deleted after a 1 week grace period. You can contact me at adilhanney@disroot.org during this period to cancel the deletion. If you are using a third party server, there might not be an option to delete your account: you'll need to consult the server's privacy policy for more information.'
-	String get a => 'Tap on the "${_root.profile.quickLinks.deleteAccount}" button above, and login if needed.\nIf you are using the official Saber server, your account will be deleted after a 1 week grace period. You can contact me at adilhanney@disroot.org during this period to cancel the deletion.\nIf you are using a third party server, there might not be an option to delete your account: you\'ll need to consult the server\'s privacy policy for more information.';
+	/// en: 'Tap on the "Delete account" button above, and login if needed. If you are using a third party server, there might not be an option to delete your account: you'll need to consult the server's privacy policy for more information.'
+	String get a => 'Tap on the "${_root.profile.quickLinks.deleteAccount}" button above, and login if needed.\nIf you are using a third party server, there might not be an option to delete your account: you\'ll need to consult the server\'s privacy policy for more information.';
 }
 
 // Path: editor.toolbar

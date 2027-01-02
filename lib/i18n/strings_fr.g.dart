@@ -147,11 +147,6 @@ class _Translations$login$fr extends Translations$login$en {
 	// Translations
 	@override String get title => 'Connexion';
 	@override late final _Translations$login$form$fr form = _Translations$login$form$fr._(_root);
-	@override TextSpan signup({required InlineSpanBuilder linkToSignup}) => TextSpan(children: [
-		const TextSpan(text: 'Pas encore de compte ? '),
-		linkToSignup('Sign up now'),
-		const TextSpan(text: ' !'),
-	]);
 	@override TextSpan notYou({required InlineSpanBuilder undoLogin}) => TextSpan(children: [
 		const TextSpan(text: 'Pas toi ? '),
 		undoLogin('Choisissez un autre compte'),
@@ -193,7 +188,6 @@ class _Translations$appInfo$fr extends Translations$appInfo$en {
 	// Translations
 	@override String licenseNotice({required Object buildYear}) => 'Ping Notes  Copyright © 2026-${buildYear}  Paolo Mongini\nBased on Saber  Copyright © 2022-${buildYear}  Adil Hanney\nCe programme est livré sans aucune garantie. Il s\'agit d\'un logiciel libre, et vous pouvez le diffuser sous certaines conditions.';
 	@override String get debug => 'DEBUG';
-	@override String get sponsorButton => 'Appuyer ici pour me soutenir ou acheter ou acheter plus d\'espace de stockage';
 	@override String get licenseButton => 'Appuyer ici pour plus d\'information de licence';
 	@override String get privacyPolicyButton => 'Appuyez ici pour voir la politique de confidentialité';
 }
@@ -582,10 +576,7 @@ class _Translations$login$ncLoginStep$fr extends Translations$login$ncLoginStep$
 
 	// Translations
 	@override String get whereToStoreData => 'Choisissez où vous souhaitez stocker vos données :';
-	@override String get saberNcServer => 'Le serveur Nextcloud de Saber';
-	@override String get otherNcServer => 'Autre serveur Nextcloud';
 	@override String get serverUrl => 'Adresse du serveur';
-	@override String get loginWithSaber => 'Se connecter avec Saber';
 	@override String get loginWithNextcloud => 'Se connecter avec Nextcloud';
 	@override late final _Translations$login$ncLoginStep$loginFlow$fr loginFlow = _Translations$login$ncLoginStep$loginFlow$fr._(_root);
 }
@@ -651,7 +642,7 @@ class _Translations$profile$faq$2$fr extends Translations$profile$faq$2$en {
 
 	// Translations
 	@override String get q => 'Comment changer mon mot de passe de chiffrement ?';
-	@override String get a => '0. Assurez-vous que la synchronisation soit terminée (regardez la barre de progression sur l\'écran d\'accueil).\n1. Déconnectez-vous de Ping Notes.\n2. Sur le site web du serveur supprimez votre dossier \'Saber\'. Cela supprimera toutes vos notes sur le serveur.\n3. Connectez-vous à nouveau dans Ping Notes. Vous pourrez choisir un nouveau mot de passe de chiffrement à la connexion.\n4. N\'oubliez pas de vous déconnecter et vous re-connecter dans Ping Notes sur votre poste également.';
+	@override String get a => '0. Assurez-vous que la synchronisation soit terminée (regardez la barre de progression sur l\'écran d\'accueil).\n1. Déconnectez-vous de Ping Notes.\n2. Sur le site web du serveur supprimez votre dossier \'Ping Notes\'. Cela supprimera toutes vos notes sur le serveur.\n3. Connectez-vous à nouveau dans Ping Notes. Vous pourrez choisir un nouveau mot de passe de chiffrement à la connexion.\n4. N\'oubliez pas de vous déconnecter et vous re-connecter dans Ping Notes sur votre poste également.';
 }
 
 // Path: profile.faq.3
@@ -662,7 +653,7 @@ class _Translations$profile$faq$3$fr extends Translations$profile$faq$3$en {
 
 	// Translations
 	@override String get q => 'Comment puis-je supprimer mon compte ?';
-	@override String get a => 'Cliquez sur le button "${_root.profile.quickLinks.deleteAccount}" ci-dessus, et connectez-vous si nécessaire.\nSi vous utilisez le serveur Saber officiel, votre compte sera supprimé au bout d\'une semaine . Durant cette période, vous pourrez me contacter à adilhanney@disroot.org pour annuler la suppression.\nSi vous utilisez un autre serveur, il n\'est pas certain que vous puissiez supprimer votre compte dessus : il vous faudra consulter les règles de confidentialité du serveur pour plus d\'informations.';
+	@override String get a => 'Cliquez sur le button "${_root.profile.quickLinks.deleteAccount}" ci-dessus, et connectez-vous si nécessaire.\nSi vous utilisez un autre serveur, il n\'est pas certain que vous puissiez supprimer votre compte dessus : il vous faudra consulter les règles de confidentialité du serveur pour plus d\'informations.';
 }
 
 // Path: editor.toolbar

@@ -147,11 +147,6 @@ class _Translations$login$sl extends Translations$login$en {
 	// Translations
 	@override String get title => 'Prijava';
 	@override late final _Translations$login$form$sl form = _Translations$login$form$sl._(_root);
-	@override TextSpan signup({required InlineSpanBuilder linkToSignup}) => TextSpan(children: [
-		const TextSpan(text: 'Še nimaš računa? '),
-		linkToSignup('Prijavi se zdaj'),
-		const TextSpan(text: '!'),
-	]);
 	@override TextSpan notYou({required InlineSpanBuilder undoLogin}) => TextSpan(children: [
 		const TextSpan(text: 'Nisi ti? '),
 		undoLogin('Izberi drug račun'),
@@ -193,7 +188,6 @@ class _Translations$appInfo$sl extends Translations$appInfo$en {
 	// Translations
 	@override String licenseNotice({required Object buildYear}) => 'Ping Notes  Copyright © 2026-${buildYear}  Paolo Mongini\nBased on Saber  Avtorske pravice © 2022-${buildYear}  Adil Hanney\nTa program je brez kakršnegakoli jamstva. To je prosta programska oprema in vabljeni ste, da jo razširjate pod določenimi pogoji.';
 	@override String get debug => 'RAZROŠČEVANJE';
-	@override String get sponsorButton => 'Dotakni se tukaj, da me sponzoriraš ali kupiš več prostora za shranjevanje';
 	@override String get licenseButton => 'Dotakni se tukaj za več informacij o licenci';
 	@override String get privacyPolicyButton => 'Dotakni se tukaj za ogled politike zasebnosti';
 }
@@ -582,10 +576,7 @@ class _Translations$login$ncLoginStep$sl extends Translations$login$ncLoginStep$
 
 	// Translations
 	@override String get whereToStoreData => 'Izberi, kje želiš shraniti svoje podatke:';
-	@override String get saberNcServer => 'Saberjev Nextcloud strežnik';
-	@override String get otherNcServer => 'Drug Nextcloud strežnik';
 	@override String get serverUrl => 'URL strežnika';
-	@override String get loginWithSaber => 'Prijava v Saber';
 	@override String get loginWithNextcloud => 'Prijava v Nextcloud';
 	@override late final _Translations$login$ncLoginStep$loginFlow$sl loginFlow = _Translations$login$ncLoginStep$loginFlow$sl._(_root);
 }
@@ -651,7 +642,7 @@ class _Translations$profile$faq$2$sl extends Translations$profile$faq$2$en {
 
 	// Translations
 	@override String get q => 'Kako spremenim geslo za šifriranje?';
-	@override String get a => '0. Prepričaj se, da je sinhronizacija končana (glej napredek sinhronizacije na domačem zaslonu).\n1. Odjavi se iz Ping Notes.\n2. Pojdi na spletno stran tvojega strežnika in izbriši mapo \'Saber\'. S tem boš izbrisal vse svoje zapiske s strežnika.\n3. Znova se prijavi v Ping Notes. Pri prijavi lahko izbereš novo geslo za šifriranje.\n4. Ne pozabi se odjaviti in znova prijaviti v Ping Notes tudi na drugih napravah.';
+	@override String get a => '0. Prepričaj se, da je sinhronizacija končana (glej napredek sinhronizacije na domačem zaslonu).\n1. Odjavi se iz Ping Notes.\n2. Pojdi na spletno stran tvojega strežnika in izbriši mapo \'Ping Notes\'. S tem boš izbrisal vse svoje zapiske s strežnika.\n3. Znova se prijavi v Ping Notes. Pri prijavi lahko izbereš novo geslo za šifriranje.\n4. Ne pozabi se odjaviti in znova prijaviti v Ping Notes tudi na drugih napravah.';
 }
 
 // Path: profile.faq.3
@@ -662,7 +653,7 @@ class _Translations$profile$faq$3$sl extends Translations$profile$faq$3$en {
 
 	// Translations
 	@override String get q => 'Kako lahko izbrišem svoj račun?';
-	@override String get a => 'Dotakni se gumba "${_root.profile.quickLinks.deleteAccount}" zgoraj in se po potrebi prijavi.\nČe uporabljaš uradni strežnik Saber, bo tvoj račun izbrisan po 1 tednu odloga. V tem času me lahko kontaktiraš na adilhanney@disroot.org, da prekličeš izbris.\nČe uporabljaš strežnik drugega ponudnika, morda ni možnosti za izbris tvojega računa: za več informacij preberi politiko zasebnosti strežnika.';
+	@override String get a => 'Dotakni se gumba "${_root.profile.quickLinks.deleteAccount}" zgoraj in se po potrebi prijavi.\nČe uporabljaš strežnik drugega ponudnika, morda ni možnosti za izbris tvojega računa: za več informacij preberi politiko zasebnosti strežnika.';
 }
 
 // Path: editor.toolbar

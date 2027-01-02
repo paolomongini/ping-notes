@@ -147,11 +147,6 @@ class _Translations$login$nl extends Translations$login$en {
 	// Translations
 	@override String get title => 'Login';
 	@override late final _Translations$login$form$nl form = _Translations$login$form$nl._(_root);
-	@override TextSpan signup({required InlineSpanBuilder linkToSignup}) => TextSpan(children: [
-		const TextSpan(text: 'Nog geen account? '),
-		linkToSignup('Registreer nu'),
-		const TextSpan(text: '!'),
-	]);
 	@override TextSpan notYou({required InlineSpanBuilder undoLogin}) => TextSpan(children: [
 		const TextSpan(text: 'Niet u? '),
 		undoLogin('Kies een ander account'),
@@ -193,7 +188,6 @@ class _Translations$appInfo$nl extends Translations$appInfo$en {
 	// Translations
 	@override String licenseNotice({required Object buildYear}) => 'Ping Notes  Copyright © 2026-${buildYear}  Paolo Mongini\nBased on Saber  Copyright © 2022-${buildYear}  Adil Hanney\nThis program comes with absolutely no warranty. This is free software, and you are welcome to redistribute it under certain conditions.';
 	@override String get debug => 'DEBUG';
-	@override String get sponsorButton => 'Klik hier om mij te sponsoren of om meer opslag te kopen';
 	@override String get licenseButton => 'Klik hier om meer licentie informatie te zien';
 	@override String get privacyPolicyButton => 'Klik hier voor het privacy policy';
 }
@@ -582,10 +576,7 @@ class _Translations$login$ncLoginStep$nl extends Translations$login$ncLoginStep$
 
 	// Translations
 	@override String get whereToStoreData => 'Kies welke opslag te gebruiken:';
-	@override String get saberNcServer => 'Saber\'s Nextcloud server';
-	@override String get otherNcServer => 'Andere Nextcloud server';
 	@override String get serverUrl => 'Server URL';
-	@override String get loginWithSaber => 'Inloggen met Saber';
 	@override String get loginWithNextcloud => 'Inloggen met Nextcloud';
 	@override late final _Translations$login$ncLoginStep$loginFlow$nl loginFlow = _Translations$login$ncLoginStep$loginFlow$nl._(_root);
 }
@@ -651,7 +642,7 @@ class _Translations$profile$faq$2$nl extends Translations$profile$faq$2$en {
 
 	// Translations
 	@override String get q => 'Hoe verander ik mijn versleutelingswachtwoord?';
-	@override String get a => '0. Zorg dat de synchronisatie voltooid is (zie de voortgang van synchronisatie op het startscherm).\n1. Log uit bij Ping Notes.\n2. Ga naar de website van je server en verwijder je \'Saber\'-map. Dit verwijdert al je notities van de server.\n3. Log weer in op Ping Notes. Je kunt een nieuw encryptiewachtwoord kiezen bij het inloggen.\n4. Vergeet niet uit te loggen en weer in te loggen op Ping Notes op je andere apparaten.';
+	@override String get a => '0. Zorg dat de synchronisatie voltooid is (zie de voortgang van synchronisatie op het startscherm).\n1. Log uit bij Ping Notes.\n2. Ga naar de website van je server en verwijder je \'Ping Notes\'-map. Dit verwijdert al je notities van de server.\n3. Log weer in op Ping Notes. Je kunt een nieuw encryptiewachtwoord kiezen bij het inloggen.\n4. Vergeet niet uit te loggen en weer in te loggen op Ping Notes op je andere apparaten.';
 }
 
 // Path: profile.faq.3
@@ -662,7 +653,7 @@ class _Translations$profile$faq$3$nl extends Translations$profile$faq$3$en {
 
 	// Translations
 	@override String get q => 'Hoe kan ik mijn account verwijderen?';
-	@override String get a => 'Tik op de knop "${_root.profile.quickLinks.deleteAccount}" hierboven en log in indien nodig.\nAls je de officiële Saber-server gebruikt, wordt je account na een periode van 1 week verwijderd. Je kunt me in deze periode op adilhanney@disroot.org contacteren om de verwijdering te annuleren.\nAls je een server van derden gebruikt, is er mogelijk geen optie om je account te verwijderen: je moet het privacybeleid van de server raadplegen voor meer informatie.';
+	@override String get a => 'Tik op de knop "${_root.profile.quickLinks.deleteAccount}" hierboven en log in indien nodig.\nAls je een server van derden gebruikt, is er mogelijk geen optie om je account te verwijderen: je moet het privacybeleid van de server raadplegen voor meer informatie.';
 }
 
 // Path: editor.toolbar

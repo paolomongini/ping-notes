@@ -150,11 +150,6 @@ class _Translations$login$ko extends Translations$login$en {
 	@override late final _Translations$login$ncLoginStep$ko ncLoginStep = _Translations$login$ncLoginStep$ko._(_root);
 	@override late final _Translations$login$encLoginStep$ko encLoginStep = _Translations$login$encLoginStep$ko._(_root);
 	@override String get title => '로그인';
-	@override TextSpan signup({required InlineSpanBuilder linkToSignup}) => TextSpan(children: [
-		const TextSpan(text: '아직 계정이 없으신가요? '),
-		linkToSignup('지금 가입하세요'),
-		const TextSpan(text: '!'),
-	]);
 	@override TextSpan notYou({required InlineSpanBuilder undoLogin}) => TextSpan(children: [
 		const TextSpan(text: '당신이 아니라고요? '),
 		undoLogin('다른 계정 선택'),
@@ -192,7 +187,6 @@ class _Translations$appInfo$ko extends Translations$appInfo$en {
 	// Translations
 	@override String licenseNotice({required Object buildYear}) => 'Ping Notes  Copyright © 2026-${buildYear}  Paolo Mongini\nBased on Saber 저작권 © 2022-${buildYear} Adil Hanney\n본 프로그램은 어떠한 보증도 제공하지 않습니다. 본 소프트웨어는 자유롭게 배포할 수 있으며 특정 조건 하에 재배포가 가능합니다.';
 	@override String get debug => '디버그';
-	@override String get sponsorButton => '여기를 탭하여 저를 후원하거나 더 많은 저장 공간을 구매하세요';
 	@override String get licenseButton => '여기를 탭하여 더 많은 라이선스 정보를 확인하세요';
 	@override String get privacyPolicyButton => '개인정보 처리방침을 보려면 여기를 탭하세요';
 }
@@ -582,10 +576,7 @@ class _Translations$login$ncLoginStep$ko extends Translations$login$ncLoginStep$
 	// Translations
 	@override late final _Translations$login$ncLoginStep$loginFlow$ko loginFlow = _Translations$login$ncLoginStep$loginFlow$ko._(_root);
 	@override String get whereToStoreData => '데이터를 어디에 저장할지 선택하세요:';
-	@override String get saberNcServer => 'Saber의 Nextcloud 서버';
-	@override String get otherNcServer => '다른 Nextcloud 서버';
 	@override String get serverUrl => '서버 URL';
-	@override String get loginWithSaber => 'Saber로 로그인하기';
 	@override String get loginWithNextcloud => 'Nextcloud로 로그인하기';
 }
 
@@ -650,7 +641,7 @@ class _Translations$profile$faq$2$ko extends Translations$profile$faq$2$en {
 
 	// Translations
 	@override String get q => '암호화 비밀번호를 변경하려면 어떻게 해야 하나요?';
-	@override String get a => '0. 동기화가 완료되었는지 확인하세요 (홈 화면에서 동기화 진행 상황을 확인하세요).\n1. Ping Notes에서 로그아웃합니다.\n2. 서버 웹사이트로 이동하여 \'Saber\' 폴더를 삭제합니다. 이렇게 하면 서버의 모든 메모가 삭제됩니다.\n3. Ping Notes에 다시 로그인합니다. 로그인할 때 새 암호화를 선택할 수 있습니다.\n4. 다른 기기에서도 Ping Notes에서 로그아웃했다가 다시 로그인하는 것을 잊지 마세요.';
+	@override String get a => '0. 동기화가 완료되었는지 확인하세요 (홈 화면에서 동기화 진행 상황을 확인하세요).\n1. Ping Notes에서 로그아웃합니다.\n2. 서버 웹사이트로 이동하여 \'Ping Notes\' 폴더를 삭제합니다. 이렇게 하면 서버의 모든 메모가 삭제됩니다.\n3. Ping Notes에 다시 로그인합니다. 로그인할 때 새 암호화를 선택할 수 있습니다.\n4. 다른 기기에서도 Ping Notes에서 로그아웃했다가 다시 로그인하는 것을 잊지 마세요.';
 }
 
 // Path: profile.faq.3
@@ -661,7 +652,7 @@ class _Translations$profile$faq$3$ko extends Translations$profile$faq$3$en {
 
 	// Translations
 	@override String get q => '계정을 삭제하려면 어떻게 해야 하나요?';
-	@override String get a => '위의 "${_root.profile.quickLinks.deleteAccount}" 버튼을 탭하고 필요한 경우 로그인하세요.\n공식 Saber 서버를 사용 중인 경우, 1주일의 유예 기간이 지난 후 계정이 삭제됩니다. 이 기간 동안 adilhanney@disroot.org로 연락하여 삭제를 취소할 수 있습니다.\n제3자 서버를 사용하는 경우 계정을 삭제하는 옵션이 없을 수도 있습니다. 자세한 내용은 해당 서버의 개인정보 처리방침을 참조해야 합니다.';
+	@override String get a => '위의 "${_root.profile.quickLinks.deleteAccount}" 버튼을 탭하고 필요한 경우 로그인하세요.\n제3자 서버를 사용하는 경우 계정을 삭제하는 옵션이 없을 수도 있습니다. 자세한 내용은 해당 서버의 개인정보 처리방침을 참조해야 합니다.';
 }
 
 // Path: editor.toolbar

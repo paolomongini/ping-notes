@@ -4,8 +4,6 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ping_notes/components/misc/faq.dart';
-import 'package:ping_notes/data/extensions/string_extensions.dart';
-import 'package:ping_notes/data/nextcloud/nextcloud_client_extension.dart';
 import 'package:ping_notes/data/prefs.dart';
 import 'package:ping_notes/data/quota.dart';
 import 'package:ping_notes/i18n/strings.g.dart';
@@ -42,11 +40,7 @@ class DoneLoginStep extends StatelessWidget {
         ? (screenWidth - width) / 2
         : 16.0;
     final quota = stows.lastStorageQuota.value;
-    final serverName =
-        stows.url.value.ifNotEmpty ?? t.login.ncLoginStep.saberNcServer;
-    late final serverUri = stows.url.value.isEmpty
-        ? NextcloudClientExtension.defaultNextcloudUri
-        : Uri.parse(stows.url.value);
+    final serverUri = stows.url.value;
     return MediaQuery.removeViewPadding(
       context: context,
       child: ListView(
@@ -70,14 +64,7 @@ class DoneLoginStep extends StatelessWidget {
           Row(
             children: [
               if (stows.pfp.value == null)
-                if (stows.url.value.isEmpty)
-                  SvgPicture.asset(
-                    'assets/images/saber-logo.svg',
-                    width: 32,
-                    height: 32,
-                  )
-                else
-                  const Icon(Icons.account_circle, size: 32)
+                const Icon(Icons.account_circle, size: 32)
               else
                 Image.memory(stows.pfp.value!, width: 32, height: 32),
               const SizedBox(width: 16),
@@ -101,7 +88,7 @@ class DoneLoginStep extends StatelessWidget {
           ElevatedButton(onPressed: _logout, child: Text(t.profile.logout)),
           const SizedBox(height: 32),
           Text(t.profile.connectedTo, style: const TextStyle(height: 0.8)),
-          Text(serverName, style: textTheme.headlineSmall),
+          Text(serverUri, style: textTheme.headlineSmall),
           const SizedBox(height: 4),
           Row(
             children: [
@@ -110,7 +97,7 @@ class DoneLoginStep extends StatelessWidget {
                 child: ElevatedButton(
                   onPressed: () {
                     log.info('Opening URL: $serverUri');
-                    launchUrl(serverUri);
+                    launchUrl(Uri.parse(serverUri));
                   },
                   child: Text(t.profile.quickLinks.serverHomepage),
                 ),

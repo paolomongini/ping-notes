@@ -147,11 +147,6 @@ class Translations$login$zh_Hant_TW extends Translations$login$en {
 	// Translations
 	@override String get title => '登入';
 	@override late final Translations$login$form$zh_Hant_TW form = Translations$login$form$zh_Hant_TW.internal(_root);
-	@override TextSpan signup({required InlineSpanBuilder linkToSignup}) => TextSpan(children: [
-		const TextSpan(text: '還沒有帳號？ '),
-		linkToSignup('立即註冊'),
-		const TextSpan(text: '！'),
-	]);
 	@override TextSpan notYou({required InlineSpanBuilder undoLogin}) => TextSpan(children: [
 		const TextSpan(text: '不是你？ '),
 		undoLogin('選擇另一個帳號'),
@@ -193,7 +188,6 @@ class Translations$appInfo$zh_Hant_TW extends Translations$appInfo$en {
 	// Translations
 	@override String licenseNotice({required Object buildYear}) => 'Ping Notes  Copyright © 2026-${buildYear}  Paolo Mongini\nBased on Saber  版權所有 © 2022-${buildYear}  Adil Hanney\n本程式不提供任何形式的保證。這是一款自由軟體，您可在特定條件下自由轉散發。';
 	@override String get debug => 'DEBUG';
-	@override String get sponsorButton => '點擊此處贊助我或購買更多儲存空間';
 	@override String get licenseButton => '點擊此處檢視更多授權條款資訊';
 	@override String get privacyPolicyButton => '點擊此處檢視隱私權政策';
 }
@@ -582,10 +576,7 @@ class Translations$login$ncLoginStep$zh_Hant_TW extends Translations$login$ncLog
 
 	// Translations
 	@override String get whereToStoreData => '選擇您要儲存資料的位置：';
-	@override String get saberNcServer => 'Saber 的 Nextcloud 伺服器';
-	@override String get otherNcServer => '其他 Nextcloud 伺服器';
 	@override String get serverUrl => '伺服器網址';
-	@override String get loginWithSaber => '使用 Saber 登入';
 	@override String get loginWithNextcloud => '使用 Nextcloud 登入';
 	@override late final Translations$login$ncLoginStep$loginFlow$zh_Hant_TW loginFlow = Translations$login$ncLoginStep$loginFlow$zh_Hant_TW.internal(_root);
 }
@@ -651,7 +642,7 @@ class Translations$profile$faq$2$zh_Hant_TW extends Translations$profile$faq$2$e
 
 	// Translations
 	@override String get q => '如何變更我的加密密碼？';
-	@override String get a => '0. 確定同步處理已完成（請參閱主畫面上的同步處理進度）。\n1. 登出 Ping Notes，在登出前確保同步已經完成，這樣您就不會丟失任何資料（在主畫面上可以看到同步進度）。\n2. 進入您的伺服器網站並登入，刪除「Saber」資料夾，這將從伺服器上刪除您所有的筆記。\n3. 重新登入 Ping Notes，您可以在登入時選擇一個新的加密密碼。\n4. 也不要忘記在您的其他裝置上登出並重新登入 Ping Notes。';
+	@override String get a => '0. 確定同步處理已完成（請參閱主畫面上的同步處理進度）。\n1. 登出 Ping Notes，在登出前確保同步已經完成，這樣您就不會丟失任何資料（在主畫面上可以看到同步進度）。\n2. 進入您的伺服器網站並登入，刪除「Ping Notes」資料夾，這將從伺服器上刪除您所有的筆記。\n3. 重新登入 Ping Notes，您可以在登入時選擇一個新的加密密碼。\n4. 也不要忘記在您的其他裝置上登出並重新登入 Ping Notes。';
 }
 
 // Path: profile.faq.3
@@ -662,7 +653,7 @@ class Translations$profile$faq$3$zh_Hant_TW extends Translations$profile$faq$3$e
 
 	// Translations
 	@override String get q => '如何刪除我的帳號？';
-	@override String get a => '點選上面的「${_root.profile.quickLinks.deleteAccount}」按鈕，如果需要請登入。\n如果您使用的是官方 Saber 伺服器，您的帳戶將在一週的寬限期後被刪除，您可以在此期間用電子郵件聯絡我：adilhanney@disroot.org，以取消刪除。\n如果您使用的是第三方伺服器，則可能沒有刪除帳號的選項，您需要檢視伺服器的隱私權政策以了解更多資訊。';
+	@override String get a => '點選上面的「${_root.profile.quickLinks.deleteAccount}」按鈕，如果需要請登入。\n如果您使用的是第三方伺服器，則可能沒有刪除帳號的選項，您需要檢視伺服器的隱私權政策以了解更多資訊。';
 }
 
 // Path: editor.toolbar

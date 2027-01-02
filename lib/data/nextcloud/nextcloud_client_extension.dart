@@ -13,10 +13,6 @@ import 'package:ping_notes/data/prefs.dart';
 import 'package:ping_notes/data/version.dart';
 
 extension NextcloudClientExtension on NextcloudClient {
-  static final Uri defaultNextcloudUri = Uri.parse(
-    'https://nc.saber.adil.hanney.org',
-  );
-
   static final userAgent =
       'PingNotes/$buildName '
       '(${Platform.operatingSystem}) '
@@ -24,9 +20,9 @@ extension NextcloudClientExtension on NextcloudClient {
   static IOClient newHttpClient() =>
       IOClient(HttpClient()..userAgent = userAgent);
 
-  /// The folder on the server. Ping: it keeps Saber's name, since the key
-  /// that decrypts the notes already there is in it.
-  static const appRootDirectoryPrefix = 'Saber';
+  /// The folder on the server. Ping: not the one of Saber, so that the two apps
+  /// never write over the same notes and the same key.
+  static const appRootDirectoryPrefix = 'Ping Notes';
   static const configFileName = 'config.sbc';
   static final configFileUri = PathUri.parse(
     '$appRootDirectoryPrefix/$configFileName',
@@ -44,7 +40,7 @@ extension NextcloudClientExtension on NextcloudClient {
     final ncPassword = stows.ncPassword.value;
 
     final client = NextcloudClient(
-      url.isNotEmpty ? Uri.parse(url) : defaultNextcloudUri,
+      Uri.parse(url),
       loginName: username,
       password: ncPassword,
       appPassword: ncPassword,

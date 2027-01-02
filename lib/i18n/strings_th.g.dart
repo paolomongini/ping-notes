@@ -147,11 +147,6 @@ class _Translations$login$th extends Translations$login$en {
 	// Translations
 	@override String get title => 'เข้าสู่ระบบ';
 	@override late final _Translations$login$form$th form = _Translations$login$form$th._(_root);
-	@override TextSpan signup({required InlineSpanBuilder linkToSignup}) => TextSpan(children: [
-		const TextSpan(text: 'ยังไม่มีบัญชีใช่ไหม? '),
-		linkToSignup('สมัครตอนนี้'),
-		const TextSpan(text: '!'),
-	]);
 	@override TextSpan notYou({required InlineSpanBuilder undoLogin}) => TextSpan(children: [
 		const TextSpan(text: 'ไม่ใช่คุณใช่ไหม? '),
 		undoLogin('เลือกบัญชีอื่น'),
@@ -192,7 +187,6 @@ class _Translations$appInfo$th extends Translations$appInfo$en {
 	// Translations
 	@override String licenseNotice({required Object buildYear}) => 'Ping Notes  Copyright © 2026-${buildYear}  Paolo Mongini\nBased on สงวนลิขสิทธิ์ Saber © 2022-${buildYear} Adil Hanney\nโปรแกรมนี้ไม่มีการรับประกันใดๆ ทั้งสิ้น นี่คือซอฟต์แวร์ฟรี และคุณสามารถแจกจ่ายต่อได้ภายใต้เงื่อนไขบางประการ';
 	@override String get debug => 'แก้ไขข้อผิดพลาด';
-	@override String get sponsorButton => 'คลิกที่นี่เพื่อสนับสนุนฉัน หรือซื้อพื้นที่จัดเก็บเพิ่มเติม';
 	@override String get licenseButton => 'คลิกที่นี่เพื่อดูข้อมูลใบอนุญาตเพิ่มเติม';
 	@override String get privacyPolicyButton => 'แตะที่นี่เพื่อดูนโยบายความเป็นส่วนตัว';
 }
@@ -581,10 +575,7 @@ class _Translations$login$ncLoginStep$th extends Translations$login$ncLoginStep$
 
 	// Translations
 	@override String get whereToStoreData => 'เลือกตำแหน่งที่ต้องการจัดเก็บข้อมูล:';
-	@override String get saberNcServer => 'เซิร์ฟเวอร์ Nextcloud ของ Saber';
-	@override String get otherNcServer => 'เซิร์ฟเวอร์ Nextcloud อื่นๆ';
 	@override String get serverUrl => 'URL เซิร์ฟเวอร์';
-	@override String get loginWithSaber => 'เข้าสู่ระบบด้วย Saber';
 	@override String get loginWithNextcloud => 'เข้าสู่ระบบด้วย Nextcloud';
 	@override late final _Translations$login$ncLoginStep$loginFlow$th loginFlow = _Translations$login$ncLoginStep$loginFlow$th._(_root);
 }
@@ -650,7 +641,7 @@ class _Translations$profile$faq$2$th extends Translations$profile$faq$2$en {
 
 	// Translations
 	@override String get q => 'ฉันจะเปลี่ยนรหัสผ่านเข้ารหัสได้อย่างไร?';
-	@override String get a => '0. ตรวจสอบให้แน่ใจว่าการซิงค์เสร็จสมบูรณ์แล้ว (ดูความคืบหน้าการซิงค์บนหน้าจอหลัก)\n1. ออกจากระบบ Ping Notes\n2. ไปที่เว็บไซต์เซิร์ฟเวอร์ของคุณและลบโฟลเดอร์ \'Saber\' การทำเช่นนี้จะลบโน้ตทั้งหมดของคุณออกจากเซิร์ฟเวอร์\n3. เข้าสู่ระบบ Ping Notes อีกครั้ง คุณสามารถเลือกรหัสผ่านการเข้ารหัสใหม่ได้เมื่อเข้าสู่ระบบ\n4. อย่าลืมออกจากระบบและเข้าสู่ระบบ Ping Notes บนอุปกรณ์อื่นๆ ของคุณ';
+	@override String get a => '0. ตรวจสอบให้แน่ใจว่าการซิงค์เสร็จสมบูรณ์แล้ว (ดูความคืบหน้าการซิงค์บนหน้าจอหลัก)\n1. ออกจากระบบ Ping Notes\n2. ไปที่เว็บไซต์เซิร์ฟเวอร์ของคุณและลบโฟลเดอร์ \'Ping Notes\' การทำเช่นนี้จะลบโน้ตทั้งหมดของคุณออกจากเซิร์ฟเวอร์\n3. เข้าสู่ระบบ Ping Notes อีกครั้ง คุณสามารถเลือกรหัสผ่านการเข้ารหัสใหม่ได้เมื่อเข้าสู่ระบบ\n4. อย่าลืมออกจากระบบและเข้าสู่ระบบ Ping Notes บนอุปกรณ์อื่นๆ ของคุณ';
 }
 
 // Path: profile.faq.3
@@ -661,7 +652,7 @@ class _Translations$profile$faq$3$th extends Translations$profile$faq$3$en {
 
 	// Translations
 	@override String get q => 'ฉันจะลบบัญชีของฉันได้อย่างไร?';
-	@override String get a => 'แตะที่ปุ่ม "${_root.profile.quickLinks.deleteAccount}" ด้านบน แล้วล็อกอินหากจำเป็น\nหากคุณใช้เซิร์ฟเวอร์ Saber อย่างเป็นทางการ บัญชีของคุณจะถูกลบหลังจาก 1 สัปดาห์ คุณสามารถติดต่อได้ที่ adilhanney@disroot.org ในช่วงเวลานี้เพื่อยกเลิกการลบ\nหากคุณใช้เซิร์ฟเวอร์ของบุคคลที่สาม อาจไม่มีตัวเลือกในการลบบัญชีของคุณ คุณจะต้องตรวจสอบนโยบายความเป็นส่วนตัวของเซิร์ฟเวอร์เพื่อดูข้อมูลเพิ่มเติม';
+	@override String get a => 'แตะที่ปุ่ม "${_root.profile.quickLinks.deleteAccount}" ด้านบน แล้วล็อกอินหากจำเป็น\nหากคุณใช้เซิร์ฟเวอร์ของบุคคลที่สาม อาจไม่มีตัวเลือกในการลบบัญชีของคุณ คุณจะต้องตรวจสอบนโยบายความเป็นส่วนตัวของเซิร์ฟเวอร์เพื่อดูข้อมูลเพิ่มเติม';
 }
 
 // Path: editor.toolbar

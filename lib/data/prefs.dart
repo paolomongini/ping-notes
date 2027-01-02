@@ -73,6 +73,7 @@ class Stows {
   /// Whether the user is logged in and has provided both passwords.
   /// Please ensure that the relevant Prefs are loaded before using this.
   bool get loggedIn =>
+      url.value.isNotEmpty &&
       username.value.isNotEmpty &&
       ncPassword.value.isNotEmpty &&
       encPassword.value.isNotEmpty;

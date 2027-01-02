@@ -189,7 +189,6 @@ login:
   title: ログイン
   form:
     agreeToPrivacyPolicy(rich): ログインすることにより、${linkToPrivacyPolicy(プライベートポリシー)}に同意したものとみなされます。
-  signup(rich): まだアカウントをお持ちでないですか？ ${linkToSignup(今すぐ登録)}!
   notYou(rich): お問い合わせ ${undoLogin(別のアカウントを選択)}.
   status:
     loggedOut: ログアウト
@@ -199,10 +198,7 @@ login:
     loggedIn: Nextcloudでログイン
   ncLoginStep:
     whereToStoreData: "データを保存する場所を選択してください:"
-    saberNcServer: Saber の Nextcloud サーバー
-    otherNcServer: その他のNextcloudサーバー
     serverUrl: サーバーのURL
-    loginWithSaber: Saber にログイン
     loginWithNextcloud: Nextcloudでログイン
     loginFlow:
       pleaseAuthorize: Ping Notes に登録して、あなたのNextcloudアカウントにアクセスしてください
@@ -239,11 +235,11 @@ profile:
   - q: 暗号化パスワードの変更方法を教えてください。
     a: |-
       1. Ping Notesからログアウトする。データが失われないように、ログアウトする前に同期が完了していることを確認してください（ホーム画面で同期の進行状況を確認できます）。
-      2. サーバーのウェブサイトにアクセスし、「Saber」フォルダを削除してください。これにより、サーバーからすべてのメモが削除されます。
+      2. サーバーのウェブサイトにアクセスし、「Ping Notes」フォルダを削除してください。これにより、サーバーからすべてのメモが削除されます。
       3. セーバーに再ログインする。ログイン時に新しい暗号化パスワードを選択できます。
       4. 他のデバイスでもログアウトしてログインし直すことをお忘れなく。
   - q: アカウントを削除するにはどうすればよいですか？
-    a: "上部の\"@:profile.quickLinks.deleteAccount\"ボタンをタップし、必要であればログインしてください。Saber公式サーバーを利用している場合、1週間の猶予期間の後にアカウントが削除されます。この期間中であれば、adilhanney@disroot.orgまでご連絡いただければ、削除を取り消すことが可能です。サードパーティのサーバーをご利用の場合、アカウントを削除するオプションがない場合があります。詳細については、ご利用のサーバープライバシーポリシーをご確認ください。"
+    a: "上部の\"@:profile.quickLinks.deleteAccount\"ボタンをタップし、必要であればログインしてください。サードパーティのサーバーをご利用の場合、アカウントを削除するオプションがない場合があります。詳細については、ご利用のサーバープライバシーポリシーをご確認ください。"
   quotaUsageUncapped(OUTDATED): $used を使用しています
 appInfo:
   licenseNotice: |-
@@ -251,7 +247,6 @@ appInfo:
     Based on Saber  Copyright © 2022-$buildYear  Adil Hanney
     このプログラムには一切の保証がありません。これはフリーソフトウェアであり、一定の条件下で再配布することを歓迎します。
   debug: デバッグ
-  sponsorButton: 私のスポンサーになる、またはストレージを購入する際は、ここをタップしてください。
   licenseButton: ライセンス情報を見るには、ここをタップして
   privacyPolicyButton: プライバシーポリシーを見るには、ここをタップして
 update:

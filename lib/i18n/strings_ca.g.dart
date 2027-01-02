@@ -150,11 +150,6 @@ class _Translations$login$ca extends Translations$login$en {
 	@override late final _Translations$login$ncLoginStep$ca ncLoginStep = _Translations$login$ncLoginStep$ca._(_root);
 	@override late final _Translations$login$encLoginStep$ca encLoginStep = _Translations$login$encLoginStep$ca._(_root);
 	@override String get title => 'Inloguin';
-	@override TextSpan signup({required InlineSpanBuilder linkToSignup}) => TextSpan(children: [
-		const TextSpan(text: 'No tens aún? '),
-		linkToSignup('Registra\'t-te ara'),
-		const TextSpan(text: '.'),
-	]);
 	@override TextSpan notYou({required InlineSpanBuilder undoLogin}) => TextSpan(children: [
 		const TextSpan(text: 'No tu? '),
 		undoLogin('Elegir otra cuenta'),
@@ -190,7 +185,6 @@ class _Translations$appInfo$ca extends Translations$appInfo$en {
 	// Translations
 	@override String licenseNotice({required Object buildYear}) => 'Ping Notes  Copyright © 2026-${buildYear}  Paolo Mongini\nBased on Saber  Copyright © 2022-${buildYear}  Adil Hanney\nAquest programa no compta amb cap garantia. És programari lliure, i estàs en el teu dret de distribuir-ho sota certes condicions.';
 	@override String get debug => 'DEBUG';
-	@override String get sponsorButton => 'Prem aquí per a mostrar-me el teu suport o ampliar l\'emmagatzematge';
 	@override String get licenseButton => 'Prem aquí per a més informació sobre la llicència';
 	@override String get privacyPolicyButton => 'Prem aquí per a consultar la política de privacitat';
 }
@@ -580,10 +574,7 @@ class _Translations$login$ncLoginStep$ca extends Translations$login$ncLoginStep$
 	// Translations
 	@override late final _Translations$login$ncLoginStep$loginFlow$ca loginFlow = _Translations$login$ncLoginStep$loginFlow$ca._(_root);
 	@override String get whereToStoreData => 'Escollreu on où voleu guardar els teus dades:';
-	@override String get saberNcServer => 'Serveur Nextcloud de Saber';
-	@override String get otherNcServer => 'Un servidor Nextcloud';
 	@override String get serverUrl => 'URL del servidor';
-	@override String get loginWithSaber => 'Inglesar amb Saber';
 	@override String get loginWithNextcloud => 'Inglesar amb Nextcloud';
 }
 

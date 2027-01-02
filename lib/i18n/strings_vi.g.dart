@@ -147,11 +147,6 @@ class _Translations$login$vi extends Translations$login$en {
 	// Translations
 	@override String get title => 'Đăng nhập';
 	@override late final _Translations$login$form$vi form = _Translations$login$form$vi._(_root);
-	@override TextSpan signup({required InlineSpanBuilder linkToSignup}) => TextSpan(children: [
-		const TextSpan(text: 'Chưa có tài khoản? '),
-		linkToSignup('Sign up now'),
-		const TextSpan(text: '!'),
-	]);
 	@override TextSpan notYou({required InlineSpanBuilder undoLogin}) => TextSpan(children: [
 		const TextSpan(text: 'Không phải bạn? '),
 		undoLogin('Choose another account'),
@@ -193,7 +188,6 @@ class _Translations$appInfo$vi extends Translations$appInfo$en {
 	// Translations
 	@override String licenseNotice({required Object buildYear}) => 'Ping Notes  Copyright © 2026-${buildYear}  Paolo Mongini\nBased on Saber  Copyright © 2022-${buildYear}  Adil Hanney\nỨng dụng này không được bảo hành. Đây là phần mềm tự do, và bạn được chia sẻ lại nó theo các điều kiện nhất định.';
 	@override String get debug => 'DEBUG';
-	@override String get sponsorButton => 'Nhấn vào đây để mua cho tôi một ly cà phê hoặc mua thêm dung lượng lưu trữ';
 	@override String get licenseButton => 'Nhấn vào đây để xem thêm thông tin bản quyền';
 	@override String get privacyPolicyButton => 'Nhấn vào đây để xem chính sách quyền riêng tư';
 }
@@ -582,10 +576,7 @@ class _Translations$login$ncLoginStep$vi extends Translations$login$ncLoginStep$
 
 	// Translations
 	@override String get whereToStoreData => 'Chọn nơi lưu trữ dữ liệu của bạn:';
-	@override String get saberNcServer => 'Máy chủ Nextcloud của Saber';
-	@override String get otherNcServer => 'Các máy chủ Nextcloud khác';
 	@override String get serverUrl => 'Đường dẫn máy chủ';
-	@override String get loginWithSaber => 'Đăng nhập bằng Saber';
 	@override String get loginWithNextcloud => 'Đăng nhập bằng Nextcloud';
 	@override late final _Translations$login$ncLoginStep$loginFlow$vi loginFlow = _Translations$login$ncLoginStep$loginFlow$vi._(_root);
 }
@@ -651,7 +642,7 @@ class _Translations$profile$faq$2$vi extends Translations$profile$faq$2$en {
 
 	// Translations
 	@override String get q => 'Làm sao để thay đổi mật khẩu mã hóa?';
-	@override String get a => '0. Hãy đảm bảo quá trình đồng bộ đã hoàn tất (kiểm tra tiến trình đồng bộ tại màn hình chính).\n1. Đăng xuất khỏi Ping Notes.\n2. Truy cập vào trang web máy chủ của bạn và xóa thư mục \'Saber\'. Thao tác này sẽ xóa tất cả ghi chú của bạn khỏi máy chủ.\n3. Đăng nhập lại vào Ping Notes. Bạn có thể chọn một mật khẩu mã hóa mới khi đăng nhập.\n4. Đừng quên đăng xuất và đăng nhập lại vào Ping Notes trên các thiết bị khác của bạn nữa nhé.';
+	@override String get a => '0. Hãy đảm bảo quá trình đồng bộ đã hoàn tất (kiểm tra tiến trình đồng bộ tại màn hình chính).\n1. Đăng xuất khỏi Ping Notes.\n2. Truy cập vào trang web máy chủ của bạn và xóa thư mục \'Ping Notes\'. Thao tác này sẽ xóa tất cả ghi chú của bạn khỏi máy chủ.\n3. Đăng nhập lại vào Ping Notes. Bạn có thể chọn một mật khẩu mã hóa mới khi đăng nhập.\n4. Đừng quên đăng xuất và đăng nhập lại vào Ping Notes trên các thiết bị khác của bạn nữa nhé.';
 }
 
 // Path: profile.faq.3
@@ -662,7 +653,7 @@ class _Translations$profile$faq$3$vi extends Translations$profile$faq$3$en {
 
 	// Translations
 	@override String get q => 'Làm sao để xóa tài khoản của tôi?';
-	@override String get a => 'Nhấn vào "${_root.profile.quickLinks.deleteAccount}" ở trên và đăng nhập nếu được yêu cầu.\nNếu bạn đang sử dụng máy chủ chính thức của Saber, tài khoản của bạn sẽ được xóa sau thời gian chờ 1 tuần. Trong khoảng thời gian này, bạn có thể liên hệ với tôi qua địa chỉ adilhanney@disroot.org để hủy yêu cầu xóa.\nNếu bạn đang sử dụng máy chủ của bên thứ ba, có thể sẽ không có tùy chọn xóa tài khoản: bạn sẽ cần tham khảo chính sách quyền riêng tư của máy chủ đó để biết thêm thông tin.';
+	@override String get a => 'Nhấn vào "${_root.profile.quickLinks.deleteAccount}" ở trên và đăng nhập nếu được yêu cầu.\nNếu bạn đang sử dụng máy chủ của bên thứ ba, có thể sẽ không có tùy chọn xóa tài khoản: bạn sẽ cần tham khảo chính sách quyền riêng tư của máy chủ đó để biết thêm thông tin.';
 }
 
 // Path: editor.toolbar

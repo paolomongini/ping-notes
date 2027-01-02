@@ -99,8 +99,10 @@ void main() {
     });
   });
 
-  test('on Nextcloud the folder keeps its name: the key to read the notes '
-      'is in it', () {
-    expect(NextcloudClientExtension.configFileUri.path, 'Saber/config.sbc');
+  test('on Nextcloud the folder is not the one of Saber', () {
+    expect(
+      NextcloudClientExtension.configFileUri.path,
+      'Ping Notes/config.sbc',
+    );
   });
 }

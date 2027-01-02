@@ -189,7 +189,6 @@ login:
   title: Giriş yap
   form:
     agreeToPrivacyPolicy(rich): Giriş yaparak ${linkToPrivacyPolicy(Gizlilik Politikasını)} kabul edersiniz.
-  signup(rich): Henüz hesabınız yok mu? ${linkToSignup(Hesap oluşturmak için tıklayın)}!
   notYou(rich): Siz değil misiniz? ${undoLogin(Başka bir hesap seçin)}.
   status:
     loggedOut: Çıkış yapıldı
@@ -199,10 +198,7 @@ login:
     loggedIn: Nextcloud'a giriş yapıldı
   ncLoginStep:
     whereToStoreData: "Verilerinizi nerede saklamak istediğinizi seçin:"
-    saberNcServer: Saber'ın resmi Nextcloud sunucus
-    otherNcServer: Diğer Nextcloud sunucusu
     serverUrl: Sunucu URL'i
-    loginWithSaber: Saber ile giriş yap
     loginWithNextcloud: Nextcloud ile giriş yap
     loginFlow:
       pleaseAuthorize: Lütfen Ping Notes'ın Nextcloud hesabınıza erişmesine izin verin
@@ -245,13 +241,12 @@ profile:
   - q: Şifreleme parolamı nasıl değiştirebilirim?
     a: |-
       "1. Ping Notes'dan çıkış yap. Veri kaybı yaşamamak için çıkış yapmadan önce senkronizasyonun tamamlandığından emin olun (ana sayfada senkronizasyon ilerlemesini görebilirsiniz)."
-      2. Sunucu websitesine gidin ve 'Saber' klasörünü silin. Bu sunucudaki tüm notları silecek.
+      2. Sunucu websitesine gidin ve 'Ping Notes' klasörünü silin. Bu sunucudaki tüm notları silecek.
       "3. Ping Notes'a giriş yap. Tekrar giriş yaparken yeni şifreleme parolanızı belirleyebilirsiniz.
       4. Diğer cihazlarınızda da Ping Notes'dan çıkış yapıp tekrar giriş yapmayı unutmayın.
   - q: Hesabımı nasıl silebilirim?
     a: |-
       Üstte yer alan "@:profile.quickLinks.deleteAccount" butonuna tıklayın, gerekirse giriş yapın.
-      Eğer resmi Saber sunucusunu kullanıyorsanız hesabınız 1 haftalık bekleme süresinden sonra silinecek. adilhanney@disroot.org adresinden benimle iletişime geçerek silinme talebini iptal edebilirsiniz.
       Eğer üçüncü parti bir sunucu kullanıyorsanız hesabınızı silme seçeneği sunulmuyor olabilir: daha fazla bilgi için ilgili sunucunun gizlilik politikasını inceleyin.
 appInfo:
   licenseNotice: |-
@@ -260,7 +255,6 @@ appInfo:
     Bu program hiçbir şeyi garanti etmez ve güvence vermez.
     Bu program özgür (free) bir yazılımdır ve belli koşullar sağlandığında yeniden dağıtıma müsaittir.
   debug: DEBUG
-  sponsorButton: Beni sponsorlamak veya daha fazla alan satın almak için buraya tıkla
   licenseButton: Lisans bilgisinin detaylarını görmek için buraya tıkla
   privacyPolicyButton: Gizlilik Politikasını görmek için buraya tıkla
 update:

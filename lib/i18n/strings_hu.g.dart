@@ -147,11 +147,6 @@ class _Translations$login$hu extends Translations$login$en {
 	// Translations
 	@override String get title => 'Bejelentkezés';
 	@override late final _Translations$login$form$hu form = _Translations$login$form$hu._(_root);
-	@override TextSpan signup({required InlineSpanBuilder linkToSignup}) => TextSpan(children: [
-		const TextSpan(text: 'Még nincsen fiókja? '),
-		linkToSignup('Regisztrálás'),
-		const TextSpan(text: '!'),
-	]);
 	@override TextSpan notYou({required InlineSpanBuilder undoLogin}) => TextSpan(children: [
 		const TextSpan(text: 'Nem Ön az? '),
 		undoLogin('Fiókváltás'),
@@ -193,7 +188,6 @@ class _Translations$appInfo$hu extends Translations$appInfo$en {
 	// Translations
 	@override String licenseNotice({required Object buildYear}) => 'Ping Notes  Copyright © 2026-${buildYear}  Paolo Mongini\nBased on Saber Copyright © 2022-${buildYear} Adil Hanney\nEz a program nem tartalmaz semmilyen garanciát. Ez egy szabad szoftver, és bizonyos feltételek mellett szabadon terjeszthető.';
 	@override String get debug => 'DEBUG';
-	@override String get sponsorButton => 'Ide kattintva támogathat engem vagy vásárolhat több tárhelyet';
 	@override String get licenseButton => 'További licencinformációk megtekintéséhez kattintson ide';
 	@override String get privacyPolicyButton => 'Kattintson ide az adatvédelmi nyilatkozat megtekintéséhez';
 }
@@ -582,10 +576,7 @@ class _Translations$login$ncLoginStep$hu extends Translations$login$ncLoginStep$
 
 	// Translations
 	@override String get whereToStoreData => 'Válassza ki, hol szeretné tárolni az adatait:';
-	@override String get saberNcServer => 'A Saber Nextcloud szervere';
-	@override String get otherNcServer => 'Másik Nextcloud szerver';
 	@override String get serverUrl => 'Szerver URL';
-	@override String get loginWithSaber => 'Bejelentkezés Saber-rel';
 	@override String get loginWithNextcloud => 'Bejelentkezés Nextcloud-dal';
 	@override late final _Translations$login$ncLoginStep$loginFlow$hu loginFlow = _Translations$login$ncLoginStep$loginFlow$hu._(_root);
 }
@@ -651,7 +642,7 @@ class _Translations$profile$faq$2$hu extends Translations$profile$faq$2$en {
 
 	// Translations
 	@override String get q => 'Hogyan változtatom meg a titkosítási jelszavamat?';
-	@override String get a => '0. Győződjön meg arról, hogy a szinkronizálás befejeződött (a szinkronizálás állapotát a kezdőképernyőn láthatja).\n1. Jelentkezzen ki a Ping Notes.\n2. Nyissa meg a szerver weboldalát, és törölje a „Saber” mappát. Ez minden jegyzetét törli a szerverről.\n3. Jelentkezzen be újra a Ping Notes. Bejelentkezéskor új titkosítási jelszót választhat.\n4. Ne felejtkezzen el kijelentkezni, majd újra bejelentkezni a Ping Notes a többi eszközén is.';
+	@override String get a => '0. Győződjön meg arról, hogy a szinkronizálás befejeződött (a szinkronizálás állapotát a kezdőképernyőn láthatja).\n1. Jelentkezzen ki a Ping Notes.\n2. Nyissa meg a szerver weboldalát, és törölje a „Ping Notes” mappát. Ez minden jegyzetét törli a szerverről.\n3. Jelentkezzen be újra a Ping Notes. Bejelentkezéskor új titkosítási jelszót választhat.\n4. Ne felejtkezzen el kijelentkezni, majd újra bejelentkezni a Ping Notes a többi eszközén is.';
 }
 
 // Path: profile.faq.3
@@ -662,7 +653,7 @@ class _Translations$profile$faq$3$hu extends Translations$profile$faq$3$en {
 
 	// Translations
 	@override String get q => 'Hogyan törölhetem a fiókomat?';
-	@override String get a => 'Koppintson a fenti „${_root.profile.quickLinks.deleteAccount}” gombra, és szükség esetén jelentkezzen be.\nHa a hivatalos Saber szervert használja, a fiókja 1 hetes türelmi idő után törlésre kerül. Ebben az időszakban a törlés visszavonásához vegye fel a kapcsolatot a következő e-mail címen: adilhanney@disroot.org.\nHa harmadik féltől származó szervert használ, előfordulhat, hogy nincs lehetőség a fiók törlésére: további információért tekintse meg a szerver adatvédelmi szabályzatát.';
+	@override String get a => 'Koppintson a fenti „${_root.profile.quickLinks.deleteAccount}” gombra, és szükség esetén jelentkezzen be.\nHa harmadik féltől származó szervert használ, előfordulhat, hogy nincs lehetőség a fiók törlésére: további információért tekintse meg a szerver adatvédelmi szabályzatát.';
 }
 
 // Path: editor.toolbar

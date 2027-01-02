@@ -10,6 +10,7 @@ import 'package:ping_notes/data/nextcloud/nextcloud_client_extension.dart';
 import 'package:ping_notes/data/nextcloud/ping_syncer.dart';
 import 'package:ping_notes/data/prefs.dart';
 
+import 'utils/fake_nextcloud.dart';
 import 'utils/test_mock_channel_handlers.dart';
 import 'utils/test_random.dart';
 
@@ -23,8 +24,11 @@ void main() {
     FlavorConfig.setup();
     await FileManager.init();
 
+    final server = await FakeNextcloud.start();
+    addTearDown(server.stop);
+    stows.url.value = server.url;
     stows.username.value = 'test.deletion';
-    stows.ncPassword.value = 'PRmjb-NWLzz-Gisq5-TAbtj-RbpWP';
+    stows.ncPassword.value = 'password';
     stows.encPassword.value = 'test.deletion';
 
     final client = NextcloudClientExtension.withSavedDetails()!;

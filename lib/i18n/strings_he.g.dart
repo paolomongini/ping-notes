@@ -147,11 +147,6 @@ class _Translations$login$he extends Translations$login$en {
 	// Translations
 	@override String get title => 'התחבר';
 	@override late final _Translations$login$form$he form = _Translations$login$form$he._(_root);
-	@override TextSpan signup({required InlineSpanBuilder linkToSignup}) => TextSpan(children: [
-		const TextSpan(text: 'אין לך עוד משתמש '),
-		linkToSignup('הירשם עכשיו'),
-		const TextSpan(text: '!'),
-	]);
 	@override TextSpan notYou({required InlineSpanBuilder undoLogin}) => TextSpan(children: [
 		const TextSpan(text: 'זה לא חשבונך? אפשר '),
 		undoLogin('לבחור חשבון אחר'),
@@ -193,7 +188,6 @@ class _Translations$appInfo$he extends Translations$appInfo$en {
 	// Translations
 	@override String licenseNotice({required Object buildYear}) => 'Ping Notes  Copyright © 2026-${buildYear}  Paolo Mongini\nBased on Saber  כל הזכויות שמורות © 2022-${buildYear}  עַאדִל האני\nתוכנית זו מגיעה ללא כל אחריות. זוהי תוכנה חופשית ואפשר להפיץ אותה מחדש בתנאים מסוימים.';
 	@override String get debug => 'דִּיבָּג';
-	@override String get sponsorButton => 'אפשר להקיש כאן כדי לתת לי חסות או לקנות שטח אחסון נוסף';
 	@override String get licenseButton => 'אפשר להקיש כאן כדי להציג פרטי רישיון נוספים';
 	@override String get privacyPolicyButton => 'אפשר להקיש כאן כדי להציג את מדיניות הפרטיות';
 }
@@ -582,10 +576,7 @@ class _Translations$login$ncLoginStep$he extends Translations$login$ncLoginStep$
 
 	// Translations
 	@override String get whereToStoreData => 'נא לבחור היכן ברצונך לאחסן את הנתונים:';
-	@override String get saberNcServer => 'שרת ה־Nextcloud של Saber';
-	@override String get otherNcServer => 'שרת Nextcloud אחר';
 	@override String get serverUrl => 'כתובת שרת';
-	@override String get loginWithSaber => 'התחברות עם Saber';
 	@override String get loginWithNextcloud => 'התחברות עם Nextcloud';
 	@override late final _Translations$login$ncLoginStep$loginFlow$he loginFlow = _Translations$login$ncLoginStep$loginFlow$he._(_root);
 }
@@ -651,7 +642,7 @@ class _Translations$profile$faq$2$he extends Translations$profile$faq$2$en {
 
 	// Translations
 	@override String get q => 'איך אני משנה את הסיסמא המוצפנת שלי?';
-	@override String get a => '0. לוודא שהסנכרון הושלם (ניתן לראות את התקדמות הסנכרון במסך הבית).\n1. להתנתק מ־Ping Notes.\n2. לעבור לאתר האינטרנט של השרת ולמחוק את תיקיית ‚Saber’ שלך. פעולה זו תמחק את כל הפתקים שלך מהשרת.\n3. להתחבר שוב אל Ping Notes. אפשר לבחור סיסמת הצפנה חדשה בעת הכניסה.\n4. לא לשכוח להתנתק ולהתחבר שוב אל Ping Notes גם במכשירים האחרים שלך.';
+	@override String get a => '0. לוודא שהסנכרון הושלם (ניתן לראות את התקדמות הסנכרון במסך הבית).\n1. להתנתק מ־Ping Notes.\n2. לעבור לאתר האינטרנט של השרת ולמחוק את תיקיית ‚Ping Notes’ שלך. פעולה זו תמחק את כל הפתקים שלך מהשרת.\n3. להתחבר שוב אל Ping Notes. אפשר לבחור סיסמת הצפנה חדשה בעת הכניסה.\n4. לא לשכוח להתנתק ולהתחבר שוב אל Ping Notes גם במכשירים האחרים שלך.';
 }
 
 // Path: profile.faq.3
@@ -662,7 +653,7 @@ class _Translations$profile$faq$3$he extends Translations$profile$faq$3$en {
 
 	// Translations
 	@override String get q => 'איך אני יכול למחוק את החשבון שלי?';
-	@override String get a => 'יש להקיש על הכפתור „${_root.profile.quickLinks.deleteAccount}” ולהתחבר במידת הצורך.\nאם משתמשים בשרת הרשמי של Saber, החשבון שיוצרים יימחק לאחר תקופת חסד של שבוע. אפשר ליצור איתי קשר בכתובת adilhanney@disroot.org במהלך תקופה זו כדי לבטל את המחיקה.\nאם משתמשים בשרת צד שלישי, ייתכן שאין אפשרות למחוק את החשבון: יש לעיין במדיניות הפרטיות של השרת למידע נוסף.';
+	@override String get a => 'יש להקיש על הכפתור „${_root.profile.quickLinks.deleteAccount}” ולהתחבר במידת הצורך.\nאם משתמשים בשרת צד שלישי, ייתכן שאין אפשרות למחוק את החשבון: יש לעיין במדיניות הפרטיות של השרת למידע נוסף.';
 }
 
 // Path: editor.toolbar

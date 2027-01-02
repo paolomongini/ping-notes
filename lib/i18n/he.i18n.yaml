@@ -189,7 +189,6 @@ login:
   title: התחבר
   form:
     agreeToPrivacyPolicy(rich): ההתחברות מבטאת את הסכמתך ל${linkToPrivacyPolicy(מדיניות הפרטיות)}.
-  signup(rich): אין לך עוד משתמש ${linkToSignup(הירשם עכשיו)}!
   notYou(rich): זה לא חשבונך? אפשר ${undoLogin(לבחור חשבון אחר)}.
   status:
     loggedOut: מנותק
@@ -199,10 +198,7 @@ login:
     loggedIn: נכנסת עם Nextcloud
   ncLoginStep:
     whereToStoreData: "נא לבחור היכן ברצונך לאחסן את הנתונים:"
-    saberNcServer: שרת ה־Nextcloud של Saber
-    otherNcServer: שרת Nextcloud אחר
     serverUrl: כתובת שרת
-    loginWithSaber: התחברות עם Saber
     loginWithNextcloud: התחברות עם Nextcloud
     loginFlow:
       pleaseAuthorize: נא לתת ל־Ping Notes הרשאה לגשת לחשבון Nextcloud שלך
@@ -246,13 +242,12 @@ profile:
     a: |-
       0. לוודא שהסנכרון הושלם (ניתן לראות את התקדמות הסנכרון במסך הבית).
       1. להתנתק מ־Ping Notes.
-      2. לעבור לאתר האינטרנט של השרת ולמחוק את תיקיית ‚Saber’ שלך. פעולה זו תמחק את כל הפתקים שלך מהשרת.
+      2. לעבור לאתר האינטרנט של השרת ולמחוק את תיקיית ‚Ping Notes’ שלך. פעולה זו תמחק את כל הפתקים שלך מהשרת.
       3. להתחבר שוב אל Ping Notes. אפשר לבחור סיסמת הצפנה חדשה בעת הכניסה.
       4. לא לשכוח להתנתק ולהתחבר שוב אל Ping Notes גם במכשירים האחרים שלך.
   - q: איך אני יכול למחוק את החשבון שלי?
     a: |-
       יש להקיש על הכפתור „@:profile.quickLinks.deleteAccount” ולהתחבר במידת הצורך.
-      אם משתמשים בשרת הרשמי של Saber, החשבון שיוצרים יימחק לאחר תקופת חסד של שבוע. אפשר ליצור איתי קשר בכתובת adilhanney@disroot.org במהלך תקופה זו כדי לבטל את המחיקה.
       אם משתמשים בשרת צד שלישי, ייתכן שאין אפשרות למחוק את החשבון: יש לעיין במדיניות הפרטיות של השרת למידע נוסף.
 appInfo:
   licenseNotice: |-
@@ -260,7 +255,6 @@ appInfo:
     Based on Saber  כל הזכויות שמורות © 2022-$buildYear  עַאדִל האני
     תוכנית זו מגיעה ללא כל אחריות. זוהי תוכנה חופשית ואפשר להפיץ אותה מחדש בתנאים מסוימים.
   debug: דִּיבָּג
-  sponsorButton: אפשר להקיש כאן כדי לתת לי חסות או לקנות שטח אחסון נוסף
   licenseButton: אפשר להקיש כאן כדי להציג פרטי רישיון נוספים
   privacyPolicyButton: אפשר להקיש כאן כדי להציג את מדיניות הפרטיות
 update:

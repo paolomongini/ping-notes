@@ -189,7 +189,6 @@ login:
   title: Prijava
   form:
     agreeToPrivacyPolicy(rich): S prijavo se strinjaš s ${linkToPrivacyPolicy(politiko zasebnosti)}.
-  signup(rich): Še nimaš računa? ${linkToSignup(Prijavi se zdaj)}!
   notYou(rich): Nisi ti? ${undoLogin(Izberi drug račun)}.
   status:
     loggedOut: Odjavljen
@@ -199,10 +198,7 @@ login:
     loggedIn: Prijavljen z Nextcloudom
   ncLoginStep:
     whereToStoreData: "Izberi, kje želiš shraniti svoje podatke:"
-    saberNcServer: Saberjev Nextcloud strežnik
-    otherNcServer: Drug Nextcloud strežnik
     serverUrl: URL strežnika
-    loginWithSaber: Prijava v Saber
     loginWithNextcloud: Prijava v Nextcloud
     loginFlow:
       pleaseAuthorize: Prosim, pooblasti Ping Notes za dostop do tvojega Nextcloud računa
@@ -245,13 +241,12 @@ profile:
     a: |-
       0. Prepričaj se, da je sinhronizacija končana (glej napredek sinhronizacije na domačem zaslonu).
       1. Odjavi se iz Ping Notes.
-      2. Pojdi na spletno stran tvojega strežnika in izbriši mapo 'Saber'. S tem boš izbrisal vse svoje zapiske s strežnika.
+      2. Pojdi na spletno stran tvojega strežnika in izbriši mapo 'Ping Notes'. S tem boš izbrisal vse svoje zapiske s strežnika.
       3. Znova se prijavi v Ping Notes. Pri prijavi lahko izbereš novo geslo za šifriranje.
       4. Ne pozabi se odjaviti in znova prijaviti v Ping Notes tudi na drugih napravah.
   - q: Kako lahko izbrišem svoj račun?
     a: |-
       Dotakni se gumba "@:profile.quickLinks.deleteAccount" zgoraj in se po potrebi prijavi.
-      Če uporabljaš uradni strežnik Saber, bo tvoj račun izbrisan po 1 tednu odloga. V tem času me lahko kontaktiraš na adilhanney@disroot.org, da prekličeš izbris.
       Če uporabljaš strežnik drugega ponudnika, morda ni možnosti za izbris tvojega računa: za več informacij preberi politiko zasebnosti strežnika.
   quotaUsageUncapped(OUTDATED): Uporabljate $used
 appInfo:
@@ -260,7 +255,6 @@ appInfo:
     Based on Saber  Avtorske pravice © 2022-$buildYear  Adil Hanney
     Ta program je brez kakršnegakoli jamstva. To je prosta programska oprema in vabljeni ste, da jo razširjate pod določenimi pogoji.
   debug: RAZROŠČEVANJE
-  sponsorButton: Dotakni se tukaj, da me sponzoriraš ali kupiš več prostora za shranjevanje
   licenseButton: Dotakni se tukaj za več informacij o licenci
   privacyPolicyButton: Dotakni se tukaj za ogled politike zasebnosti
 update:

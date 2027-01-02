@@ -1,0 +1,76 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+/// A server on this computer that stores files as Nextcloud does, so that the
+/// tests of the synchronization need neither an account nor the network.
+class FakeNextcloud {
+  new _(this._server) {
+    _server.listen(_answer);
+  }
+
+  static Future<FakeNextcloud> start() async =>
+      FakeNextcloud._(await HttpServer.bind(InternetAddress.loopbackIPv4, 0));
+
+  final HttpServer _server;
+
+  /// The files by path, for example `Ping Notes/config.sbc`.
+  final files = <String, Uint8List>{};
+  final folders = <String>{};
+
+  String get url => 'http://${_server.address.host}:${_server.port}';
+
+  Future<void> stop() => _server.close(force: true);
+
+  Future<void> _answer(HttpRequest request) async {
+    final body = BytesBuilder();
+    await request.forEach(body.add);
+    final response = request.response;
+    final path = request.uri.pathSegments
+        .skipWhile((segment) => segment != 'remote.php')
+        .skip(2)
+        .where((segment) => segment.isNotEmpty)
+        .join('/');
+    final parent = path.contains('/')
+        ? path.substring(0, path.lastIndexOf('/'))
+        : null;
+
+    switch (request.method) {
+      case 'MKCOL':
+        response.statusCode = folders.add(path) ? 201 : 405;
+      case 'PUT' when parent == null || folders.contains(parent):
+        response.statusCode = files.containsKey(path) ? 204 : 201;
+        files[path] = body.takeBytes();
+      case 'PUT':
+        response.statusCode = 409;
+      case 'GET' when files.containsKey(path):
+        response.add(files[path]!);
+      case 'PROPFIND' when files.containsKey(path) || folders.contains(path):
+        response
+          ..statusCode = 207
+          ..headers.contentType = ContentType('application', 'xml')
+          ..write('<?xml version="1.0"?><d:multistatus xmlns:d="DAV:">');
+        if (folders.contains(path)) {
+          response.write(_properties('$path/', null));
+          for (final MapEntry(:key, :value) in files.entries) {
+            if (key.startsWith('$path/')) {
+              response.write(_properties(key, value.length));
+            }
+          }
+        } else {
+          response.write(_properties(path, files[path]!.length));
+        }
+        response.write('</d:multistatus>');
+      default:
+        response.statusCode = 404;
+    }
+    await response.close();
+  }
+
+  String _properties(String path, int? size) =>
+      '<d:response><d:href>/remote.php/webdav/${Uri.encodeFull(path)}</d:href>'
+      '<d:propstat><d:prop>'
+      '<d:getlastmodified>${HttpDate.format(DateTime.now())}</d:getlastmodified>'
+      '${size == null ? '' : '<d:getcontentlength>$size</d:getcontentlength>'}'
+      '</d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat>'
+      '</d:response>';
+}

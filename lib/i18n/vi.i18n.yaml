@@ -189,7 +189,6 @@ login:
   title: Đăng nhập
   form:
     agreeToPrivacyPolicy(rich): Bằng việc đăng nhập, bạn đồng ý với ${linkToPrivacyPolicy(Privacy Policy)}.
-  signup(rich): Chưa có tài khoản? ${linkToSignup(Sign up now)}!
   notYou(rich): Không phải bạn? ${undoLogin(Choose another account)}.
   status:
     loggedOut: Đăng xuất
@@ -199,10 +198,7 @@ login:
     loggedIn: Đã đăng nhập bằng Nextcloud
   ncLoginStep:
     whereToStoreData: "Chọn nơi lưu trữ dữ liệu của bạn:"
-    saberNcServer: Máy chủ Nextcloud của Saber
-    otherNcServer: Các máy chủ Nextcloud khác
     serverUrl: Đường dẫn máy chủ
-    loginWithSaber: Đăng nhập bằng Saber
     loginWithNextcloud: Đăng nhập bằng Nextcloud
     loginFlow:
       pleaseAuthorize: Vui lòng cho phép Ping Notes truy cập vào tài khoản Nextcloud của bạn
@@ -245,13 +241,12 @@ profile:
     a: |-
       0. Hãy đảm bảo quá trình đồng bộ đã hoàn tất (kiểm tra tiến trình đồng bộ tại màn hình chính).
       1. Đăng xuất khỏi Ping Notes.
-      2. Truy cập vào trang web máy chủ của bạn và xóa thư mục 'Saber'. Thao tác này sẽ xóa tất cả ghi chú của bạn khỏi máy chủ.
+      2. Truy cập vào trang web máy chủ của bạn và xóa thư mục 'Ping Notes'. Thao tác này sẽ xóa tất cả ghi chú của bạn khỏi máy chủ.
       3. Đăng nhập lại vào Ping Notes. Bạn có thể chọn một mật khẩu mã hóa mới khi đăng nhập.
       4. Đừng quên đăng xuất và đăng nhập lại vào Ping Notes trên các thiết bị khác của bạn nữa nhé.
   - q: Làm sao để xóa tài khoản của tôi?
     a: |-
       Nhấn vào "@:profile.quickLinks.deleteAccount" ở trên và đăng nhập nếu được yêu cầu.
-      Nếu bạn đang sử dụng máy chủ chính thức của Saber, tài khoản của bạn sẽ được xóa sau thời gian chờ 1 tuần. Trong khoảng thời gian này, bạn có thể liên hệ với tôi qua địa chỉ adilhanney@disroot.org để hủy yêu cầu xóa.
       Nếu bạn đang sử dụng máy chủ của bên thứ ba, có thể sẽ không có tùy chọn xóa tài khoản: bạn sẽ cần tham khảo chính sách quyền riêng tư của máy chủ đó để biết thêm thông tin.
   quotaUsageUncapped(OUTDATED): Bạn đang sử dụng $used
 appInfo:
@@ -260,7 +255,6 @@ appInfo:
     Based on Saber  Copyright © 2022-$buildYear  Adil Hanney
     Ứng dụng này không được bảo hành. Đây là phần mềm tự do, và bạn được chia sẻ lại nó theo các điều kiện nhất định.
   debug: DEBUG
-  sponsorButton: Nhấn vào đây để mua cho tôi một ly cà phê hoặc mua thêm dung lượng lưu trữ
   licenseButton: Nhấn vào đây để xem thêm thông tin bản quyền
   privacyPolicyButton: Nhấn vào đây để xem chính sách quyền riêng tư
 update:

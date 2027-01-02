@@ -189,7 +189,6 @@ login:
   title: Connexion
   form:
     agreeToPrivacyPolicy(rich): En vous connectant, vous acceptez les ${linkToPrivacyPolicy(Privacy Policy)}.
-  signup(rich): Pas encore de compte ? ${linkToSignup(Sign up now)} !
   notYou(rich): Pas toi ? ${undoLogin(Choisissez un autre compte)}.
   status:
     loggedOut: Déconnecté
@@ -199,10 +198,7 @@ login:
     loggedIn: Connecté avec Nextcloud
   ncLoginStep:
     whereToStoreData: "Choisissez où vous souhaitez stocker vos données :"
-    saberNcServer: Le serveur Nextcloud de Saber
-    otherNcServer: Autre serveur Nextcloud
     serverUrl: Adresse du serveur
-    loginWithSaber: Se connecter avec Saber
     loginWithNextcloud: Se connecter avec Nextcloud
     loginFlow:
       pleaseAuthorize: Veuillez autoriser Ping Notes pour accéder à votre compte Nextcloud
@@ -246,13 +242,12 @@ profile:
     a: |-
       0. Assurez-vous que la synchronisation soit terminée (regardez la barre de progression sur l'écran d'accueil).
       1. Déconnectez-vous de Ping Notes.
-      2. Sur le site web du serveur supprimez votre dossier 'Saber'. Cela supprimera toutes vos notes sur le serveur.
+      2. Sur le site web du serveur supprimez votre dossier 'Ping Notes'. Cela supprimera toutes vos notes sur le serveur.
       3. Connectez-vous à nouveau dans Ping Notes. Vous pourrez choisir un nouveau mot de passe de chiffrement à la connexion.
       4. N'oubliez pas de vous déconnecter et vous re-connecter dans Ping Notes sur votre poste également.
   - q: Comment puis-je supprimer mon compte ?
     a: |-
       Cliquez sur le button "@:profile.quickLinks.deleteAccount" ci-dessus, et connectez-vous si nécessaire.
-      Si vous utilisez le serveur Saber officiel, votre compte sera supprimé au bout d'une semaine . Durant cette période, vous pourrez me contacter à adilhanney@disroot.org pour annuler la suppression.
       Si vous utilisez un autre serveur, il n'est pas certain que vous puissiez supprimer votre compte dessus : il vous faudra consulter les règles de confidentialité du serveur pour plus d'informations.
 appInfo:
   licenseNotice: |-
@@ -260,7 +255,6 @@ appInfo:
     Based on Saber  Copyright © 2022-$buildYear  Adil Hanney
     Ce programme est livré sans aucune garantie. Il s'agit d'un logiciel libre, et vous pouvez le diffuser sous certaines conditions.
   debug: DEBUG
-  sponsorButton: Appuyer ici pour me soutenir ou acheter ou acheter plus d'espace de stockage
   licenseButton: Appuyer ici pour plus d'information de licence
   privacyPolicyButton: Appuyez ici pour voir la politique de confidentialité
 update:

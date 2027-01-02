@@ -150,11 +150,6 @@ class _Translations$login$uk extends Translations$login$en {
 	@override late final _Translations$login$ncLoginStep$uk ncLoginStep = _Translations$login$ncLoginStep$uk._(_root);
 	@override late final _Translations$login$encLoginStep$uk encLoginStep = _Translations$login$encLoginStep$uk._(_root);
 	@override String get title => 'Увійти';
-	@override TextSpan signup({required InlineSpanBuilder linkToSignup}) => TextSpan(children: [
-		const TextSpan(text: 'Тисні немає ще? '),
-		linkToSignup('Зареєструватися зараз'),
-		const TextSpan(text: '!'),
-	]);
 	@override TextSpan notYou({required InlineSpanBuilder undoLogin}) => TextSpan(children: [
 		const TextSpan(text: 'Не ти? '),
 		undoLogin('Вибрати інший обліковий запис'),
@@ -193,7 +188,6 @@ class _Translations$appInfo$uk extends Translations$appInfo$en {
 	// Translations
 	@override String licenseNotice({required Object buildYear}) => 'Ping Notes  Copyright © 2026-${buildYear}  Paolo Mongini\nBased on Saber Авторські права © 2022-${buildYear} Adil Hanney\nЦя програма не має жодної гарантії. Це безкоштовне програмне забезпечення, і ви маєте право поширювати його за певних умов.';
 	@override String get debug => 'ВІДЛАДКА';
-	@override String get sponsorButton => 'Натисніть сюди, щоб мене спонсорувати або купити більше сховища';
 	@override String get licenseButton => 'Натисніть сюди, щоб переглянути більше інформації про ліцензію';
 	@override String get privacyPolicyButton => 'Натисніть сюди, щоб переглянути політику конфіденційності';
 }
@@ -583,10 +577,7 @@ class _Translations$login$ncLoginStep$uk extends Translations$login$ncLoginStep$
 	// Translations
 	@override late final _Translations$login$ncLoginStep$loginFlow$uk loginFlow = _Translations$login$ncLoginStep$loginFlow$uk._(_root);
 	@override String get whereToStoreData => 'Оберіть, де ви хочете зберігати ваші дані:';
-	@override String get saberNcServer => 'Сервер Nextcloud Saber';
-	@override String get otherNcServer => 'Інший сервер Nextcloud';
 	@override String get serverUrl => 'URL сервера';
-	@override String get loginWithSaber => 'Увійти через Saber';
 	@override String get loginWithNextcloud => 'Увійти через Nextcloud';
 }
 
@@ -651,7 +642,7 @@ class _Translations$profile$faq$2$uk extends Translations$profile$faq$2$en {
 
 	// Translations
 	@override String get q => 'Як змінити пароль шифрування?';
-	@override String get a => '0. Переконайтеся, що синхронізація завершена (подивіться на прогрес синхронізації на головному екрані).\n1. Вийдіть з облікового запису Ping Notes.\n2. Перейдіть на вебсайт вашого сервера та видаліть папку \'Saber\'. Це видалить усі ваші нотатки з сервера.\n3. Увійдіть назад у Ping Notes. Ви можете вибрати новий пароль шифрування при вході.\n4. Не забудьте вийти та увійти назад у Ping Notes на інших пристроях також.';
+	@override String get a => '0. Переконайтеся, що синхронізація завершена (подивіться на прогрес синхронізації на головному екрані).\n1. Вийдіть з облікового запису Ping Notes.\n2. Перейдіть на вебсайт вашого сервера та видаліть папку \'Ping Notes\'. Це видалить усі ваші нотатки з сервера.\n3. Увійдіть назад у Ping Notes. Ви можете вибрати новий пароль шифрування при вході.\n4. Не забудьте вийти та увійти назад у Ping Notes на інших пристроях також.';
 }
 
 // Path: profile.faq.3
@@ -662,7 +653,7 @@ class _Translations$profile$faq$3$uk extends Translations$profile$faq$3$en {
 
 	// Translations
 	@override String get q => 'Як я можу видалити свій обліковий запис?';
-	@override String get a => 'Натисніть на кнопку "${_root.profile.quickLinks.deleteAccount}" вище та увійдіть у систему, якщо потрібно.\nЯкщо ви використовуєте офіційний сервер Saber, ваш обліковий запис буде видалено після 1 тижневого періоду графіка. Ви можете зв\'язатися зі мною за адресою adilhanney@disroot.org протягом цього періоду, щоб скасувати видалення.\nЯкщо ви використовуєте сторонній сервер, у вас може не бути опції видалення вашого облікового запису: вам потрібно буде ознайомитися з політикою конфіденційності сервера для отримання додаткової інформації.';
+	@override String get a => 'Натисніть на кнопку "${_root.profile.quickLinks.deleteAccount}" вище та увійдіть у систему, якщо потрібно.\nЯкщо ви використовуєте сторонній сервер, у вас може не бути опції видалення вашого облікового запису: вам потрібно буде ознайомитися з політикою конфіденційності сервера для отримання додаткової інформації.';
 }
 
 // Path: editor.toolbar

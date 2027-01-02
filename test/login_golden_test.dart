@@ -20,6 +20,7 @@ void main() {
         .light,
         _device.platform,
       );
+      stows.url.value = 'https://nc.example.com';
       stows.username.value = 'testuser';
       stows.ncPassword.value = 'testpassword';
       stows.encPassword.value = 'encpassword';

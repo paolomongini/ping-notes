@@ -13,16 +13,11 @@ import 'package:ping_notes/data/nextcloud/login_flow.dart';
 import 'package:ping_notes/data/nextcloud/nextcloud_client_extension.dart';
 import 'package:ping_notes/data/prefs.dart';
 import 'package:ping_notes/i18n/strings.g.dart';
-import 'package:ping_notes/pages/user/login.dart';
 import 'package:regexed_validator/regexed_validator.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 const _width = 400.0;
 
-/// Lighter than the actual Saber color for better contrast
-const _saberColor = Color(0xFFffd642);
-const _onSaberColor = Colors.black;
-const _saberColorDarkened = Color(0xFFc29800);
 const _ncColor = Color(0xFF0082c9);
 
 class NcLoginStep extends HookWidget {
@@ -48,11 +43,7 @@ class NcLoginStep extends HookWidget {
       );
       final username = await client.getUsername();
 
-      stows.url.value =
-          credentials.server ==
-              NextcloudClientExtension.defaultNextcloudUri.toString()
-          ? ''
-          : credentials.server;
+      stows.url.value = credentials.server;
       stows.username.value = username;
       stows.ncPassword.value = credentials.appPassword;
       stows.encPassword.value = '';
@@ -92,23 +83,11 @@ class NcLoginStep extends HookWidget {
                   child: _Header(shouldUseTwoColumns: shouldUseTwoColumns),
                 ),
                 Expanded(
-                  child: Column(
-                    mainAxisSize: .min,
-                    spacing: 48,
-                    children: [
-                      _LoginWithSaber(
-                        login: () => loginFlow.value = _createLoginFlow(
-                          context,
-                          NextcloudClientExtension.defaultNextcloudUri,
-                        ),
-                      ),
-                      _LoginWithNextcloud(
-                        login: (url) => loginFlow.value = _createLoginFlow(
-                          context,
-                          Uri.parse(url),
-                        ),
-                      ),
-                    ],
+                  child: _LoginWithNextcloud(
+                    login: (url) => loginFlow.value = _createLoginFlow(
+                      context,
+                      Uri.parse(url),
+                    ),
                   ),
                 ),
               ],
@@ -133,13 +112,6 @@ class NcLoginStep extends HookWidget {
           children: [
             const SizedBox(height: 16),
             _Header(shouldUseTwoColumns: shouldUseTwoColumns),
-            const SizedBox(height: 32),
-            _LoginWithSaber(
-              login: () => loginFlow.value = _createLoginFlow(
-                context,
-                NextcloudClientExtension.defaultNextcloudUri,
-              ),
-            ),
             const SizedBox(height: 32),
             _LoginWithNextcloud(
               login: (url) =>
@@ -212,64 +184,6 @@ class const _HeaderImage({required final bool shouldUseTwoColumns})
   }
 }
 
-class const _LoginWithSaber({required final VoidCallback login})
-    extends HookWidget {
-  @override
-  Widget build(BuildContext context) {
-    final buttonStyle = useMemoized(
-      () => _buttonStyleFromBrand(_saberColor, _onSaberColor),
-      const [],
-    );
-
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: .stretch,
-      children: [
-        Row(
-          mainAxisAlignment: .end,
-          children: [
-            SvgPicture.asset(
-              'assets/images/saber-logo.svg',
-              width: 32,
-              height: 32,
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Text(
-                t.login.ncLoginStep.saberNcServer,
-                style: theme.textTheme.headlineSmall,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        ElevatedButton(
-          onPressed: login,
-          style: buttonStyle,
-          child: Text(t.login.ncLoginStep.loginWithSaber),
-        ),
-        const SizedBox(height: 4),
-        Text.rich(
-          t.login.signup(
-            linkToSignup: (text) => TextSpan(
-              text: text,
-              style: TextStyle(
-                color: theme.colorScheme.brightness == .dark
-                    ? _saberColor
-                    : _saberColorDarkened,
-              ),
-              recognizer: TapGestureRecognizer()
-                ..onTap = () {
-                  launchUrl(NcLoginPage.signupUrl);
-                },
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 class const _LoginWithNextcloud({
   required final void Function(String url) login,
 }) extends HookWidget {
@@ -301,10 +215,7 @@ class const _LoginWithNextcloud({
             ),
             const SizedBox(width: 16),
             Expanded(
-              child: Text(
-                t.login.ncLoginStep.otherNcServer,
-                style: theme.textTheme.headlineSmall,
-              ),
+              child: Text('Nextcloud', style: theme.textTheme.headlineSmall),
             ),
           ],
         ),
@@ -420,11 +331,10 @@ bool _shouldUseTwoColumns(Size screenSize) {
 String _prependHttpsIfMissing(String url) =>
     url.startsWith(RegExp(r'https?://')) ? url : 'https://$url';
 
-ButtonStyle _buttonStyleFromBrand(Color primary, [Color? onPrimary]) {
+ButtonStyle _buttonStyleFromBrand(Color primary) {
   final colorScheme = ColorScheme.fromSeed(
     seedColor: primary,
     primary: primary,
-    onPrimary: onPrimary,
   );
   return ElevatedButton.styleFrom(
     backgroundColor: colorScheme.primary,

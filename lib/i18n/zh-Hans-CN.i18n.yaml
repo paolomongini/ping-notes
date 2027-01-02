@@ -189,7 +189,6 @@ login:
   title: 登录
   form:
     agreeToPrivacyPolicy(rich): 登录即表示您同意 ${linkToPrivacyPolicy(隐私政策)}。
-  signup(rich): 还没有帐户？ ${linkToSignup(立即注册)}！
   notYou(rich): 不是您吗？${undoLogin(Choose another account)}.
   status:
     loggedOut: 已注销
@@ -199,10 +198,7 @@ login:
     loggedIn: 已使用 Nextcloud 登录
   ncLoginStep:
     whereToStoreData: 选择数据存储位置：
-    saberNcServer: Saber 的 Nextcloud 服务器
-    otherNcServer: 其他 Nextcloud 服务器
     serverUrl: 服务器 URL
-    loginWithSaber: 使用 Saber 登录
     loginWithNextcloud: 使用 Nextcloud 登录
     loginFlow:
       pleaseAuthorize: 请授权 Ping Notes 访问您的 Nextcloud 帐户
@@ -252,7 +248,6 @@ profile:
   - q: 如何删除我的帐户？
     a: |-
       点击上面的 "@:profile.quickLinks.deleteAccount" 按钮，并在需要时登录。
-      如果您使用的是官方 Saber 服务器，您的帐户将在 1 周的宽限期后被删除。在此期间，您可以通过 adilhanney@disroot.org 与我联系以取消删除。
       如果您使用的是第三方服务器，则可能没有删除帐户的选项：您需要咨询服务器的隐私政策以获取更多信息。
 appInfo:
   licenseNotice: |-
@@ -260,7 +255,6 @@ appInfo:
     Based on Saber  版权所有 © 2022-$buildYear  Adil Hanney
     本程序不附带任何担保。这是自由软件，您可以在特定条件下重新分发它。
   debug: DEBUG
-  sponsorButton: 点击此处赞助我或购买更多存储空间
   licenseButton: 点击此处查看更多许可证信息
   privacyPolicyButton: 点击此处查看隐私政策
 update:

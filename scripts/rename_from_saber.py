@@ -6,8 +6,8 @@ on a branch with that version and commit, then merge that branch: otherwise
 every import is a conflict.
 
 Left alone on purpose: credits and licenses, links to Saber's issues, the code
-that imports Saber's notes, and the names inside files (.sbn2, the folder on
-Nextcloud): changing those would lose people's notes.
+that imports Saber's notes, and the names inside files (.sbn2): changing those
+would lose people's notes.
 """
 
 import re
@@ -59,10 +59,19 @@ RULES = [
     ),
 ]
 
-# The name in the texts, also with the endings of other languages. These lines
-# are about Saber itself: its server, its folder there and its authors.
+# Texts only about Saber's own server, which Ping does not offer.
+ITS_SERVER = re.compile(
+    r"^ +(signup|saberNcServer|otherNcServer|loginWithSaber|sponsorButton)(\([^:]*\))?: .*\n"
+    r"|^(?! +a: ).*adilhanney@disroot\.org.*\n"
+    # In Japanese the whole answer is one line.
+    r"|(?<=。)Saber公式[^。]*。|(?<=。)[^。\n]*adilhanney@disroot\.org[^。]*。",
+    re.MULTILINE,
+)
+
+# The name in the texts, also with the endings of other languages, but not where
+# they name its author.
 TEXTS = (r"Saber[A-Za-zÀ-ž]*|سابر|세이버", "Ping Notes")
-ABOUT_SABER = re.compile(r"©|saberNcServer|loginWithSaber|adilhanney|^\s*2\. ")
+ABOUT_SABER = re.compile(r"©")
 
 
 def main():
@@ -88,7 +97,8 @@ def main():
         text = before
         for pattern, new in RULES:
             text = re.sub(pattern, new, text)
-        if name.endswith(".i18n.yaml"):
+        if re.search(r"^lib/i18n/.*\.yaml$", name):
+            text = ITS_SERVER.sub("", text)
             text = "".join(
                 line if ABOUT_SABER.search(line) else re.sub(*TEXTS, line)
                 for line in text.splitlines(keepends=True)

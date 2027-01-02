@@ -147,11 +147,6 @@ class _Translations$login$fa extends Translations$login$en {
 	// Translations
 	@override String get title => 'وارد شدن';
 	@override late final _Translations$login$form$fa form = _Translations$login$form$fa._(_root);
-	@override TextSpan signup({required InlineSpanBuilder linkToSignup}) => TextSpan(children: [
-		const TextSpan(text: 'حساب کاربری ندارید؟ '),
-		linkToSignup('Sign up now'),
-		const TextSpan(text: '!'),
-	]);
 	@override late final _Translations$login$status$fa status = _Translations$login$status$fa._(_root);
 	@override late final _Translations$login$ncLoginStep$fa ncLoginStep = _Translations$login$ncLoginStep$fa._(_root);
 	@override late final _Translations$login$encLoginStep$fa encLoginStep = _Translations$login$encLoginStep$fa._(_root);
@@ -191,7 +186,6 @@ class _Translations$appInfo$fa extends Translations$appInfo$en {
 	// Translations
 	@override String licenseNotice({required Object buildYear}) => 'Ping Notes  Copyright © 2026-${buildYear}  Paolo Mongini\nBased on Saber  Copyright © 2022-${buildYear}  Adil Hanney\nاین برنامه کاملاً بدون گارانتی ارائه می شود. این نرم‌افزار رایگان است و شما می‌توانید تحت شرایط خاصی آن را مجدداً توزیع کنید';
 	@override String get debug => 'دیباگ';
-	@override String get sponsorButton => 'برای حمایت مالی از من یا خرید فضای ذخیره بیشتر، اینجا ضربه بزنید';
 	@override String get licenseButton => 'برای مشاهده اطلاعات بیشتر مجوز اینجا را ضربه بزنید';
 	@override String get privacyPolicyButton => 'برای مشاهده سیاست حفظ حریم خصوصی اینجا را ضربه بزنید';
 }
@@ -581,10 +575,7 @@ class _Translations$login$ncLoginStep$fa extends Translations$login$ncLoginStep$
 	// Translations
 	@override late final _Translations$login$ncLoginStep$loginFlow$fa loginFlow = _Translations$login$ncLoginStep$loginFlow$fa._(_root);
 	@override String get whereToStoreData => 'محل ذخیره داده های خود را انتخاب کنید:';
-	@override String get saberNcServer => 'سرور Nextcloud Saber';
-	@override String get otherNcServer => 'سرور Nextcloud دیگر';
 	@override String get serverUrl => 'آدرس سرور';
-	@override String get loginWithSaber => 'با صابر وارد شوید';
 	@override String get loginWithNextcloud => 'با Nextcloud وارد شوید';
 }
 
@@ -649,7 +640,7 @@ class _Translations$profile$faq$2$fa extends Translations$profile$faq$2$en {
 
 	// Translations
 	@override String get q => 'چگونه رمز رمزگذاری خود را تغییر دهم؟';
-	@override String get a => '1. از Ping Notes خارج شوید. قبل از خروج از سیستم مطمئن شوید که همگام‌سازی کامل شده است تا هیچ داده‌ای را از دست ندهید (پیشرفت همگام‌سازی را در صفحه اصلی ببینید).\n2. به وب سایت سرور خود بروید و پوشه \'Saber\' خود را حذف کنید. با این کار تمام یادداشت های شما از سرور حذف می شود.\n3. دوباره وارد Ping Notes شوید. هنگام ورود به سیستم می‌توانید رمز رمزگذاری جدیدی انتخاب کنید.\n4. فراموش نکنید که از سیستم خارج شوید و در دستگاه های دیگر خود نیز دوباره وارد Ping Notes شوید.';
+	@override String get a => '1. از Ping Notes خارج شوید. قبل از خروج از سیستم مطمئن شوید که همگام‌سازی کامل شده است تا هیچ داده‌ای را از دست ندهید (پیشرفت همگام‌سازی را در صفحه اصلی ببینید).\n2. به وب سایت سرور خود بروید و پوشه \'Ping Notes\' خود را حذف کنید. با این کار تمام یادداشت های شما از سرور حذف می شود.\n3. دوباره وارد Ping Notes شوید. هنگام ورود به سیستم می‌توانید رمز رمزگذاری جدیدی انتخاب کنید.\n4. فراموش نکنید که از سیستم خارج شوید و در دستگاه های دیگر خود نیز دوباره وارد Ping Notes شوید.';
 }
 
 // Path: profile.faq.3
@@ -660,7 +651,7 @@ class _Translations$profile$faq$3$fa extends Translations$profile$faq$3$en {
 
 	// Translations
 	@override String get q => 'چگونه می توانم حساب کاربری خود را حذف کنم؟';
-	@override String get a => 'روی دکمه "${_root.profile.quickLinks.deleteAccount}" در بالا ضربه بزنید و در صورت نیاز وارد شوید.\nاگر از سرور رسمی Saber استفاده می‌کنید، حساب شما پس از یک هفته مهلت حذف می‌شود. می‌توانید در این مدت با من در adilhanney@disroot.org تماس بگیرید تا حذف را لغو کنید.\nاگر از یک سرور شخص ثالث استفاده می‌کنید، ممکن است گزینه‌ای برای حذف حساب شما وجود نداشته باشد: باید با حفظ حریم خصوصی سرور مشورت کنید. سیاست برای اطلاعات بیشتر';
+	@override String get a => 'روی دکمه "${_root.profile.quickLinks.deleteAccount}" در بالا ضربه بزنید و در صورت نیاز وارد شوید.\nاگر از یک سرور شخص ثالث استفاده می‌کنید، ممکن است گزینه‌ای برای حذف حساب شما وجود نداشته باشد: باید با حفظ حریم خصوصی سرور مشورت کنید. سیاست برای اطلاعات بیشتر';
 }
 
 // Path: editor.toolbar

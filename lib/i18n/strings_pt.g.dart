@@ -145,11 +145,6 @@ class Translations$login$pt extends Translations$login$en {
 	// Translations
 	@override String get title => 'Login';
 	@override late final Translations$login$form$pt form = Translations$login$form$pt.internal(_root);
-	@override TextSpan signup({required InlineSpanBuilder linkToSignup}) => TextSpan(children: [
-		const TextSpan(text: 'Ainda não tem uma conta? '),
-		linkToSignup('Registe-se agora'),
-		const TextSpan(text: '!'),
-	]);
 	@override late final Translations$login$status$pt status = Translations$login$status$pt.internal(_root);
 	@override late final Translations$login$ncLoginStep$pt ncLoginStep = Translations$login$ncLoginStep$pt.internal(_root);
 	@override late final Translations$login$encLoginStep$pt encLoginStep = Translations$login$encLoginStep$pt.internal(_root);
@@ -190,7 +185,6 @@ class Translations$appInfo$pt extends Translations$appInfo$en {
 	// Translations
 	@override String licenseNotice({required Object buildYear}) => 'Ping Notes  Copyright © 2026-${buildYear}  Paolo Mongini\nBased on Saber  Copyright © 2022-${buildYear}  Adil Hanney\nEste programa vem sem absolutamente nenhuma garantia. Este é um software livre e pode redistribuí-lo sob certas condições.';
 	@override String get debug => 'DEBUG';
-	@override String get sponsorButton => 'Toque aqui para me patrocinar ou comprar mais armazenamento';
 	@override String get licenseButton => 'Toque aqui para ver mais informações de licença';
 	@override String get privacyPolicyButton => 'Toque aqui para ver a política de privacidade';
 }
@@ -553,10 +547,7 @@ class Translations$login$ncLoginStep$pt extends Translations$login$ncLoginStep$e
 	// Translations
 	@override late final Translations$login$ncLoginStep$loginFlow$pt loginFlow = Translations$login$ncLoginStep$loginFlow$pt.internal(_root);
 	@override String get whereToStoreData => 'Escolha onde você deseja armazenar seus dados:';
-	@override String get saberNcServer => 'Servidor Nextcloud do Saber';
-	@override String get otherNcServer => 'Outro servidor Nextcloud';
 	@override String get serverUrl => 'URL do servidor';
-	@override String get loginWithSaber => 'Entrar com Saber';
 	@override String get loginWithNextcloud => 'Fazer login com o Nextcloud';
 }
 
@@ -631,7 +622,7 @@ class Translations$profile$faq$3$pt extends Translations$profile$faq$3$en {
 
 	// Translations
 	@override String get q => 'Como posso apagar a minha conta?';
-	@override String get a => 'Toque no "${_root.profile.quickLinks.deleteAccount}" botão acima e faça login se necessário.\nSe estiver a usar o servidor oficial do Saber, a sua conta será apagada depois de um período de carência de uma semana. Pode entrar em contacto comigo em adilhanney@disroot.org durante este período para cancelar o apagar.\nSe usar um servidor de terceiros, pode ser que não haja uma opção de apagar a sua conta: precisará consultar a política de privacidade do servidor para mais informações.';
+	@override String get a => 'Toque no "${_root.profile.quickLinks.deleteAccount}" botão acima e faça login se necessário.\nSe usar um servidor de terceiros, pode ser que não haja uma opção de apagar a sua conta: precisará consultar a política de privacidade do servidor para mais informações.';
 }
 
 // Path: editor.toolbar

@@ -21,10 +21,6 @@ class NcLoginPage extends StatefulWidget {
   /// If provided, forces the current step to this value (for testing)
   final LoginStep? forceCurrentStep;
 
-  static final Uri signupUrl = Uri.parse(
-    'https://nc.saber.adil.hanney.org/index.php/apps/registration/',
-  );
-
   @override
   State<NcLoginPage> createState() => _NcLoginPageState();
 
@@ -38,7 +34,9 @@ class NcLoginPage extends StatefulWidget {
       return .waitingForPrefs;
     }
 
-    if (stows.username.value.isEmpty || stows.ncPassword.value.isEmpty) {
+    if (stows.url.value.isEmpty ||
+        stows.username.value.isEmpty ||
+        stows.ncPassword.value.isEmpty) {
       return .nc;
     }
     if (stows.encPassword.value.isEmpty ||

@@ -179,7 +179,6 @@ login:
   title: Login
   form:
     agreeToPrivacyPolicy(rich): Ao fazer login, concorda com a ${linkToPrivacyPolicy(Política de Privacidade)}.
-  signup(rich): Ainda não tem uma conta? ${linkToSignup(Registe-se agora)}!
   status:
     loggedOut: Desconectado
     tapToLogin: Toque para fazer login com o Nextcloud
@@ -192,10 +191,7 @@ login:
       followPrompts(OUTDATED): Por favor, siga as instruções na interface do Nextcloud
       browserDidntOpen(OUTDATED): A página de login não abriu? Clique aqui
     whereToStoreData(OUTDATED): "Escolha onde você deseja armazenar seus dados:"
-    saberNcServer(OUTDATED): Servidor Nextcloud do Saber
-    otherNcServer(OUTDATED): Outro servidor Nextcloud
     serverUrl(OUTDATED): URL do servidor
-    loginWithSaber(OUTDATED): Entrar com Saber
     loginWithNextcloud(OUTDATED): Fazer login com o Nextcloud
   encLoginStep:
     encFaq(OUTDATED):
@@ -232,7 +228,6 @@ profile:
   - q: Como posso apagar a minha conta?
     a: |-
       Toque no "@:profile.quickLinks.deleteAccount" botão acima e faça login se necessário.
-      Se estiver a usar o servidor oficial do Saber, a sua conta será apagada depois de um período de carência de uma semana. Pode entrar em contacto comigo em adilhanney@disroot.org durante este período para cancelar o apagar.
       Se usar um servidor de terceiros, pode ser que não haja uma opção de apagar a sua conta: precisará consultar a política de privacidade do servidor para mais informações.
   quotaUsage(OUTDATED): Você está usando $used de $total ($percent%)
   connectedTo(OUTDATED): Conectado a
@@ -243,7 +238,6 @@ appInfo:
     Based on Saber  Copyright © 2022-$buildYear  Adil Hanney
     Este programa vem sem absolutamente nenhuma garantia. Este é um software livre e pode redistribuí-lo sob certas condições.
   debug: DEBUG
-  sponsorButton: Toque aqui para me patrocinar ou comprar mais armazenamento
   licenseButton: Toque aqui para ver mais informações de licença
   privacyPolicyButton: Toque aqui para ver a política de privacidade
 update:

@@ -189,7 +189,6 @@ login:
   title: Masuk
   form:
     agreeToPrivacyPolicy(rich): Dengan masuk, kamu menyetujui ${linkToPrivacyPolicy(Kebijakan Privasi)}.
-  signup(rich): Belum punya akun? ${linkToSignup(Daftar sekarang)}!
   notYou(rich): Bukan kamu? ${undoLogin(Pilih akun lain)}.
   status:
     loggedOut: Belum masuk
@@ -199,10 +198,7 @@ login:
     loggedIn: Sudah masuk dengan Nextcloud
   ncLoginStep:
     whereToStoreData: "Pilih tempat menyimpan datamu:"
-    saberNcServer: Server Nextcloud milik Saber
-    otherNcServer: Server Nextcloud lain
     serverUrl: URL server
-    loginWithSaber: Masuk dengan Saber
     loginWithNextcloud: Masuk dengan Nextcloud
     loginFlow:
       pleaseAuthorize: Izinkan Ping Notes mengakses akun Nextcloud-mu
@@ -246,13 +242,12 @@ profile:
     a: |-
       0. Pastikan sinkronisasi sudah selesai (lihat progres sinkronisasi di layar beranda).
       1. Keluar dari Ping Notes.
-      2. Buka situs web server dan hapus folder 'Saber'. Ini akan menghapus semua catatanmu dari server.
+      2. Buka situs web server dan hapus folder 'Ping Notes'. Ini akan menghapus semua catatanmu dari server.
       3. Masuk lagi ke Ping Notes. Kamu bisa memilih kata sandi enkripsi baru saat masuk.
       4. Jangan lupa keluar dan masuk lagi ke Ping Notes di perangkat lainmu juga.
   - q: Bagaimana cara menghapus akun saya?
     a: |-
       Ketuk tombol "@:profile.quickLinks.deleteAccount" di atas, lalu masuk jika diminta.
-      Jika kamu memakai server resmi Saber, akunmu akan dihapus setelah masa tenggang 1 minggu. Selama masa ini, kamu bisa menghubungi saya di adilhanney@disroot.org untuk membatalkan penghapusan.
       Jika kamu memakai server pihak ketiga, mungkin tidak ada opsi untuk menghapus akun: kamu perlu membaca kebijakan privasi server tersebut untuk informasi lebih lanjut.
 appInfo:
   licenseNotice: |-
@@ -260,7 +255,6 @@ appInfo:
     Based on Saber  Copyright © 2022-$buildYear  Adil Hanney
     Program ini sama sekali tanpa garansi. Ini adalah perangkat lunak bebas, dan kamu dipersilakan untuk membagikannya kembali dengan ketentuan tertentu.
   debug: DEBUG
-  sponsorButton: Ketuk di sini untuk mendukung saya atau membeli penyimpanan tambahan
   licenseButton: Ketuk di sini untuk melihat informasi lisensi lainnya
   privacyPolicyButton: Ketuk di sini untuk melihat kebijakan privasi
 update:

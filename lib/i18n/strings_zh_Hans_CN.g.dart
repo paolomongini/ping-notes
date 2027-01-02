@@ -147,11 +147,6 @@ class Translations$login$zh_Hans_CN extends Translations$login$en {
 	// Translations
 	@override String get title => '登录';
 	@override late final Translations$login$form$zh_Hans_CN form = Translations$login$form$zh_Hans_CN.internal(_root);
-	@override TextSpan signup({required InlineSpanBuilder linkToSignup}) => TextSpan(children: [
-		const TextSpan(text: '还没有帐户？ '),
-		linkToSignup('立即注册'),
-		const TextSpan(text: '！'),
-	]);
 	@override TextSpan notYou({required InlineSpanBuilder undoLogin}) => TextSpan(children: [
 		const TextSpan(text: '不是您吗？'),
 		undoLogin('Choose another account'),
@@ -193,7 +188,6 @@ class Translations$appInfo$zh_Hans_CN extends Translations$appInfo$en {
 	// Translations
 	@override String licenseNotice({required Object buildYear}) => 'Ping Notes  Copyright © 2026-${buildYear}  Paolo Mongini\nBased on Saber  版权所有 © 2022-${buildYear}  Adil Hanney\n本程序不附带任何担保。这是自由软件，您可以在特定条件下重新分发它。';
 	@override String get debug => 'DEBUG';
-	@override String get sponsorButton => '点击此处赞助我或购买更多存储空间';
 	@override String get licenseButton => '点击此处查看更多许可证信息';
 	@override String get privacyPolicyButton => '点击此处查看隐私政策';
 }
@@ -582,10 +576,7 @@ class Translations$login$ncLoginStep$zh_Hans_CN extends Translations$login$ncLog
 
 	// Translations
 	@override String get whereToStoreData => '选择数据存储位置：';
-	@override String get saberNcServer => 'Saber 的 Nextcloud 服务器';
-	@override String get otherNcServer => '其他 Nextcloud 服务器';
 	@override String get serverUrl => '服务器 URL';
-	@override String get loginWithSaber => '使用 Saber 登录';
 	@override String get loginWithNextcloud => '使用 Nextcloud 登录';
 	@override late final Translations$login$ncLoginStep$loginFlow$zh_Hans_CN loginFlow = Translations$login$ncLoginStep$loginFlow$zh_Hans_CN.internal(_root);
 }
@@ -662,7 +653,7 @@ class Translations$profile$faq$3$zh_Hans_CN extends Translations$profile$faq$3$e
 
 	// Translations
 	@override String get q => '如何删除我的帐户？';
-	@override String get a => '点击上面的 "${_root.profile.quickLinks.deleteAccount}" 按钮，并在需要时登录。\n如果您使用的是官方 Saber 服务器，您的帐户将在 1 周的宽限期后被删除。在此期间，您可以通过 adilhanney@disroot.org 与我联系以取消删除。\n如果您使用的是第三方服务器，则可能没有删除帐户的选项：您需要咨询服务器的隐私政策以获取更多信息。';
+	@override String get a => '点击上面的 "${_root.profile.quickLinks.deleteAccount}" 按钮，并在需要时登录。\n如果您使用的是第三方服务器，则可能没有删除帐户的选项：您需要咨询服务器的隐私政策以获取更多信息。';
 }
 
 // Path: editor.toolbar
