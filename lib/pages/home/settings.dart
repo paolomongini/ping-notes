@@ -343,21 +343,6 @@ class _SettingsPageState extends State<SettingsPage> {
                   pref: stows.hyperlegibleFont,
                 ),
 
-                const SettingsSubtitle(subtitle: 'Gestures in notebooks'),
-                for (final (title, pref) in [
-                  ('Double tap', stows.pinDoubleTap),
-                  ('Double tap with two fingers', stows.pinTwoFingerDoubleTap),
-                ])
-                  SettingsDropdown<TapAction>(
-                    title: title,
-                    iconBuilder: (action) => action.icon,
-                    pref: pref,
-                    options: [
-                      for (final action in TapAction.values)
-                        ToggleButtonsOption(action, Text(action.label)),
-                    ],
-                  ),
-
                 SettingsSubtitle(subtitle: t.settings.prefCategories.writing),
                 SettingsSwitch(
                   title: t.settings.prefLabels.preferGreyscale,
@@ -434,6 +419,21 @@ class _SettingsPageState extends State<SettingsPage> {
                     );
                   },
                 ),
+
+                const SettingsSubtitle(subtitle: 'Gestures in notebooks'),
+                for (final (title, pref) in [
+                  ('Double tap', stows.pinDoubleTap),
+                  ('Double tap with two fingers', stows.pinTwoFingerDoubleTap),
+                ])
+                  SettingsDropdown<TapAction>(
+                    title: title,
+                    iconBuilder: (action) => action.icon,
+                    pref: pref,
+                    options: [
+                      for (final action in TapAction.values)
+                        ToggleButtonsOption(action, Text(action.label)),
+                    ],
+                  ),
 
                 SettingsSubtitle(subtitle: t.settings.prefCategories.editor),
                 SettingsSelection(
