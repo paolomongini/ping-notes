@@ -14,6 +14,9 @@ final class SyncState {
     required this.tag,
     required this.head,
     this.before,
+    this.folderHere = '',
+    this.title = '',
+    this.seen,
   });
 
   /// Which account it is about: with another one, the two never met.
@@ -24,6 +27,27 @@ final class SyncState {
   /// The state before [head] that the server had too: where a merge starts
   /// from if [head] turns out to be lost.
   final SyncHead? before;
+
+  /// Where the notebook was in this library at the last exchange. If it is
+  /// still there, nobody moved it here: where it goes is what [head] says.
+  final String folderHere;
+
+  /// Its title when its folder here was last named after it.
+  final String title;
+
+  /// The tag of its folder on the server when there was nothing more to do.
+  final String? seen;
+
+  SyncState copyWith({String? folderHere, String? title, String? seen}) =>
+      SyncState(
+        server: server,
+        tag: tag,
+        head: head,
+        before: before,
+        folderHere: folderHere ?? this.folderHere,
+        title: title ?? this.title,
+        seen: seen ?? this.seen,
+      );
 
   /// What the next merge may need.
   Set<String> get pageFiles => {
@@ -48,30 +72,34 @@ final class SyncState {
   static Future<SyncState?> read(Directory notebook) async {
     final file = fileIn(notebook);
     if (!file.existsSync()) return null;
-    final json = jsonDecode(await file.readAsString()) as Json;
-    return SyncState(
-      server: json['server']! as String,
-      tag: json['tag']! as String,
-      head: SyncHead.fromJson(json['head']! as Json),
-      before: json['before'] == null
-          ? null
-          : SyncHead.fromJson(json['before']! as Json),
-    );
+    return SyncState.fromJson(jsonDecode(await file.readAsString()) as Json);
   }
+
+  factory fromJson(Json json) => SyncState(
+    server: json['server']! as String,
+    tag: json['tag']! as String,
+    head: SyncHead.fromJson(json['head']! as Json),
+    before: json['before'] == null
+        ? null
+        : SyncHead.fromJson(json['before']! as Json),
+    folderHere: json['folderHere'] as String? ?? '',
+    title: json['title'] as String? ?? '',
+    seen: json['seen'] as String?,
+  );
+
+  Json toJson() => {
+    'server': server,
+    'tag': tag,
+    'head': head.toJson(),
+    'before': ?before?.toJson(),
+    'folderHere': folderHere,
+    'title': title,
+    'seen': ?seen,
+  };
 
   Future<void> write(Directory notebook) async {
     final file = fileIn(notebook);
     await file.parent.create(recursive: true);
-    await writeFileAtomically(
-      file,
-      utf8.encode(
-        jsonEncode({
-          'server': server,
-          'tag': tag,
-          'head': head.toJson(),
-          'before': ?before?.toJson(),
-        }),
-      ),
-    );
+    await writeFileAtomically(file, utf8.encode(jsonEncode(toJson())));
   }
 }

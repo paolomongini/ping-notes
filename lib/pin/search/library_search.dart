@@ -10,6 +10,7 @@ import 'package:ping_notes/pin/model/outline.dart';
 import 'package:ping_notes/pin/model/page_data.dart';
 import 'package:ping_notes/pin/search/pdf_text_store.dart';
 import 'package:ping_notes/pin/search/text_matcher.dart';
+import 'package:ping_notes/pin/storage/library_folder.dart';
 import 'package:ping_notes/pin/storage/notebook_directory.dart';
 import 'package:ping_notes/pin/storage/notebook_store.dart';
 
@@ -136,7 +137,7 @@ class LibrarySearch extends ChangeNotifier {
     final root = Directory(
       p.join(documents.path, folder.replaceFirst(RegExp('^/+'), '')),
     );
-    final notebooks = await _notebooksUnder(root);
+    final notebooks = await notebooksUnder(root);
     if (stale()) return;
     _total = notebooks.length;
     notifyListeners();
@@ -151,36 +152,6 @@ class LibrarySearch extends ChangeNotifier {
     }
     _running = false;
     notifyListeners();
-  }
-
-  /// `.pin` folders under [root], skipping hidden ones (deletes in progress).
-  static Future<List<Directory>> _notebooksUnder(Directory root) async {
-    final found = <Directory>[];
-    if (!root.existsSync()) return found;
-    Future<void> visit(Directory dir) async {
-      final List<FileSystemEntity> children;
-      try {
-        // Not following links: a link to a parent folder would loop.
-        children = await dir.list(followLinks: false).toList();
-      } on FileSystemException {
-        return;
-      }
-      children.sort((a, b) => a.path.compareTo(b.path));
-      for (final child in children) {
-        if (child is! Directory) continue;
-        final name = p.basename(child.path);
-        if (name.startsWith('.')) continue;
-        if (name.endsWith(NotebookDirectory.extension)) {
-          found.add(child);
-        } else {
-          await visit(child);
-        }
-      }
-    }
-
-    if (root.path.endsWith(NotebookDirectory.extension)) return [root];
-    await visit(root);
-    return found;
   }
 
   Future<NotebookResults?> _searchNotebook(

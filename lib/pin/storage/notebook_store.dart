@@ -43,6 +43,13 @@ class NotebookSession {
   Future<PageData> readPageFile(String pageId, String file) =>
       directory.readPage(pageId, PageEntry(file: file), _registry);
 
+  /// Each says whether something is being done on the notebook that must not
+  /// be disturbed: a pen down, a text being written.
+  final busyChecks = <bool Function()>{};
+  bool get isBusy => busyChecks.any((check) => check());
+
+  /// How many have it open.
+  int get users => _users;
   var _users = 0;
 
   /// Incremented by every release that brings [_users] to zero. Only the
@@ -90,6 +97,10 @@ class NotebookStore {
 
   /// The clock, for tests.
   final DateTime Function() now;
+
+  /// Called with the folder of a notebook after every save of something
+  /// written here.
+  void Function(Directory root)? onSaved;
 
   final _sessions = <String, Future<NotebookSession>>{};
 
@@ -214,6 +225,7 @@ class NotebookStore {
       registry: registry,
       delay: saveDelay,
       now: now,
+      onSaved: () => onSaved?.call(directory.root),
     );
     return NotebookSession._(directory, notebook, saver, registry);
   }

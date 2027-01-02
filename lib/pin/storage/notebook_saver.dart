@@ -29,6 +29,7 @@ class NotebookSaver {
     required this.registry,
     this.delay = const Duration(seconds: 2),
     this.now = DateTime.now,
+    this.onSaved,
   }) {
     // OpenNotebook notifies on every edit, page content included.
     notebook.addListener(_onChange);
@@ -44,6 +45,8 @@ class NotebookSaver {
   final Duration delay;
 
   final DateTime Function() now;
+
+  final void Function()? onSaved;
 
   Manifest _committed;
 
@@ -228,6 +231,7 @@ class NotebookSaver {
       rethrow;
     }
 
+    onSaved?.call();
     if (kept) await _tidy();
 
     // Changes made while saving get their own save.

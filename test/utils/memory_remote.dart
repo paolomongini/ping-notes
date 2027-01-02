@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math';
 
 import 'package:ping_notes/pin/sync/remote_store.dart';
 
@@ -34,13 +35,23 @@ class MemoryRemote implements RemoteStore {
   }
 
   @override
-  Future<Set<String>> list(String folder) => _request(
-    'list $folder',
-    () => {
-      for (final path in files.keys)
-        if (path.startsWith('$folder/'))
-          path.substring(folder.length + 1).split('/').first,
-    },
+  Future<Map<String, String>> list(String folder) =>
+      _request('list $folder', () {
+        final newest = <String, int>{};
+        for (final MapEntry(key: path, value: (_, tag)) in files.entries) {
+          if (!path.startsWith('$folder/')) continue;
+          final name = path.substring(folder.length + 1).split('/').first;
+          newest[name] = max(newest[name] ?? 0, tag);
+        }
+        return {
+          for (final MapEntry(:key, :value) in newest.entries) key: '$value',
+        };
+      });
+
+  @override
+  Future<void> delete(String path) => _request(
+    'delete $path',
+    () => files.removeWhere((key, _) => '$key/'.startsWith('$path/')),
   );
 
   @override

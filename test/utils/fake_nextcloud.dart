@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math';
 import 'dart:typed_data';
 
 /// A server on this computer that stores files as Nextcloud does, so that the
@@ -66,20 +67,36 @@ class FakeNextcloud {
         response
           ..headers.set('etag', '"${tags[path]}"')
           ..add(files[path]!);
+      case 'DELETE' when files.containsKey(path) || folders.contains(path):
+        bool inside(String key) => '$key/'.startsWith('$path/');
+        files.removeWhere((key, _) => inside(key));
+        folders.removeWhere(inside);
+        response.statusCode = 204;
       case 'PROPFIND' when files.containsKey(path) || folders.contains(path):
         response
           ..statusCode = 207
           ..headers.contentType = ContentType('application', 'xml')
           ..write('<?xml version="1.0"?><d:multistatus xmlns:d="DAV:">');
         if (folders.contains(path)) {
-          response.write(_properties('$path/', null));
+          response.write(_properties('$path/', null, tag: _tagOf(path)));
+          for (final folder in folders) {
+            if (folder.startsWith('$path/') &&
+                !folder.substring(path.length + 1).contains('/')) {
+              response.write(
+                _properties('$folder/', null, tag: _tagOf(folder)),
+              );
+            }
+          }
           for (final MapEntry(:key, :value) in files.entries) {
-            if (key.startsWith('$path/')) {
-              response.write(_properties(key, value.length));
+            if (key.startsWith('$path/') &&
+                !key.substring(path.length + 1).contains('/')) {
+              response.write(_properties(key, value.length, tag: _tagOf(key)));
             }
           }
         } else {
-          response.write(_properties(path, files[path]!.length));
+          response.write(
+            _properties(path, files[path]!.length, tag: _tagOf(path)),
+          );
         }
         response.write('</d:multistatus>');
       default:
@@ -88,9 +105,17 @@ class FakeNextcloud {
     await response.close();
   }
 
-  String _properties(String path, int? size) =>
+  /// As on the real one, that of a folder changes with what is inside.
+  int _tagOf(String path) => tags.entries.fold(
+    0,
+    (newest, entry) => '${entry.key}/'.startsWith('$path/')
+        ? max(newest, entry.value)
+        : newest,
+  );
+
+  String _properties(String path, int? size, {required int tag}) =>
       '<d:response><d:href>/remote.php/webdav/${Uri.encodeFull(path)}</d:href>'
-      '<d:propstat><d:prop>'
+      '<d:propstat><d:prop><d:getetag>&quot;$tag&quot;</d:getetag>'
       '<d:getlastmodified>${HttpDate.format(DateTime.now())}</d:getlastmodified>'
       '${size == null ? '' : '<d:getcontentlength>$size</d:getcontentlength>'}'
       '</d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat>'

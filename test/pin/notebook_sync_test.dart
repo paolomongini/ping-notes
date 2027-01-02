@@ -133,7 +133,7 @@ void main() {
     );
     ipad.folder = 'School/Maths';
     expect((await ipad.exchange()).sent, isTrue);
-    expect(await ipad.sync.ids(), {id()});
+    expect((await ipad.sync.ids()).keys, [id()]);
     final made = (await linux.sync.fetch(id(), linux.library))!;
     expect(
       p.equals(

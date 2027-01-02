@@ -1,8 +1,10 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
 import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
+import 'package:ping_notes/pin/elements/pin_element.dart';
 import 'package:ping_notes/pin/import/new_notebook.dart';
 import 'package:ping_notes/pin/merge/notebook_merge.dart';
 import 'package:ping_notes/pin/merge/three_way.dart';
@@ -29,8 +31,12 @@ class RemoteDamagedException implements Exception {
   String toString() => 'RemoteDamagedException: $path';
 }
 
-/// What an exchange did. [folder] is where the notebook goes in the library.
-typedef Exchanged = ({bool sent, bool received, String folder});
+/// The exchange was asked to stop.
+class SyncStoppedException implements Exception;
+
+/// What an exchange did. [folder] is where the notebook goes in the library;
+/// [deleted]: another device deleted it, and nothing was written here since.
+typedef Exchanged = ({bool sent, bool received, bool deleted, String folder});
 
 /// Keeps a notebook the same here and on the server.
 ///
@@ -38,6 +44,7 @@ typedef Exchanged = ({bool sent, bool received, String folder});
 /// notebooks/<id>/head.json               the only file ever replaced
 /// notebooks/<id>/pages/<page file>.gz
 /// notebooks/<id>/assets/<asset>
+/// notebooks/<id>/readable.txt            see [ReadableCopy]
 /// ```
 ///
 /// Everything a head names is there before it, here and on the server, so
@@ -72,7 +79,8 @@ class NotebookSync {
   /// Times to start again because somebody else was faster.
   static const _attempts = 5;
 
-  static String _folder(String id) => 'notebooks/$id';
+  static const root = 'notebooks';
+  static String _folder(String id) => '$root/$id';
   static String _head(String id) => '${_folder(id)}/head.json';
   static String _page(String id, String file) =>
       '${_folder(id)}/pages/$file.gz';
@@ -82,23 +90,38 @@ class NotebookSync {
   ///
   /// [folder] is where the notebook is in the library. Nothing is taken in
   /// while [canApply] says no (a pen is down): then it throws nothing, and
-  /// the next exchange does it.
+  /// the next exchange does it. When [isStopped] says yes it throws
+  /// [SyncStoppedException] as soon as it can.
   Future<Exchanged> exchange(
     NotebookSession session, {
     String folder = '',
     bool Function()? canApply,
+    bool Function()? isStopped,
   }) async {
+    final here = folder;
     final root = session.directory.root;
     final id = session.notebook.outline.id;
     if (!SyncHead.isSafeName(id)) throw FormatException('Bad notebook id', id);
-    var sent = false, received = false;
-    if (session.notebook.readOnly) {
-      return (sent: false, received: false, folder: folder);
+    var received = false;
+    Exchanged result(
+      String folder, {
+      bool sent = false,
+      bool deleted = false,
+    }) => (sent: sent, received: received, deleted: deleted, folder: folder);
+    if (session.notebook.readOnly) return result(folder);
+    void checkStopped() {
+      if (isStopped?.call() ?? false) throw SyncStoppedException();
     }
 
     for (var attempt = 0; attempt < _attempts; attempt++) {
+      checkStopped();
       await session.saver.flush();
       var state = await _stateOf(root);
+      // Not moved by who is here: it goes, or is going, where the head says.
+      folder = state != null && state.folderHere == here
+          ? state.head.folder
+          : here;
+      final title = state?.title ?? session.saver.committed.title;
       final found = await remote.read(_head(id));
 
       if (found != null && found.tag != state?.tag) {
@@ -108,16 +131,23 @@ class NotebookSync {
         if (state != null && base != state.head) {
           log.info('What this device sent of $id was replaced: merged again');
         }
+        if (theirs.deleted &&
+            base != null &&
+            folder == base.folder &&
+            sameContent(ours, base.manifest)) {
+          return result(folder, deleted: true);
+        }
         if (!sameContent(ours, theirs.manifest)) {
           final taken = await _receive(
             session,
             theirs,
             base?.manifest,
             canApply,
+            checkStopped,
           );
           if (!taken) {
             if (canApply?.call() ?? true) continue; // Written meanwhile.
-            return (sent: sent, received: received, folder: folder);
+            return result(folder);
           }
           received = true;
         }
@@ -133,6 +163,8 @@ class NotebookSync {
           tag: found.tag,
           head: theirs,
           before: base,
+          folderHere: here,
+          title: title,
         );
         await state.write(root);
       }
@@ -140,9 +172,10 @@ class NotebookSync {
       final ours = session.saver.committed;
       if (found != null &&
           state != null &&
+          !state.head.deleted &&
           state.head.folder == folder &&
           sameContent(ours, state.head.manifest)) {
-        return (sent: sent, received: received, folder: folder);
+        return result(folder);
       }
       try {
         final head = SyncHead.after(
@@ -152,15 +185,22 @@ class NotebookSync {
           time: now().toUtc(),
           folder: folder,
         );
-        final tag = await _send(session.directory, head, tag: found?.tag);
-        sent = true;
+        final tag = await _send(
+          session.directory,
+          head,
+          tag: found?.tag,
+          before: found == null ? null : state?.head,
+          checkStopped: checkStopped,
+        );
         await SyncState(
           server: server,
           tag: tag,
           head: head,
           before: found == null ? null : state?.head,
+          folderHere: here,
+          title: title,
         ).write(root);
-        return (sent: sent, received: received, folder: folder);
+        return result(folder, sent: true);
       } on RemoteChangedException {
         log.fine('$id changed while sending');
         // Two that try again together would meet again.
@@ -170,13 +210,63 @@ class NotebookSync {
     throw RemoteChangedException(_head(id));
   }
 
+  /// Tells the other devices that the notebook was deleted here, when it was
+  /// as [known] says. Returns false if somebody changed it since: then it
+  /// stays, because a change is worth more than a deletion.
+  Future<bool> delete(SyncState known) async {
+    final id = known.head.manifest.id;
+    for (var attempt = 0; attempt < _attempts; attempt++) {
+      final found = await remote.read(_head(id));
+      if (found == null) return true;
+      final theirs = _decode(id, found.bytes);
+      if (theirs.deleted) return true;
+      if (theirs.id != known.head.id) return false;
+      final head = SyncHead.after(
+        theirs,
+        manifest: theirs.manifest,
+        device: device,
+        time: now().toUtc(),
+        folder: theirs.folder,
+        deleted: true,
+      );
+      try {
+        await remote.replace(_head(id), head.encode(), tag: found.tag);
+        return true;
+      } on RemoteChangedException {
+        await Future<void>.delayed(retryDelay * (1 + Random().nextDouble()));
+      }
+    }
+    throw RemoteChangedException(_head(id));
+  }
+
+  /// How long what was deleted stays on the server and in the trash.
+  static const trashTime = Duration(days: 30);
+
+  /// Whether the notebook [id] is deleted on the server, where it goes away
+  /// for good after [trashTime].
+  Future<bool> isDeleted(String id) async {
+    final found = await remote.read(_head(id));
+    if (found == null) return true;
+    final head = _decode(id, found.bytes);
+    if (!head.deleted) return false;
+    if (now().toUtc().difference(head.time) > trashTime) {
+      await remote.delete(_folder(id));
+    }
+    return true;
+  }
+
   /// Makes here the notebook [id] of the server, in a folder inside
-  /// [library]. Null if it is not there.
-  Future<NotebookDirectory?> fetch(String id, Directory library) async {
+  /// [library]. Null if it is not there, or deleted.
+  Future<NotebookDirectory?> fetch(
+    String id,
+    Directory library, {
+    bool Function()? isStopped,
+  }) async {
     if (!SyncHead.isSafeName(id)) throw FormatException('Bad notebook id', id);
     final found = await remote.read(_head(id));
     if (found == null) return null;
     final head = _decode(id, found.bytes);
+    if (head.deleted) return null;
     final parent = Directory(
       p.joinAll([library.path, ...head.folder.split('/')]),
     );
@@ -187,9 +277,17 @@ class NotebookSync {
     );
     try {
       final staging = await NotebookDirectory.prepare(temp);
-      await _download(staging, head.manifest);
+      await _download(staging, head.manifest, () {
+        if (isStopped?.call() ?? false) throw SyncStoppedException();
+      });
       await staging.commit(head.manifest);
-      await SyncState(server: server, tag: found.tag, head: head).write(temp);
+      await SyncState(
+        server: server,
+        tag: found.tag,
+        head: head,
+        folderHere: head.folder,
+        title: head.manifest.title,
+      ).write(temp);
       final target = uniqueNotebookFolder(parent, head.manifest.title);
       await temp.rename(target.path);
       return NotebookDirectory(target);
@@ -199,9 +297,12 @@ class NotebookSync {
     }
   }
 
-  /// The ids of the notebooks on the server.
-  Future<Set<String>> ids() async =>
-      (await remote.list('notebooks')).where(SyncHead.isSafeName).toSet();
+  /// The ids of the notebooks on the server, also deleted ones, each with a
+  /// tag that changes when the notebook does.
+  Future<Map<String, String>> ids() async => {
+    for (final MapEntry(:key, :value) in (await remote.list(root)).entries)
+      if (SyncHead.isSafeName(key)) key: value,
+  };
 
   static SyncHead _decode(String id, List<int> bytes) {
     final SyncHead head;
@@ -235,13 +336,14 @@ class NotebookSync {
     SyncHead theirs,
     Manifest? base,
     bool Function()? canApply,
+    void Function() checkStopped,
   ) async {
     final directory = session.directory;
     final arriving = directory.history.arriving;
     final files = theirs.manifest.pageFiles;
     arriving.addAll(files);
     try {
-      await _download(directory, theirs.manifest);
+      await _download(directory, theirs.manifest, checkStopped);
       return await session.saver.takeIn((ours) async {
         if (base != null && sameContent(ours, base)) return theirs.manifest;
         final merged = await mergeNotebooks(
@@ -264,10 +366,15 @@ class NotebookSync {
   }
 
   /// Puts in [directory] the pages [manifest] names and their assets.
-  Future<void> _download(NotebookDirectory directory, Manifest manifest) async {
+  Future<void> _download(
+    NotebookDirectory directory,
+    Manifest manifest,
+    void Function() checkStopped,
+  ) async {
     final id = manifest.id;
     final assets = <String>{};
     await _each(manifest.pageFiles, (file) async {
+      checkStopped();
       final target = directory.pageFile(file);
       final List<int> bytes;
       if (target.existsSync()) {
@@ -286,6 +393,7 @@ class NotebookSync {
       }
     });
     await _each(assets, (asset) async {
+      checkStopped();
       final target = directory.assetFile(asset);
       if (target.existsSync()) return;
       await writeFileAtomically(
@@ -318,16 +426,19 @@ class NotebookSync {
     NotebookDirectory directory,
     SyncHead head, {
     required String? tag,
+    required SyncHead? before,
+    required void Function() checkStopped,
   }) async {
     final manifest = head.manifest, id = manifest.id;
     // Also what an interrupted exchange has sent, and what the server lost.
     final there = await remote.list('${_folder(id)}/pages');
     final assetsThere = await remote.list('${_folder(id)}/assets');
     final assets = <String>{};
-    await _each(manifest.pageFiles, (file) async {
+    Future<void> sendPage(String file) async {
+      checkStopped();
       final source = directory.pageFile(file);
       if (!source.existsSync()) {
-        if (there.contains('$file.gz')) return;
+        if (there.containsKey('$file.gz')) return;
         // The others could not read a head that names it.
         throw FileSystemException('A page is missing', source.path);
       }
@@ -337,21 +448,96 @@ class NotebookSync {
       } on FormatException {
         // Damaged: checked just below.
       }
-      if (there.contains('$file.gz')) return;
+      if (there.containsKey('$file.gz')) return;
       if (!matchesName(file, bytes)) {
         throw FileSystemException('A page is damaged', source.path);
       }
       await remote.write(_page(id, file), gzip.encode(bytes));
-    });
+    }
+
+    await _each(manifest.pageFiles, sendPage);
     await _each(assets, (asset) async {
-      if (assetsThere.contains(asset)) return;
+      checkStopped();
+      if (assetsThere.containsKey(asset)) return;
       final source = directory.assetFile(asset);
       if (!source.existsSync()) {
         throw FileSystemException('A file is missing', source.path);
       }
       await remote.write(_asset(id, asset), await source.readAsBytes());
     });
-    return remote.replace(_head(id), head.encode(), tag: tag);
+    final done = await remote.replace(_head(id), head.encode(), tag: tag);
+
+    // Pages that were there unused: another device may have cleaned them up
+    // just before the head named them.
+    final inUse = before?.manifest.pageFiles ?? const <String>{};
+    final found = [
+      for (final file in manifest.pageFiles)
+        if (there.containsKey('$file.gz') && !inUse.contains(file)) file,
+    ];
+    if (found.isNotEmpty) {
+      there
+        ..clear()
+        ..addAll(await remote.list('${_folder(id)}/pages'));
+      await _each(found, sendPage);
+    }
+    return done;
+  }
+
+  // ---- Cleaning ----
+
+  /// How long a page must have been unused before it is deleted there: an
+  /// upload going on sends the pages before the head that names them.
+  static const _unusedTime = Duration(days: 1);
+
+  static File _unusedIn(Directory root) =>
+      File(p.join(root.path, SyncState.folderName, 'unused.json'));
+
+  /// Deletes from the server the pages not used for a day, at most once a day.
+  /// PDFs and images stay, as they do here.
+  Future<void> clean(Directory notebook, String id) async {
+    final file = _unusedIn(notebook), time = now().toUtc();
+    var checked = DateTime.utc(0);
+    final since = <String, DateTime>{};
+    if (file.existsSync()) {
+      try {
+        final json = jsonDecode(await file.readAsString()) as Json;
+        checked = DateTime.parse(json['checked']! as String);
+        for (final MapEntry(:key, :value)
+            in (json['unused']! as Json).entries) {
+          since[key] = DateTime.parse(value! as String);
+        }
+      } on Object catch (e) {
+        log.warning('Started again: cannot read ${file.path}', e);
+        since.clear();
+      }
+    }
+    // Also after a clock that was ahead.
+    if (time.difference(checked).abs() < _unusedTime) return;
+
+    final there = await remote.list('${_folder(id)}/pages');
+    final found = await remote.read(_head(id));
+    if (found == null) return;
+    final used = {
+      for (final name in _decode(id, found.bytes).manifest.pageFiles)
+        '$name.gz',
+    };
+    final unused = <String, String>{};
+    for (final name in there.keys) {
+      if (used.contains(name)) continue;
+      final from = since[name] ?? time;
+      if (time.difference(from) >= _unusedTime) {
+        await remote.delete('${_folder(id)}/pages/$name');
+      } else {
+        unused[name] = from.toIso8601String();
+      }
+    }
+    await file.parent.create(recursive: true);
+    await writeFileAtomically(
+      file,
+      utf8.encode(
+        jsonEncode({'checked': time.toIso8601String(), 'unused': unused}),
+      ),
+    );
   }
 
   /// Runs [action] on each, a few at a time. After an error no more start,

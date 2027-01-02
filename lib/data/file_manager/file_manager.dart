@@ -622,6 +622,10 @@ class FileManager {
         .toList();
 
     for (final child in allChildren) {
+      // Pin: hidden folders (the trash) are not for the library.
+      if (child.startsWith('.') && FileManager.isDirectory(directory + child)) {
+        continue;
+      }
       // Pin: a notebook folder is listed as a note, not as a folder.
       if (child.endsWith(NotebookDirectory.extension)) {
         files.add(child);

@@ -656,6 +656,7 @@ final class Manifest {
   }
 
   Manifest copyWith({
+    String? id,
     String? title,
     int? revision,
     List<Chapter>? chapters,
@@ -664,7 +665,7 @@ final class Manifest {
     Map<String, List<Attachment>>? attachments,
   }) => Manifest(
     format: format,
-    id: id,
+    id: id ?? this.id,
     title: title ?? this.title,
     revision: revision ?? this.revision,
     parentRevisionHash: parentRevisionHash,

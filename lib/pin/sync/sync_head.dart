@@ -19,6 +19,7 @@ final class SyncHead {
     this.parents = const [],
     this.generation = 0,
     this.folder = '',
+    this.deleted = false,
   });
 
   /// The head that follows [before], or the first one.
@@ -28,6 +29,7 @@ final class SyncHead {
     required String device,
     required DateTime time,
     required String folder,
+    bool deleted = false,
   }) => SyncHead(
     id: PinId.generate('h'),
     parents: [
@@ -41,6 +43,7 @@ final class SyncHead {
     device: device,
     time: time,
     folder: folder,
+    deleted: deleted,
   );
 
   /// A name for this state, and those it comes from, the last one first.
@@ -73,6 +76,9 @@ final class SyncHead {
   /// The folder of the library it is in, with `/`; empty for the first one.
   final String folder;
 
+  /// The notebook was deleted; [manifest] is what it was.
+  final bool deleted;
+
   Json toJson() => {
     'id': id,
     'parents': parents,
@@ -81,6 +87,7 @@ final class SyncHead {
     'device': device,
     'time': time.toUtc().toIso8601String(),
     'folder': folder,
+    if (deleted) 'deleted': true,
   };
 
   List<int> encode() => utf8.encode(jsonEncode(toJson()));
@@ -114,6 +121,7 @@ final class SyncHead {
           folder,
         _ => '',
       },
+      deleted: json['deleted'] == true,
     );
   }
 

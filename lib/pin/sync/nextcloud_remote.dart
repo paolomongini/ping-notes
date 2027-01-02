@@ -81,12 +81,17 @@ class NextcloudRemote implements RemoteStore {
   }
 
   static String _plain(String tag) =>
-      tag.replaceAll(RegExp(r'^W/|"|-gzip'), '');
+      tag.replaceAll(RegExp(r'^W/|"|&quot;|-gzip'), '');
 
+  static final _entry = RegExp(
+    r'<(?:\w+:)?response>(.*?)</(?:\w+:)?response>',
+    dotAll: true,
+  );
   static final _href = RegExp(r'<(?:\w+:)?href>([^<]*)</');
+  static final _etag = RegExp(r'<(?:\w+:)?getetag>([^<]*)</');
 
   @override
-  Future<Set<String>> list(String folder) async {
+  Future<Map<String, String>> list(String folder) async {
     final response = await _send(
       'PROPFIND',
       folder,
@@ -100,13 +105,29 @@ class NextcloudRemote implements RemoteStore {
     if (response.statusCode != 207) _refused(response, folder);
     final depth = _uri(folder).pathSegments.length;
     return {
-      for (final match in _href.allMatches(response.body))
-        if (Uri.parse(match[1]!.trim()).pathSegments
-                .where((s) => s.isNotEmpty)
-                .toList()
+      for (final (:href, :tag) in _entriesOf(response.body))
+        if (Uri.parse(href).pathSegments.where((s) => s.isNotEmpty).toList()
             case final segments when segments.length > depth)
-          segments[depth],
+          segments[depth]: tag,
     };
+  }
+
+  static Iterable<({String href, String tag})> _entriesOf(String body) sync* {
+    for (final entry in _entry.allMatches(body)) {
+      final href = _href.firstMatch(entry[1]!)?[1];
+      if (href == null) continue;
+      final tag = _etag.firstMatch(entry[1]!)?[1] ?? '';
+      yield (href: href.trim(), tag: _plain(tag.trim()));
+    }
+  }
+
+  @override
+  Future<void> delete(String path) async {
+    final response = await _send('DELETE', path);
+    if (!_isDone(response) && response.statusCode != 404) {
+      _refused(response, path);
+    }
+    _folders.clear();
   }
 
   @override
