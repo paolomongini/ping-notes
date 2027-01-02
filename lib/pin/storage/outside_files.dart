@@ -40,9 +40,12 @@ class OutsideFiles {
   /// Opens [file], with what somebody else wrote in it meanwhile. Returns the
   /// folder to work on.
   Future<Directory> open(File file) async {
-    final path = p.canonicalize(file.path);
+    // As it is written: the file keeps its capital letters also on Windows,
+    // where they do not tell two folders apart.
+    final path = p.normalize(p.absolute(file.path));
     final parent = Directory(p.dirname(path));
-    final key = '${sha256.convert(utf8.encode(parent.path))}'.substring(0, 24);
+    final key = '${sha256.convert(utf8.encode(p.canonicalize(parent.path)))}'
+        .substring(0, 24);
     final place = Directory(p.join(directory.path, key));
     await place.create(recursive: true);
     await writeFileAtomically(

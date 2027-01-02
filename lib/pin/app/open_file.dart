@@ -22,11 +22,20 @@ abstract final class OpenFile {
       p.extension(path) == NotebookDirectory.extension;
 
   /// Calls [open] with every file clicked from now on.
-  static void listen(void Function(String path) open) =>
-      channel.setMethodCallHandler((call) async {
-        if (call.method != 'open') return;
-        (call.arguments as List).cast<String>().forEach(open);
-      });
+  /// On tablets and on a Mac also with those clicked to start the app, which
+  /// wait there until they are asked for.
+  static Future<void> listen(void Function(String path) open) async {
+    channel.setMethodCallHandler((call) async {
+      if (call.method != 'open') return;
+      (call.arguments as List).cast<String>().forEach(open);
+    });
+    if (!Platform.isIOS && !Platform.isMacOS && !Platform.isAndroid) return;
+    try {
+      (await channel.invokeListMethod<String>('ready'))?.forEach(open);
+    } on Exception catch (e) {
+      _log.warning('The files clicked to start the app are not known', e);
+    }
+  }
 
   /// Shows the notebook in the file at [path]. Never throws.
   static Future<void> open(GoRouter router, String path) async {
@@ -78,7 +87,9 @@ abstract final class OpenFile {
           content: Text(
             '“$name” and the one in your library are two versions of the '
             'same notebook, and they are different. Which one do you want to '
-            'open? The other stays as it is.',
+            'open? The other stays as it is.'
+            '${PinFiles.savesInPlace ? '' : ' This file is added to the '
+                      'library as another notebook.'}',
           ),
           actions: [
             TextButton(

@@ -50,6 +50,11 @@ Source: "{#SourcePath}\vc_redist.x64.exe"; DestDir: "{tmp}"; Flags: ignoreversio
 
 [Registry]
 Root: HKA; Subkey: "Software\Classes\Applications\{#MyAppExeName}\SupportedTypes"; ValueType: string; ValueName: ".myp"; ValueData: ""
+; ping
+Root: HKA; Subkey: "Software\Classes\.ping\OpenWithProgids"; ValueType: string; ValueName: "{#MyAppAssocKeyPrefix}.ping"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\{#MyAppAssocKeyPrefix}.ping"; ValueType: string; ValueName: ""; ValueData: "Ping Notes notebook"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\{#MyAppAssocKeyPrefix}.ping\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\{#MyAppExeName},0"
+Root: HKA; Subkey: "Software\Classes\{#MyAppAssocKeyPrefix}.ping\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"" ""%1"""
 ; sbn
 Root: HKA; Subkey: "Software\Classes\.sbn\OpenWithProgids"; ValueType: string; ValueName: "{#MyAppAssocKeyPrefix}.sbn"; ValueData: ""; Flags: uninsdeletevalue
 Root: HKA; Subkey: "Software\Classes\{#MyAppAssocKeyPrefix}.sbn"; ValueType: string; ValueName: ""; ValueData: "{#MyAppAssocName}"; Flags: uninsdeletekey

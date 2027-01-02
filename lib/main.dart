@@ -136,9 +136,11 @@ Future<void> appRunner(List<String> args) async {
   runApp(SentryWidget(child: TranslationProvider(child: const App())));
   pinFiles.begin(); // Pin
   unawaited(pinSync.start()); // Pin
-  // Ping: files clicked on a computer, now and while the app is open.
-  OpenFile.listen((path) => unawaited(OpenFile.open(App._router, path)));
+  // Ping: files clicked, now and while the app is open.
   WidgetsBinding.instance.addPostFrameCallback((_) {
+    unawaited(
+      OpenFile.listen((path) => unawaited(OpenFile.open(App._router, path))),
+    );
     for (final path in parsedArgs.rest.where(OpenFile.isNotebook)) {
       unawaited(OpenFile.open(App._router, path));
     }

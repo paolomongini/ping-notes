@@ -201,6 +201,30 @@ void main() {
     },
   );
 
+  test('on a tablet it goes in the library', () async {
+    PinFiles.savesInPlace = false;
+    addTearDown(() => PinFiles.savesInPlace = true);
+    final file = File('${desk.path}/Tablet.ping');
+    await write(file, 'Tablet');
+    expect(await pinFiles.open(file), '/Tablet.ping');
+    expect(await titleIn(File('${library.path}/Tablet.ping')), 'Tablet');
+    expect(await titleIn(file), 'Tablet');
+
+    // The same one is not added twice; another version is, as another one.
+    expect(await pinFiles.twinOf(file), (path: '/Tablet.ping', isSame: true));
+    await write(file, 'Changed', from: file);
+    expect(await pinFiles.twinOf(file), (path: '/Tablet.ping', isSame: false));
+    expect(await pinFiles.open(file), '/Tablet (2).ping');
+    Future<String> idAt(String path) async => (await NotebookDirectory(
+      PinNotebookFiles.directoryOf(path),
+    ).readManifest()).id;
+    expect(await idAt('/Tablet (2).ping'), isNot(await idAt('/Tablet.ping')));
+
+    final bad = File('${desk.path}/Broken.ping')..writeAsStringSync('no');
+    await expectLater(pinFiles.open(bad), throwsA(isA<PingFileException>()));
+    expect(File('${library.path}/Broken.ping').existsSync(), isFalse);
+  });
+
   testWidgets('a click shows it, with the way to the library', (tester) async {
     tester.view.physicalSize = const Size(1200, 900);
     tester.view.devicePixelRatio = 1;

@@ -11,6 +11,8 @@ import 'package:ping_notes/pin/app/pin_library.dart';
 import 'package:ping_notes/pin/app/pin_notebook_files.dart';
 import 'package:ping_notes/pin/app/pin_sync.dart';
 import 'package:ping_notes/pin/model/manifest.dart';
+import 'package:ping_notes/pin/model/pin_id.dart';
+import 'package:ping_notes/pin/storage/atomic_file.dart';
 import 'package:ping_notes/pin/storage/file_library.dart';
 import 'package:ping_notes/pin/storage/library_folder.dart';
 import 'package:ping_notes/pin/storage/notebook_directory.dart';
@@ -100,6 +102,11 @@ class PinFiles extends ChangeNotifier with WidgetsBindingObserver {
 
   // ---- Files outside of the library ----
 
+  /// Whether a file of anybody can be written where it is. A tablet gives the
+  /// app only a copy, and so does macOS, where the app is in a sandbox: there
+  /// the notebook goes in the library.
+  static var savesInPlace = Platform.isLinux || Platform.isWindows;
+
   /// The file of the notebook at [path], if it is not in the library.
   File? outsideFileOf(String path) => OutsideFiles.isOutside(path)
       ? _outside?.fileOf(PinNotebookFiles.directoryOf(path))
@@ -133,8 +140,8 @@ class PinFiles extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Null if [file] is not one the library shows.
   String? _pathInLibrary(File file) {
-    final root = p.canonicalize(_library!.files.path);
-    final path = p.canonicalize(file.path);
+    final root = p.normalize(p.absolute(_library!.files.path));
+    final path = p.normalize(p.absolute(file.path));
     if (!p.isWithin(root, path)) return null;
     final parts = p.split(p.relative(path, from: root));
     return parts.any((each) => each.startsWith('.'))
@@ -156,6 +163,7 @@ class PinFiles extends ChangeNotifier with WidgetsBindingObserver {
       await PingFile.readManifest(file);
       throw FileSystemException('It is not ready yet: try again', file.path);
     }
+    if (!savesInPlace) return _bringIn(file);
     return PinLibrary.relativePath(await _outside!.open(file));
   }
 
@@ -165,7 +173,38 @@ class PinFiles extends ChangeNotifier with WidgetsBindingObserver {
     final library = _library!;
     final folder = PinNotebookFiles.directoryOf(path);
     await (await pinNotebookStore.sessionIfOpen(folder))?.saver.flush();
-    final base = p.basenameWithoutExtension(folder.path);
+    final name = _freeName(p.basenameWithoutExtension(folder.path));
+    await PingFile.write(NotebookDirectory(folder), library.fileAt(name));
+    await look();
+    return '/$name';
+  }
+
+  /// Puts a copy of [file] in the library. Returns its path there.
+  Future<String> _bringIn(File file) async {
+    final library = _library!;
+    // It says what is wrong with it, before anything is copied.
+    await PingFile.readManifest(file);
+    final name = _freeName(p.basenameWithoutExtension(file.path));
+    final target = library.fileAt(name);
+    final temp = File(
+      p.join(target.parent.path, '.${PinId.generate('in')}$tempFileSuffix'),
+    );
+    try {
+      await file.copy(temp.path);
+      await temp.rename(target.path);
+    } finally {
+      if (temp.existsSync()) await temp.delete();
+    }
+    await look();
+    if (!PinNotebookFiles.directoryOf('/$name').existsSync()) {
+      throw FileSystemException('It is not ready yet: try again', name);
+    }
+    return '/$name';
+  }
+
+  /// A name for a file at the top of the library that nothing there has.
+  String _freeName(String base) {
+    final library = _library!;
     var name = '$base${NotebookDirectory.extension}';
     for (
       var n = 2;
@@ -175,9 +214,7 @@ class PinFiles extends ChangeNotifier with WidgetsBindingObserver {
     ) {
       name = '$base ($n)${NotebookDirectory.extension}';
     }
-    await PingFile.write(NotebookDirectory(folder), library.fileAt(name));
-    await look();
-    return '/$name';
+    return name;
   }
 
   /// Tries once more to write the [unwritten].
