@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,9 +8,10 @@ import 'package:ping_notes/components/misc/faq.dart';
 import 'package:ping_notes/data/prefs.dart';
 import 'package:ping_notes/data/quota.dart';
 import 'package:ping_notes/i18n/strings.g.dart';
+import 'package:ping_notes/pin/app/pin_sync.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-class DoneLoginStep extends StatelessWidget {
+class DoneLoginStep extends HookWidget {
   const new({super.key, required this.recheckCurrentStep});
 
   final void Function() recheckCurrentStep;
@@ -36,7 +38,8 @@ class DoneLoginStep extends StatelessWidget {
     final horizontalPadding = screenWidth > width
         ? (screenWidth - width) / 2
         : 16.0;
-    final quota = stows.lastStorageQuota.value;
+    useListenable(pinSync); // Pin
+    final quota = useValueListenable(stows.lastStorageQuota);
     final serverUri = stows.url.value;
     return MediaQuery.removeViewPadding(
       context: context,
@@ -81,6 +84,16 @@ class DoneLoginStep extends StatelessWidget {
             minHeight: 32,
             borderRadius: _elevatedButtonBorderRadiusOf(context),
           ),
+          // Pin
+          if (pinSync.status != SyncStatus.off) ...[
+            const SizedBox(height: 8),
+            Text(
+              pinSync.message ?? 'All your notebooks are synced.',
+              style: pinSync.status == SyncStatus.waiting
+                  ? TextStyle(color: ColorScheme.of(context).error)
+                  : null,
+            ),
+          ],
           const SizedBox(height: 4),
           ElevatedButton(onPressed: _logout, child: Text(t.profile.logout)),
           const SizedBox(height: 32),

@@ -33,8 +33,7 @@ class const SyncingButton({super.key}) extends HookWidget {
       tooltip: switch (status) {
         SyncStatus.off => null,
         SyncStatus.idle => 'Synced',
-        SyncStatus.working => 'Syncing…',
-        SyncStatus.waiting => message,
+        SyncStatus.working || SyncStatus.waiting => message,
       },
       padding: const .all(4),
       constraints: const BoxConstraints(

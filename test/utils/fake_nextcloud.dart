@@ -25,6 +25,15 @@ class FakeNextcloud {
   /// If set, the answer to everything, e.g. 401 or 507.
   int? refuses;
 
+  /// How many requests more are answered 423.
+  var busyFor = 0;
+
+  /// As on a slow server: a folder is locked while it is being made.
+  final _making = <String>{};
+
+  /// How many requests found a folder locked.
+  var locked = 0;
+
   String get url => 'http://${_server.address.host}:${_server.port}';
 
   Future<void> stop() => _server.close(force: true);
@@ -46,6 +55,22 @@ class FakeNextcloud {
       response.statusCode = status;
       await response.close();
       return;
+    }
+    if (busyFor > 0) {
+      busyFor--;
+      response.statusCode = 423;
+      await response.close();
+      return;
+    }
+    if (request.method == 'MKCOL') {
+      if (!_making.add(path)) {
+        locked++;
+        response.statusCode = 423;
+        await response.close();
+        return;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      _making.remove(path);
     }
     final ifMatch = request.headers.value('if-match');
     final ifNone = request.headers.value('if-none-match');

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
@@ -14,6 +15,7 @@ class RemoteRefusedException implements Exception {
   /// The password of the app was revoked, or the account is gone.
   bool get isLoggedOut => status == 401;
   bool get isFull => status == 507;
+  bool get isBusy => const {423, 429, 503}.contains(status);
 
   @override
   String toString() => 'RemoteRefusedException: $status for $path';
@@ -27,6 +29,7 @@ class NextcloudRemote implements RemoteStore {
     required String password,
     required this._client,
     this.root = 'Ping Notes',
+    this.busyDelay = const Duration(milliseconds: 500),
   }) : _base = server.replace(
          pathSegments: [
            ...server.pathSegments.where((segment) => segment.isNotEmpty),
@@ -43,6 +46,9 @@ class NextcloudRemote implements RemoteStore {
   /// The folder of the app on the server.
   final String root;
 
+  /// The first wait when the server is busy; then each is twice as long.
+  final Duration busyDelay;
+
   /// Without any news from the server for this long, it is not there.
   static const _timeout = Duration(seconds: 60);
 
@@ -57,12 +63,35 @@ class NextcloudRemote implements RemoteStore {
     ],
   );
 
+  /// Sends a request, again after a while if the server is busy: 423, somebody
+  /// is using that file or folder; 429 and 503, too much to do. Not if it is
+  /// [conditional]: what it was about may have changed.
   Future<http.Response> _send(
     String method,
     String path, {
     List<int>? body,
     Map<String, String> headers = const {},
+    bool conditional = false,
   }) async {
+    for (var attempt = 0; ; attempt++) {
+      final response = await _sendOnce(method, path, body, headers);
+      if (conditional ||
+          attempt == 5 ||
+          !const {423, 429, 503}.contains(response.statusCode)) {
+        return response;
+      }
+      await Future<void>.delayed(
+        busyDelay * ((1 << attempt) * (1 + Random().nextDouble())),
+      );
+    }
+  }
+
+  Future<http.Response> _sendOnce(
+    String method,
+    String path,
+    List<int>? body,
+    Map<String, String> headers,
+  ) async {
     final request = http.Request(method, _uri(path))
       ..headers.addAll({
         'Authorization': _login,
@@ -156,37 +185,58 @@ class NextcloudRemote implements RemoteStore {
     return (bytes: response.bodyBytes, tag: tag);
   }
 
-  final _folders = <String>{};
+  /// The folders made, or being made: two requests for the same one at the
+  /// same moment get in each other's way on the server.
+  final _folders = <String, Future<void>>{};
 
   /// Makes [folder] and the ones it is in.
-  Future<void> _makeFolder(String folder) async {
-    if (_folders.contains(folder)) return;
-    final parts = folder.split('/');
-    for (var i = 0; i <= parts.length; i++) {
-      final path = parts.take(i).join('/');
-      if (_folders.contains(path)) continue;
-      final response = await _send('MKCOL', path);
+  Future<void> _makeFolder(String folder) => _folders[folder] ??= () async {
+    try {
+      if (folder.isNotEmpty) {
+        await _makeFolder(
+          folder.contains('/')
+              ? folder.substring(0, folder.lastIndexOf('/'))
+              : '',
+        );
+      }
+      final response = await _send('MKCOL', folder);
       // 405: it is there.
       if (response.statusCode != 201 && response.statusCode != 405) {
-        _refused(response, path);
+        _refused(response, folder);
       }
-      _folders.add(path);
+    } on Object {
+      // Whoever comes next tries again.
+      _folders.remove(folder)?.ignore();
+      rethrow;
     }
-  }
+  }();
 
   Future<http.Response> _put(
     String path,
     List<int> bytes, [
     Map<String, String> headers = const {},
+    bool conditional = false,
   ]) async {
     final folder = path.substring(0, path.lastIndexOf('/'));
     await _makeFolder(folder);
-    var response = await _send('PUT', path, body: bytes, headers: headers);
+    var response = await _send(
+      'PUT',
+      path,
+      body: bytes,
+      headers: headers,
+      conditional: conditional,
+    );
     if (response.statusCode == 409 || response.statusCode == 404) {
       // The folder was deleted since.
       _folders.clear();
       await _makeFolder(folder);
-      response = await _send('PUT', path, body: bytes, headers: headers);
+      response = await _send(
+        'PUT',
+        path,
+        body: bytes,
+        headers: headers,
+        conditional: conditional,
+      );
     }
     return response;
   }
@@ -211,7 +261,7 @@ class NextcloudRemote implements RemoteStore {
   }) async {
     final response = await _put(path, bytes, {
       if (tag == null) 'If-None-Match': '*' else 'If-Match': '"$tag"',
-    });
+    }, true);
     // 423: somebody is writing it right now.
     if (response.statusCode == 412 || response.statusCode == 423) {
       throw RemoteChangedException(path);

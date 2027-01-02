@@ -172,6 +172,29 @@ void main() {
       expect((await remote.read(path))!.bytes, winners);
     });
 
+    test('a busy server is asked again', () async {
+      server.busyFor = 3;
+      await remote.write('notebooks/a/pages/one.gz', [1]);
+      expect((await remote.read('notebooks/a/pages/one.gz'))!.bytes, [1]);
+    });
+
+    test('many files at once in a new folder: it is made once', () async {
+      // Without waiting: a locked folder would be refused.
+      remote = NextcloudRemote(
+        server: Uri.parse(server.url),
+        user: 'me',
+        password: 'secret',
+        client: client,
+        busyDelay: Duration.zero,
+      );
+      await Future.wait([
+        for (var i = 0; i < 8; i++)
+          remote.write('notebooks/new/pages/$i.gz', [i]),
+      ]);
+      expect(await remote.list('notebooks/new/pages'), hasLength(8));
+      expect(server.locked, 0);
+    });
+
     test('a server that refuses says why', () async {
       server.refuses = 401;
       await expectLater(

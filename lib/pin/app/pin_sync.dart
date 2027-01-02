@@ -58,9 +58,12 @@ class PinSync extends ChangeNotifier with WidgetsBindingObserver {
   SyncStatus get status => _status;
   var _status = SyncStatus.off;
 
-  /// Why it is [SyncStatus.waiting], in words.
+  /// How it is going, in words.
   String? get message => _message;
   String? _message;
+
+  /// How far the pass going on is.
+  String? _progress;
 
   void _set(SyncStatus status, [String? message]) {
     if (_status == status && _message == message) return;
@@ -141,10 +144,11 @@ class PinSync extends ChangeNotifier with WidgetsBindingObserver {
     if (!stows.loggedIn) return;
     if (_paused > 0) return;
     LibrarySync? library;
+    _progress = 'Syncing…';
     // What goes on in a moment is not worth showing.
     final shown = Timer(const Duration(milliseconds: 400), () {
       if (library != null && identical(library, _library)) {
-        _set(SyncStatus.working);
+        _set(SyncStatus.working, _progress);
       }
     });
     try {
@@ -185,6 +189,8 @@ class PinSync extends ChangeNotifier with WidgetsBindingObserver {
     RemoteRefusedException(isLoggedOut: true) =>
       'The server no longer accepts this login. Log out and in again.',
     RemoteRefusedException(isFull: true) => 'There is no space on the server.',
+    RemoteRefusedException(isBusy: true) =>
+      'The server is busy. Trying again in a while.',
     RemoteRefusedException(:final status) =>
       'The server answered with error $status.',
     NewerRemoteException() => 'It was written by a newer Ping. Update the app.',
@@ -210,6 +216,10 @@ class PinSync extends ChangeNotifier with WidgetsBindingObserver {
       store: pinNotebookStore,
       deletions: deletions,
       onPlaced: _onPlaced,
+      onProgress: (done, total) {
+        _progress = 'Syncing: $done of $total notebooks';
+        if (_status == SyncStatus.working) _set(_status, _progress);
+      },
       sync: NotebookSync(
         server: '${stows.username.value} ${stows.url.value}',
         device: device,

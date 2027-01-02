@@ -25,6 +25,7 @@ class LibrarySync {
     required this.sync,
     required this.deletions,
     this.onPlaced,
+    this.onProgress,
   }) : _readable = ReadableCopy(sync.remote);
 
   static final log = Logger('LibrarySync');
@@ -37,6 +38,9 @@ class LibrarySync {
   /// Called when a notebook arrives ([from] null), goes away ([to] null), or
   /// has another folder or name; the same twice: something in it changed.
   final void Function(Directory? from, Directory? to)? onPlaced;
+
+  /// Called during a pass: how many notebooks are done, of how many.
+  final void Function(int done, int total)? onProgress;
 
   final ReadableCopy _readable;
 
@@ -122,16 +126,20 @@ class LibrarySync {
     }
     here = await _scan();
 
-    for (final MapEntry(key: id, value: roots) in here.entries) {
-      for (final root in roots.take(1)) {
-        await exchange(root, tag: there[id]);
-      }
-    }
-
     final missing = [
       for (final MapEntry(key: id, value: tag) in there.entries)
         if (!here.containsKey(id) && _gone[id] != tag) id,
     ];
+    final total = here.length + missing.length;
+    var done = 0;
+    onProgress?.call(done, total);
+    for (final MapEntry(key: id, value: roots) in here.entries) {
+      for (final root in roots.take(1)) {
+        await exchange(root, tag: there[id]);
+      }
+      onProgress?.call(++done, total);
+    }
+
     if (missing.isEmpty) return;
     // Something moved while looking must not seem missing.
     here = await _scan();
@@ -139,6 +147,7 @@ class LibrarySync {
       for (final state in await deletions.read()) state.head.manifest.id,
     };
     for (final id in missing) {
+      onProgress?.call(done++, total);
       if (here.containsKey(id) || deletedHere.contains(id)) continue;
       await _alone(id, id, () async {
         if (await sync.isDeleted(id)) {
