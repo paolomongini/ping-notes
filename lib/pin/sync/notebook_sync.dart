@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:math';
 
 import 'package:logging/logging.dart';
@@ -35,8 +36,15 @@ class RemoteDamagedException implements Exception {
 class SyncStoppedException implements Exception;
 
 /// What an exchange did. [folder] is where the notebook goes in the library;
-/// [deleted]: another device deleted it, and nothing was written here since.
-typedef Exchanged = ({bool sent, bool received, bool deleted, String folder});
+/// [deleted]: another device deleted it, and nothing was written here since;
+/// [waiting]: something is there that could not be taken in now.
+typedef Exchanged = ({
+  bool sent,
+  bool received,
+  bool deleted,
+  bool waiting,
+  String folder,
+});
 
 /// Keeps a notebook the same here and on the server.
 ///
@@ -76,6 +84,9 @@ class NotebookSync {
   /// Transfers at the same time.
   static const _parallel = 4;
 
+  /// From this size on, a file is checked without stopping the screen.
+  static const _big = 1 << 20;
+
   /// Times to start again because somebody else was faster.
   static const _attempts = 5;
 
@@ -107,7 +118,14 @@ class NotebookSync {
       String folder, {
       bool sent = false,
       bool deleted = false,
-    }) => (sent: sent, received: received, deleted: deleted, folder: folder);
+      bool waiting = false,
+    }) => (
+      sent: sent,
+      received: received,
+      deleted: deleted,
+      waiting: waiting,
+      folder: folder,
+    );
     if (session.notebook.readOnly) return result(folder);
     void checkStopped() {
       if (isStopped?.call() ?? false) throw SyncStoppedException();
@@ -147,7 +165,7 @@ class NotebookSync {
           );
           if (!taken) {
             if (canApply?.call() ?? true) continue; // Written meanwhile.
-            return result(folder);
+            return result(folder, waiting: true);
           }
           received = true;
         }
@@ -412,7 +430,10 @@ class NotebookSync {
     try {
       if (found != null) {
         final bytes = open(found.bytes);
-        if (matchesName(name, bytes)) return bytes;
+        final matches = bytes.length > _big
+            ? await Isolate.run(() => matchesName(name, bytes))
+            : matchesName(name, bytes);
+        if (matches) return bytes;
       }
     } on FormatException {
       // Not even compressed.

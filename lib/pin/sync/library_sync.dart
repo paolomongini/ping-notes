@@ -46,6 +46,9 @@ class LibrarySync {
   /// What went wrong with single notebooks in the last pass, by folder name.
   final problems = <String, Object>{};
 
+  /// Whether something has to be taken in as soon as nobody is writing.
+  var isWaiting = false;
+
   var _stopped = false;
 
   /// Ends what is going on as soon as possible, for good.
@@ -95,6 +98,7 @@ class LibrarySync {
   /// one notebook goes to [problems]; with the server, it is thrown.
   Future<void> pass() async {
     problems.clear();
+    isWaiting = false;
     final there = await sync.ids();
     await _emptyTrash();
     var here = await _scan();
@@ -171,11 +175,11 @@ class LibrarySync {
         canApply: () => !session.isBusy,
         isStopped: () => _mustStop(key),
       );
-      if (!done.deleted && !done.sent && !done.received) {
+      if (!done.deleted && !done.waiting && !done.sent && !done.received) {
         await sync.clean(root, session.notebook.outline.id);
       }
       // Written by who changed it, when nobody has it open.
-      if (!done.deleted && session.users == 1) {
+      if (!done.deleted && !done.waiting && session.users == 1) {
         final state = await SyncState.read(root);
         if (state != null && state.head.device == sync.device) {
           await _readable.write(session, folder: done.folder);
@@ -184,6 +188,10 @@ class LibrarySync {
       }
     } finally {
       await handle.close();
+    }
+    if (done.waiting) {
+      isWaiting = true;
+      return;
     }
     if (done.deleted) return _toTrash(root);
     if (done.received) onPlaced?.call(root, root);

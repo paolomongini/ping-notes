@@ -105,6 +105,7 @@ class NotebookSaver {
     flush().ignore();
     final run = _running.then((_) async {
       if (lastError.value case final error?) throw error;
+      if (!(canApply?.call() ?? true)) return false;
       final before = _committed;
       final next = await change(before);
       final pages = <String, PageData?>{

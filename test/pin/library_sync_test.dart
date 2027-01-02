@@ -217,6 +217,24 @@ void main() {
     expect(await ipad.notebooks(), ['School/Physics.pin']);
   });
 
+  test(
+    'something comes while a pen is down: it waits, then it is there',
+    () async {
+      await share();
+      final handle = await linux.store.open(linux.at('Notes.pin'));
+      var busy = true;
+      handle.session.busyChecks.add(() => busy);
+      await ipad.write('Notes.pin', 'el_b');
+      await settle();
+      await settle();
+      expect(await linux.texts('Notes.pin'), {'el_a'});
+      busy = false;
+      await linux.sync.pass();
+      expect(await linux.texts('Notes.pin'), {'el_a', 'el_b'});
+      await handle.close();
+    },
+  );
+
   test('deleted: in the trash of the others for 30 days', () async {
     await share();
     await ipad.delete('Notes.pin');
