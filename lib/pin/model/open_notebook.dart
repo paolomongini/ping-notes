@@ -606,7 +606,8 @@ class OpenNotebook extends ChangeNotifier {
   /// one undo step. Used to bring back a past state.
   ///
   /// [unreadable] are pages being replaced whose present content cannot be
-  /// read; any other must be loaded.
+  /// read; any other must be loaded. Undo does not bring back the ones that
+  /// go: with no content they could not be saved.
   void replaceWith(
     String label, {
     required NotebookOutline outline,
@@ -614,10 +615,21 @@ class OpenNotebook extends ChangeNotifier {
     Set<String> unreadable = const {},
   }) {
     _requireWritable();
+    final lost = {
+      for (final MapEntry(key: id, value: page) in pages.entries)
+        if (page == null && unreadable.contains(id)) id,
+    };
     _apply(
       NotebookEdit(
         label: label,
-        outlineBefore: _outline,
+        outlineBefore: lost.isEmpty
+            ? _outline
+            : _withoutPages(
+                _outline.removeItems(
+                  (item) => item is PageRef && lost.contains(item.pageId),
+                ),
+                lost,
+              ),
         outlineAfter: outline,
         pagesBefore: {
           for (final id in pages.keys)

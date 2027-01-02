@@ -122,19 +122,22 @@ void main() {
     await handle.close();
   });
 
-  test('a notebook of format 1 opens and is saved as 2', () async {
-    final old = manifestJson()
-      ..['format'] = 1
-      ..remove('attachments');
-    manifestFile().writeAsStringSync(jsonEncode(old));
-    final handle = await NotebookStore().open(root);
-    expect(handle.notebook.readOnly, isFalse);
-    expect(handle.notebook.outline.attachments, isEmpty);
-    await build(handle.notebook);
-    await handle.close();
-    expect(manifestJson()['format'], 2);
-    expect((manifestJson()['pages']! as Json).keys, hasLength(5));
-  });
+  test(
+    'a notebook of format 1 opens and is saved as the current one',
+    () async {
+      final old = manifestJson()
+        ..['format'] = 1
+        ..remove('attachments');
+      manifestFile().writeAsStringSync(jsonEncode(old));
+      final handle = await NotebookStore().open(root);
+      expect(handle.notebook.readOnly, isFalse);
+      expect(handle.notebook.outline.attachments, isEmpty);
+      await build(handle.notebook);
+      await handle.close();
+      expect(manifestJson()['format'], Manifest.currentFormat);
+      expect((manifestJson()['pages']! as Json).keys, hasLength(5));
+    },
+  );
 
   test('unreadable attachments never lose the pages', () async {
     final handle = await NotebookStore().open(root);

@@ -156,12 +156,19 @@ class NotebookHistory {
   /// The [points] that are too many: past the first day one a day is enough,
   /// past the first month one a month, always the last of it.
   ///
-  /// Ages count from the newest point and not from the clock: what was kept
-  /// does not thin out while nobody works, nor because the clock is wrong.
-  static List<HistoryPoint> superfluous(Iterable<HistoryPoint> points) {
+  /// Ages count from the newest point up to [now], and not from [now]: what
+  /// was kept does not thin out while nobody works. Points after [now] were
+  /// saved with a wrong clock: they stay, and make no other look old.
+  static List<HistoryPoint> superfluous(
+    Iterable<HistoryPoint> points,
+    DateTime now,
+  ) {
     final sorted = [...points]..sort(_newestFirst);
-    if (sorted.isEmpty) return const [];
-    final newest = sorted.first.time;
+    final newest = sorted
+        .where((point) => !point.time.isAfter(now))
+        .firstOrNull
+        ?.time;
+    if (newest == null) return const [];
     final seen = <String>{};
     return [
       for (final point in sorted)
@@ -197,7 +204,8 @@ class NotebookHistory {
       }
     }
     if (viewers > 0) return result;
-    for (final point in superfluous(points)) {
+    final time = current.savedAt ?? DateTime.now();
+    for (final point in superfluous(points, time)) {
       await _file(point).delete();
       _pageFiles.remove(point.name);
     }

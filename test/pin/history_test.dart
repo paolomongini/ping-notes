@@ -353,6 +353,27 @@ void main() {
       expect(await read(), 'one');
     });
 
+    test('undo of a restore that removed an unreadable page', () async {
+      await write('one');
+      await write('two');
+      final point = (await points()).first;
+      final broken = pageWith('broken');
+      handle.notebook.insertPages([
+        broken,
+      ], Position(handle.notebook.outline.chapters.first.id));
+      await write('three');
+      await handle.close();
+      directory.pageFile(broken.fileName).writeAsStringSync('{"broken');
+      store = NotebookStore(now: () => now);
+      handle = await store.open(root);
+      await handle.session.restoreNotebook(point);
+      expect(handle.notebook.outline.containsPage(broken.id), isFalse);
+      handle.notebook.undo();
+      await write('four');
+      await reopen();
+      expect(await read(), 'four');
+    });
+
     test('nothing is cleaned up while someone looks at the past', () async {
       await write('one');
       await write('two');
@@ -383,7 +404,7 @@ void main() {
         for (var hours = 0; hours < 24 * 120; hours += 3)
           at(end.subtract(Duration(hours: hours))),
       ];
-      final gone = NotebookHistory.superfluous(all).toSet();
+      final gone = NotebookHistory.superfluous(all, end).toSet();
       final kept = [
         for (final point in all)
           if (!gone.contains(point)) point,
@@ -399,7 +420,10 @@ void main() {
       final monthly = kept.where((k) => age(k) >= NotebookHistory.keepDaily);
       expect(monthly, hasLength(inInclusiveRange(3, 5)));
       // Doing it again changes nothing.
-      expect(NotebookHistory.superfluous(kept), isEmpty);
+      expect(NotebookHistory.superfluous(kept, end), isEmpty);
+      // One saved with the clock a year ahead does not make the others old.
+      final ahead = at(DateTime(2028, 6, 15));
+      expect(NotebookHistory.superfluous([...kept, ahead], end), isEmpty);
     });
 
     test('names say the time and come back from disk', () {
