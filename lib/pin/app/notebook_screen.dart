@@ -7,57 +7,57 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
-import 'package:saber/data/file_manager/file_manager.dart';
-import 'package:saber/data/prefs.dart';
-import 'package:saber/pin/app/pin_app.dart';
-import 'package:saber/pin/app/pin_library.dart';
-import 'package:saber/pin/editor/ink_controller.dart';
-import 'package:saber/pin/editor/lasso_controller.dart';
-import 'package:saber/pin/editor/lasso_overlay.dart';
-import 'package:saber/pin/editor/markdown_editing.dart';
-import 'package:saber/pin/editor/number_panel.dart';
-import 'package:saber/pin/editor/pin_toolbar.dart';
-import 'package:saber/pin/editor/pin_tools.dart';
-import 'package:saber/pin/editor/tap_gestures.dart';
-import 'package:saber/pin/editor/text_selection_controller.dart';
-import 'package:saber/pin/editor/text_selection_overlay.dart';
-import 'package:saber/pin/editor/tool_input.dart';
-import 'package:saber/pin/elements/markdown/markdown_element.dart';
-import 'package:saber/pin/elements/text_mark/text_mark_element.dart';
-import 'package:saber/pin/images/image_clipboard.dart';
-import 'package:saber/pin/images/image_sources.dart';
-import 'package:saber/pin/images/insert_images.dart';
-import 'package:saber/pin/model/manifest.dart';
-import 'package:saber/pin/model/page_data.dart';
-import 'package:saber/pin/model/pin_id.dart';
-import 'package:saber/pin/paper/paper.dart';
-import 'package:saber/pin/paper/paper_dialog.dart';
-import 'package:saber/pin/paper/text_grid.dart';
-import 'package:saber/pin/ruler/guide.dart';
-import 'package:saber/pin/ruler/ruler_controller.dart';
-import 'package:saber/pin/ruler/ruler_view.dart';
-import 'package:saber/pin/search/notebook_search.dart';
-import 'package:saber/pin/search/search_ui.dart';
-import 'package:saber/pin/sheets/post_it.dart';
-import 'package:saber/pin/sheets/sheet_strip_view.dart';
-import 'package:saber/pin/sheets/sheets_controller.dart';
-import 'package:saber/pin/sidebar/notebook_sidebar.dart';
-import 'package:saber/pin/sidebar/outline_index.dart';
-import 'package:saber/pin/sidebar/page_commands.dart';
-import 'package:saber/pin/sidebar/pdf_outline.dart';
-import 'package:saber/pin/sidebar/view_position.dart';
-import 'package:saber/pin/storage/notebook_store.dart';
-import 'package:saber/pin/text/pdf_links.dart';
-import 'package:saber/pin/text/pdf_text_cache.dart';
-import 'package:saber/pin/viewport/page_layout.dart';
-import 'package:saber/pin/viewport/pdf/pdf_rasterizer.dart';
-import 'package:saber/pin/viewport/pdf/tile_cache.dart';
-import 'package:saber/pin/viewport/pen_presence.dart';
-import 'package:saber/pin/viewport/pin_page_view.dart';
-import 'package:saber/pin/viewport/pin_viewport.dart';
-import 'package:saber/pin/viewport/viewport_camera.dart';
-import 'package:saber/pin/zoom_window/zoom_window.dart';
-import 'package:saber/pin/zoom_window/zoom_window_view.dart';
+import 'package:ping_notes/data/file_manager/file_manager.dart';
+import 'package:ping_notes/data/prefs.dart';
+import 'package:ping_notes/pin/app/pin_app.dart';
+import 'package:ping_notes/pin/app/pin_library.dart';
+import 'package:ping_notes/pin/editor/ink_controller.dart';
+import 'package:ping_notes/pin/editor/lasso_controller.dart';
+import 'package:ping_notes/pin/editor/lasso_overlay.dart';
+import 'package:ping_notes/pin/editor/markdown_editing.dart';
+import 'package:ping_notes/pin/editor/number_panel.dart';
+import 'package:ping_notes/pin/editor/pin_toolbar.dart';
+import 'package:ping_notes/pin/editor/pin_tools.dart';
+import 'package:ping_notes/pin/editor/tap_gestures.dart';
+import 'package:ping_notes/pin/editor/text_selection_controller.dart';
+import 'package:ping_notes/pin/editor/text_selection_overlay.dart';
+import 'package:ping_notes/pin/editor/tool_input.dart';
+import 'package:ping_notes/pin/elements/markdown/markdown_element.dart';
+import 'package:ping_notes/pin/elements/text_mark/text_mark_element.dart';
+import 'package:ping_notes/pin/images/image_clipboard.dart';
+import 'package:ping_notes/pin/images/image_sources.dart';
+import 'package:ping_notes/pin/images/insert_images.dart';
+import 'package:ping_notes/pin/model/manifest.dart';
+import 'package:ping_notes/pin/model/page_data.dart';
+import 'package:ping_notes/pin/model/pin_id.dart';
+import 'package:ping_notes/pin/paper/paper.dart';
+import 'package:ping_notes/pin/paper/paper_dialog.dart';
+import 'package:ping_notes/pin/paper/text_grid.dart';
+import 'package:ping_notes/pin/ruler/guide.dart';
+import 'package:ping_notes/pin/ruler/ruler_controller.dart';
+import 'package:ping_notes/pin/ruler/ruler_view.dart';
+import 'package:ping_notes/pin/search/notebook_search.dart';
+import 'package:ping_notes/pin/search/search_ui.dart';
+import 'package:ping_notes/pin/sheets/post_it.dart';
+import 'package:ping_notes/pin/sheets/sheet_strip_view.dart';
+import 'package:ping_notes/pin/sheets/sheets_controller.dart';
+import 'package:ping_notes/pin/sidebar/notebook_sidebar.dart';
+import 'package:ping_notes/pin/sidebar/outline_index.dart';
+import 'package:ping_notes/pin/sidebar/page_commands.dart';
+import 'package:ping_notes/pin/sidebar/pdf_outline.dart';
+import 'package:ping_notes/pin/sidebar/view_position.dart';
+import 'package:ping_notes/pin/storage/notebook_store.dart';
+import 'package:ping_notes/pin/text/pdf_links.dart';
+import 'package:ping_notes/pin/text/pdf_text_cache.dart';
+import 'package:ping_notes/pin/viewport/page_layout.dart';
+import 'package:ping_notes/pin/viewport/pdf/pdf_rasterizer.dart';
+import 'package:ping_notes/pin/viewport/pdf/tile_cache.dart';
+import 'package:ping_notes/pin/viewport/pen_presence.dart';
+import 'package:ping_notes/pin/viewport/pin_page_view.dart';
+import 'package:ping_notes/pin/viewport/pin_viewport.dart';
+import 'package:ping_notes/pin/viewport/viewport_camera.dart';
+import 'package:ping_notes/pin/zoom_window/zoom_window.dart';
+import 'package:ping_notes/pin/zoom_window/zoom_window_view.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// A point of a page, in its own points.
@@ -74,7 +74,7 @@ class PinNotebookScreen extends StatefulWidget {
     this.preview = false,
   });
 
-  /// Notebook folder, relative to Saber's documents folder.
+  /// Notebook folder, relative to the documents folder.
   final String path;
 
   /// Opens on this page (e.g. a result of the search from Home).
@@ -1119,7 +1119,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
     final handle = _handle;
     if (handle != null) {
       handle.notebook.removeListener(_onTextSizeOfNotebook);
-      // Save, then refresh the preview Saber's home screens show.
+      // Save, then refresh the preview the home screens show.
       handle
           .close()
           .then((_) {

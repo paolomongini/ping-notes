@@ -1,12 +1,12 @@
 import 'package:flutter/widgets.dart';
-import 'package:saber/pin/model/manifest.dart';
-import 'package:saber/pin/model/open_notebook.dart';
-import 'package:saber/pin/model/outline.dart';
-import 'package:saber/pin/model/page_data.dart';
-import 'package:saber/pin/model/pin_id.dart';
-import 'package:saber/pin/paper/paper.dart';
-import 'package:saber/pin/sidebar/outline_rows.dart';
-import 'package:saber/pin/sidebar/sidebar_dialogs.dart';
+import 'package:ping_notes/pin/model/manifest.dart';
+import 'package:ping_notes/pin/model/open_notebook.dart';
+import 'package:ping_notes/pin/model/outline.dart';
+import 'package:ping_notes/pin/model/page_data.dart';
+import 'package:ping_notes/pin/model/pin_id.dart';
+import 'package:ping_notes/pin/paper/paper.dart';
+import 'package:ping_notes/pin/sidebar/outline_rows.dart';
+import 'package:ping_notes/pin/sidebar/sidebar_dialogs.dart';
 
 /// A point of the notebook: a page and a height on it, in points.
 typedef NotebookPlace = ({String pageId, double y});

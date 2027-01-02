@@ -2,11 +2,11 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
-import 'package:saber/pin/elements/pin_element.dart';
-import 'package:saber/pin/model/manifest.dart';
-import 'package:saber/pin/model/page_data.dart';
-import 'package:saber/pin/model/pin_id.dart';
-import 'package:saber/pin/storage/notebook_directory.dart';
+import 'package:ping_notes/pin/elements/pin_element.dart';
+import 'package:ping_notes/pin/model/manifest.dart';
+import 'package:ping_notes/pin/model/page_data.dart';
+import 'package:ping_notes/pin/model/pin_id.dart';
+import 'package:ping_notes/pin/storage/notebook_directory.dart';
 
 /// Creates a notebook `<parent>/<title>.pin` (or `<title> (2).pin`, …) with
 /// one chapter holding the pages [build] returns.

@@ -5,9 +5,9 @@ import 'package:collection/collection.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:saber/pin/elements/markdown/markdown_element.dart';
-import 'package:saber/pin/elements/markdown/md_parser.dart';
-import 'package:saber/pin/model/geometry.dart';
+import 'package:ping_notes/pin/elements/markdown/markdown_element.dart';
+import 'package:ping_notes/pin/elements/markdown/md_parser.dart';
+import 'package:ping_notes/pin/model/geometry.dart';
 
 final _documents = Expando<MdDocument>('markdown document');
 

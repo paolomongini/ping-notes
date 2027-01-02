@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:saber/data/flavor_config.dart';
-import 'package:saber/data/prefs.dart';
-import 'package:saber/data/sentry/sentry_filter.dart';
-import 'package:saber/data/sentry/sentry_init.dart';
+import 'package:ping_notes/data/flavor_config.dart';
+import 'package:ping_notes/data/prefs.dart';
+import 'package:ping_notes/data/sentry/sentry_filter.dart';
+import 'package:ping_notes/data/sentry/sentry_init.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
 void main() {
@@ -34,9 +34,9 @@ void main() {
       expect(filteredEvent, isNull);
     });
 
-    test('Redacts SaberSyncFile', () async {
+    test('Redacts PingSyncFile', () async {
       final originalEvent = SentryEvent(
-        message: SentryMessage('Uploaded: SaberSyncFile(SECRET)'),
+        message: SentryMessage('Uploaded: PingSyncFile(SECRET)'),
       );
       final filteredEvent = await SentryFilter.beforeSend(
         originalEvent,
@@ -44,7 +44,7 @@ void main() {
       );
       expect(
         filteredEvent?.message?.formatted,
-        'Uploaded: SaberSyncFile([redacted])',
+        'Uploaded: PingSyncFile([redacted])',
       );
     });
 

@@ -2,15 +2,15 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:saber/data/prefs.dart';
-import 'package:saber/pin/model/manifest.dart';
-import 'package:saber/pin/model/open_notebook.dart';
-import 'package:saber/pin/model/outline.dart';
-import 'package:saber/pin/sidebar/outline_index.dart';
-import 'package:saber/pin/sidebar/outline_rows.dart';
-import 'package:saber/pin/sidebar/page_commands.dart';
-import 'package:saber/pin/sidebar/sidebar_button.dart';
-import 'package:saber/pin/sidebar/sidebar_dialogs.dart';
+import 'package:ping_notes/data/prefs.dart';
+import 'package:ping_notes/pin/model/manifest.dart';
+import 'package:ping_notes/pin/model/open_notebook.dart';
+import 'package:ping_notes/pin/model/outline.dart';
+import 'package:ping_notes/pin/sidebar/outline_index.dart';
+import 'package:ping_notes/pin/sidebar/outline_rows.dart';
+import 'package:ping_notes/pin/sidebar/page_commands.dart';
+import 'package:ping_notes/pin/sidebar/sidebar_button.dart';
+import 'package:ping_notes/pin/sidebar/sidebar_dialogs.dart';
 
 /// Bookmarks, the outlines inside the PDFs and Markdown headings in one tree
 /// beside the pages, to move around the notebook. A view on [notebook], like the pages.

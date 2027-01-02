@@ -2,10 +2,10 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
-import 'package:saber/data/file_manager/file_manager.dart';
-import 'package:saber/pin/app/pin_app.dart';
-import 'package:saber/pin/app/pin_library.dart';
-import 'package:saber/pin/paper/paper_dialog.dart';
+import 'package:ping_notes/data/file_manager/file_manager.dart';
+import 'package:ping_notes/pin/app/pin_app.dart';
+import 'package:ping_notes/pin/app/pin_library.dart';
+import 'package:ping_notes/pin/paper/paper_dialog.dart';
 
 /// Chooses the text size and the paper of the notebook at [path] (relative
 /// to the documents folder) without opening it on screen.

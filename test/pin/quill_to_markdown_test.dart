@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:saber/pin/import/quill_to_markdown.dart';
+import 'package:ping_notes/pin/import/quill_to_markdown.dart';
 
 String md(List<Map<String, Object?>> delta) => quillToMarkdown(delta).markdown;
 

@@ -2,13 +2,13 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:saber/data/file_manager/file_manager.dart';
-import 'package:saber/data/flavor_config.dart';
-import 'package:saber/data/prefs.dart';
-import 'package:saber/pin/app/pin_app.dart';
-import 'package:saber/pin/app/pin_library.dart';
-import 'package:saber/pin/app/pin_notebook_files.dart';
-import 'package:saber/pin/storage/notebook_directory.dart';
+import 'package:ping_notes/data/file_manager/file_manager.dart';
+import 'package:ping_notes/data/flavor_config.dart';
+import 'package:ping_notes/data/prefs.dart';
+import 'package:ping_notes/pin/app/pin_app.dart';
+import 'package:ping_notes/pin/app/pin_library.dart';
+import 'package:ping_notes/pin/app/pin_notebook_files.dart';
+import 'package:ping_notes/pin/storage/notebook_directory.dart';
 
 import '../utils/test_mock_channel_handlers.dart';
 
@@ -87,7 +87,7 @@ void main() {
 
   test('Saber paths use forward slashes', () {
     expect(
-      PinLibrary.saberPath('/docs/Scuola/x.pin', from: '/docs'),
+      PinLibrary.libraryPath('/docs/Scuola/x.pin', from: '/docs'),
       '/Scuola/x.pin',
     );
   });

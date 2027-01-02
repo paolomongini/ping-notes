@@ -1,6 +1,6 @@
-import 'package:saber/pin/model/manifest.dart';
-import 'package:saber/pin/model/outline.dart';
-import 'package:saber/pin/model/pin_id.dart';
+import 'package:ping_notes/pin/model/manifest.dart';
+import 'package:ping_notes/pin/model/outline.dart';
+import 'package:ping_notes/pin/model/pin_id.dart';
 
 /// Title of the chapter that collects pages no chapter referenced.
 const recoveredChapterTitle = 'Recovered pages';

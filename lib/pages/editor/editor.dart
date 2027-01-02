@@ -15,41 +15,41 @@ import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:pdfrx/pdfrx.dart';
-import 'package:saber/components/canvas/_asset_cache.dart';
-import 'package:saber/components/canvas/_stroke.dart';
-import 'package:saber/components/canvas/canvas.dart';
-import 'package:saber/components/canvas/canvas_gesture_detector.dart';
-import 'package:saber/components/canvas/canvas_image.dart';
-import 'package:saber/components/canvas/image/editor_image.dart';
-import 'package:saber/components/canvas/save_indicator.dart';
-import 'package:saber/components/editor/read_only_banner.dart';
-import 'package:saber/components/theming/adaptive_alert_dialog.dart';
-import 'package:saber/components/theming/adaptive_icon.dart';
-import 'package:saber/components/theming/dynamic_material_app.dart';
-import 'package:saber/components/theming/saber_theme.dart';
-import 'package:saber/components/toolbar/color_bar.dart';
-import 'package:saber/components/toolbar/editor_bottom_sheet.dart';
-import 'package:saber/components/toolbar/editor_page_manager.dart';
-import 'package:saber/components/toolbar/toolbar.dart';
-import 'package:saber/data/editor/editor_core_info.dart';
-import 'package:saber/data/editor/editor_exporter.dart';
-import 'package:saber/data/editor/editor_history.dart';
-import 'package:saber/data/editor/page.dart';
-import 'package:saber/data/extensions/change_notifier_extensions.dart';
-import 'package:saber/data/extensions/matrix4_extensions.dart';
-import 'package:saber/data/file_manager/file_manager.dart';
-import 'package:saber/data/nextcloud/saber_syncer.dart';
-import 'package:saber/data/prefs.dart';
-import 'package:saber/data/tools/_tool.dart';
-import 'package:saber/data/tools/eraser.dart';
-import 'package:saber/data/tools/highlighter.dart';
-import 'package:saber/data/tools/laser_pointer.dart';
-import 'package:saber/data/tools/pen.dart';
-import 'package:saber/data/tools/pencil.dart';
-import 'package:saber/data/tools/select.dart';
-import 'package:saber/data/tools/shape_pen.dart';
-import 'package:saber/i18n/strings.g.dart';
-import 'package:saber/pages/home/whiteboard.dart';
+import 'package:ping_notes/components/canvas/_asset_cache.dart';
+import 'package:ping_notes/components/canvas/_stroke.dart';
+import 'package:ping_notes/components/canvas/canvas.dart';
+import 'package:ping_notes/components/canvas/canvas_gesture_detector.dart';
+import 'package:ping_notes/components/canvas/canvas_image.dart';
+import 'package:ping_notes/components/canvas/image/editor_image.dart';
+import 'package:ping_notes/components/canvas/save_indicator.dart';
+import 'package:ping_notes/components/editor/read_only_banner.dart';
+import 'package:ping_notes/components/theming/adaptive_alert_dialog.dart';
+import 'package:ping_notes/components/theming/adaptive_icon.dart';
+import 'package:ping_notes/components/theming/dynamic_material_app.dart';
+import 'package:ping_notes/components/theming/ping_theme.dart';
+import 'package:ping_notes/components/toolbar/color_bar.dart';
+import 'package:ping_notes/components/toolbar/editor_bottom_sheet.dart';
+import 'package:ping_notes/components/toolbar/editor_page_manager.dart';
+import 'package:ping_notes/components/toolbar/toolbar.dart';
+import 'package:ping_notes/data/editor/editor_core_info.dart';
+import 'package:ping_notes/data/editor/editor_exporter.dart';
+import 'package:ping_notes/data/editor/editor_history.dart';
+import 'package:ping_notes/data/editor/page.dart';
+import 'package:ping_notes/data/extensions/change_notifier_extensions.dart';
+import 'package:ping_notes/data/extensions/matrix4_extensions.dart';
+import 'package:ping_notes/data/file_manager/file_manager.dart';
+import 'package:ping_notes/data/nextcloud/ping_syncer.dart';
+import 'package:ping_notes/data/prefs.dart';
+import 'package:ping_notes/data/tools/_tool.dart';
+import 'package:ping_notes/data/tools/eraser.dart';
+import 'package:ping_notes/data/tools/highlighter.dart';
+import 'package:ping_notes/data/tools/laser_pointer.dart';
+import 'package:ping_notes/data/tools/pen.dart';
+import 'package:ping_notes/data/tools/pencil.dart';
+import 'package:ping_notes/data/tools/select.dart';
+import 'package:ping_notes/data/tools/shape_pen.dart';
+import 'package:ping_notes/i18n/strings.g.dart';
+import 'package:ping_notes/pages/home/whiteboard.dart';
 import 'package:sbn/change.dart';
 import 'package:super_clipboard/super_clipboard.dart';
 
@@ -922,11 +922,11 @@ class EditorState extends State<Editor> {
 
     final relativeFilePath = coreInfo.filePath;
     assert(relativeFilePath.isNotEmpty, 'Cannot refresh unnamed file');
-    final syncFile = await SaberSyncFile.relative(
+    final syncFile = await PingSyncFile.relative(
       relativeFilePath + Editor.extension,
     );
 
-    final bestFile = await SaberSyncInterface.getBestFile(
+    final bestFile = await PingSyncInterface.getBestFile(
       syncFile,
       onLocalFileNotFound: .local,
       onEqualFiles: .local,
@@ -934,8 +934,8 @@ class EditorState extends State<Editor> {
     );
     if (bestFile != .remote) return;
 
-    late final StreamSubscription<SaberSyncFile> subscription;
-    void listener(SaberSyncFile transferred) {
+    late final StreamSubscription<PingSyncFile> subscription;
+    void listener(PingSyncFile transferred) {
       if (transferred != syncFile) return;
       subscription.cancel();
       _loadCoreInfo(relativeFilePath)

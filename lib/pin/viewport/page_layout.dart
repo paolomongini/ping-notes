@@ -1,8 +1,8 @@
 import 'dart:math';
 import 'dart:ui';
 
-import 'package:saber/pin/model/geometry.dart';
-import 'package:saber/pin/model/manifest.dart';
+import 'package:ping_notes/pin/model/geometry.dart';
+import 'package:ping_notes/pin/model/manifest.dart';
 
 /// Where one page sits in the world (in PDF points).
 final class PageSlot {

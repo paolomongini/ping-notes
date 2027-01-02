@@ -1,5 +1,5 @@
-import 'package:saber/pin/model/outline.dart';
-import 'package:saber/pin/model/page_data.dart';
+import 'package:ping_notes/pin/model/outline.dart';
+import 'package:ping_notes/pin/model/page_data.dart';
 
 /// One undoable change: the state of what it touched, before and after.
 ///

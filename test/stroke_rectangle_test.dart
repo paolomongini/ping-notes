@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:saber/components/canvas/_rectangle_stroke.dart';
-import 'package:saber/components/canvas/_stroke.dart';
-import 'package:saber/data/editor/page.dart';
+import 'package:ping_notes/components/canvas/_rectangle_stroke.dart';
+import 'package:ping_notes/components/canvas/_stroke.dart';
+import 'package:ping_notes/data/editor/page.dart';
 import 'package:sbn/has_size.dart';
 
 import 'utils/matches_points.dart';

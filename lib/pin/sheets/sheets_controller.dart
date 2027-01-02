@@ -2,13 +2,13 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
-import 'package:saber/pin/model/geometry.dart';
-import 'package:saber/pin/model/manifest.dart';
-import 'package:saber/pin/model/open_notebook.dart';
-import 'package:saber/pin/model/page_data.dart';
-import 'package:saber/pin/model/pin_id.dart';
-import 'package:saber/pin/paper/paper.dart';
-import 'package:saber/pin/viewport/page_layout.dart';
+import 'package:ping_notes/pin/model/geometry.dart';
+import 'package:ping_notes/pin/model/manifest.dart';
+import 'package:ping_notes/pin/model/open_notebook.dart';
+import 'package:ping_notes/pin/model/page_data.dart';
+import 'package:ping_notes/pin/model/pin_id.dart';
+import 'package:ping_notes/pin/paper/paper.dart';
+import 'package:ping_notes/pin/viewport/page_layout.dart';
 
 /// Which sheets at the sides of the pages are open and which post-its are
 /// lifted. It belongs to the view, not to the notebook: it is not saved and

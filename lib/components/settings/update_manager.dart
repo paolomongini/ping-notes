@@ -7,19 +7,19 @@ import 'package:http/http.dart' as http;
 import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_file/open_file.dart';
-import 'package:saber/components/settings/update_dialog.dart';
-import 'package:saber/data/prefs.dart';
-import 'package:saber/data/saber_version.dart';
-import 'package:saber/data/version.dart' as version;
+import 'package:ping_notes/components/settings/update_dialog.dart';
+import 'package:ping_notes/data/ping_version.dart';
+import 'package:ping_notes/data/prefs.dart';
+import 'package:ping_notes/data/version.dart' as version;
 
 abstract class UpdateManager {
   static final log = Logger('UpdateManager');
 
   static final Uri versionUrl = Uri.parse(
-    'https://raw.githubusercontent.com/saber-notes/saber/main/lib/data/version.dart',
+    'https://raw.githubusercontent.com/paolomongini/ping-notes/pin/lib/data/version.dart',
   );
   static final Uri apiUrl = Uri.parse(
-    'https://api.github.com/repos/saber-notes/saber/releases/latest',
+    'https://api.github.com/repos/paolomongini/ping-notes/releases/latest',
   );
 
   /// The availability of an update.
@@ -104,9 +104,9 @@ abstract class UpdateManager {
     int currentVersionNumber,
     int newestVersionNumber,
   ) {
-    final currentVersion = SaberVersion.fromNumber(currentVersionNumber)
+    final currentVersion = PingVersion.fromNumber(currentVersionNumber)
         .copyWith(revision: 0);
-    final newestVersion = SaberVersion.fromNumber(newestVersionNumber)
+    final newestVersion = PingVersion.fromNumber(newestVersionNumber)
         .copyWith(revision: 0);
 
     // Check if we're up to date
@@ -118,7 +118,7 @@ abstract class UpdateManager {
     if (!stows.shouldAlwaysAlertForUpdates.value) {
       // Only prompt user every second patch
       if (newestVersion.buildNumber - currentVersion.buildNumber <
-          SaberVersion.fromName('0.0.2').buildNumber) {
+          PingVersion.fromName('0.0.2').buildNumber) {
         return .updateOptional;
       }
 
@@ -211,7 +211,7 @@ abstract class UpdateManager {
     assert(newestVersion != null);
 
     final url =
-        'https://raw.githubusercontent.com/saber-notes/saber/main/'
+        'https://raw.githubusercontent.com/paolomongini/ping-notes/pin/'
         'metadata/$localeCode/changelogs/$newestVersion.txt';
     log.info('Downloading changelog from $url');
 

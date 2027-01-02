@@ -3,15 +3,15 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
-import 'package:saber/pin/elements/markdown/markdown_element.dart';
-import 'package:saber/pin/elements/standard_elements.dart';
-import 'package:saber/pin/model/manifest.dart';
-import 'package:saber/pin/model/outline.dart';
-import 'package:saber/pin/model/page_data.dart';
-import 'package:saber/pin/search/pdf_text_store.dart';
-import 'package:saber/pin/search/text_matcher.dart';
-import 'package:saber/pin/storage/notebook_directory.dart';
-import 'package:saber/pin/storage/notebook_store.dart';
+import 'package:ping_notes/pin/elements/markdown/markdown_element.dart';
+import 'package:ping_notes/pin/elements/standard_elements.dart';
+import 'package:ping_notes/pin/model/manifest.dart';
+import 'package:ping_notes/pin/model/outline.dart';
+import 'package:ping_notes/pin/model/page_data.dart';
+import 'package:ping_notes/pin/search/pdf_text_store.dart';
+import 'package:ping_notes/pin/search/text_matcher.dart';
+import 'package:ping_notes/pin/storage/notebook_directory.dart';
+import 'package:ping_notes/pin/storage/notebook_store.dart';
 
 /// A piece of text around a match: [before] [match] [after].
 typedef Snippet = ({String before, String match, String after});
@@ -49,7 +49,7 @@ final class LibraryHit {
 final class NotebookResults {
   new({required this.path, required this.title});
 
-  /// Saber-style path (`/folder/Name.pin`).
+  /// Library path (`/folder/Name.pin`).
   final String path;
   final String title;
   final hits = <LibraryHit>[];
@@ -66,7 +66,7 @@ class LibrarySearch extends ChangeNotifier {
   /// searched in memory (with its unsaved changes) instead of on disk.
   final Future<NotebookSession?> Function(Directory root)? openSession;
 
-  /// Saber's documents folder: paths are relative to it.
+  /// the documents folder: paths are relative to it.
   final Directory documents;
   final PdfTextStore store;
 
@@ -95,7 +95,7 @@ class LibrarySearch extends ChangeNotifier {
   var _generation = 0;
   var _disposed = false;
 
-  /// Searches notebooks under [folder] (Saber-style, `/` = everything).
+  /// Searches notebooks under [folder] (a library path, `/` = everything).
   void search(String query, SearchOptions options, {String folder = '/'}) {
     _generation++;
     _query = query;

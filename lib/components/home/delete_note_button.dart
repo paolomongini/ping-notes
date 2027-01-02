@@ -1,11 +1,11 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:saber/components/theming/adaptive_alert_dialog.dart';
-import 'package:saber/data/file_manager/file_manager.dart';
-import 'package:saber/i18n/strings.g.dart';
-import 'package:saber/pages/editor/editor.dart';
-import 'package:saber/pin/app/pin_library.dart';
-import 'package:saber/pin/app/pin_notebook_files.dart';
+import 'package:ping_notes/components/theming/adaptive_alert_dialog.dart';
+import 'package:ping_notes/data/file_manager/file_manager.dart';
+import 'package:ping_notes/i18n/strings.g.dart';
+import 'package:ping_notes/pages/editor/editor.dart';
+import 'package:ping_notes/pin/app/pin_library.dart';
+import 'package:ping_notes/pin/app/pin_notebook_files.dart';
 
 class DeleteNoteButton extends StatelessWidget {
   const new({

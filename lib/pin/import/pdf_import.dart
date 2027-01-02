@@ -2,13 +2,13 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 import 'package:pdfrx/pdfrx.dart';
-import 'package:saber/pin/import/new_notebook.dart';
-import 'package:saber/pin/model/geometry.dart';
-import 'package:saber/pin/model/page_data.dart';
-import 'package:saber/pin/model/pin_id.dart';
-import 'package:saber/pin/paper/paper.dart';
-import 'package:saber/pin/paper/text_grid.dart';
-import 'package:saber/pin/storage/notebook_directory.dart';
+import 'package:ping_notes/pin/import/new_notebook.dart';
+import 'package:ping_notes/pin/model/geometry.dart';
+import 'package:ping_notes/pin/model/page_data.dart';
+import 'package:ping_notes/pin/model/pin_id.dart';
+import 'package:ping_notes/pin/paper/paper.dart';
+import 'package:ping_notes/pin/paper/text_grid.dart';
+import 'package:ping_notes/pin/storage/notebook_directory.dart';
 
 /// Reads the size in points of every page of a PDF.
 typedef PdfPageSizeReader = Future<List<PageSize>> Function(File pdf);

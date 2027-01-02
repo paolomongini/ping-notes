@@ -6,15 +6,15 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:saber/data/prefs.dart';
-import 'package:saber/pin/editor/tap_gestures.dart';
-import 'package:saber/pin/model/manifest.dart';
-import 'package:saber/pin/model/open_notebook.dart';
-import 'package:saber/pin/sheets/sheet_strip_view.dart';
-import 'package:saber/pin/sheets/sheets_controller.dart';
-import 'package:saber/pin/viewport/page_layout.dart';
-import 'package:saber/pin/viewport/pen_presence.dart';
-import 'package:saber/pin/viewport/viewport_camera.dart';
+import 'package:ping_notes/data/prefs.dart';
+import 'package:ping_notes/pin/editor/tap_gestures.dart';
+import 'package:ping_notes/pin/model/manifest.dart';
+import 'package:ping_notes/pin/model/open_notebook.dart';
+import 'package:ping_notes/pin/sheets/sheet_strip_view.dart';
+import 'package:ping_notes/pin/sheets/sheets_controller.dart';
+import 'package:ping_notes/pin/viewport/page_layout.dart';
+import 'package:ping_notes/pin/viewport/pen_presence.dart';
+import 'package:ping_notes/pin/viewport/viewport_camera.dart';
 
 /// What a page widget needs to know about how it is shown.
 final class PageViewInfo {

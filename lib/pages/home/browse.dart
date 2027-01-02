@@ -5,25 +5,25 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
-import 'package:saber/components/home/delete_note_button.dart';
-import 'package:saber/components/home/export_note_button.dart';
-import 'package:saber/components/home/grid_folders.dart';
-import 'package:saber/components/home/home_layout_button.dart';
-import 'package:saber/components/home/masonry_files.dart';
-import 'package:saber/components/home/move_note_button.dart';
-import 'package:saber/components/home/new_note_button.dart';
-import 'package:saber/components/home/no_files.dart';
-import 'package:saber/components/home/path_components.dart';
-import 'package:saber/components/home/rename_note_button.dart';
-import 'package:saber/components/home/sort_button.dart';
-import 'package:saber/components/home/syncing_button.dart';
-import 'package:saber/components/theming/saber_theme.dart';
-import 'package:saber/data/file_manager/file_manager.dart';
-import 'package:saber/data/prefs.dart';
-import 'package:saber/data/routes.dart';
-import 'package:saber/i18n/strings.g.dart';
-import 'package:saber/pin/app/notebook_paper.dart';
-import 'package:saber/pin/search/library_search_screen.dart'; // Pin
+import 'package:ping_notes/components/home/delete_note_button.dart';
+import 'package:ping_notes/components/home/export_note_button.dart';
+import 'package:ping_notes/components/home/grid_folders.dart';
+import 'package:ping_notes/components/home/home_layout_button.dart';
+import 'package:ping_notes/components/home/masonry_files.dart';
+import 'package:ping_notes/components/home/move_note_button.dart';
+import 'package:ping_notes/components/home/new_note_button.dart';
+import 'package:ping_notes/components/home/no_files.dart';
+import 'package:ping_notes/components/home/path_components.dart';
+import 'package:ping_notes/components/home/rename_note_button.dart';
+import 'package:ping_notes/components/home/sort_button.dart';
+import 'package:ping_notes/components/home/syncing_button.dart';
+import 'package:ping_notes/components/theming/ping_theme.dart';
+import 'package:ping_notes/data/file_manager/file_manager.dart';
+import 'package:ping_notes/data/prefs.dart';
+import 'package:ping_notes/data/routes.dart';
+import 'package:ping_notes/i18n/strings.g.dart';
+import 'package:ping_notes/pin/app/notebook_paper.dart';
+import 'package:ping_notes/pin/search/library_search_screen.dart'; // Pin
 
 class BrowsePage extends StatefulHookWidget {
   const new({super.key, String? path}) : initialPath = path;

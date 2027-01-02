@@ -3,10 +3,10 @@ import 'dart:ui';
 
 import 'package:one_dollar_unistroke_recognizer/one_dollar_unistroke_recognizer.dart';
 import 'package:perfect_freehand/perfect_freehand.dart';
-import 'package:saber/components/canvas/_stroke.dart';
-import 'package:saber/pin/elements/placed_element.dart';
-import 'package:saber/pin/elements/stroke/stroke_element.dart';
-import 'package:saber/pin/model/geometry.dart';
+import 'package:ping_notes/components/canvas/_stroke.dart';
+import 'package:ping_notes/pin/elements/placed_element.dart';
+import 'package:ping_notes/pin/elements/stroke/stroke_element.dart';
+import 'package:ping_notes/pin/model/geometry.dart';
 
 /// What the Shapes tool draws.
 enum ShapeKind {

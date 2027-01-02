@@ -2,10 +2,10 @@ import 'dart:math';
 
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:saber/data/prefs.dart';
-import 'package:saber/pin/editor/number_panel.dart';
-import 'package:saber/pin/ruler/guide.dart';
-import 'package:saber/pin/viewport/viewport_camera.dart';
+import 'package:ping_notes/data/prefs.dart';
+import 'package:ping_notes/pin/editor/number_panel.dart';
+import 'package:ping_notes/pin/ruler/guide.dart';
+import 'package:ping_notes/pin/viewport/viewport_camera.dart';
 
 enum RulerKind {
   ruler('Ruler', Icons.straighten),

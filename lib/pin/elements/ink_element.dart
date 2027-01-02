@@ -1,5 +1,5 @@
-import 'package:saber/pin/elements/pin_element.dart';
-import 'package:saber/pin/elements/stroke/stroke_element.dart';
+import 'package:ping_notes/pin/elements/pin_element.dart';
+import 'package:ping_notes/pin/elements/stroke/stroke_element.dart';
 
 /// An element drawn as ink: pages paint its [inkStrokes] together with the
 /// other ink (highlighter layers, pencil look), and the eraser removes it

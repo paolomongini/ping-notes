@@ -8,10 +8,9 @@ import 'package:http/io_client.dart';
 import 'package:nextcloud/nextcloud.dart';
 import 'package:nextcloud/provisioning_api.dart';
 import 'package:nextcloud/webdav.dart';
-import 'package:saber/data/file_manager/file_manager.dart';
-import 'package:saber/data/nextcloud/errors.dart';
-import 'package:saber/data/prefs.dart';
-import 'package:saber/data/version.dart';
+import 'package:ping_notes/data/nextcloud/errors.dart';
+import 'package:ping_notes/data/prefs.dart';
+import 'package:ping_notes/data/version.dart';
 
 extension NextcloudClientExtension on NextcloudClient {
   static final Uri defaultNextcloudUri = Uri.parse(
@@ -19,14 +18,15 @@ extension NextcloudClientExtension on NextcloudClient {
   );
 
   static final userAgent =
-      'Saber/$buildName '
+      'PingNotes/$buildName '
       '(${Platform.operatingSystem}) '
       'Dart/${Platform.version.split(' ').first}';
   static IOClient newHttpClient() =>
       IOClient(HttpClient()..userAgent = userAgent);
 
-  static const String appRootDirectoryPrefix =
-      FileManager.appRootDirectoryPrefix;
+  /// The folder on the server. Ping: it keeps Saber's name, since the key
+  /// that decrypts the notes already there is in it.
+  static const appRootDirectoryPrefix = 'Saber';
   static const configFileName = 'config.sbc';
   static final configFileUri = PathUri.parse(
     '$appRootDirectoryPrefix/$configFileName',

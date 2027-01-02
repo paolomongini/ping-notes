@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:saber/pin/elements/markdown/md_parser.dart';
-import 'package:saber/pin/elements/markdown/md_view.dart';
+import 'package:ping_notes/pin/elements/markdown/md_parser.dart';
+import 'package:ping_notes/pin/elements/markdown/md_view.dart';
 
 /// The text controller of the block being written: shows its Markdown
 /// source styled like the formatted text (heading sizes, bold, italic…),

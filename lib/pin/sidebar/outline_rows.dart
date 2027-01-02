@@ -1,8 +1,8 @@
 import 'dart:math';
 
-import 'package:saber/pin/model/manifest.dart';
-import 'package:saber/pin/model/outline.dart';
-import 'package:saber/pin/sidebar/outline_index.dart';
+import 'package:ping_notes/pin/model/manifest.dart';
+import 'package:ping_notes/pin/model/outline.dart';
+import 'package:ping_notes/pin/sidebar/outline_index.dart';
 
 /// Where the sidebar's lines come from, in the default order of importance.
 enum OutlineSource {

@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:saber/components/home/sentry_consent_dialog.dart';
-import 'package:saber/data/prefs.dart';
-import 'package:saber/data/sentry/sentry_init.dart';
-import 'package:saber/i18n/strings.g.dart';
+import 'package:ping_notes/components/home/sentry_consent_dialog.dart';
+import 'package:ping_notes/data/prefs.dart';
+import 'package:ping_notes/data/sentry/sentry_init.dart';
+import 'package:ping_notes/i18n/strings.g.dart';
 
 class const SettingsSentryConsent({super.key}) extends StatelessWidget {
   String _getSubtitle() {

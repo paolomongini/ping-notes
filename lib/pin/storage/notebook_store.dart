@@ -3,14 +3,14 @@ import 'dart:io';
 
 import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
-import 'package:saber/pin/elements/pin_element.dart';
-import 'package:saber/pin/elements/standard_elements.dart';
-import 'package:saber/pin/model/manifest_repair.dart';
-import 'package:saber/pin/model/open_notebook.dart';
-import 'package:saber/pin/model/outline.dart';
-import 'package:saber/pin/model/page_data.dart';
-import 'package:saber/pin/storage/notebook_directory.dart';
-import 'package:saber/pin/storage/notebook_saver.dart';
+import 'package:ping_notes/pin/elements/pin_element.dart';
+import 'package:ping_notes/pin/elements/standard_elements.dart';
+import 'package:ping_notes/pin/model/manifest_repair.dart';
+import 'package:ping_notes/pin/model/open_notebook.dart';
+import 'package:ping_notes/pin/model/outline.dart';
+import 'package:ping_notes/pin/model/page_data.dart';
+import 'package:ping_notes/pin/storage/notebook_directory.dart';
+import 'package:ping_notes/pin/storage/notebook_saver.dart';
 
 /// A notebook opened through the [NotebookStore]: its model, where it lives
 /// on disk, and the saver keeping them in step.

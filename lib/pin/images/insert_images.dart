@@ -2,10 +2,10 @@ import 'dart:math';
 import 'dart:typed_data';
 import 'dart:ui';
 
-import 'package:saber/pin/elements/image/image_element.dart';
-import 'package:saber/pin/images/image_preparation.dart';
-import 'package:saber/pin/model/geometry.dart';
-import 'package:saber/pin/model/pin_id.dart';
+import 'package:ping_notes/pin/elements/image/image_element.dart';
+import 'package:ping_notes/pin/images/image_preparation.dart';
+import 'package:ping_notes/pin/model/geometry.dart';
+import 'package:ping_notes/pin/model/pin_id.dart';
 
 /// Stores [files] with [putAsset] and returns them as elements around
 /// [center] of a page of [page] size. Those that cannot be read are left out.

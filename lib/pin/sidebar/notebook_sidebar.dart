@@ -1,13 +1,13 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:saber/data/prefs.dart';
-import 'package:saber/pin/model/manifest.dart';
-import 'package:saber/pin/model/open_notebook.dart';
-import 'package:saber/pin/sidebar/outline_index.dart';
-import 'package:saber/pin/sidebar/outline_panel.dart';
-import 'package:saber/pin/sidebar/page_commands.dart';
-import 'package:saber/pin/sidebar/pages_panel.dart';
-import 'package:saber/pin/viewport/pdf/tile_cache.dart';
+import 'package:ping_notes/data/prefs.dart';
+import 'package:ping_notes/pin/model/manifest.dart';
+import 'package:ping_notes/pin/model/open_notebook.dart';
+import 'package:ping_notes/pin/sidebar/outline_index.dart';
+import 'package:ping_notes/pin/sidebar/outline_panel.dart';
+import 'package:ping_notes/pin/sidebar/page_commands.dart';
+import 'package:ping_notes/pin/sidebar/pages_panel.dart';
+import 'package:ping_notes/pin/viewport/pdf/tile_cache.dart';
 
 /// Beside the pages: the outline or the page thumbnails. A view on
 /// [notebook], like the pages.

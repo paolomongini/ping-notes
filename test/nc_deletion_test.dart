@@ -4,11 +4,11 @@ import 'dart:io';
 import 'package:abstract_sync/abstract_sync.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nextcloud/webdav.dart';
-import 'package:saber/data/file_manager/file_manager.dart';
-import 'package:saber/data/flavor_config.dart';
-import 'package:saber/data/nextcloud/nextcloud_client_extension.dart';
-import 'package:saber/data/nextcloud/saber_syncer.dart';
-import 'package:saber/data/prefs.dart';
+import 'package:ping_notes/data/file_manager/file_manager.dart';
+import 'package:ping_notes/data/flavor_config.dart';
+import 'package:ping_notes/data/nextcloud/nextcloud_client_extension.dart';
+import 'package:ping_notes/data/nextcloud/ping_syncer.dart';
+import 'package:ping_notes/data/prefs.dart';
 
 import 'utils/test_mock_channel_handlers.dart';
 import 'utils/test_random.dart';
@@ -37,7 +37,7 @@ void main() {
     printOnFailure('File path local: $filePathLocal');
 
     const fileContent = <int>[1, 2, 3];
-    final syncFile = await const SaberSyncInterface().getSyncFileFromLocalFile(
+    final syncFile = await const PingSyncInterface().getSyncFileFromLocalFile(
       FileManager.getFile(filePathLocal),
     );
 

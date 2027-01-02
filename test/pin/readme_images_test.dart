@@ -16,32 +16,32 @@ import 'package:golden_screenshot/golden_screenshot.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:pdfrx/pdfrx.dart';
-import 'package:saber/components/theming/saber_theme.dart';
-import 'package:saber/data/file_manager/file_manager.dart';
-import 'package:saber/data/flavor_config.dart';
-import 'package:saber/data/prefs.dart';
-import 'package:saber/pin/app/notebook_screen.dart';
-import 'package:saber/pin/app/pin_app.dart';
-import 'package:saber/pin/editor/shapes.dart';
-import 'package:saber/pin/elements/image/image_element.dart';
-import 'package:saber/pin/elements/markdown/markdown_element.dart';
-import 'package:saber/pin/elements/pin_element.dart';
-import 'package:saber/pin/elements/stroke/stroke_element.dart';
-import 'package:saber/pin/elements/text_mark/text_mark_element.dart';
-import 'package:saber/pin/import/new_notebook.dart';
-import 'package:saber/pin/import/pdf_import.dart';
-import 'package:saber/pin/model/geometry.dart';
-import 'package:saber/pin/model/manifest.dart';
-import 'package:saber/pin/model/outline.dart';
-import 'package:saber/pin/model/page_data.dart';
-import 'package:saber/pin/model/pin_id.dart';
-import 'package:saber/pin/paper/paper.dart';
-import 'package:saber/pin/paper/paper_dialog.dart';
-import 'package:saber/pin/ruler/ruler_controller.dart';
-import 'package:saber/pin/ruler/ruler_view.dart';
-import 'package:saber/pin/sidebar/notebook_sidebar.dart';
-import 'package:saber/pin/viewport/pin_viewport.dart';
-import 'package:saber/pin/zoom_window/zoom_window_view.dart';
+import 'package:ping_notes/components/theming/ping_theme.dart';
+import 'package:ping_notes/data/file_manager/file_manager.dart';
+import 'package:ping_notes/data/flavor_config.dart';
+import 'package:ping_notes/data/prefs.dart';
+import 'package:ping_notes/pin/app/notebook_screen.dart';
+import 'package:ping_notes/pin/app/pin_app.dart';
+import 'package:ping_notes/pin/editor/shapes.dart';
+import 'package:ping_notes/pin/elements/image/image_element.dart';
+import 'package:ping_notes/pin/elements/markdown/markdown_element.dart';
+import 'package:ping_notes/pin/elements/pin_element.dart';
+import 'package:ping_notes/pin/elements/stroke/stroke_element.dart';
+import 'package:ping_notes/pin/elements/text_mark/text_mark_element.dart';
+import 'package:ping_notes/pin/import/new_notebook.dart';
+import 'package:ping_notes/pin/import/pdf_import.dart';
+import 'package:ping_notes/pin/model/geometry.dart';
+import 'package:ping_notes/pin/model/manifest.dart';
+import 'package:ping_notes/pin/model/outline.dart';
+import 'package:ping_notes/pin/model/page_data.dart';
+import 'package:ping_notes/pin/model/pin_id.dart';
+import 'package:ping_notes/pin/paper/paper.dart';
+import 'package:ping_notes/pin/paper/paper_dialog.dart';
+import 'package:ping_notes/pin/ruler/ruler_controller.dart';
+import 'package:ping_notes/pin/ruler/ruler_view.dart';
+import 'package:ping_notes/pin/sidebar/notebook_sidebar.dart';
+import 'package:ping_notes/pin/viewport/pin_viewport.dart';
+import 'package:ping_notes/pin/zoom_window/zoom_window_view.dart';
 
 import '../utils/test_mock_channel_handlers.dart';
 
@@ -640,7 +640,7 @@ void main() {
           key: boundary,
           child: MaterialApp(
             debugShowCheckedModeBanner: false,
-            theme: SaberTheme.createThemeFromSeed(
+            theme: PingTheme.createThemeFromSeed(
               const Color(0xffffc107),
               Brightness.light,
               TargetPlatform.linux,

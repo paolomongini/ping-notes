@@ -2,14 +2,14 @@ import 'dart:async';
 
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:saber/pin/elements/text_mark/text_mark_element.dart';
-import 'package:saber/pin/model/open_notebook.dart';
-import 'package:saber/pin/model/page_data.dart';
-import 'package:saber/pin/text/page_text.dart';
-import 'package:saber/pin/text/pdf_links.dart';
-import 'package:saber/pin/text/pdf_text_cache.dart';
-import 'package:saber/pin/viewport/page_layout.dart';
-import 'package:saber/pin/viewport/pin_viewport.dart';
+import 'package:ping_notes/pin/elements/text_mark/text_mark_element.dart';
+import 'package:ping_notes/pin/model/open_notebook.dart';
+import 'package:ping_notes/pin/model/page_data.dart';
+import 'package:ping_notes/pin/text/page_text.dart';
+import 'package:ping_notes/pin/text/pdf_links.dart';
+import 'package:ping_notes/pin/text/pdf_text_cache.dart';
+import 'package:ping_notes/pin/viewport/page_layout.dart';
+import 'package:ping_notes/pin/viewport/pin_viewport.dart';
 
 /// Selected PDF text on one page. Not saved and not undoable: it belongs to
 /// the view.

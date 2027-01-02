@@ -1,5 +1,5 @@
 name: "Install apt dependencies"
-description: "Installs and caches apt dependencies for building Saber"
+description: "Installs and caches apt dependencies for building Ping Notes"
 
 runs:
   using: "composite"

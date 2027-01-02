@@ -2,8 +2,8 @@ import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:pdfrx/pdfrx.dart';
-import 'package:saber/pin/viewport/pdf/tile_cache.dart';
-import 'package:saber/pin/viewport/pdf/tile_grid.dart';
+import 'package:ping_notes/pin/viewport/pdf/tile_cache.dart';
+import 'package:ping_notes/pin/viewport/pdf/tile_grid.dart';
 
 /// Opens each PDF asset once and rasterizes tiles of its pages with pdfium.
 class PdfRasterizer {

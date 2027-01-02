@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:golden_screenshot/golden_screenshot.dart';
 import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:saber/pages/logs.dart';
+import 'package:ping_notes/pages/logs.dart';
 
 void main() {
   group('LogsPage', () {
@@ -72,7 +72,7 @@ class _LogsApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return ScreenshotApp.withConditionalTitlebar(
       device: GoldenSmallDevices.androidPhone.device,
-      title: 'Saber',
+      title: 'Ping Notes',
       home: const LogsPage(),
     );
   }

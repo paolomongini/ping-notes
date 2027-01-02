@@ -169,7 +169,7 @@ ca:
         browserDidntOpen(OUTDATED): Login page didn't open? Click here
     encLoginStep:
       enterEncPassword(OUTDATED): "To protect your data, please enter your encryption password:"
-      newToSaber(OUTDATED): New to Saber? Just enter a new encryption password.
+      newToPing(OUTDATED): New to Saber? Just enter a new encryption password.
       encPassword(OUTDATED): Encryption password
       encFaqTitle(OUTDATED): Frequently asked questions
       wrongEncPassword(OUTDATED): Decryption failed with the provided password. Please try entering it again.
@@ -324,7 +324,7 @@ es:
         browserDidntOpen(OUTDATED): Login page didn't open? Click here
     encLoginStep:
       enterEncPassword(OUTDATED): "To protect your data, please enter your encryption password:"
-      newToSaber(OUTDATED): New to Saber? Just enter a new encryption password.
+      newToPing(OUTDATED): New to Saber? Just enter a new encryption password.
       encPassword(OUTDATED): Encryption password
       encFaqTitle(OUTDATED): Frequently asked questions
       wrongEncPassword(OUTDATED): Decryption failed with the provided password. Please try entering it again.
@@ -572,7 +572,7 @@ eu:
         browserDidntOpen(OUTDATED): Login page didn't open? Click here
     encLoginStep:
       enterEncPassword(OUTDATED): "To protect your data, please enter your encryption password:"
-      newToSaber(OUTDATED): New to Saber? Just enter a new encryption password.
+      newToPing(OUTDATED): New to Saber? Just enter a new encryption password.
       encPassword(OUTDATED): Encryption password
       encFaqTitle(OUTDATED): Frequently asked questions
       wrongEncPassword(OUTDATED): Decryption failed with the provided password. Please try entering it again.
@@ -799,7 +799,7 @@ fa:
         browserDidntOpen(OUTDATED): Login page didn't open? Click here
     encLoginStep:
       enterEncPassword(OUTDATED): "To protect your data, please enter your encryption password:"
-      newToSaber(OUTDATED): New to Saber? Just enter a new encryption password.
+      newToPing(OUTDATED): New to Saber? Just enter a new encryption password.
       encPassword(OUTDATED): Encryption password
       encFaqTitle(OUTDATED): Frequently asked questions
       wrongEncPassword(OUTDATED): Decryption failed with the provided password. Please try entering it again.
@@ -1114,7 +1114,7 @@ ko:
         browserDidntOpen(OUTDATED): Login page didn't open? Click here
     encLoginStep:
       enterEncPassword(OUTDATED): "To protect your data, please enter your encryption password:"
-      newToSaber(OUTDATED): New to Saber? Just enter a new encryption password.
+      newToPing(OUTDATED): New to Saber? Just enter a new encryption password.
       encPassword(OUTDATED): Encryption password
       encFaqTitle(OUTDATED): Frequently asked questions
       wrongEncPassword(OUTDATED): Decryption failed with the provided password. Please try entering it again.
@@ -1507,7 +1507,7 @@ uk:
         browserDidntOpen(OUTDATED): Login page didn't open? Click here
     encLoginStep:
       enterEncPassword(OUTDATED): "To protect your data, please enter your encryption password:"
-      newToSaber(OUTDATED): New to Saber? Just enter a new encryption password.
+      newToPing(OUTDATED): New to Saber? Just enter a new encryption password.
       encPassword(OUTDATED): Encryption password
       encFaqTitle(OUTDATED): Frequently asked questions
       wrongEncPassword(OUTDATED): Decryption failed with the provided password. Please try entering it again.
@@ -1725,7 +1725,7 @@ pt-BR:
         browserDidntOpen(OUTDATED): Login page didn't open? Click here
     encLoginStep:
       enterEncPassword(OUTDATED): "To protect your data, please enter your encryption password:"
-      newToSaber(OUTDATED): New to Saber? Just enter a new encryption password.
+      newToPing(OUTDATED): New to Saber? Just enter a new encryption password.
       encPassword(OUTDATED): Encryption password
       encFaqTitle(OUTDATED): Frequently asked questions
       wrongEncPassword(OUTDATED): Decryption failed with the provided password. Please try entering it again.

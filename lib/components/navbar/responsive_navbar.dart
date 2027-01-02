@@ -2,13 +2,13 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_to_regexp/path_to_regexp.dart';
-import 'package:saber/components/navbar/bottom_navbar.dart';
-import 'package:saber/components/navbar/left_navbar.dart';
-import 'package:saber/components/navbar/top_adwaita_navbar.dart';
-import 'package:saber/data/prefs.dart';
-import 'package:saber/data/routes.dart';
-import 'package:saber/pages/home/home.dart';
-import 'package:saber/pages/home/whiteboard.dart';
+import 'package:ping_notes/components/navbar/bottom_navbar.dart';
+import 'package:ping_notes/components/navbar/left_navbar.dart';
+import 'package:ping_notes/components/navbar/top_adwaita_navbar.dart';
+import 'package:ping_notes/data/prefs.dart';
+import 'package:ping_notes/data/routes.dart';
+import 'package:ping_notes/pages/home/home.dart';
+import 'package:ping_notes/pages/home/whiteboard.dart';
 import 'package:stow_codecs/stow_codecs.dart';
 
 class ResponsiveNavbar extends HookWidget {

@@ -1,9 +1,9 @@
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
-import 'package:saber/pin/editor/lasso_controller.dart';
-import 'package:saber/pin/viewport/page_layout.dart';
-import 'package:saber/pin/viewport/viewport_camera.dart';
+import 'package:ping_notes/pin/editor/lasso_controller.dart';
+import 'package:ping_notes/pin/viewport/page_layout.dart';
+import 'package:ping_notes/pin/viewport/viewport_camera.dart';
 
 /// What the lasso shows above the pages: the elements being moved, the loop
 /// and the frame around what is picked. In screen coordinates.

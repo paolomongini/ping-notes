@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:saber/data/prefs.dart';
+import 'package:ping_notes/data/prefs.dart';
 
 /// Where the user was in a notebook. Kept on this device only, not in the
 /// notebook: every device has its own place and screen.

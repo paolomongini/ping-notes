@@ -3,9 +3,9 @@ import 'dart:io';
 import 'package:go_router/go_router.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
-import 'package:saber/pin/app/notebook_screen.dart';
-import 'package:saber/pin/search/pdf_text_store.dart';
-import 'package:saber/pin/storage/notebook_store.dart';
+import 'package:ping_notes/pin/app/notebook_screen.dart';
+import 'package:ping_notes/pin/search/pdf_text_store.dart';
+import 'package:ping_notes/pin/storage/notebook_store.dart';
 
 /// The one store of open notebooks for the whole app, so every screen and
 /// pane shares the same in-memory notebook.
@@ -37,7 +37,7 @@ Future<void> warmPdfText(Directory notebook) async {
 abstract final class PinRoutes {
   static const notebook = '/pin/notebook';
 
-  /// [path] is relative to Saber's documents folder, like Saber's own paths.
+  /// [path] is relative to the documents folder, like those of the notes.
   /// [page] opens it on that page; [query] with the search bar filled;
   /// [match]: which match on [page] to show first.
   static String notebookPath(
@@ -56,7 +56,7 @@ abstract final class PinRoutes {
   ).toString();
 }
 
-/// Routes added to Saber's router.
+/// Routes added to the app's router.
 final pinRoutes = <GoRoute>[
   GoRoute(
     path: PinRoutes.notebook,

@@ -1,11 +1,11 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:saber/data/file_manager/file_manager.dart';
-import 'package:saber/data/flavor_config.dart';
-import 'package:saber/data/nextcloud/nextcloud_client_extension.dart';
-import 'package:saber/data/nextcloud/saber_syncer.dart';
-import 'package:saber/data/prefs.dart';
+import 'package:ping_notes/data/file_manager/file_manager.dart';
+import 'package:ping_notes/data/flavor_config.dart';
+import 'package:ping_notes/data/nextcloud/nextcloud_client_extension.dart';
+import 'package:ping_notes/data/nextcloud/ping_syncer.dart';
+import 'package:ping_notes/data/prefs.dart';
 
 import 'utils/test_mock_channel_handlers.dart';
 import 'utils/test_random.dart';
@@ -27,7 +27,7 @@ void main() async {
     stows.ncPassword.value = 'riNLA-2fXWY-Kay3x-jEMX5-bZr6m';
     stows.encPassword.value = 'test.issue.118';
 
-    final client = SaberSyncInterface.client!;
+    final client = PingSyncInterface.client!;
     await client.loadEncryptionKey();
 
     final localFile = FileManager.getFile('/helloworld${randomString(10)}.txt');

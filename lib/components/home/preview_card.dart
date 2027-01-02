@@ -2,23 +2,23 @@ import 'dart:async';
 
 import 'package:animations/animations.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:saber/components/canvas/_stroke.dart';
-import 'package:saber/components/canvas/inner_canvas.dart';
-import 'package:saber/components/canvas/invert_widget.dart';
-import 'package:saber/components/home/sync_indicator.dart';
-import 'package:saber/data/constants.dart';
-import 'package:saber/data/extensions/color_extensions.dart';
-import 'package:saber/data/file_manager/file_manager.dart';
-import 'package:saber/data/is_this_a_test.dart';
-import 'package:saber/data/prefs.dart';
-import 'package:saber/data/routes.dart';
-import 'package:saber/i18n/strings.g.dart';
-import 'package:saber/pages/editor/editor.dart';
-import 'package:saber/pin/app/notebook_paper.dart';
-import 'package:saber/pin/app/notebook_screen.dart';
-import 'package:saber/pin/app/pin_app.dart';
-import 'package:saber/pin/app/pin_card_title.dart';
-import 'package:saber/pin/app/pin_library.dart';
+import 'package:ping_notes/components/canvas/_stroke.dart';
+import 'package:ping_notes/components/canvas/inner_canvas.dart';
+import 'package:ping_notes/components/canvas/invert_widget.dart';
+import 'package:ping_notes/components/home/sync_indicator.dart';
+import 'package:ping_notes/data/constants.dart';
+import 'package:ping_notes/data/extensions/color_extensions.dart';
+import 'package:ping_notes/data/file_manager/file_manager.dart';
+import 'package:ping_notes/data/is_this_a_test.dart';
+import 'package:ping_notes/data/prefs.dart';
+import 'package:ping_notes/data/routes.dart';
+import 'package:ping_notes/i18n/strings.g.dart';
+import 'package:ping_notes/pages/editor/editor.dart';
+import 'package:ping_notes/pin/app/notebook_paper.dart';
+import 'package:ping_notes/pin/app/notebook_screen.dart';
+import 'package:ping_notes/pin/app/pin_app.dart';
+import 'package:ping_notes/pin/app/pin_card_title.dart';
+import 'package:ping_notes/pin/app/pin_library.dart';
 
 class PreviewCard extends StatefulWidget {
   new({
@@ -109,8 +109,8 @@ class _PreviewCardState extends State<PreviewCard> {
     final invert = theme.brightness == .dark && stows.editorAutoInvert.value;
 
     final borderWidth = MediaQuery.highContrastOf(context)
-        ? kSaberBorderWidthAccessible
-        : kSaberBorderWidthInaccessible;
+        ? kPingBorderWidthAccessible
+        : kPingBorderWidthInaccessible;
 
     final Widget card = MouseRegion(
       cursor: SystemMouseCursors.click,
@@ -136,7 +136,7 @@ class _PreviewCardState extends State<PreviewCard> {
               child: Stack(
                 children: [
                   Positioned.fill(
-                    top: kSaberCardRadius,
+                    top: kPingCardRadius,
                     left: borderWidth,
                     right: borderWidth,
                     child: ColoredBox(
@@ -163,11 +163,9 @@ class _PreviewCardState extends State<PreviewCard> {
                           ),
                           child: ClipRRect(
                             borderRadius: .only(
-                              topLeft: .circular(
-                                kSaberCardRadius - borderWidth,
-                              ),
+                              topLeft: .circular(kPingCardRadius - borderWidth),
                               topRight: .circular(
-                                kSaberCardRadius - borderWidth,
+                                kPingCardRadius - borderWidth,
                               ),
                             ),
                             child: InvertWidget(
@@ -248,7 +246,7 @@ class _PreviewCardState extends State<PreviewCard> {
                   : colorScheme.onSurface.withValues(alpha: 0.12),
               width: borderWidth,
             ),
-            borderRadius: const .all(.circular(kSaberCardRadius)),
+            borderRadius: const .all(.circular(kPingCardRadius)),
           ),
           closedElevation: 0,
           closedBuilder: (context, action) => card,

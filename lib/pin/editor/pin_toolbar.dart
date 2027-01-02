@@ -1,16 +1,16 @@
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:saber/components/toolbar/color_bar.dart';
-import 'package:saber/pin/editor/number_panel.dart';
-import 'package:saber/pin/editor/pin_tools.dart';
-import 'package:saber/pin/editor/shapes.dart';
-import 'package:saber/pin/elements/markdown/md_view.dart';
-import 'package:saber/pin/elements/text_mark/text_mark_element.dart';
-import 'package:saber/pin/images/image_sources.dart';
-import 'package:saber/pin/model/edit_history.dart';
-import 'package:saber/pin/ruler/ruler_controller.dart';
-import 'package:saber/pin/sheets/post_it.dart';
+import 'package:ping_notes/components/toolbar/color_bar.dart';
+import 'package:ping_notes/pin/editor/number_panel.dart';
+import 'package:ping_notes/pin/editor/pin_tools.dart';
+import 'package:ping_notes/pin/editor/shapes.dart';
+import 'package:ping_notes/pin/elements/markdown/md_view.dart';
+import 'package:ping_notes/pin/elements/text_mark/text_mark_element.dart';
+import 'package:ping_notes/pin/images/image_sources.dart';
+import 'package:ping_notes/pin/model/edit_history.dart';
+import 'package:ping_notes/pin/ruler/ruler_controller.dart';
+import 'package:ping_notes/pin/sheets/post_it.dart';
 
 /// Tools, color, size and undo/redo for a Pin notebook.
 ///

@@ -4,17 +4,17 @@ import 'dart:ui' as ui;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:saber/components/canvas/_circle_stroke.dart';
-import 'package:saber/components/canvas/_rectangle_stroke.dart';
-import 'package:saber/components/canvas/image/editor_image.dart';
-import 'package:saber/data/editor/editor_core_info.dart';
-import 'package:saber/data/file_manager/file_manager.dart';
-import 'package:saber/data/flavor_config.dart';
-import 'package:saber/data/tools/stroke_properties.dart';
-import 'package:saber/pin/elements/stroke/stroke_element.dart';
-import 'package:saber/pin/elements/stroke/stroke_render.dart';
-import 'package:saber/pin/import/saber_import.dart';
-import 'package:saber/pin/storage/notebook_directory.dart';
+import 'package:ping_notes/components/canvas/_circle_stroke.dart';
+import 'package:ping_notes/components/canvas/_rectangle_stroke.dart';
+import 'package:ping_notes/components/canvas/image/editor_image.dart';
+import 'package:ping_notes/data/editor/editor_core_info.dart';
+import 'package:ping_notes/data/file_manager/file_manager.dart';
+import 'package:ping_notes/data/flavor_config.dart';
+import 'package:ping_notes/data/tools/stroke_properties.dart';
+import 'package:ping_notes/pin/elements/stroke/stroke_element.dart';
+import 'package:ping_notes/pin/elements/stroke/stroke_render.dart';
+import 'package:ping_notes/pin/import/saber_import.dart';
+import 'package:ping_notes/pin/storage/notebook_directory.dart';
 
 import '../utils/test_mock_channel_handlers.dart';
 
@@ -87,8 +87,8 @@ void main() {
 
         for (final (i, element) in pinStrokes.indexed) {
           final saber = saberStrokes[i];
-          final pin = StrokeRender.saberStroke(element);
-          expect(identical(pin, StrokeRender.saberStroke(element)), isTrue);
+          final pin = StrokeRender.penStroke(element);
+          expect(identical(pin, StrokeRender.penStroke(element)), isTrue);
           expect(pin.toolId, saber.toolId);
           expect(pin.color, saber.color);
           expect(pin.options.size, closeTo(saber.options.size * scale, 1e-6));

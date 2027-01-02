@@ -5,19 +5,19 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:saber/data/prefs.dart';
-import 'package:saber/pin/elements/standard_elements.dart';
-import 'package:saber/pin/model/geometry.dart';
-import 'package:saber/pin/model/manifest.dart';
-import 'package:saber/pin/model/open_notebook.dart';
-import 'package:saber/pin/paper/paper_dialog.dart';
-import 'package:saber/pin/sheets/post_it.dart';
-import 'package:saber/pin/sidebar/page_commands.dart';
-import 'package:saber/pin/sidebar/sidebar_button.dart';
-import 'package:saber/pin/viewport/page_layout.dart';
-import 'package:saber/pin/viewport/pdf/tile_cache.dart';
-import 'package:saber/pin/viewport/pin_page_view.dart';
-import 'package:saber/pin/viewport/pin_viewport.dart';
+import 'package:ping_notes/data/prefs.dart';
+import 'package:ping_notes/pin/elements/standard_elements.dart';
+import 'package:ping_notes/pin/model/geometry.dart';
+import 'package:ping_notes/pin/model/manifest.dart';
+import 'package:ping_notes/pin/model/open_notebook.dart';
+import 'package:ping_notes/pin/paper/paper_dialog.dart';
+import 'package:ping_notes/pin/sheets/post_it.dart';
+import 'package:ping_notes/pin/sidebar/page_commands.dart';
+import 'package:ping_notes/pin/sidebar/sidebar_button.dart';
+import 'package:ping_notes/pin/viewport/page_layout.dart';
+import 'package:ping_notes/pin/viewport/pdf/tile_cache.dart';
+import 'package:ping_notes/pin/viewport/pin_page_view.dart';
+import 'package:ping_notes/pin/viewport/pin_viewport.dart';
 
 enum _PageAction {
   addBefore,

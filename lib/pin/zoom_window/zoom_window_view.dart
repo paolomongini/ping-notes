@@ -1,10 +1,10 @@
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:saber/data/prefs.dart';
-import 'package:saber/pin/editor/number_panel.dart';
-import 'package:saber/pin/viewport/pen_presence.dart';
-import 'package:saber/pin/viewport/viewport_camera.dart';
-import 'package:saber/pin/zoom_window/zoom_window.dart';
+import 'package:ping_notes/data/prefs.dart';
+import 'package:ping_notes/pin/editor/number_panel.dart';
+import 'package:ping_notes/pin/viewport/pen_presence.dart';
+import 'package:ping_notes/pin/viewport/viewport_camera.dart';
+import 'package:ping_notes/pin/zoom_window/zoom_window.dart';
 
 /// The window itself: a bar with its buttons, and under it the part of the
 /// page to write on ([child]).

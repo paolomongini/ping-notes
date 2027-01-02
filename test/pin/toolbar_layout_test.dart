@@ -1,15 +1,15 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:saber/components/toolbar/color_bar.dart';
-import 'package:saber/data/flavor_config.dart';
-import 'package:saber/data/prefs.dart';
-import 'package:saber/data/tools/highlighter.dart';
-import 'package:saber/i18n/strings.g.dart';
-import 'package:saber/pin/editor/pin_toolbar.dart';
-import 'package:saber/pin/editor/pin_tools.dart';
-import 'package:saber/pin/elements/text_mark/text_mark_element.dart';
-import 'package:saber/pin/model/edit_history.dart';
+import 'package:ping_notes/components/toolbar/color_bar.dart';
+import 'package:ping_notes/data/flavor_config.dart';
+import 'package:ping_notes/data/prefs.dart';
+import 'package:ping_notes/data/tools/highlighter.dart';
+import 'package:ping_notes/i18n/strings.g.dart';
+import 'package:ping_notes/pin/editor/pin_toolbar.dart';
+import 'package:ping_notes/pin/editor/pin_tools.dart';
+import 'package:ping_notes/pin/elements/text_mark/text_mark_element.dart';
+import 'package:ping_notes/pin/model/edit_history.dart';
 
 void main() {
   FlavorConfig.setup();

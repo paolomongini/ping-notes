@@ -3,12 +3,12 @@ import 'dart:ui';
 
 import 'package:material_ui/material_ui.dart' show Colors, CustomPainter;
 import 'package:perfect_freehand/perfect_freehand.dart';
-import 'package:saber/components/canvas/_circle_stroke.dart';
-import 'package:saber/components/canvas/_rectangle_stroke.dart';
-import 'package:saber/components/canvas/_stroke.dart';
-import 'package:saber/components/canvas/pencil_shader.dart';
-import 'package:saber/data/tools/highlighter.dart';
-import 'package:saber/pin/elements/stroke/stroke_element.dart';
+import 'package:ping_notes/components/canvas/_circle_stroke.dart';
+import 'package:ping_notes/components/canvas/_rectangle_stroke.dart';
+import 'package:ping_notes/components/canvas/_stroke.dart';
+import 'package:ping_notes/components/canvas/pencil_shader.dart';
+import 'package:ping_notes/data/tools/highlighter.dart';
+import 'package:ping_notes/pin/elements/stroke/stroke_element.dart';
 import 'package:sbn/has_size.dart';
 import 'package:sbn/tool_id.dart';
 
@@ -19,7 +19,7 @@ abstract final class StrokeRender {
   /// computed once and reused across frames, page versions and panes.
   static final _cache = Expando<Stroke>('saber stroke');
 
-  static Stroke saberStroke(StrokeElement element) =>
+  static Stroke penStroke(StrokeElement element) =>
       _cache[element] ??= _build(element);
 
   static Stroke _build(StrokeElement e) {
@@ -138,7 +138,7 @@ class InkPainter extends CustomPainter {
       ..color = Colors.white.withAlpha(Highlighter.alpha);
     Color? layerColor;
     for (final element in strokes) {
-      final stroke = StrokeRender.saberStroke(element);
+      final stroke = StrokeRender.penStroke(element);
       if (stroke.toolId != ToolId.highlighter) continue;
       final color = stroke.color.withValues(alpha: 1);
       if (color != layerColor) {
@@ -154,7 +154,7 @@ class InkPainter extends CustomPainter {
   void _paintOthers(Canvas canvas) {
     final paint = Paint();
     for (final element in strokes) {
-      final stroke = StrokeRender.saberStroke(element);
+      final stroke = StrokeRender.penStroke(element);
       if (stroke.toolId == ToolId.highlighter) continue;
       final size = stroke.options.size;
       paint

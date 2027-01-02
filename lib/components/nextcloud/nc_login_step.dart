@@ -7,14 +7,14 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nextcloud/core.dart';
 import 'package:nextcloud/nextcloud.dart';
+import 'package:ping_notes/components/settings/app_info.dart';
+import 'package:ping_notes/components/theming/adaptive_circular_progress_indicator.dart';
+import 'package:ping_notes/data/nextcloud/login_flow.dart';
+import 'package:ping_notes/data/nextcloud/nextcloud_client_extension.dart';
+import 'package:ping_notes/data/prefs.dart';
+import 'package:ping_notes/i18n/strings.g.dart';
+import 'package:ping_notes/pages/user/login.dart';
 import 'package:regexed_validator/regexed_validator.dart';
-import 'package:saber/components/settings/app_info.dart';
-import 'package:saber/components/theming/adaptive_circular_progress_indicator.dart';
-import 'package:saber/data/nextcloud/login_flow.dart';
-import 'package:saber/data/nextcloud/nextcloud_client_extension.dart';
-import 'package:saber/data/prefs.dart';
-import 'package:saber/i18n/strings.g.dart';
-import 'package:saber/pages/user/login.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 const _width = 400.0;
@@ -30,8 +30,8 @@ class NcLoginStep extends HookWidget {
 
   final void Function() recheckCurrentStep;
 
-  SaberLoginFlow _createLoginFlow(BuildContext context, Uri serverUrl) {
-    final loginFlow = SaberLoginFlow.start(serverUrl: serverUrl);
+  PingLoginFlow _createLoginFlow(BuildContext context, Uri serverUrl) {
+    final loginFlow = PingLoginFlow.start(serverUrl: serverUrl);
 
     showAdaptiveDialog(
       context: context,
@@ -71,7 +71,7 @@ class NcLoginStep extends HookWidget {
 
   @override
   Widget build(BuildContext context) {
-    final loginFlow = useState<SaberLoginFlow?>(null);
+    final loginFlow = useState<PingLoginFlow?>(null);
     // dispose the login flow when it changes or the widget is disposed
     useEffect(() => loginFlow.value?.dispose, [loginFlow.value]);
 
@@ -336,7 +336,7 @@ class const _LoginWithNextcloud({
   }
 }
 
-class const _LoginFlowDialog({required final SaberLoginFlow loginFlow})
+class const _LoginFlowDialog({required final PingLoginFlow loginFlow})
     extends HookWidget {
   @override
   Widget build(BuildContext context) {
@@ -374,7 +374,7 @@ class const _LoginFlowDialog({required final SaberLoginFlow loginFlow})
   }
 }
 
-/// [SaberLoginFlow] polls the login flow and completes automatically.
+/// [PingLoginFlow] polls the login flow and completes automatically.
 ///
 /// The done button isn't needed, but it's added to prevent the user from
 /// closing the dialog before the login flow is completed.

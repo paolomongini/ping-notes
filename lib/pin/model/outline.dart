@@ -1,6 +1,6 @@
-import 'package:saber/pin/elements/pin_element.dart';
-import 'package:saber/pin/model/geometry.dart';
-import 'package:saber/pin/model/manifest.dart';
+import 'package:ping_notes/pin/elements/pin_element.dart';
+import 'package:ping_notes/pin/model/geometry.dart';
+import 'package:ping_notes/pin/model/manifest.dart';
 
 /// Where to insert pages or chapters: inside chapter [chapterId], before the
 /// item at [index] (`null` = at the end).

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:saber/data/quota.dart';
+import 'package:ping_notes/data/quota.dart';
 
 import 'utils/test_user.dart';
 

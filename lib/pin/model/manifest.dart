@@ -2,8 +2,8 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 
-import 'package:saber/pin/elements/pin_element.dart';
-import 'package:saber/pin/model/geometry.dart';
+import 'package:ping_notes/pin/elements/pin_element.dart';
+import 'package:ping_notes/pin/model/geometry.dart';
 
 /// An entry in a chapter: a page or a nested chapter.
 sealed class ChapterItem {

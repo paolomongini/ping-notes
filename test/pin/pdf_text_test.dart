@@ -4,11 +4,11 @@ import 'dart:ui';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:pdfrx/pdfrx.dart';
-import 'package:saber/pin/model/geometry.dart';
-import 'package:saber/pin/text/folded_text.dart';
-import 'package:saber/pin/text/page_text.dart';
-import 'package:saber/pin/text/pdf_links.dart';
-import 'package:saber/pin/text/pdf_text_cache.dart';
+import 'package:ping_notes/pin/model/geometry.dart';
+import 'package:ping_notes/pin/text/folded_text.dart';
+import 'package:ping_notes/pin/text/page_text.dart';
+import 'package:ping_notes/pin/text/pdf_links.dart';
+import 'package:ping_notes/pin/text/pdf_text_cache.dart';
 
 /// Lays out [lines] as 10×12 pt characters, 20 pt apart, like pdfrx does
 /// (a zero-width box for each `\n`).

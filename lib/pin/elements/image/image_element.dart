@@ -1,8 +1,8 @@
 import 'dart:ui';
 
-import 'package:saber/pin/elements/pin_element.dart';
-import 'package:saber/pin/elements/placed_element.dart';
-import 'package:saber/pin/model/geometry.dart';
+import 'package:ping_notes/pin/elements/pin_element.dart';
+import 'package:ping_notes/pin/elements/placed_element.dart';
+import 'package:ping_notes/pin/model/geometry.dart';
 
 /// A raster or vector image stored in the notebook's `assets/` folder.
 final class ImageElement extends PinElement implements PlacedElement {

@@ -1,7 +1,7 @@
 import 'dart:math';
 import 'dart:ui';
 
-import 'package:saber/pin/editor/number_panel.dart';
+import 'package:ping_notes/pin/editor/number_panel.dart';
 
 /// The lines of a paper that guides can lie on: every [step] from [corner],
 /// across the page and, with [columns], down it too.

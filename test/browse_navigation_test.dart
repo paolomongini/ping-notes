@@ -1,15 +1,15 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:saber/components/theming/dynamic_material_app.dart';
-import 'package:saber/components/theming/saber_theme.dart';
-import 'package:saber/data/file_manager/file_manager.dart';
-import 'package:saber/data/flavor_config.dart';
-import 'package:saber/data/prefs.dart';
-import 'package:saber/data/routes.dart';
-import 'package:saber/i18n/strings.g.dart';
-import 'package:saber/pages/home/browse.dart';
-import 'package:saber/pages/home/home.dart';
+import 'package:ping_notes/components/theming/dynamic_material_app.dart';
+import 'package:ping_notes/components/theming/ping_theme.dart';
+import 'package:ping_notes/data/file_manager/file_manager.dart';
+import 'package:ping_notes/data/flavor_config.dart';
+import 'package:ping_notes/data/prefs.dart';
+import 'package:ping_notes/data/routes.dart';
+import 'package:ping_notes/i18n/strings.g.dart';
+import 'package:ping_notes/pages/home/browse.dart';
+import 'package:ping_notes/pages/home/home.dart';
 
 import 'utils/test_mock_channel_handlers.dart';
 
@@ -63,7 +63,7 @@ class _BrowseApp extends StatelessWidget {
   final String? path;
   @override
   Widget build(BuildContext context) {
-    final theme = SaberTheme.createThemeFromSeed(
+    final theme = PingTheme.createThemeFromSeed(
       Colors.yellow,
       .light,
       .android,
@@ -82,7 +82,7 @@ class _BrowseApp extends StatelessWidget {
     );
     return TranslationProvider(
       child: ExplicitlyThemedApp(
-        title: 'Saber',
+        title: 'Ping Notes',
         router: router,
         themeMode: ThemeMode.light,
         theme: theme,

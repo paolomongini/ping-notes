@@ -2,13 +2,13 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
-import 'package:saber/components/canvas/_canvas_background_painter.dart';
-import 'package:saber/pin/elements/pin_element.dart';
-import 'package:saber/pin/model/geometry.dart';
-import 'package:saber/pin/model/manifest.dart';
-import 'package:saber/pin/model/page_data.dart';
-import 'package:saber/pin/paper/text_grid.dart';
-import 'package:saber/pin/ruler/guide.dart';
+import 'package:ping_notes/components/canvas/_canvas_background_painter.dart';
+import 'package:ping_notes/pin/elements/pin_element.dart';
+import 'package:ping_notes/pin/model/geometry.dart';
+import 'package:ping_notes/pin/model/manifest.dart';
+import 'package:ping_notes/pin/model/page_data.dart';
+import 'package:ping_notes/pin/paper/text_grid.dart';
+import 'package:ping_notes/pin/ruler/guide.dart';
 import 'package:sbn/canvas_background_pattern.dart';
 
 /// Points in a millimetre.

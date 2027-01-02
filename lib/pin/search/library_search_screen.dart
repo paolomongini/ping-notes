@@ -4,20 +4,20 @@ import 'dart:io';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
-import 'package:saber/data/file_manager/file_manager.dart';
-import 'package:saber/pin/app/notebook_screen.dart';
-import 'package:saber/pin/app/pin_app.dart';
-import 'package:saber/pin/search/library_search.dart';
-import 'package:saber/pin/search/pdf_text_store.dart';
-import 'package:saber/pin/search/search_ui.dart';
-import 'package:saber/pin/search/text_matcher.dart';
+import 'package:ping_notes/data/file_manager/file_manager.dart';
+import 'package:ping_notes/pin/app/notebook_screen.dart';
+import 'package:ping_notes/pin/app/pin_app.dart';
+import 'package:ping_notes/pin/search/library_search.dart';
+import 'package:ping_notes/pin/search/pdf_text_store.dart';
+import 'package:ping_notes/pin/search/search_ui.dart';
+import 'package:ping_notes/pin/search/text_matcher.dart';
 
-/// The search button of Saber's Home (Recent: everything) and Browse (the
+/// The search button of Home (Recent: everything) and Browse (the
 /// folder shown and its subfolders). // Pin
 class PinSearchButton extends StatelessWidget {
   const new({super.key, this.folder = '/'});
 
-  /// Saber-style folder, `/` = the whole library.
+  /// Library folder, `/` = the whole library.
   final String folder;
 
   @override

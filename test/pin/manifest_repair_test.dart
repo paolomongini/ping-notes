@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:saber/pin/model/manifest.dart';
-import 'package:saber/pin/model/manifest_repair.dart';
-import 'package:saber/pin/model/outline.dart';
+import 'package:ping_notes/pin/model/manifest.dart';
+import 'package:ping_notes/pin/model/manifest_repair.dart';
+import 'package:ping_notes/pin/model/outline.dart';
 
 Manifest manifestWith({
   required List<ChapterItem> items,

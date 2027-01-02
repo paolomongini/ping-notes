@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:saber/pin/editor/text_selection_controller.dart';
-import 'package:saber/pin/elements/text_mark/text_mark_element.dart';
-import 'package:saber/pin/viewport/viewport_camera.dart';
+import 'package:ping_notes/pin/editor/text_selection_controller.dart';
+import 'package:ping_notes/pin/elements/text_mark/text_mark_element.dart';
+import 'package:ping_notes/pin/viewport/viewport_camera.dart';
 
 /// What the Text tool has picked: selected text or a text mark, with its
 /// boxes in world coordinates (page offset applied).

@@ -1,8 +1,8 @@
 import 'dart:ui';
 
 import 'package:pdfrx/pdfrx.dart';
-import 'package:saber/pin/model/geometry.dart';
-import 'package:saber/pin/text/pdf_text_cache.dart';
+import 'package:ping_notes/pin/model/geometry.dart';
+import 'package:ping_notes/pin/text/pdf_text_cache.dart';
 
 /// Where a link goes: a web address, or a page (zero-based) of the same PDF.
 typedef PdfLinkTarget = ({Uri? url, int? pdfPage});

@@ -11,25 +11,27 @@ import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:onyxsdk_pen/onyxsdk_pen.dart';
 import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:path_to_regexp/path_to_regexp.dart';
 import 'package:pdfrx/pdfrx.dart';
+import 'package:ping_notes/components/canvas/pencil_shader.dart';
+import 'package:ping_notes/components/theming/dynamic_material_app.dart';
+import 'package:ping_notes/data/file_manager/file_manager.dart';
+import 'package:ping_notes/data/flavor_config.dart';
+import 'package:ping_notes/data/nextcloud/nc_http_overrides.dart';
+import 'package:ping_notes/data/nextcloud/ping_syncer.dart';
+import 'package:ping_notes/data/prefs.dart';
+import 'package:ping_notes/data/routes.dart';
+import 'package:ping_notes/data/sentry/sentry_init.dart';
+import 'package:ping_notes/data/tools/stroke_properties.dart';
+import 'package:ping_notes/i18n/strings.g.dart';
+import 'package:ping_notes/pages/editor/editor.dart';
+import 'package:ping_notes/pages/home/home.dart';
+import 'package:ping_notes/pages/logs.dart';
+import 'package:ping_notes/pages/user/login.dart';
+import 'package:ping_notes/pin/app/old_names.dart';
+import 'package:ping_notes/pin/app/pin_app.dart';
 import 'package:printing/printing.dart';
-import 'package:saber/components/canvas/pencil_shader.dart';
-import 'package:saber/components/theming/dynamic_material_app.dart';
-import 'package:saber/data/file_manager/file_manager.dart';
-import 'package:saber/data/flavor_config.dart';
-import 'package:saber/data/nextcloud/nc_http_overrides.dart';
-import 'package:saber/data/nextcloud/saber_syncer.dart';
-import 'package:saber/data/prefs.dart';
-import 'package:saber/data/routes.dart';
-import 'package:saber/data/sentry/sentry_init.dart';
-import 'package:saber/data/tools/stroke_properties.dart';
-import 'package:saber/i18n/strings.g.dart';
-import 'package:saber/pages/editor/editor.dart';
-import 'package:saber/pages/home/home.dart';
-import 'package:saber/pages/logs.dart';
-import 'package:saber/pages/user/login.dart';
-import 'package:saber/pin/app/pin_app.dart';
 import 'package:window_manager/window_manager.dart';
 import 'package:worker_manager/worker_manager.dart';
 import 'package:workmanager/workmanager.dart';
@@ -42,6 +44,11 @@ Future<void> main(List<String> args) async {
   ///   --dart-define=APP_STORE="Google Play" \
   ///   --dart-define=UPDATE_CHECK="false"
   FlavorConfig.setupFromEnvironment();
+
+  // Ping: before any setting is read.
+  if (Platform.isLinux) {
+    OldNames.bringSettings(await getApplicationSupportDirectory());
+  }
 
   await initSentry(() => appRunner(args));
 }
@@ -216,7 +223,7 @@ void doBackgroundSync() {
     const maxFilesSynced = 10;
     var filesSynced = 0;
     final completer = Completer<bool>();
-    late final StreamSubscription<SaberSyncFile> transferSubscription;
+    late final StreamSubscription<PingSyncFile> transferSubscription;
     void transferListener([_]) {
       filesSynced++;
       if (filesSynced >= maxFilesSynced ||

@@ -2,8 +2,8 @@ import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 import 'package:pdfrx/pdfrx.dart';
-import 'package:saber/pin/model/geometry.dart';
-import 'package:saber/pin/text/page_text.dart';
+import 'package:ping_notes/pin/model/geometry.dart';
+import 'package:ping_notes/pin/text/page_text.dart';
 
 /// Converts pdfium's text of [page] to a [PageText] in the points of a Pin
 /// page of [size]. pdfium's boxes are unrotated with the origin at the bottom

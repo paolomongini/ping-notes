@@ -12,12 +12,13 @@ import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
-import 'package:saber/components/home/sort_button.dart';
-import 'package:saber/data/nextcloud/saber_syncer.dart';
-import 'package:saber/data/prefs.dart';
-import 'package:saber/i18n/strings.g.dart';
-import 'package:saber/pages/editor/editor.dart';
-import 'package:saber/pin/storage/notebook_directory.dart';
+import 'package:ping_notes/components/home/sort_button.dart';
+import 'package:ping_notes/data/nextcloud/ping_syncer.dart';
+import 'package:ping_notes/data/prefs.dart';
+import 'package:ping_notes/i18n/strings.g.dart';
+import 'package:ping_notes/pages/editor/editor.dart';
+import 'package:ping_notes/pin/app/old_names.dart';
+import 'package:ping_notes/pin/storage/notebook_directory.dart';
 import 'package:saver_gallery/saver_gallery.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -28,7 +29,7 @@ class FileManager {
 
   static final log = Logger('FileManager');
 
-  static const appRootDirectoryPrefix = 'Saber';
+  static const appRootDirectoryPrefix = OldNames.notesFolder;
 
   /// This isn't final because isolates sometimes init multiple times.
   /// Realistically, this value never changes.
@@ -81,7 +82,11 @@ class FileManager {
       stows.customDataDir.value ?? await getDefaultDocumentsDirectory();
 
   static Future<String> getDefaultDocumentsDirectory() async =>
-      '${(await getApplicationDocumentsDirectory()).path}/$appRootDirectoryPrefix';
+      // Ping: also where the notes are if the app had another name.
+      OldNames.notesFolderIn(
+        (await getApplicationDocumentsDirectory()).path,
+        isOnlyOurs: Platform.isIOS || Platform.isAndroid,
+      );
 
   static Future<void> migrateDataDir() async {
     final oldDir = Directory(documentsDirectory);
@@ -308,7 +313,7 @@ class FileManager {
           await SaverGallery.saveImage(
             Uint8List.fromList(bytes),
             fileName: fileName,
-            albumPath: 'Saber',
+            albumPath: 'Ping Notes',
             skipIfExists: true,
           );
         }
@@ -689,7 +694,7 @@ class FileManager {
 
   static Future<List<String>> getRecentlyAccessed() async {
     if (!stows.recentFiles.loaded) await stows.recentFiles.waitUntilRead();
-    // Delete entries for files that have been deleted outside of Saber
+    // Delete entries for files that have been deleted outside of the app
     for (final file in stows.recentFiles.value.toList()) {
       // Pin: notebooks are folders, so check for a directory too.
       if (!doesFileExist(file) && !isDirectory(file)) _removeReferences(file);

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:saber/pin/search/text_matcher.dart';
+import 'package:ping_notes/pin/search/text_matcher.dart';
 
 List<String> find(
   String source,

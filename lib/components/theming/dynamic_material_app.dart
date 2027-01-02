@@ -10,11 +10,11 @@ import 'package:flutter_quill/flutter_quill.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:saber/components/theming/saber_theme.dart';
-import 'package:saber/components/theming/yaru_builder.dart';
-import 'package:saber/data/prefs.dart';
-import 'package:saber/i18n/extensions/redirecting_localization_delegate.dart';
-import 'package:saber/i18n/strings.g.dart';
+import 'package:ping_notes/components/theming/ping_theme.dart';
+import 'package:ping_notes/components/theming/yaru_builder.dart';
+import 'package:ping_notes/data/prefs.dart';
+import 'package:ping_notes/i18n/extensions/redirecting_localization_delegate.dart';
+import 'package:ping_notes/i18n/strings.g.dart';
 import 'package:window_manager/window_manager.dart';
 import 'package:yaru/yaru.dart';
 
@@ -121,12 +121,12 @@ class DynamicMaterialAppState extends State<DynamicMaterialApp>
         title: widget.title,
         router: widget.router,
         themeMode: themeMode,
-        theme: SaberTheme.createThemeFromSeed(
+        theme: PingTheme.createThemeFromSeed(
           chosenAccentColor,
           .light,
           platform,
         ),
-        darkTheme: SaberTheme.createThemeFromSeed(
+        darkTheme: PingTheme.createThemeFromSeed(
           chosenAccentColor,
           .dark,
           platform,
@@ -142,15 +142,15 @@ class DynamicMaterialAppState extends State<DynamicMaterialApp>
           router: widget.router,
           themeMode: themeMode,
           theme: (platform.isMaterialNative && lightColorScheme != null)
-              ? SaberTheme.createTheme(lightColorScheme, platform)
-              : SaberTheme.createThemeFromSeed(
+              ? PingTheme.createTheme(lightColorScheme, platform)
+              : PingTheme.createThemeFromSeed(
                   lightColorScheme?.primary ?? widget.defaultSwatch,
                   .light,
                   platform,
                 ),
           darkTheme: (platform.isMaterialNative && darkColorScheme != null)
-              ? SaberTheme.createTheme(darkColorScheme, platform)
-              : SaberTheme.createThemeFromSeed(
+              ? PingTheme.createTheme(darkColorScheme, platform)
+              : PingTheme.createThemeFromSeed(
                   darkColorScheme?.primary ?? widget.defaultSwatch,
                   .dark,
                   platform,

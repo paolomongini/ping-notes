@@ -2,7 +2,7 @@ coverage:
   status:
     patch: false
     project:
-      saber:
+      ping_notes:
         threshold: "5.0"
 
 ignore:

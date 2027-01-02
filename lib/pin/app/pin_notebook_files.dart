@@ -2,13 +2,13 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
-import 'package:saber/data/file_manager/file_manager.dart';
-import 'package:saber/data/prefs.dart';
-import 'package:saber/pin/app/pin_app.dart';
-import 'package:saber/pin/app/pin_library.dart';
-import 'package:saber/pin/import/new_notebook.dart';
-import 'package:saber/pin/model/pin_id.dart';
-import 'package:saber/pin/storage/notebook_directory.dart';
+import 'package:ping_notes/data/file_manager/file_manager.dart';
+import 'package:ping_notes/data/prefs.dart';
+import 'package:ping_notes/pin/app/pin_app.dart';
+import 'package:ping_notes/pin/app/pin_library.dart';
+import 'package:ping_notes/pin/import/new_notebook.dart';
+import 'package:ping_notes/pin/model/pin_id.dart';
+import 'package:ping_notes/pin/storage/notebook_directory.dart';
 
 /// The notebook is open and cannot be moved or deleted under it.
 class NotebookInUseException implements Exception {
@@ -18,8 +18,8 @@ class NotebookInUseException implements Exception {
   String toString() => 'The notebook is open: close it and try again.';
 }
 
-/// Delete, rename and move for Pin notebooks, used by Saber's note actions
-/// in Recent and Browse. Paths are Saber-style (`/folder/Name.pin`).
+/// Delete, rename and move for Pin notebooks, used by the note actions
+/// in Recent and Browse. Paths are library paths (`/folder/Name.pin`).
 abstract final class PinNotebookFiles {
   static Directory directoryOf(String path) => Directory(
     p.join(FileManager.documentsDirectory, path.replaceFirst('/', '')),
@@ -90,7 +90,7 @@ abstract final class PinNotebookFiles {
     }
   }
 
-  /// Moves the notebook into [folder] (Saber-style, e.g. `/Scuola`),
+  /// Moves the notebook into [folder] (a library path, e.g. `/Scuola`),
   /// keeping its name, or adding " (2)" if taken. Returns the new path.
   static Future<String> move(String path, String folder) async {
     await _requireClosed(path);
@@ -149,7 +149,7 @@ abstract final class PinNotebookFiles {
   static void _announce(FileOperationType type, String path) =>
       FileManager.fileWriteStream.add(FileOperation(type, path));
 
-  /// Runs a notebook action from a Saber dialog and shows a message if it
+  /// Runs a notebook action from a dialog and shows a message if it
   /// fails, instead of failing silently. Returns whether it succeeded.
   static Future<bool> guarded(
     BuildContext context,
