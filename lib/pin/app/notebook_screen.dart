@@ -1830,6 +1830,10 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
                                 ruler: _ruler,
                                 camera: camera,
                                 colors: Theme.of(context).colorScheme,
+                                font: Theme.of(context)
+                                    .textTheme
+                                    .bodyMedium
+                                    ?.fontFamily,
                               ),
                             ),
                             if (ink != null)

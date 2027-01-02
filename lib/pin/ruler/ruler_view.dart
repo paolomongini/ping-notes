@@ -101,12 +101,19 @@ class _RulerRecognizer extends ScaleGestureRecognizer {
 
 /// Draws the ruler or the protractor above the pages, on screen.
 class RulerPainter extends CustomPainter {
-  new({required this.ruler, required this.camera, required this.colors})
-    : super(repaint: Listenable.merge([ruler, camera]));
+  new({
+    required this.ruler,
+    required this.camera,
+    required this.colors,
+    this.font,
+  }) : super(repaint: Listenable.merge([ruler, camera]));
 
   final RulerController ruler;
   final ViewportCamera camera;
   final ColorScheme colors;
+
+  /// The font of the numbers: that of the rest of the app.
+  final String? font;
 
   static const _millimetre = 72 / 25.4;
 
@@ -329,6 +336,7 @@ class RulerPainter extends CustomPainter {
           text: text,
           style: TextStyle(
             color: colors.onSurface,
+            fontFamily: font,
             fontSize: size,
             fontWeight: weight,
           ),
@@ -339,5 +347,8 @@ class RulerPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(RulerPainter old) =>
-      old.ruler != ruler || old.camera != camera || old.colors != colors;
+      old.ruler != ruler ||
+      old.camera != camera ||
+      old.colors != colors ||
+      old.font != font;
 }
