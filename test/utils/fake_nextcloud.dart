@@ -17,6 +17,13 @@ class FakeNextcloud {
   final files = <String, Uint8List>{};
   final folders = <String>{};
 
+  /// A number that changes when a file is written, as its ETag.
+  final tags = <String, int>{};
+  var _writes = 0;
+
+  /// If set, the answer to everything, e.g. 401 or 507.
+  int? refuses;
+
   String get url => 'http://${_server.address.host}:${_server.port}';
 
   Future<void> stop() => _server.close(force: true);
@@ -34,16 +41,31 @@ class FakeNextcloud {
         ? path.substring(0, path.lastIndexOf('/'))
         : null;
 
+    if (refuses case final status?) {
+      response.statusCode = status;
+      await response.close();
+      return;
+    }
+    final ifMatch = request.headers.value('if-match');
+    final ifNone = request.headers.value('if-none-match');
     switch (request.method) {
+      case 'PUT'
+          when ifMatch != null && ifMatch != '"${tags[path]}"' ||
+              ifNone == '*' && files.containsKey(path):
+        response.statusCode = 412;
       case 'MKCOL':
         response.statusCode = folders.add(path) ? 201 : 405;
       case 'PUT' when parent == null || folders.contains(parent):
         response.statusCode = files.containsKey(path) ? 204 : 201;
         files[path] = body.takeBytes();
+        tags[path] = ++_writes;
+        response.headers.set('etag', '"${tags[path]}"');
       case 'PUT':
         response.statusCode = 409;
       case 'GET' when files.containsKey(path):
-        response.add(files[path]!);
+        response
+          ..headers.set('etag', '"${tags[path]}"')
+          ..add(files[path]!);
       case 'PROPFIND' when files.containsKey(path) || folders.contains(path):
         response
           ..statusCode = 207
