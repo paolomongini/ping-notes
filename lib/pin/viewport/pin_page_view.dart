@@ -13,6 +13,7 @@ import 'package:ping_notes/pin/elements/placed_element.dart';
 import 'package:ping_notes/pin/elements/stroke/stroke_element.dart';
 import 'package:ping_notes/pin/elements/stroke/stroke_render.dart';
 import 'package:ping_notes/pin/merge/conflict_bar.dart';
+import 'package:ping_notes/pin/merge/page_marks.dart';
 import 'package:ping_notes/pin/model/geometry.dart';
 import 'package:ping_notes/pin/model/manifest.dart';
 import 'package:ping_notes/pin/model/open_notebook.dart';
@@ -39,7 +40,11 @@ class PinPageView extends StatefulWidget {
     this.markdown,
     this.writingGuides,
     this.only,
+    this.marks,
   });
+
+  /// What two devices changed, to color it.
+  final MarkSource? marks;
 
   /// Draws only these elements, without paper: they are being moved.
   final Set<String>? only;
@@ -60,9 +65,6 @@ class PinPageView extends StatefulWidget {
   /// Maps an asset name to its file on disk.
   final String Function(String asset) assetPath;
 
-  /// Veil on what is in doubt after a merge (not in exports).
-  static const doubtTint = Color(0x38FFA000);
-
   @override
   State<PinPageView> createState() => _PinPageViewState();
 }
@@ -81,6 +83,7 @@ class _PinPageViewState extends State<PinPageView> {
     ]);
     widget.markdown?.removeListener(_onMarkdownChanged);
     widget.writingGuides?.removeListener(_onGuidesChanged);
+    widget.marks?.removeListener(_onMarksChanged);
     _pencilShader?.dispose();
     super.dispose();
   }
@@ -90,10 +93,12 @@ class _PinPageViewState extends State<PinPageView> {
     super.initState();
     widget.markdown?.addListener(_onMarkdownChanged);
     widget.writingGuides?.addListener(_onGuidesChanged);
+    widget.marks?.addListener(_onMarksChanged);
     _load();
   }
 
   void _onGuidesChanged() => setState(() {});
+  void _onMarksChanged() => setState(() {});
 
   /// Rebuild only when this page's text is (or was) being written.
   String? _editedHere;
@@ -117,6 +122,10 @@ class _PinPageViewState extends State<PinPageView> {
     if (oldWidget.writingGuides != widget.writingGuides) {
       oldWidget.writingGuides?.removeListener(_onGuidesChanged);
       widget.writingGuides?.addListener(_onGuidesChanged);
+    }
+    if (oldWidget.marks != widget.marks) {
+      oldWidget.marks?.removeListener(_onMarksChanged);
+      widget.marks?.addListener(_onMarksChanged);
     }
     if (oldWidget.markdown != widget.markdown) {
       oldWidget.markdown?.removeListener(_onMarkdownChanged);
@@ -193,9 +202,7 @@ class _PinPageViewState extends State<PinPageView> {
                       page: page?.size ?? const PageSize(1, 1),
                       settings: widget.notebook.outline.settings,
                       opacity: postIt?.opacity ?? 1,
-                      stick: widget.notebook.outline.stickOf(
-                        widget.info.pageId,
-                      ),
+                      stick: widget.notebook.stickOf(widget.info.pageId),
                     )
                     case final paper?)
                   // Apart from the ink: writing does not draw it again.
@@ -220,8 +227,8 @@ class _PinPageViewState extends State<PinPageView> {
                       size: 48 * widget.info.scale.clamp(0.3, 3),
                     ),
                   ),
-                if (_doubts.contains(PageConflict.pageItself))
-                  const ColoredBox(color: PinPageView.doubtTint),
+                if (_marks?.page ?? false)
+                  ColoredBox(color: doubtColor.withValues(alpha: 0.2)),
               ],
             ),
           ),
@@ -351,26 +358,25 @@ class _PinPageViewState extends State<PinPageView> {
             pencilShader: _pencilShader,
           ),
         ),
-      ..._doubtMarks(page, toScreen),
+      ..._elementMarks(page, toScreen),
     ];
   }
 
-  /// What is in doubt on this page after a merge.
-  Set<String> get _doubts =>
-      widget.notebook.outline.conflicts[widget.info.pageId]?.doubts ?? const {};
+  PageMarks? get _marks => widget.marks?.of(widget.info.pageId);
 
-  static final _doubtBox = BoxDecoration(
-    color: PinPageView.doubtTint,
-    border: Border.all(color: doubtColor),
+  static BoxDecoration _markBox(MarkKind kind) => BoxDecoration(
+    color: markColor(kind).withValues(alpha: kind == .doubt ? 0.28 : 0.12),
+    border: Border.all(color: markColor(kind)),
     borderRadius: BorderRadius.circular(2),
   );
 
-  /// Around the strokes, images… in doubt. A text has its own.
-  Iterable<Widget> _doubtMarks(PageData page, double toScreen) sync* {
-    final doubts = _doubts;
-    if (doubts.isEmpty || widget.only != null) return;
+  /// Around the strokes, images… marked. A text has its own.
+  Iterable<Widget> _elementMarks(PageData page, double toScreen) sync* {
+    final marks = _marks?.elements;
+    if (marks == null || marks.isEmpty || widget.only != null) return;
     for (final element in page.elements) {
-      if (!doubts.contains(element.id)) continue;
+      final kind = marks[element.id];
+      if (kind == null) continue;
       if (element case final PlacedElement placed
           when element is! MarkdownElement) {
         final box = placed.boundsWith(0).inflate(4);
@@ -381,7 +387,7 @@ class _PinPageViewState extends State<PinPageView> {
             box.right * toScreen,
             box.bottom * toScreen,
           ),
-          child: IgnorePointer(child: DecoratedBox(decoration: _doubtBox)),
+          child: IgnorePointer(child: DecoratedBox(decoration: _markBox(kind))),
         );
       }
     }
@@ -392,7 +398,7 @@ class _PinPageViewState extends State<PinPageView> {
     page.size,
     page.background,
     _grid,
-    stick: widget.notebook.outline.stickOf(page.id),
+    stick: widget.notebook.stickOf(page.id),
   );
 
   /// A Markdown element, formatted. `flow` text fills the page inside the
@@ -452,9 +458,10 @@ class _PinPageViewState extends State<PinPageView> {
                           width: 0.75,
                         ),
                       )
-                    : _doubts.contains(element.id) && !editing
-                    ? _doubtBox
-                    : null,
+                    : switch (_marks?.elements[element.id]) {
+                        final kind? when !editing => _markBox(kind),
+                        _ => null,
+                      },
                 constraints: editing && element.layout == MarkdownLayout.free
                     ? const BoxConstraints(minHeight: 18)
                     : null,
@@ -462,6 +469,15 @@ class _PinPageViewState extends State<PinPageView> {
                   document: document,
                   metrics: _grid.metricsOf(element),
                   hitMap: markdown?.hitMapFor(element.id),
+                  marks: [
+                    for (final (:range, :kind)
+                        in _marks?.lines[element.id] ?? const <LineMark>[])
+                      (
+                        range: range,
+                        color: markColor(kind)
+                            .withValues(alpha: kind == .doubt ? 0.42 : 0.16),
+                      ),
+                  ],
                   active: editing
                       ? (
                           range: markdown.activeRange,

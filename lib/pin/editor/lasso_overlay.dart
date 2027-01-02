@@ -94,7 +94,7 @@ class _LassoPainter extends CustomPainter {
     canvas
       ..drawRect(frame, Paint()..color = color.withValues(alpha: 0.05))
       ..drawPath(_dashed(Path()..addRect(frame)), line);
-    if (lasso.notebook.readOnly) return;
+    if (!lasso.canChangePicked) return;
     for (final each in LassoController.corners) {
       final corner = camera
           .rectToScreen(LassoController.cornerOf(box, camera.scale, each))
@@ -140,7 +140,7 @@ class LassoMenu extends StatelessWidget {
   );
 
   Widget? _menu(BuildContext context) {
-    final canChange = !lasso.notebook.readOnly;
+    final canChange = lasso.canChangePicked;
     final box = lasso.worldBounds;
     if (box == null || lasso.isBusy || lasso.live != null) return null;
     final frame = camera.rectToScreen(box);

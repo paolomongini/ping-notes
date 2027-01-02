@@ -369,15 +369,28 @@ Future<MergedNotebook> mergeNotebooks({
     merged.add(page);
     entries[id] = PageEntry(file: page.fileName, size: page.size);
     if (doubts.isEmpty) continue;
-    PageVersion version(String file, VersionOrigin from) =>
-        PageVersion(file: file, device: from.device, time: from.time);
+    PageVersion version(Manifest side, VersionOrigin from) {
+      final tree = Attachment.withAttached(side.attachments, id).toList();
+      return PageVersion(
+        file: side.pages[id]!.file,
+        device: from.device,
+        time: from.time,
+        attached: {
+          for (final child in tree.skip(1)) child: ?side.pages[child]?.file,
+        },
+        attachments: {
+          for (final mother in tree) mother: ?side.attachments[mother],
+        },
+      );
+    }
+
     final old = conflicts[id];
     conflicts[id] = PageConflict(
       base: old == null && common != null ? was!.file : null,
       versions: {
         ...?old?.versions,
-        version(our.file, oursFrom),
-        version(their.file, theirsFrom),
+        version(ours, oursFrom),
+        version(theirs, theirsFrom),
       }.toList(),
       doubts: {...?old?.doubts, ...doubts},
     );

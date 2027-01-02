@@ -1,9 +1,18 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:ping_notes/pin/merge/page_marks.dart';
 import 'package:ping_notes/pin/model/manifest.dart';
 
 /// The color of what is in doubt.
-const doubtColor = Color(0xffffa000);
+const doubtColor = Color(0xffff8f00);
+
+/// Orange for what is in doubt, and one color for each version: what only
+/// that device changed, and its name.
+Color markColor(MarkKind kind) => switch (kind) {
+  .doubt => doubtColor,
+  .first => const Color(0xff1e88e5),
+  .second => const Color(0xff43a047),
+};
 
 /// "iPad 14:32", with the day if it is not today.
 String versionName(PageVersion version) {
@@ -65,12 +74,21 @@ class ConflictBar extends StatelessWidget {
               ),
             if (versions.isNotEmpty) ...[
               ChoiceChip(
+                showCheckmark: false,
                 label: const Text('Merged'),
                 selected: shown == merged,
                 onSelected: (_) => onShow(merged),
               ),
               for (final (index, version) in versions.indexed)
                 ChoiceChip(
+                  showCheckmark: false,
+                  avatar: index < 2
+                      ? Icon(
+                          Icons.circle,
+                          size: 12,
+                          color: markColor(MarkKind.values[index + 1]),
+                        )
+                      : null,
                   label: Text(versionName(version)),
                   selected: shown == index,
                   onSelected: (_) => onShow(index),

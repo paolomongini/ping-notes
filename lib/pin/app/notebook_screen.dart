@@ -33,9 +33,9 @@ import 'package:ping_notes/pin/images/image_clipboard.dart';
 import 'package:ping_notes/pin/images/image_sources.dart';
 import 'package:ping_notes/pin/images/insert_images.dart';
 import 'package:ping_notes/pin/merge/conflict_bar.dart';
-import 'package:ping_notes/pin/merge/sideways_swipe.dart';
 import 'package:ping_notes/pin/merge/solve_conflict.dart';
-import 'package:ping_notes/pin/merge/versions_screen.dart';
+import 'package:ping_notes/pin/merge/version_labels.dart';
+import 'package:ping_notes/pin/merge/versions_beside.dart';
 import 'package:ping_notes/pin/model/manifest.dart';
 import 'package:ping_notes/pin/model/page_data.dart';
 import 'package:ping_notes/pin/model/pin_id.dart';
@@ -82,7 +82,6 @@ class PinNotebookScreen extends StatefulWidget {
     this.initialMatch = 0,
     this.preview = false,
     this.past,
-    this.version,
   });
 
   /// Notebook folder, relative to the documents folder.
@@ -105,11 +104,6 @@ class PinNotebookScreen extends StatefulWidget {
   /// Shows the notebook as it was then, read-only. Pops with a
   /// [HistoryResult] when something of it was brought back.
   final HistoryPoint? past;
-
-  /// Shows only one version of a page in doubt, in the same way.
-  final ShownVersion? version;
-
-  bool get _looksBack => past != null || version != null;
 
   @override
   State<PinNotebookScreen> createState() => _PinNotebookScreenState();
@@ -143,7 +137,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
       notebook.loadedPage(slot.pageId)?.background,
       page: notebook.pageSize(slot.pageId),
       settings: notebook.outline.settings,
-      stick: notebook.outline.stickOf(slot.pageId),
+      stick: notebook.stickOf(slot.pageId),
     )?.lines;
     return lines == null
         ? null
@@ -170,7 +164,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
     if (ink == null || layout == null) return;
     final view = _camera.visibleWorld;
     final at = Offset(view.center.dx, view.top + view.height * 0.3);
-    final slot = layout.nearest(at);
+    final slot = layout.nearest(at, canChange: true);
     if (slot == null) return;
     _markdown?.stop();
     if (!_tools.tool.draws) _tools.select(_tools.lastPen);
@@ -198,7 +192,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
       notebook.pageSize(slot.pageId),
       notebook.loadedPage(slot.pageId)?.background,
       TextGrid.of(notebook.outline.settings),
-      stick: notebook.outline.stickOf(slot.pageId),
+      stick: notebook.stickOf(slot.pageId),
     ).text.shift(slot.rect.topLeft);
   }
 
@@ -307,21 +301,16 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
       final root = Directory(
         p.join(FileManager.documentsDirectory, _relative(widget.path)),
       );
-      final handle = switch ((widget.past, widget.version)) {
-        (final past?, _) => await pinNotebookStore.openPast(root, past),
-        (_, final version?) => await pinNotebookStore.openVersion(
-          root,
-          version.pageId,
-          version.conflict.versions[version.index],
-        ),
+      final handle = switch (widget.past) {
+        final past? => await pinNotebookStore.openPast(root, past),
         _ => await pinNotebookStore.open(root),
       };
       if (!mounted) {
         await handle.close();
         return;
       }
-      if (widget._looksBack) _tools.select(PinTool.hand);
-      if (!widget.preview && !widget._looksBack) {
+      if (widget.past != null) _tools.select(PinTool.hand);
+      if (!widget.preview && widget.past == null) {
         PinLibrary.markRecentlyOpened(widget.path);
       }
       final directory = handle.session.directory;
@@ -384,6 +373,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
           text: selection,
           markdown: _markdown,
           onPlacePostIt: _placePostIt,
+          onGuest: _onGuest,
           lasso: _lasso,
           camera: _camera,
           ruler: _ruler,
@@ -495,9 +485,11 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
     final size = _camera.viewSize;
     if (size.height < _viewSize.height) _markdown?.followCaret();
     _viewSize = size;
+    _updateShownVersion();
     if (_changingPages || _pickedPlace != null) return;
     _openedAt = null;
     _place.value = _placeOnScreen();
+    _updateShownVersion();
   }
 
   /// Made when the sidebar first opens: it reads every page once.
@@ -627,7 +619,6 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
   /// The page in doubt on screen: the numbered page being looked at, or what
   /// is fastened to it.
   String? _doubtOnScreen() {
-    if (widget.version case final version?) return version.pageId;
     final outline = _handle?.notebook.outline;
     final place = _place.value?.pageId;
     if (outline == null || place == null) return null;
@@ -655,47 +646,96 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
     }
   }
 
-  Future<void> _showVersion(String pageId, int index) async {
-    final conflict = _handle?.notebook.outline.conflicts[pageId];
-    if (conflict == null || index < 0 || index >= conflict.versions.length) {
-      return;
+  /// The versions beside the pages; none when only looking at a past state or
+  /// at a search result.
+  VersionsBeside? get _versions =>
+      widget.preview || widget.past != null ? null : _handle?.session.versions;
+
+  /// Where the page in doubt is, and each of its versions.
+  List<PageSlot> _slotsOfVersions(String pageId) {
+    final versions = _versions, layout = _viewportKey.currentState?.layout;
+    final conflict = versions?.notebook.outline.conflicts[pageId];
+    if (versions == null || layout == null || conflict == null) return const [];
+    final ids = [
+      for (final index in conflict.versions.indexed)
+        versions.idOf(pageId, index.$1)!,
+    ];
+    final first = layout.slotOf(ids.firstOrNull ?? '');
+    if (first == null) return const [];
+    return [
+      // It may be on a closed sheet.
+      layout.slotOf(pageId) ?? layout.slots[first.index],
+      for (final id in ids) ?layout.slotOf(id),
+    ];
+  }
+
+  /// The version nearest to the middle of the screen.
+  final _shownVersion = ValueNotifier(ConflictBar.merged);
+
+  void _updateShownVersion() {
+    final slots = _slotsOfVersions(_doubtOnScreen() ?? '');
+    final middle = _camera.visibleWorld.center.dx;
+    double away(PageSlot slot) => (slot.rect.center.dx - middle).abs();
+    var best = 0;
+    for (var i = 1; i < slots.length; i++) {
+      if (away(slots[i]) < away(slots[best])) best = i;
     }
+    _shownVersion.value = best - 1;
+  }
+
+  /// Goes sideways to the same point of a version, at the same zoom.
+  void _showVersion(String pageId, int index) {
+    final slots = _slotsOfVersions(pageId);
+    final from = _shownVersion.value + 1, to = index + 1;
+    if (from >= slots.length || to >= slots.length) return;
+    _viewportKey.currentState?.glide(
+      slots[to].rect.topLeft - slots[from].rect.topLeft,
+    );
+  }
+
+  Future<void> _useVersion(ShownVersion shown) async {
+    final version = shown.conflict.versions[shown.index];
     _leaveEditing();
-    final result = await Navigator.of(context).push<HistoryResult>(
-      versionsRoute(
-        VersionsScreen(
-          path: widget.path,
-          pageId: pageId,
-          conflict: conflict,
-          first: index,
-        ),
-      ),
-    );
-    if (result != null && mounted) _showResult(result);
-  }
-
-  void _useVersion(ShownVersion shown) {
-    final version = shown.conflict.versions[shown.index];
-    unawaited(
-      _bringBack(
+    try {
+      await _handle?.session.useVersion(shown.pageId, version);
+      _showMessage(
         'What was in doubt is as in ${versionName(version)}. Ctrl+Z goes back.',
-        (present) async {
-          await present.useVersion(shown.pageId, version);
-          return null;
-        },
-      ),
-    );
+      );
+    } on Object catch (e) {
+      _showMessage('Not changed: $e');
+    }
   }
 
-  void _addVersion(ShownVersion shown) {
+  Future<void> _addVersion(ShownVersion shown) async {
+    if (_restoring) return;
+    _restoring = true;
     final version = shown.conflict.versions[shown.index];
-    unawaited(
-      _bringBack(
-        'The page of ${versionName(version)} was added.',
-        (present) => present.addVersion(shown.pageId, version),
-      ),
-    );
+    _leaveEditing();
+    try {
+      final id = await _handle?.session.addVersion(shown.pageId, version);
+      if (id == null || !mounted) return;
+      _showMessage('The page of ${versionName(version)} was added.');
+      _openPlace((pageId: id, y: 0));
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final slot = mounted
+            ? _viewportKey.currentState?.layout.slotOf(id)
+            : null;
+        if (slot != null) _camera.reveal(slot.rect);
+      });
+    } on Object catch (e) {
+      _showMessage('Not added: $e');
+    } finally {
+      _restoring = false;
+    }
   }
+
+  void _copyVersion(ShownVersion shown) =>
+      _copyTextOf(_versions?.idOf(shown.pageId, shown.index) ?? '');
+
+  void _onGuest() => _showMessage(
+    'This is a version of the page, only to read and copy. To change it, add '
+    'it as a new page.',
+  );
 
   Future<void> _keepMerged(String pageId) async {
     _leaveEditing();
@@ -709,7 +749,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
 
   /// Over the pages while some are in doubt.
   Widget _conflictBar(NotebookHandle handle) => ListenableBuilder(
-    listenable: Listenable.merge([handle.notebook, _place]),
+    listenable: Listenable.merge([handle.notebook, _place, _shownVersion]),
     builder: (context, _) {
       final conflicts = handle.notebook.outline.conflicts;
       if (conflicts.isEmpty) return const SizedBox.shrink();
@@ -717,8 +757,8 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
       return ConflictBar(
         count: conflicts.length,
         conflict: conflicts[id],
-        shown: ConflictBar.merged,
-        onShow: (index) => unawaited(_showVersion(id!, index)),
+        shown: _shownVersion.value,
+        onShow: (index) => _showVersion(id!, index),
         onNext: _nextDoubt,
         onDone: id == null || handle.notebook.readOnly
             ? null
@@ -730,60 +770,17 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
   Widget _underConflictBar(NotebookHandle? handle, Widget pages) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      // There at once: it must not jump going from a version to another.
-      if (widget.version case final version?)
-        ConflictBar(
-          count: 1,
-          conflict: version.conflict,
-          shown: version.index,
-          onShow: version.onShow,
-        )
-      else if (handle != null && !widget.preview && widget.past == null)
-        _conflictBar(handle),
-      Expanded(
-        child: SidewaysSwipe(
-          enabled: _canSwipe,
-          startsAt: _isFreeForSwipe,
-          onSwipe: _onSwipe,
-          child: pages,
-        ),
-      ),
+      if (handle != null && _versions != null) _conflictBar(handle),
+      Expanded(child: pages),
     ],
   );
 
-  /// Sideways is free for the versions only when the page fits the width.
-  bool _canSwipe() =>
-      !widget.preview &&
-      widget.past == null &&
-      !_pen.isNear &&
-      _camera.relativeZoom <= 1.02 &&
-      _doubtOnScreen() != null;
-
-  /// Fingers scroll with every tool, but they also move the ruler, what is
-  /// picked and the post-its by their sticky side.
-  bool _isFreeForSwipe(PointerDownEvent event) {
-    if (_lasso?.selection != null) return false;
-    if (_input?.movesRuler(event) ?? false) return false;
-    final viewport = _viewportKey.currentState;
-    if (viewport == null) return false;
-    final world = viewport.worldAt(event.position);
-    return !viewport.layout
-        .visibleNotes(_camera.visibleWorld)
-        .any((strip) => strip.rect.inflate(8).contains(world));
-  }
-
-  void _onSwipe(int by) {
-    if (widget.version case final version?) {
-      version.onShow(version.index + by);
-    } else if (by > 0) {
-      unawaited(_showVersion(_doubtOnScreen()!, 0));
-    }
-  }
-
   /// Copies what is written on the page, sheet or post-it in the middle of
   /// the screen, as Markdown.
-  void _copyPageText() {
-    final page = _handle?.notebook.loadedPage(_writingPage() ?? '');
+  void _copyPageText() => _copyTextOf(_writingPage() ?? '');
+
+  void _copyTextOf(String pageId) {
+    final page = _handle?.notebook.loadedPage(pageId);
     final text = [
       for (final element in page?.elements ?? const <PinElement>[])
         if (element is MarkdownElement && element.source.trim().isNotEmpty)
@@ -913,9 +910,22 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
   /// The page in the middle of the screen, and that point on it.
   PagePoint? _middleOfView() {
     final center = _camera.visibleWorld.center;
-    final slot = _viewportKey.currentState?.layout.nearest(center);
-    if (slot == null) return null;
-    return (pageId: slot.pageId, point: center - slot.rect.topLeft);
+    final layout = _viewportKey.currentState?.layout;
+    final over = layout?.nearest(center);
+    if (over == null) return null;
+    if (!over.isVersion) {
+      return (pageId: over.pageId, point: center - over.rect.topLeft);
+    }
+    // What is added goes on the page beside it, at the same point.
+    final page = layout!.nearestPage(center)!;
+    final at = center - over.rect.topLeft;
+    return (
+      pageId: page.pageId,
+      point: Offset(
+        at.dx.clamp(0, page.rect.width),
+        at.dy.clamp(0, page.rect.height),
+      ),
+    );
   }
 
   /// What was just added is picked: the tool must be one that moves it.
@@ -1152,6 +1162,12 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
   ]) async {
     final notebook = _handle?.notebook;
     if (notebook == null || notebook.readOnly || widget.preview) return;
+    if (notebook.isGuest(pageId)) {
+      // The menu above what is picked has Copy.
+      final picks = _tools.tool == PinTool.hand || _tools.tool == PinTool.lasso;
+      if (picks && point != null) _lasso?.pickAt(pageId, point, _tapScale);
+      return;
+    }
     if (_markdown case final markdown?
         when markdown.isWritingAt(pageId, global)) {
       await _openTextMenu(markdown, global);
@@ -1232,7 +1248,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
   void _rememberPosition() {
     final notebook = _handle?.notebook;
     final layout = _viewportKey.currentState?.layout;
-    if (widget.preview || widget._looksBack) return;
+    if (widget.preview || widget.past != null) return;
     if (notebook == null || layout == null) return;
     if (_camera.viewSize.isEmpty) return;
     final origin = _camera.origin;
@@ -1426,7 +1442,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
       handle
           .close()
           .then((_) {
-            if (!widget.preview && !widget._looksBack) {
+            if (!widget.preview && widget.past == null) {
               return PinLibrary.updateThumbnail(handle.session.directory);
             }
           })
@@ -1441,6 +1457,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
     _pen.dispose();
     _camera.dispose();
     _place.dispose();
+    _shownVersion.dispose();
     _sheets.dispose();
     super.dispose();
   }
@@ -1569,7 +1586,11 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
     }
     final controller = _selection, notebook = _handle?.notebook;
     final picked = controller?.selectedMark.value;
-    if (picked == null || notebook == null || notebook.readOnly) return;
+    if (picked == null ||
+        notebook == null ||
+        !notebook.canChange(picked.slot.pageId)) {
+      return;
+    }
     if (_tools.tool != PinTool.text) return;
     final changed = picked.mark.copyWith(color: _markColor(picked.mark.style));
     if (changed.color == picked.mark.color) return;
@@ -1583,6 +1604,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
     if (controller == null || notebook == null || notebook.readOnly) return;
     final text = controller.selection.value;
     if (text != null) {
+      if (!notebook.canChange(text.slot.pageId)) return;
       final rects = text.rects;
       if (rects.isEmpty) return;
       notebook.addElements(text.slot.pageId, [
@@ -1602,6 +1624,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
     }
     final picked = controller.selectedMark.value;
     if (picked == null || picked.mark.style == style) return;
+    if (!notebook.canChange(picked.slot.pageId)) return;
     // Switching between highlight and line also switches pen color.
     final sameKind =
         (picked.mark.style == TextMarkStyle.highlight) ==
@@ -1621,7 +1644,11 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
     }
     final controller = _selection, notebook = _handle?.notebook;
     final picked = controller?.selectedMark.value;
-    if (picked == null || notebook == null || notebook.readOnly) return;
+    if (picked == null ||
+        notebook == null ||
+        !notebook.canChange(picked.slot.pageId)) {
+      return;
+    }
     notebook.removeElements(picked.slot.pageId, {picked.mark.id});
     controller!.clear();
   }
@@ -1630,6 +1657,16 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
   Future<void> _onTap(PageHit hit, Offset global) async {
     final notebook = _handle?.notebook, links = _links;
     if (notebook == null || links == null) return;
+    if (notebook.isGuest(hit.slot.pageId)) {
+      if (_markdown?.tryCopy(hit.slot.pageId, global) ?? false) return;
+      if (_tools.tool == PinTool.lasso || _tools.tool == PinTool.hand) {
+        _lasso?.tap(hit.slot.pageId, hit.point, _tapScale);
+      } else if (_tools.tool == PinTool.write ||
+          _tools.tool == PinTool.postIt) {
+        _onGuest();
+      }
+      return;
+    }
     // A finger scrolls, but its tap uses the tool.
     if (_tools.tool == PinTool.postIt && !widget.preview) {
       _placePostIt(hit);
@@ -1652,7 +1689,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
     final lasso = _lasso;
     if (lasso != null &&
         !widget.preview &&
-        (!notebook.readOnly || widget._looksBack)) {
+        (!notebook.readOnly || widget.past != null)) {
       if (_tools.tool == PinTool.lasso || _tools.tool == PinTool.hand) {
         lasso.tap(hit.slot.pageId, hit.point, _tapScale);
       }
@@ -1674,7 +1711,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
   /// Two taps of a finger with the Write tool do what a double click does.
   bool _onDoubleTap(PageHit hit, Offset global) {
     if (_tools.tool != PinTool.write || widget.preview) return false;
-    if (_handle?.notebook.readOnly ?? true) return false;
+    if (!(_handle?.notebook.canChange(hit.slot.pageId) ?? false)) return false;
     _markdown?.tap(hit, global, twice: true);
     return true;
   }
@@ -1995,7 +2032,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
               icon: const Icon(Icons.open_in_full),
               onPressed: handle == null ? null : _openFull,
             ),
-          if (!widget.preview && !widget._looksBack)
+          if (!widget.preview && widget.past == null)
             IconButton(
               tooltip: 'History',
               icon: const Icon(Icons.history),
@@ -2060,6 +2097,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
                             camera: _camera,
                             input: widget.preview ? null : _input,
                             sheets: _sheets,
+                            versions: _versions,
                             onMenu: (hit, global) => unawaited(
                               _openPageMenu(hit.slot.pageId, global, hit.point),
                             ),
@@ -2178,7 +2216,10 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
                               tiles: tiles,
                               hidden: ink?.hidden,
                               markdown: _markdown,
-                              writingGuides: _writingGuides,
+                              marks: _versions,
+                              writingGuides: info.slot.isVersion
+                                  ? null
+                                  : _writingGuides,
                               assetPath: (asset) => handle.session.directory
                                   .assetFile(asset)
                                   .path,
@@ -2194,6 +2235,25 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
                             pen: _pen,
                           ),
                         ),
+                      if (_versions case final versions?)
+                        VersionLabels(
+                          camera: _camera,
+                          versions: versions,
+                          layout: () => _viewportKey.currentState?.layout,
+                          actions: [
+                            (
+                              'Use this version',
+                              Icons.check,
+                              (shown) => unawaited(_useVersion(shown)),
+                            ),
+                            (
+                              'Add as a new page',
+                              Icons.note_add_outlined,
+                              (shown) => unawaited(_addVersion(shown)),
+                            ),
+                            ('Copy the text', Icons.copy, _copyVersion),
+                          ],
+                        ),
                       if (_lasso case final lasso?)
                         LassoMenu(lasso: lasso, camera: _camera),
                       if (_selection case final selection?)
@@ -2202,7 +2262,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
                           selectedMark: selection.selectedMark,
                           camera: _camera,
                           onCopy: _copySelection,
-                          canEdit: !handle.notebook.readOnly,
+                          canEdit: handle.notebook.canChange,
                           onMark: _mark,
                           onDelete: _deleteMark,
                         ),
@@ -2214,7 +2274,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
           ),
         ),
       ),
-      bottomNavigationBar: widget._looksBack && handle != null
+      bottomNavigationBar: widget.past != null && handle != null
           ? PastBar(
               tools: _tools,
               onCopyText: _copyPageText,
@@ -2230,10 +2290,6 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
                       () => _restorePage(past, asNew: false),
                     ),
                     ('Restore notebook', () => _restoreNotebook(past)),
-                  ],
-                  if (widget.version case final version?) ...[
-                    ('Add as a new page', () => _addVersion(version)),
-                    ('Use this version', () => _useVersion(version)),
                   ],
                 ])
                   OutlinedButton(

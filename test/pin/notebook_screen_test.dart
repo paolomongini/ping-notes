@@ -798,7 +798,7 @@ void main() {
               selection: selection,
               selectedMark: picked,
               camera: camera,
-              canEdit: false,
+              canEdit: (_) => false,
               onCopy: () {},
               onMark: marks.add,
               onDelete: () {},

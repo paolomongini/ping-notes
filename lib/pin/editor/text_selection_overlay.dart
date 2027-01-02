@@ -83,10 +83,8 @@ class TextSelectionMenu extends StatelessWidget {
     required this.onCopy,
     required this.onMark,
     required this.onDelete,
-    this.canEdit = true,
+    this.canEdit,
   });
-
-  /// False for read-only notebooks: only Copy is offered.
 
   final ValueListenable<PinTextSelection?> selection;
   final ValueListenable<SelectedMark?> selectedMark;
@@ -98,7 +96,9 @@ class TextSelectionMenu extends StatelessWidget {
 
   /// Deletes the picked mark.
   final VoidCallback onDelete;
-  final bool canEdit;
+
+  /// Whether the page can be changed; if not, only Copy is offered.
+  final bool Function(String pageId)? canEdit;
 
   static const _height = 40.0;
   static const _width = 380.0;
@@ -121,6 +121,8 @@ class TextSelectionMenu extends StatelessWidget {
   Widget? _menu(BuildContext context) {
     final picked = _picked(selection, selectedMark);
     if (picked == null || picked.boxes.isEmpty) return null;
+    final slot = selection.value?.slot ?? selectedMark.value?.slot;
+    final canEdit = slot == null || (this.canEdit?.call(slot.pageId) ?? true);
     final first = camera.rectToScreen(picked.boxes.first);
     final view = camera.viewSize;
     // Above the first line, or below it when there is no room.

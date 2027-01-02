@@ -68,7 +68,7 @@ class MarkdownEditing extends ChangeNotifier {
     page.size,
     page.background,
     _grid,
-    stick: notebook.outline.stickOf(page.id),
+    stick: notebook.stickOf(page.id),
   );
 
   final controller = MarkdownSourceController();

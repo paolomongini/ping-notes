@@ -20,6 +20,7 @@ class PinToolInput extends ChangeNotifier implements ViewportInput {
     required this.text,
     this.markdown,
     this.onPlacePostIt,
+    this.onGuest,
     this.lasso,
     this.camera,
     this.ruler,
@@ -49,6 +50,9 @@ class PinToolInput extends ChangeNotifier implements ViewportInput {
   bool movesRuler(PointerDownEvent event) =>
       !InkController.wantsEraser(event) &&
       (ruler?.takes(event, drawing: tools.tool.draws) ?? false);
+
+  /// A tool that writes was used on a page only to read.
+  final VoidCallback? onGuest;
 
   /// A click with the Post-it tool.
   final void Function(PageHit hit)? onPlacePostIt;
@@ -123,7 +127,7 @@ class PinToolInput extends ChangeNotifier implements ViewportInput {
   /// what is picked.
   bool _onPicked(PointerDownEvent event) {
     final lasso = this.lasso!, camera = this.camera;
-    if (camera == null || lasso.notebook.readOnly) return false;
+    if (camera == null || !lasso.canChangePicked) return false;
     if (event.kind == PointerDeviceKind.mouse &&
         event.buttons != kPrimaryMouseButton) {
       return false;
@@ -145,6 +149,15 @@ class PinToolInput extends ChangeNotifier implements ViewportInput {
   @override
   void pointerDown(PointerDownEvent event, PageHit hit, double scale) {
     _slot = hit.slot;
+    if (ink.notebook.isGuest(hit.slot.pageId) &&
+        _target is! LassoController &&
+        _target is! TextSelectionController) {
+      _consumed = true;
+      if (markdown?.tryCopy(hit.slot.pageId, event.position) ?? false) return;
+      markdown?.stop();
+      onGuest?.call();
+      return;
+    }
     if (_placesPostIt) {
       _placing = (hit: hit, position: event.position);
       return;

@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ping_notes/data/prefs.dart';
 import 'package:ping_notes/pin/editor/tap_gestures.dart';
+import 'package:ping_notes/pin/merge/versions_beside.dart';
 import 'package:ping_notes/pin/model/manifest.dart';
 import 'package:ping_notes/pin/model/open_notebook.dart';
 import 'package:ping_notes/pin/sheets/sheet_strip_view.dart';
@@ -79,7 +80,11 @@ class PinViewport extends StatefulWidget {
     this.menuOnLongPress,
     this.buildStrip,
     this.buildNoteStrip,
+    this.versions,
   });
+
+  /// The versions of the pages in doubt, shown beside them.
+  final VersionsBeside? versions;
 
   /// Which sheets at the sides of the pages are open; null = none can be.
   final SheetsController? sheets;
@@ -183,6 +188,8 @@ class PinViewportState extends State<PinViewport>
       isOpen: sheets?.isOpen,
       isLifted: sheets?.isLifted,
       moving: moving,
+      versionsOf: widget.versions?.beside,
+      notesOnVersion: widget.versions?.notesOn,
       boundsWhileMoving: moving == null ? null : _bounds,
     );
     _bounds = layout.bounds;
@@ -527,6 +534,26 @@ class PinViewportState extends State<PinViewport>
   void _onScaleStart(ScaleStartDetails details) {
     stopInertia();
     _gestureLastScale = 1;
+    _dragged = Offset.zero;
+    _onlyVertical = null;
+  }
+
+  /// With versions beside the pages there is room at the right everywhere: a
+  /// drag that begins up or down does not go sideways, if the page fits.
+  bool? _onlyVertical;
+  Offset _dragged = Offset.zero;
+
+  Offset _along(Offset delta) {
+    if (!layout.hasVersions ||
+        _gestureLastScale != 1 ||
+        camera.visibleWorld.width < layout.column.width * 0.98) {
+      return delta;
+    }
+    _dragged += delta;
+    if (_onlyVertical == null && _dragged.distance >= 4) {
+      _onlyVertical = _dragged.dy.abs() > 1.5 * _dragged.dx.abs();
+    }
+    return _onlyVertical ?? true ? Offset(0, delta.dy) : delta;
   }
 
   void _onScaleUpdate(ScaleUpdateDetails details) {
@@ -535,12 +562,12 @@ class PinViewportState extends State<PinViewport>
       camera.zoomAt(details.localFocalPoint, details.scale / _gestureLastScale);
       _gestureLastScale = details.scale;
     }
-    camera.panByScreen(details.focalPointDelta);
+    camera.panByScreen(_along(details.focalPointDelta));
   }
 
   void _onScaleEnd(ScaleEndDetails details) {
     if (_toolTookGesture || _isPalm) return;
-    final velocity = details.velocity.pixelsPerSecond;
+    final velocity = _along(details.velocity.pixelsPerSecond);
     final speed = velocity.distance;
     if (speed < 50) return;
     _inertiaDirection = velocity / speed;
@@ -552,6 +579,21 @@ class PinViewportState extends State<PinViewport>
     final value = _inertia.value;
     camera.panByScreen(_inertiaDirection * (value - _inertiaLast));
     _inertiaLast = value;
+  }
+
+  /// Moves the view by [away], in the world, letting see where it goes.
+  void glide(Offset away) {
+    stopInertia();
+    final distance = away.distance * camera.scale;
+    if (distance == 0) return;
+    _inertiaDirection = -away / away.distance;
+    _inertiaLast = 0;
+    _inertia.value = 0;
+    _inertia.animateTo(
+      distance,
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeInOut,
+    );
   }
 
   /// Stops the scrolling that goes on after a fling.

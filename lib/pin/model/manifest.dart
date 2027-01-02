@@ -81,7 +81,13 @@ final class Chapter extends ChapterItem {
 
 /// One of the versions of a page in doubt, as a device saved it.
 final class PageVersion {
-  const new({required this.file, required this.device, required this.time});
+  const new({
+    required this.file,
+    required this.device,
+    required this.time,
+    this.attached = const {},
+    this.attachments = const {},
+  });
 
   /// File name inside `pages/`, or compressed in the history.
   final String file;
@@ -90,10 +96,19 @@ final class PageVersion {
   final String device;
   final DateTime time;
 
+  /// What was fastened to the page then: the files of those pages, by id, and
+  /// how each is fastened, by mother.
+  final Map<String, String> attached;
+  final Map<String, List<Attachment>> attachments;
+
   Json toJson() => {
     'file': file,
     'device': device,
     'time': time.toUtc().toIso8601String(),
+    if (attached.isNotEmpty) ...{
+      'attached': attached,
+      'attachments': Attachment.allToJson(attachments),
+    },
   };
 
   static PageVersion? tryParse(Object? json) {
@@ -106,6 +121,12 @@ final class PageVersion {
       time:
           (time is String ? DateTime.tryParse(time) : null)?.toUtc() ??
           DateTime.utc(1970),
+      attached: {
+        if (json['attached'] case final Json attached)
+          for (final MapEntry(:key, :value) in attached.entries)
+            if (value is String) key: value,
+      },
+      attachments: Attachment.parseAll(json['attachments']),
     );
   }
 
@@ -137,7 +158,13 @@ final class PageConflict {
   /// The elements of the merged page that are in doubt.
   final Set<String> doubts;
 
-  Iterable<String> get files => [?base, for (final v in versions) v.file];
+  Iterable<String> get files => [
+    ?base,
+    for (final version in versions) ...[
+      version.file,
+      ...version.attached.values,
+    ],
+  ];
 
   Json toJson() => {
     'base': ?base,

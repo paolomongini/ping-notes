@@ -6,6 +6,7 @@ import 'package:path/path.dart' as p;
 import 'package:ping_notes/pin/elements/pin_element.dart';
 import 'package:ping_notes/pin/elements/standard_elements.dart';
 import 'package:ping_notes/pin/history/notebook_history.dart';
+import 'package:ping_notes/pin/merge/versions_beside.dart';
 import 'package:ping_notes/pin/model/manifest.dart';
 import 'package:ping_notes/pin/model/manifest_repair.dart';
 import 'package:ping_notes/pin/model/open_notebook.dart';
@@ -23,6 +24,9 @@ class NotebookSession {
   final OpenNotebook notebook;
   final NotebookSaver saver;
   final ElementRegistry _registry;
+
+  /// The versions of the pages in doubt, shared by the panes.
+  late final versions = VersionsBeside(notebook, directory);
 
   /// A page for reading only (search, export): the model's copy if loaded
   /// (it may hold unsaved changes), otherwise read from disk without
@@ -108,29 +112,6 @@ class NotebookStore {
   /// present stays open too, as long as the handle.
   Future<NotebookHandle> openPast(Directory root, HistoryPoint point) =>
       _openReadOnly(root, (present) => present.directory.history.read(point));
-
-  /// Opens only page [pageId] of the notebook in [root], read-only, as it is
-  /// in [version].
-  Future<NotebookHandle> openVersion(
-    Directory root,
-    String pageId,
-    PageVersion version,
-  ) => _openReadOnly(root, (present) async {
-    final now = present.notebook.outline;
-    return NotebookOutline(
-      id: now.id,
-      title: now.title,
-      chapters: [
-        Chapter(id: 'version', title: now.title, items: [PageRef(pageId)]),
-      ],
-      // No versions to go to from here, but what is in doubt is shown.
-      conflicts: {
-        if (now.conflicts[pageId] case final conflict?)
-          pageId: PageConflict(doubts: conflict.doubts),
-      },
-      settings: now.settings,
-    ).toManifest(files: {pageId: version.file}, revision: 0);
-  });
 
   Future<NotebookHandle> _openReadOnly(
     Directory root,

@@ -12,6 +12,20 @@ import 'package:ping_notes/pin/model/pin_id.dart';
 
 typedef PageLoader = Future<PageData> Function(String pageId);
 
+/// Pages shown with a notebook that are not in it, only to read: the versions
+/// of its pages in doubt.
+abstract interface class GuestPages {
+  bool contains(String pageId);
+
+  /// Before it is read, if it can be guessed.
+  PageSize? sizeOf(String pageId);
+
+  /// Its sticky side, if it is a post-it.
+  StickSide? stickOf(String pageId);
+
+  Future<PageData> read(String pageId);
+}
+
 /// The in-memory state of one open notebook, shared by every pane that
 /// shows it.
 ///
@@ -38,6 +52,19 @@ class OpenNotebook extends ChangeNotifier {
   final bool readOnly;
 
   final EditHistory history;
+
+  /// Guests are read like the other pages, but never changed nor saved.
+  GuestPages? guests;
+  final _guestPages = <String, PageData>{};
+
+  bool isGuest(String pageId) => guests?.contains(pageId) ?? false;
+
+  /// Whether what is on [pageId] can be changed.
+  bool canChange(String pageId) => !readOnly && !isGuest(pageId);
+
+  /// The sticky side of a post-it; null for the other pages.
+  StickSide? stickOf(String pageId) =>
+      guests?.stickOf(pageId) ?? _outline.stickOf(pageId);
 
   NotebookOutline _outline;
   NotebookOutline get outline => _outline;
@@ -87,15 +114,19 @@ class OpenNotebook extends ChangeNotifier {
   /// The size of [pageId] without loading it: the loaded page's size, else
   /// the size recorded in the manifest, else A4 portrait.
   PageSize pageSize(String pageId) =>
-      _pages[pageId]?.size ?? _knownPageSizes[pageId] ?? PageSize.a4Portrait;
+      _pages[pageId]?.size ??
+      _knownPageSizes[pageId] ??
+      guests?.sizeOf(pageId) ??
+      PageSize.a4Portrait;
 
   /// The page if it is loaded, otherwise null.
-  PageData? loadedPage(String pageId) => _pages[pageId];
+  PageData? loadedPage(String pageId) => _pages[pageId] ?? _guestPages[pageId];
 
   /// Loads [pageId] if needed. Concurrent calls share one load.
   Future<PageData> page(String pageId) async {
-    final loaded = _pages[pageId];
+    final loaded = loadedPage(pageId);
     if (loaded != null) return loaded;
+    if (isGuest(pageId)) return _guest(pageId);
     if (!_outline.containsPage(pageId)) {
       throw ArgumentError.value(pageId, 'pageId', 'not in this notebook');
     }
@@ -122,11 +153,31 @@ class OpenNotebook extends ChangeNotifier {
     }
   }
 
+  Future<PageData> _guest(String pageId) async {
+    final future = _loading[pageId] ??= guests!.read(pageId);
+    try {
+      final page = await future;
+      if (_disposed) throw StateError('The notebook was closed');
+      return _guestPages.putIfAbsent(pageId, () {
+        final resized = pageSize(pageId) != page.size;
+        _knownPageSizes[pageId] = page.size;
+        _notifier(pageId).value = page;
+        if (resized) {
+          _layoutVersion++;
+          notifyListeners();
+        }
+        return page;
+      });
+    } finally {
+      _loading.remove(pageId);
+    }
+  }
+
   /// Notifies when [pageId] is loaded, changed or deleted (value null).
   ValueListenable<PageData?> watchPage(String pageId) => _notifier(pageId);
 
-  ValueNotifier<PageData?> _notifier(String pageId) =>
-      _pageNotifiers.putIfAbsent(pageId, () => ValueNotifier(_pages[pageId]));
+  ValueNotifier<PageData?> _notifier(String pageId) => _pageNotifiers
+      .putIfAbsent(pageId, () => ValueNotifier(loadedPage(pageId)));
 
   // ---- Page content ----
 
@@ -847,8 +898,11 @@ class OpenNotebook extends ChangeNotifier {
     if (readOnly) throw StateError('Notebook is read-only');
   }
 
+  var _disposed = false;
+
   @override
   void dispose() {
+    _disposed = true;
     for (final notifier in _pageNotifiers.values) {
       notifier.dispose();
     }

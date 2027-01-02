@@ -125,7 +125,7 @@ class ZoomWindow extends ChangeNotifier implements ViewportInput {
   /// Where it is, or where it is going: quick taps add up.
   Rect get _place => _sliding ? _to & box.size : box;
 
-  PageSlot? get _slot => layout().nearest(_place.center);
+  PageSlot? get _slot => layout().nearest(_place.center, canChange: true);
 
   void _wrote() {
     onFollow(box);

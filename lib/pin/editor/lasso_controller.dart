@@ -114,6 +114,12 @@ class LassoController extends ChangeNotifier implements ViewportInput {
 
   bool get isBusy => _mode != null;
 
+  /// Not on a page only to read: there it can only be copied.
+  bool get canChangePicked {
+    final selection = _selection;
+    return selection != null && notebook.canChange(selection.pageId);
+  }
+
   @override
   void dispose() {
     _disposed = true;
@@ -288,7 +294,7 @@ class LassoController extends ChangeNotifier implements ViewportInput {
     switch (_mode!) {
       case _Mode.loop:
         _loop.add(pagePoint);
-      case _Mode.move || _Mode.resize when notebook.readOnly:
+      case _Mode.move || _Mode.resize when !canChangePicked:
         // Only to pick and copy.
         return;
       case _Mode.move:
@@ -455,11 +461,7 @@ class LassoController extends ChangeNotifier implements ViewportInput {
 
   // ---- Commands ----
 
-  bool get _canChange =>
-      _selection != null &&
-      _mode == null &&
-      _live == null &&
-      !notebook.readOnly;
+  bool get _canChange => canChangePicked && _mode == null && _live == null;
 
   void delete() {
     final selection = _selection;
@@ -564,7 +566,7 @@ class LassoController extends ChangeNotifier implements ViewportInput {
   }
 
   bool _canAddTo(String pageId) =>
-      !notebook.readOnly &&
+      notebook.canChange(pageId) &&
       _mode == null &&
       _live == null &&
       notebook.loadedPage(pageId) != null;

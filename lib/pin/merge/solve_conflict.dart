@@ -48,12 +48,25 @@ extension SolveConflict on NotebookSession {
   }
 
   /// Adds [version] as a page of its own, after [pageId] or after the page
-  /// that one is fastened to. The page stays in doubt. Returns its id.
+  /// that one is fastened to, with the post-its it had. The page stays in
+  /// doubt. Returns its id.
   Future<String> addVersion(String pageId, PageVersion version) async {
     final page = (await _read(
       pageId,
       version.file,
     )).duplicate(standardElements);
+    final copies = {pageId: page};
+    // Only what is fastened to a page that is there.
+    final tree = Attachment.withAttached(version.attachments, pageId);
+    for (final id in tree.skip(1)) {
+      final file = version.attached[id];
+      if (file == null || copies.containsKey(id)) continue;
+      try {
+        copies[id] = (await _read(id, file)).duplicate(standardElements);
+      } on Object {
+        // One post-it less, not the whole page.
+      }
+    }
     var mother = pageId;
     for (
       var place = notebook.outline.attachmentOf(mother);
@@ -64,7 +77,29 @@ extension SolveConflict on NotebookSession {
     }
     final at = notebook.outline.positionOfPage(mother);
     if (at == null) throw StateError('Page $mother is gone');
-    notebook.insertPages([page], .new(at.chapterId, at.index! + 1));
+    final outline = notebook.outline.insertItems(
+      .new(at.chapterId, at.index! + 1),
+      [PageRef(page.id)],
+    );
+    final attachments = {...outline.attachments};
+    final added = <String, PageData>{};
+    void add(String id) {
+      final copy = copies[id]!;
+      added[copy.id] = copy;
+      for (final child in version.attachments[id] ?? const <Attachment>[]) {
+        final childCopy = copies[child.pageId];
+        if (childCopy == null || added.containsKey(childCopy.id)) continue;
+        (attachments[copy.id] ??= []).add(child.copyWith(pageId: childCopy.id));
+        add(child.pageId);
+      }
+    }
+
+    add(pageId);
+    notebook.replaceWith(
+      'Add version',
+      outline: outline.copyWith(attachments: attachments),
+      pages: added,
+    );
     await saver.flush();
     return page.id;
   }
