@@ -675,7 +675,7 @@ void main() {
     current.showPage(page1Id);
     await settle();
     final g1 = await tester.startGesture(
-      Offset(page1.center.dx, page1.top + 60),
+      Offset(page1.center.dx, page1.top + 30),
       kind: PointerDeviceKind.mouse,
     );
     await g1.up();
