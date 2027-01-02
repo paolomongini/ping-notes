@@ -59,6 +59,8 @@ void main() {
     stows.pinDoubleTap.value = stows.pinDoubleTap.defaultValue;
     stows.pinTwoFingerDoubleTap.value =
         stows.pinTwoFingerDoubleTap.defaultValue;
+    stows.pinTwoFingerTripleTap.value =
+        stows.pinTwoFingerTripleTap.defaultValue;
     folder.deleteSync(recursive: true);
   });
 
@@ -72,9 +74,7 @@ void main() {
     expect(done(), isTrue);
   }
 
-  testWidgets('a double tap undoes, with two fingers it redoes', (
-    tester,
-  ) async {
+  testWidgets('taps of the fingers do what the settings say', (tester) async {
     tester.view.physicalSize = const Size(1200, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -127,14 +127,46 @@ void main() {
     expect(count(), 2);
     final origin = view.camera.origin, scale = view.camera.scale;
 
-    await tap();
+    // Two fingers: twice undoes, three times redoes.
+    await tap(fingers: 2);
     expect(count(), 1);
     expect(find.text('Undo'), findsOneWidget, reason: 'it says so');
+    await tap(fingers: 2, times: 3);
+    expect(count(), 2);
+    // One finger: the eraser, until it has erased something.
+    Future<void> erase(double y) async {
+      final pen = await tester.startGesture(
+        Offset(360, y - 15),
+        kind: PointerDeviceKind.stylus,
+      );
+      await pen.moveBy(const Offset(0, 15));
+      await pen.moveBy(const Offset(0, 15));
+      await pen.up();
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    await tap();
+    await erase(700);
+    expect(count(), 2, reason: 'nothing there: still the eraser');
+    await erase(305);
+    expect(count(), 1);
+    await draw(300);
+    await tester.pump(const Duration(seconds: 1));
+    expect(count(), 2, reason: 'the pen is back');
+    await tap();
+    await tap();
+    await draw(350);
+    await tester.pump(const Duration(seconds: 1));
+    expect(count(), 3, reason: 'a second time puts it away');
     await tap(fingers: 2);
     expect(count(), 2);
-    await tap(times: 4);
-    expect(count(), 0, reason: 'twice');
-    await tap(fingers: 2, times: 4);
+    stows.pinDoubleTap.value = TapAction.undo;
+    // The last line, what was erased, and the first two.
+    await tap(times: 8);
+    expect(count(), 0, reason: 'four times');
+    for (var i = 0; i < 4; i++) {
+      await tap(fingers: 2, times: 3);
+    }
     expect(count(), 2);
 
     // None of these is a double tap.
@@ -186,13 +218,7 @@ void main() {
     stows.pinDoubleTap.value = TapAction.eraser;
     await tap();
     await tester.pump();
-    final erase = await tester.startGesture(
-      const Offset(360, 195),
-      kind: PointerDeviceKind.stylus,
-    );
-    await erase.moveBy(const Offset(0, 20));
-    await erase.up();
-    await tester.pump(const Duration(seconds: 1));
+    await erase(205);
     expect(count(), 2);
     await tap();
     await draw(600);
@@ -223,9 +249,9 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('Gestures in notebooks'), findsOneWidget);
     final choices = find.byType(SettingsDropdown<TapAction>);
-    expect(choices, findsNWidgets(2));
+    expect(choices, findsNWidgets(3));
     await tester.tap(
-      find.descendant(of: choices.first, matching: find.text('Undo')),
+      find.descendant(of: choices.first, matching: find.text('Eraser, once')),
     );
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
@@ -235,6 +261,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
     expect(stows.pinDoubleTap.value, TapAction.fitWidth);
-    expect(stows.pinTwoFingerDoubleTap.value, TapAction.redo);
+    expect(stows.pinTwoFingerDoubleTap.value, TapAction.undo);
+    expect(stows.pinTwoFingerTripleTap.value, TapAction.redo);
   });
 }

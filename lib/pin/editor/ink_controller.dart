@@ -73,6 +73,12 @@ class InkController extends ChangeNotifier implements ViewportInput {
   /// A stroke that starts beside it follows it.
   final RulerController? ruler;
 
+  /// Off in the zoom window, where the ruler is not shown.
+  var followsRuler = true;
+
+  /// The eraser has erased something and was lifted.
+  VoidCallback? onErased;
+
   /// What the stroke being drawn follows.
   Guide? _guide;
 
@@ -152,7 +158,9 @@ class InkController extends ChangeNotifier implements ViewportInput {
       size: pen.options.size * saberUnitsToPoints,
       isComplete: false,
     );
-    final guide = _guide = ruler?.startGuide(hit.slot.rect.topLeft + hit.point);
+    final guide = _guide = followsRuler
+        ? ruler?.startGuide(hit.slot.rect.topLeft + hit.point)
+        : null;
     if (guide != null) {
       _snap = null;
       _shape = null;
@@ -224,6 +232,8 @@ class InkController extends ChangeNotifier implements ViewportInput {
     // A pointer the system cancelled (palm, system gesture) did not finish:
     // drop its stroke or eraser pass instead of saving half of it.
     final pageId = event is PointerCancelEvent ? null : _pageId;
+    final erased =
+        _mode == _Mode.erase && pageId != null && _erasing.isNotEmpty;
     switch (_mode) {
       case _Mode.draw when pageId != null:
         _commitStroke(pageId);
@@ -244,6 +254,7 @@ class InkController extends ChangeNotifier implements ViewportInput {
     _erasing.clear();
     hidden.value = const {};
     live.value = null;
+    if (erased) onErased?.call();
   }
 
   double? _pressure(PointerEvent event) {

@@ -3,14 +3,17 @@ import 'dart:async';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// What a double tap on the pages does, chosen in the settings. Saved by
+/// What some taps on the pages do, chosen in the settings. Saved by
 /// their order: new ones go at the end.
 enum TapAction {
   nothing('Nothing', Icons.block),
   undo('Undo', Icons.undo),
   redo('Redo', Icons.redo),
   fitWidth('Fit the width', Icons.fit_screen),
-  eraser('Pen or eraser', Icons.auto_fix_normal);
+  eraser('Pen or eraser', Icons.auto_fix_normal),
+
+  /// Until something is erased; then the tool of before is back.
+  eraserOnce('Eraser, once', Icons.auto_fix_normal);
 
   new(this.label, this.icon);
 
@@ -18,14 +21,19 @@ enum TapAction {
   final IconData icon;
 }
 
-/// Recognizes double taps of one or more fingers from the touches it is
-/// told about. Strict, as they may undo what was written: the fingers come
-/// and go quickly, without moving, twice at the same place.
+/// Recognizes double and triple taps of one or more fingers from the touches
+/// it is told about. Strict, as they may undo what was written: the fingers come
+/// and go quickly, without moving, each time at the same place.
 class FingerTaps {
-  new({required this.onDoubleTap});
+  new({required this.onTaps, required this.waitsForThird});
 
-  /// With how many fingers, and where the first one was.
-  final void Function(int fingers, Offset at) onDoubleTap;
+  /// With how many fingers, how many times (2 or 3), and where the first
+  /// finger was.
+  final void Function(int fingers, int times, Offset at) onTaps;
+
+  /// Whether three taps of so many fingers mean something: two of them must
+  /// then wait a little.
+  final bool Function(int fingers) waitsForThird;
 
   static const _longestTap = Duration(milliseconds: 250);
   static const _sameFinger = 40.0;
@@ -42,8 +50,8 @@ class FingerTaps {
   var _spoiled = false;
   Timer? _tooLong;
 
-  /// The tap before.
-  ({int fingers, Offset at})? _last;
+  /// The taps before.
+  ({int fingers, int times, Offset at})? _last;
   Timer? _forget;
 
   /// [counts] is false if the finger is on something with taps of its own.
@@ -71,7 +79,17 @@ class FingerTaps {
   /// The tap going on is not one.
   void spoil() {
     _spoiled = true;
+    _finish();
+  }
+
+  /// No other tap follows the ones before.
+  void _finish() {
+    _forget?.cancel();
+    final last = _last;
     _last = null;
+    if (last != null && last.times == 2) {
+      onTaps(last.fingers, last.times, last.at);
+    }
   }
 
   void up(PointerEvent event) {
@@ -81,16 +99,20 @@ class FingerTaps {
     _tooLong?.cancel();
     if (_spoiled) return;
     final last = _last;
-    if (last != null &&
+    final follows =
+        last != null &&
         last.fingers == _fingers &&
         // Which of more fingers comes first changes.
-        (_first - last.at).distance <= _sameFinger * (_fingers > 1 ? 4 : 1)) {
+        (_first - last.at).distance <= _sameFinger * (_fingers > 1 ? 4 : 1);
+    if (!follows) _finish();
+    final times = follows ? last.times + 1 : 1;
+    if (times == 3 || times == 2 && !waitsForThird(_fingers)) {
       _last = null;
-      onDoubleTap(_fingers, _first);
+      onTaps(_fingers, times, _first);
       return;
     }
-    _last = (fingers: _fingers, at: _first);
-    _forget = Timer(kDoubleTapTimeout, () => _last = null);
+    _last = (fingers: _fingers, times: times, at: _first);
+    _forget = Timer(kDoubleTapTimeout, _finish);
   }
 
   void dispose() {

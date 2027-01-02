@@ -31,6 +31,8 @@ class PinToolbar extends StatelessWidget {
     this.onPaste,
     this.onInsertImage,
     this.ruler,
+    this.onZoomWindow,
+    this.isZoomWindowOpen = false,
   });
 
   final PinToolState tools;
@@ -52,6 +54,10 @@ class PinToolbar extends StatelessWidget {
 
   /// The ruler and the protractor; no button for them without it.
   final RulerController? ruler;
+
+  /// Opens and closes the zoom window; no button without it.
+  final VoidCallback? onZoomWindow;
+  final bool isZoomWindowOpen;
 
   /// Lets the user pick images to put on the page.
   final ValueChanged<PinImageSource>? onInsertImage;
@@ -267,6 +273,14 @@ class PinToolbar extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      if (onZoomWindow case final toggle?)
+        IconButton(
+          tooltip: 'Zoom window: write large, see the whole page',
+          isSelected: isZoomWindowOpen,
+          icon: const Icon(Icons.center_focus_strong_outlined),
+          style: selectedStyle(isZoomWindowOpen),
+          onPressed: toggle,
         ),
       if (PinImageSource.available case [final only])
         IconButton(
