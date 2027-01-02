@@ -17,6 +17,7 @@ final class SyncState {
     this.folderHere = '',
     this.title = '',
     this.seen,
+    this.restored = false,
   });
 
   /// Which account it is about: with another one, the two never met.
@@ -38,16 +39,25 @@ final class SyncState {
   /// The tag of its folder on the server when there was nothing more to do.
   final String? seen;
 
-  SyncState copyWith({String? folderHere, String? title, String? seen}) =>
-      SyncState(
-        server: server,
-        tag: tag,
-        head: head,
-        before: before,
-        folderHere: folderHere ?? this.folderHere,
-        title: title ?? this.title,
-        seen: seen ?? this.seen,
-      );
+  /// Whether it was just taken out of the trash: a deletion on the server is
+  /// then the one the user took back.
+  final bool restored;
+
+  SyncState copyWith({
+    String? folderHere,
+    String? title,
+    String? seen,
+    bool? restored,
+  }) => SyncState(
+    server: server,
+    tag: tag,
+    head: head,
+    before: before,
+    folderHere: folderHere ?? this.folderHere,
+    title: title ?? this.title,
+    seen: seen ?? this.seen,
+    restored: restored ?? this.restored,
+  );
 
   /// What the next merge may need.
   Set<String> get pageFiles => {
@@ -72,8 +82,11 @@ final class SyncState {
   static Future<SyncState?> read(Directory notebook) async {
     final file = fileIn(notebook);
     if (!file.existsSync()) return null;
-    return SyncState.fromJson(jsonDecode(await file.readAsString()) as Json);
+    return parse(file);
   }
+
+  static Future<SyncState> parse(File file) async =>
+      SyncState.fromJson(jsonDecode(await file.readAsString()) as Json);
 
   factory fromJson(Json json) => SyncState(
     server: json['server']! as String,
@@ -85,6 +98,7 @@ final class SyncState {
     folderHere: json['folderHere'] as String? ?? '',
     title: json['title'] as String? ?? '',
     seen: json['seen'] as String?,
+    restored: json['restored'] == true,
   );
 
   Json toJson() => {
@@ -95,6 +109,7 @@ final class SyncState {
     'folderHere': folderHere,
     'title': title,
     'seen': ?seen,
+    if (restored) 'restored': true,
   };
 
   Future<void> write(Directory notebook) async {

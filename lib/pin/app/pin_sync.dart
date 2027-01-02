@@ -34,6 +34,30 @@ enum SyncStatus {
   waiting,
 }
 
+/// What the symbol of a single notebook says.
+enum SyncMark {
+  /// The server has all of it.
+  synced,
+  syncing,
+
+  /// Something in it cannot get to the server.
+  problem,
+
+  /// Nothing of it is missing, as far as is known, but the server cannot be
+  /// reached.
+  offline,
+}
+
+/// One line of the list of what goes on. [path] is that of the library.
+typedef SyncItem = ({
+  String path,
+  SyncItemKind kind,
+  String? message,
+  DateTime? time,
+});
+
+enum SyncItemKind { syncing, deleting, problem, sent, received, deleted }
+
 /// Decides when the library is exchanged with the server: a few seconds after
 /// something changes here, and regularly to see what changed there.
 class PinSync extends ChangeNotifier with WidgetsBindingObserver {
@@ -65,12 +89,127 @@ class PinSync extends ChangeNotifier with WidgetsBindingObserver {
   /// Whether the server was seen to have everything since the login.
   var _checked = false;
 
-  /// Notebooks with something that the server has not, by folder.
+  // Notebooks by library path.
+
+  /// With something that the server has not.
   final _pending = <String>{};
   final _sending = <String>{};
 
-  /// Whether something written in [notebook] is not on the server yet.
-  bool isPending(Directory notebook) => _pending.contains(notebook.path);
+  /// As they are on the server.
+  final _synced = <String>{};
+
+  /// Being exchanged now.
+  final _active = <String>{};
+
+  /// What is wrong with them, and which were found wrong in this pass.
+  final _failed = <String, String>{};
+  final _failedNow = <String>{};
+
+  /// Deleted here, which the server does not know yet: by id.
+  final _deleting = <String, String>{};
+
+  final _recent = <SyncItem>[];
+  static const _maxRecent = 30;
+
+  /// Whether the last try did not get to the server.
+  var _unreachable = false;
+
+  /// What to show for the notebook at [path]; null if nobody is logged in.
+  ({SyncMark mark, String message})? markOf(
+    String path, {
+    bool hasUnsavedChanges = false,
+  }) {
+    if (_status == SyncStatus.off) return null;
+    if (_failed[path] case final message?) {
+      return (mark: SyncMark.problem, message: message);
+    }
+    final isPending = hasUnsavedChanges || _pending.contains(path);
+    if (_unreachable) {
+      return (
+        mark: isPending ? SyncMark.problem : SyncMark.offline,
+        message: _message ?? 'Not connected',
+      );
+    }
+    return isPending || _active.contains(path) || !_synced.contains(path)
+        ? (mark: SyncMark.syncing, message: 'Syncing')
+        : (mark: SyncMark.synced, message: 'Connected');
+  }
+
+  /// What is on its way or cannot go.
+  List<SyncItem> get current => [
+    for (final MapEntry(key: path, value: message) in _failed.entries)
+      (path: path, kind: .problem, message: message, time: null),
+    for (final path in _deleting.values)
+      (path: path, kind: .deleting, message: null, time: null),
+    for (final path in {..._active, ..._pending})
+      if (!_failed.containsKey(path))
+        (path: path, kind: .syncing, message: null, time: null),
+  ];
+
+  /// What was exchanged since the app started, the last first.
+  List<SyncItem> get recent => _recent.reversed.toList();
+
+  void _add(String path, SyncItemKind kind) {
+    _recent
+      ..removeWhere((item) => item.path == path)
+      ..add((path: path, kind: kind, message: null, time: DateTime.now()));
+    if (_recent.length > _maxRecent) _recent.removeAt(0);
+  }
+
+  void _forget(String path) {
+    _pending.remove(path);
+    _synced.remove(path);
+    _active.remove(path);
+    _failed.remove(path);
+  }
+
+  void _onStep(Directory root, SyncStep step, [Object? error]) {
+    final path = PinLibrary.relativePath(root);
+    final wasActive = _active.remove(path);
+    var changed = wasActive;
+    switch (step) {
+      case .working:
+        _active.add(path);
+        changed = !wasActive;
+        _showWork();
+      case .same || .sent || .received:
+        changed |= _synced.add(path);
+        changed |= _failed.remove(path) != null;
+        if (step == .sent) _add(path, .sent);
+        if (step == .received) _add(path, .received);
+      case .deleted:
+        _forget(path);
+        _add(path, .deleted);
+        changed = true;
+      case .waiting:
+        break;
+      case .failed:
+        final message = messageFor(error!);
+        _failedNow.add(path);
+        changed |= _failed[path] != message;
+        _failed[path] = message;
+    }
+    if (changed) notifyListeners();
+  }
+
+  void _showWork() {
+    if (_running == null) return;
+    _shown ??= Timer(const Duration(milliseconds: 400), () {
+      if (_status == SyncStatus.idle) _set(SyncStatus.working, _progress);
+    });
+  }
+
+  static String _pathOf(SyncState state) => [
+    '',
+    if (state.folderHere.isNotEmpty) state.folderHere,
+    '${state.title}${NotebookDirectory.extension}',
+  ].join('/');
+
+  void _onDeletion(SyncState state, {required bool done}) {
+    final path = _deleting.remove(state.head.manifest.id);
+    if (done) _add(path ?? _pathOf(state), .deleted);
+    notifyListeners();
+  }
 
   /// How far the pass going on is.
   String? _progress;
@@ -111,6 +250,8 @@ class PinSync extends ChangeNotifier with WidgetsBindingObserver {
       if (_visible && _status != SyncStatus.waiting) soon();
     });
     _onAccount();
+    // Also for who never logs in.
+    unawaited(PinNotebookFiles.trash.expire());
   }
 
   /// Another account, or none: the three values change one after the other.
@@ -119,7 +260,13 @@ class PinSync extends ChangeNotifier with WidgetsBindingObserver {
     _library = null;
     _retry = null;
     _checked = false;
-    _pending.clear();
+    _unreachable = false;
+    for (final paths in [_pending, _synced, _active]) {
+      paths.clear();
+    }
+    _failed.clear();
+    _deleting.clear();
+    _recent.clear();
     _next?.cancel();
     _next = null;
     _set(stows.loggedIn ? SyncStatus.working : SyncStatus.off, 'Syncing…');
@@ -162,12 +309,15 @@ class PinSync extends ChangeNotifier with WidgetsBindingObserver {
     if (_paused > 0) return;
     LibrarySync? library;
     _progress = 'Syncing…';
+    _failedNow.clear();
     if (!_checked) _set(SyncStatus.working, _progress);
     try {
       library = await _current();
       await library.pass();
       if (!identical(library, _library)) return;
       _retry = null;
+      _unreachable = false;
+      _failed.removeWhere((path, _) => !_failedNow.contains(path));
       if (library.problems.entries.firstOrNull case final problem?) {
         _set(
           SyncStatus.waiting,
@@ -200,7 +350,11 @@ class PinSync extends ChangeNotifier with WidgetsBindingObserver {
       };
       _next?.cancel();
       _next = Timer(wait, () => unawaited(run()));
-      _set(SyncStatus.waiting, messageFor(e));
+      _unreachable = true;
+      _active.clear();
+      _status = SyncStatus.waiting;
+      _message = messageFor(e);
+      notifyListeners();
     } finally {
       _shown?.cancel();
       _shown = null;
@@ -233,25 +387,25 @@ class PinSync extends ChangeNotifier with WidgetsBindingObserver {
     final deletions = await _deletionsHere();
     // Logged out, or something else began, in the meantime.
     if (!stows.loggedIn || _paused > 0) throw SyncStoppedException();
+    final server = '${stows.username.value} ${stows.url.value}';
+    for (final state in await deletions.read()) {
+      if (state.server != server) continue;
+      _deleting.putIfAbsent(state.head.manifest.id, () => _pathOf(state));
+    }
+    if (!stows.loggedIn || _paused > 0) throw SyncStoppedException();
     return _library = LibrarySync(
       library: folder,
       store: pinNotebookStore,
       deletions: deletions,
       onPlaced: _onPlaced,
-      onWork: () {
-        if (_running == null) return;
-        _shown ??= Timer(const Duration(milliseconds: 400), () {
-          if (_status == SyncStatus.idle) {
-            _set(SyncStatus.working, _progress);
-          }
-        });
-      },
+      onStep: _onStep,
+      onDeletion: _onDeletion,
       onProgress: (done, total) {
         _progress = 'Syncing: $done of $total notebooks';
         if (_status == SyncStatus.working) _set(_status, _progress);
       },
       sync: NotebookSync(
-        server: '${stows.username.value} ${stows.url.value}',
+        server: server,
         device: device,
         remote: NextcloudRemote(
           server: Uri.parse(stows.url.value),
@@ -290,10 +444,11 @@ class PinSync extends ChangeNotifier with WidgetsBindingObserver {
   /// Only that notebook, without looking for anything else.
   void _onSaved(Directory root) {
     if (!stows.loggedIn) return;
-    if (_pending.add(root.path)) notifyListeners();
-    if (_saved.containsKey(root.path)) return;
-    _saved[root.path] = Timer(_afterSave, () {
-      _saved.remove(root.path);
+    final path = PinLibrary.relativePath(root);
+    if (_pending.add(path)) notifyListeners();
+    if (_saved.containsKey(path)) return;
+    _saved[path] = Timer(_afterSave, () {
+      _saved.remove(path);
       unawaited(_send(root));
     });
   }
@@ -301,22 +456,30 @@ class PinSync extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> _send(Directory root) async {
     final library = _library;
     if (library == null || _status == SyncStatus.waiting) return;
-    _sending.add(root.path);
+    final path = PinLibrary.relativePath(root);
+    _sending.add(path);
     try {
       await library.exchange(root);
       if (library.isWaiting || library.problems.isNotEmpty) {
         soon(_afterSave);
-      } else if (!_saved.containsKey(root.path)) {
-        _pending.remove(root.path);
+      } else if (!_saved.containsKey(path)) {
+        _pending.remove(path);
         notifyListeners();
       }
     } on Object catch (e) {
       // The next pass says what is wrong.
       log.fine('Not sent: $e');
+      if (_active.remove(path)) notifyListeners();
       soon();
     } finally {
-      _sending.remove(root.path);
+      _sending.remove(path);
     }
+  }
+
+  /// The notebook at [path] went away from there, or another took its place.
+  void forget(String path) {
+    _forget(path);
+    if (_status != SyncStatus.off) notifyListeners();
   }
 
   /// Something was written in the background: shown by the library screens.
@@ -347,6 +510,8 @@ class PinSync extends ChangeNotifier with WidgetsBindingObserver {
       final library = _library;
       library?.stop();
       _library = null;
+      _synced.clear();
+      _active.clear();
       await _running;
       await library?.idle;
       return await action();
@@ -360,7 +525,10 @@ class PinSync extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> noteDeleted(Directory notebook) async {
     // Never on a server.
     if (!SyncState.fileIn(notebook).existsSync()) return;
-    await (await _deletionsHere()).add(notebook);
+    final noted = await (await _deletionsHere()).add(notebook);
+    if (noted == null || !stows.loggedIn) return;
+    _deleting[noted.head.manifest.id] = PinLibrary.relativePath(notebook);
+    notifyListeners();
   }
 
   @override

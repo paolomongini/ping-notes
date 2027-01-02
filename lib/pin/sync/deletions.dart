@@ -21,17 +21,18 @@ class Deletions {
   Future<void> _last = Future.value();
 
   /// To be called before the notebook is deleted. Nothing if it was never on
-  /// a server.
-  Future<void> add(Directory notebook) async {
+  /// a server. Returns what was noted.
+  Future<SyncState?> add(Directory notebook) async {
     final SyncState? state;
     try {
       state = await SyncState.read(notebook);
     } on Object catch (e) {
       log.warning('${notebook.path} will come back: no sync state', e);
-      return;
+      return null;
     }
-    if (state == null) return;
+    if (state == null) return null;
     await _change((all) => [...all, state!]);
+    return state;
   }
 
   Future<void> remove(SyncState state) => _change(

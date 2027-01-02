@@ -1,11 +1,16 @@
+import 'dart:async';
+
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ping_notes/components/theming/adaptive_icon.dart';
 import 'package:ping_notes/data/prefs.dart';
 import 'package:ping_notes/pin/app/pin_sync.dart';
+import 'package:ping_notes/pin/app/sync_badge.dart';
+import 'package:ping_notes/pin/app/sync_panel.dart';
 
-/// Shows how the synchronization is going; a tap starts it now.
+/// Shows how the synchronization is going. A tap starts it now; a long press
+/// or a right click lists the notebooks it is about.
 class const SyncingButton({super.key}) extends HookWidget {
   /// Whether to force the button to look tappable (for screenshots).
   @visibleForTesting
@@ -16,55 +21,42 @@ class const SyncingButton({super.key}) extends HookWidget {
     useListenable(pinSync);
     useListenable(stows.username);
     final status = pinSync.status, message = pinSync.message;
-    final failed = status == SyncStatus.waiting;
+    final mark = switch (status) {
+      SyncStatus.off => null,
+      SyncStatus.idle => SyncMark.synced,
+      SyncStatus.working => SyncMark.syncing,
+      SyncStatus.waiting => SyncMark.problem,
+    };
+    if (mark == null) {
+      return IconButton(
+        onPressed: debugForceButtonActive ? () {} : null,
+        icon: const AdaptiveIcon(
+          icon: Icons.sync,
+          cupertinoIcon: CupertinoIcons.arrow_2_circlepath,
+        ),
+      );
+    }
 
-    return IconButton(
-      onPressed: switch (status) {
-        SyncStatus.off => debugForceButtonActive ? () {} : null,
-        _ => () {
-          if (failed && message != null) {
-            ScaffoldMessenger.maybeOf(context)
-              ?..hideCurrentSnackBar()
-              ..showSnackBar(SnackBar(content: Text(message)));
-          }
-          pinSync.now();
-        },
-      },
-      tooltip: switch (status) {
-        SyncStatus.off => null,
-        SyncStatus.idle => 'Synced',
-        SyncStatus.working || SyncStatus.waiting => message,
-      },
-      padding: const .all(4),
-      constraints: const BoxConstraints(
-        minWidth: kMinInteractiveDimension,
-        minHeight: kMinInteractiveDimension,
-      ),
-      icon: Stack(
-        alignment: .center,
-        children: [
-          if (status == SyncStatus.working)
-            const Positioned.fill(
-              child: CircularProgressIndicator(
-                semanticsLabel: 'Syncing progress',
-              ),
-            ),
-          Padding(
-            padding: const .all(4),
-            child: AspectRatio(
-              aspectRatio: 1,
-              child: failed
-                  ? Icon(
-                      Icons.sync_problem,
-                      color: ColorScheme.of(context).error,
-                    )
-                  : const AdaptiveIcon(
-                      icon: Icons.sync,
-                      cupertinoIcon: CupertinoIcons.arrow_2_circlepath,
-                    ),
-            ),
-          ),
-        ],
+    final (icon, color) = syncLook(context, mark);
+    void showList() => unawaited(showSyncPanel(context));
+    return Tooltip(
+      message: mark == SyncMark.synced ? 'Connected' : message ?? 'Syncing',
+      // Only under the mouse: a long press opens the list.
+      triggerMode: TooltipTriggerMode.manual,
+      child: GestureDetector(
+        onLongPress: showList,
+        onSecondaryTap: showList,
+        child: IconButton(
+          onPressed: () {
+            if (mark == SyncMark.problem && message != null) {
+              ScaffoldMessenger.maybeOf(context)
+                ?..hideCurrentSnackBar()
+                ..showSnackBar(SnackBar(content: Text(message)));
+            }
+            pinSync.now();
+          },
+          icon: Icon(icon, color: color),
+        ),
       ),
     );
   }

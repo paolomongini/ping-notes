@@ -12,6 +12,7 @@ import 'package:ping_notes/pin/merge/three_way.dart';
 import 'package:ping_notes/pin/model/manifest.dart';
 import 'package:ping_notes/pin/model/pin_id.dart';
 import 'package:ping_notes/pin/storage/atomic_file.dart';
+import 'package:ping_notes/pin/storage/library_trash.dart';
 import 'package:ping_notes/pin/storage/notebook_directory.dart';
 import 'package:ping_notes/pin/storage/notebook_store.dart';
 import 'package:ping_notes/pin/sync/remote_store.dart';
@@ -150,6 +151,7 @@ class NotebookSync {
           log.info('What this device sent of $id was replaced: merged again');
         }
         if (theirs.deleted &&
+            !(state?.restored ?? false) &&
             base != null &&
             folder == base.folder &&
             sameContent(ours, base.manifest)) {
@@ -193,6 +195,7 @@ class NotebookSync {
           !state.head.deleted &&
           state.head.folder == folder &&
           sameContent(ours, state.head.manifest)) {
+        if (state.restored) await state.copyWith(restored: false).write(root);
         return result(folder);
       }
       try {
@@ -258,7 +261,7 @@ class NotebookSync {
   }
 
   /// How long what was deleted stays on the server and in the trash.
-  static const trashTime = Duration(days: 30);
+  static const trashTime = LibraryTrash.keptFor;
 
   /// Whether the notebook [id] is deleted on the server, where it goes away
   /// for good after [trashTime].
@@ -274,17 +277,20 @@ class NotebookSync {
   }
 
   /// Makes here the notebook [id] of the server, in a folder inside
-  /// [library]. Null if it is not there, or deleted.
+  /// [library]. Null if it is not there, or deleted. [onFound] is called before
+  /// its pages are fetched.
   Future<NotebookDirectory?> fetch(
     String id,
     Directory library, {
     bool Function()? isStopped,
+    void Function(SyncHead head)? onFound,
   }) async {
     if (!SyncHead.isSafeName(id)) throw FormatException('Bad notebook id', id);
     final found = await remote.read(_head(id));
     if (found == null) return null;
     final head = _decode(id, found.bytes);
     if (head.deleted) return null;
+    onFound?.call(head);
     final parent = Directory(
       p.joinAll([library.path, ...head.folder.split('/')]),
     );

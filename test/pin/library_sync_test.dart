@@ -8,6 +8,7 @@ import 'package:ping_notes/pin/elements/markdown/markdown_element.dart';
 import 'package:ping_notes/pin/model/geometry.dart';
 import 'package:ping_notes/pin/model/manifest.dart';
 import 'package:ping_notes/pin/storage/library_folder.dart';
+import 'package:ping_notes/pin/storage/library_trash.dart';
 import 'package:ping_notes/pin/storage/notebook_directory.dart';
 import 'package:ping_notes/pin/storage/notebook_store.dart';
 import 'package:ping_notes/pin/sync/deletions.dart';
@@ -37,6 +38,7 @@ class Device {
   final Deletions deletions;
   final store = NotebookStore();
   final placed = <String>[];
+  late final trash = LibraryTrash(library);
 
   late LibrarySync sync = _make();
 
@@ -101,8 +103,10 @@ class Device {
 
   Future<void> delete(String path) async {
     await deletions.add(at(path));
-    await at(path).delete(recursive: true);
+    await trash.put(at(path), now: _now);
   }
+
+  Future<void> restore() async => trash.restore((await trash.list()).first);
 
   Future<Manifest> manifest(String path) =>
       NotebookDirectory(at(path)).readManifest();
@@ -242,7 +246,7 @@ void main() {
     expect(await ipad.notebooks(), isEmpty);
     expect(await linux.notebooks(), isEmpty);
     expect(linux.placed.last, 'Notes.pin > null');
-    final trashed = linux.sync.trash.listSync().single;
+    final trashed = linux.trash.directory.listSync().single;
     expect(p.basename(trashed.path), endsWith('-Notes.pin'));
     expect(remote.files.keys.where((k) => k.startsWith('Readable')), isEmpty);
 
@@ -257,8 +261,53 @@ void main() {
     _now = _now.add(const Duration(days: 31));
     linux.restart();
     await settle();
-    expect(linux.sync.trash.listSync(), isEmpty);
+    expect(linux.trash.directory.listSync(), isEmpty);
     expect(remote.files, isEmpty);
+  });
+
+  test('taken out of the trash: it is back everywhere', () async {
+    await share('S/Notes.pin');
+    // Before the server knows, and written just before.
+    await ipad.write('S/Notes.pin', 'el_b');
+    await ipad.delete('S/Notes.pin');
+    await ipad.restore();
+    await settle();
+    expect(await linux.texts('S/Notes.pin'), {'el_a', 'el_b'});
+
+    // After everybody knows, where it was deleted, with something not sent.
+    await ipad.write('S/Notes.pin', 'el_c');
+    await ipad.delete('S/Notes.pin');
+    await settle();
+    expect(await linux.notebooks(), isEmpty);
+    await ipad.restore();
+    await settle();
+    expect(await ipad.notebooks(), ['S/Notes.pin']);
+    expect(await linux.texts('S/Notes.pin'), {'el_a', 'el_b', 'el_c'});
+
+    // On the other device, after the app was closed.
+    await ipad.delete('S/Notes.pin');
+    await settle();
+    linux.restart();
+    await linux.restore();
+    await settle();
+    expect(await ipad.texts('S/Notes.pin'), {'el_a', 'el_b', 'el_c'});
+    expect(await linux.notebooks(), ['S/Notes.pin']);
+
+    // A later deletion counts again.
+    await ipad.delete('S/Notes.pin');
+    await settle();
+    expect(await linux.notebooks(), isEmpty);
+  });
+
+  test('taken back before the server knew: deleted elsewhere later', () async {
+    await share();
+    await ipad.delete('Notes.pin');
+    await ipad.restore();
+    await settle();
+    await linux.delete('Notes.pin');
+    await settle();
+    expect(await ipad.notebooks(), isEmpty);
+    expect(await linux.notebooks(), isEmpty);
   });
 
   test('a change is worth more than a deletion', () async {

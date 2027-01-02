@@ -23,6 +23,7 @@ import 'package:ping_notes/data/prefs.dart';
 import 'package:ping_notes/data/routes.dart';
 import 'package:ping_notes/i18n/strings.g.dart';
 import 'package:ping_notes/pin/app/notebook_paper.dart';
+import 'package:ping_notes/pin/app/trash_screen.dart';
 import 'package:ping_notes/pin/search/library_search_screen.dart'; // Pin
 
 class BrowsePage extends StatefulHookWidget {
@@ -161,6 +162,10 @@ class _BrowsePageState extends State<BrowsePage> {
             isAtRoot: path?.isEmpty ?? true,
             crossAxisCount: crossAxisCount,
             onTap: onDirectoryTap,
+            // Pin: in the library itself, not in its folders.
+            onTrash: path?.isEmpty ?? true
+                ? () => unawaited(TrashScreen.open(context))
+                : null,
             createFolder: createFolder,
             doesFolderExist: (String folderName) {
               return children?.directories.contains(folderName) ?? false;

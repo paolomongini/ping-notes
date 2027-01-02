@@ -2055,10 +2055,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
             ),
           if (!widget.preview && widget.past == null) ...[
             if (handle != null)
-              SyncBadge(
-                notebook: handle.notebook,
-                root: handle.session.directory.root,
-              ),
+              SyncBadge(notebook: handle.notebook, path: widget.path),
             IconButton(
               tooltip: 'History',
               icon: const Icon(Icons.history),

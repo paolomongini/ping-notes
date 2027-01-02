@@ -541,6 +541,16 @@ class FileManager {
       for (final notebook in await notebooksUnder(directory)) {
         await PinNotebookFiles.delete(PinLibrary.relativePath(notebook));
       }
+      // Pin: notes go to the trash too.
+      for (final entity in await directory.list(recursive: true).toList()) {
+        if (entity is! File) continue;
+        if (entity.path.endsWith(Editor.extension) ||
+            entity.path.endsWith(Editor.extensionOldJson)) {
+          await PinNotebookFiles.deleteNote(
+            p.withoutExtension(PinLibrary.relativePath(Directory(entity.path))),
+          );
+        }
+      }
       // call [deleteFile] on all files that are descendants of the directory
       await for (final entity in directory.list(recursive: true)) {
         if (entity is File) {

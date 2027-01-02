@@ -4,11 +4,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:ping_notes/data/file_manager/file_manager.dart';
 import 'package:ping_notes/data/prefs.dart';
+import 'package:ping_notes/pages/editor/editor.dart';
 import 'package:ping_notes/pin/app/pin_app.dart';
 import 'package:ping_notes/pin/app/pin_library.dart';
 import 'package:ping_notes/pin/app/pin_sync.dart';
 import 'package:ping_notes/pin/import/new_notebook.dart';
-import 'package:ping_notes/pin/model/pin_id.dart';
+import 'package:ping_notes/pin/storage/library_trash.dart';
 import 'package:ping_notes/pin/storage/notebook_directory.dart';
 
 /// The notebook is open and cannot be moved or deleted under it.
@@ -40,9 +41,11 @@ abstract final class PinNotebookFiles {
     if (pinNotebookStore.isOpen(dir)) throw NotebookInUseException(path);
   }
 
-  /// Deletes a notebook. The folder is first renamed to a hidden temporary
-  /// name (atomic), then removed: an interrupted delete never leaves a
-  /// half-deleted notebook that still looks like one.
+  /// Where what is deleted stays for a while.
+  static LibraryTrash get trash =>
+      LibraryTrash(Directory(p.normalize(FileManager.documentsDirectory)));
+
+  /// Moves a notebook to the trash.
   ///
   /// If it is on a server, the other devices delete it too.
   static Future<void> delete(String path) =>
@@ -52,19 +55,35 @@ abstract final class PinNotebookFiles {
     await _requireClosed(path);
     final dir = directoryOf(path);
     await pinSync.noteDeleted(dir);
-    if (dir.existsSync()) {
-      final trash = Directory(
-        p.join(dir.parent.path, '.${PinId.generate('del')}.tmp'),
-      );
-      await dir.rename(trash.path);
-      try {
-        await trash.delete(recursive: true);
-      } on FileSystemException catch (e) {
-        // The notebook is gone from the library; leftovers are hidden.
-        debugPrint('Pin: could not fully remove ${trash.path}: $e');
-      }
+    if (dir.existsSync()) await trash.put(dir);
+    placed(path, null);
+  }
+
+  /// Moves the Saber note at [path] (without extension) to the trash, with its
+  /// pictures and its preview.
+  static Future<void> deleteNote(String path) async {
+    for (final extension in [Editor.extension, Editor.extensionOldJson]) {
+      final note = FileManager.getFile('$path$extension');
+      if (!note.existsSync()) continue;
+      final name = p.basename(note.path);
+      await trash.putNote(note, [
+        for (final file in note.parent.listSync().whereType<File>())
+          if (p.basename(file.path).startsWith('$name.') &&
+              FileManager.assetFileRegex.hasMatch(file.path))
+            file,
+      ]);
     }
     placed(path, null);
+  }
+
+  /// Takes [trashed] out of the trash. Returns its library path.
+  static Future<String> restore(Trashed trashed) async {
+    final back = await trash.restore(trashed);
+    var path = PinLibrary.relativePath(Directory(back.path));
+    if (back is File) path = p.posix.withoutExtension(path);
+    PinLibrary.markRecentlyOpened(path);
+    placed(null, path);
+    return path;
   }
 
   /// Renames the notebook to [newName] (without `.pin`): its folder and its
@@ -147,6 +166,7 @@ abstract final class PinNotebookFiles {
   /// ([to] null) or moved.
   static void placed(String? from, String? to) {
     if (from != null) {
+      pinSync.forget(from);
       _replaceInRecents(from, to);
       _announce(FileOperationType.delete, from);
     } else if (to != null) {

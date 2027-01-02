@@ -18,6 +18,7 @@ import 'package:ping_notes/pin/app/notebook_screen.dart';
 import 'package:ping_notes/pin/app/pin_app.dart';
 import 'package:ping_notes/pin/app/pin_card_title.dart';
 import 'package:ping_notes/pin/app/pin_library.dart';
+import 'package:ping_notes/pin/app/sync_badge.dart';
 
 class PreviewCard extends StatefulWidget {
   new({
@@ -181,6 +182,11 @@ class _PreviewCardState extends State<PreviewCard> {
                         ),
                       ),
                     ),
+                  ),
+                  Positioned(
+                    top: 8,
+                    right: 8,
+                    child: SyncCardMark(path: widget.filePath), // Pin
                   ),
                   Positioned.fill(
                     left: -1,

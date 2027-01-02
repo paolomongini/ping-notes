@@ -2,19 +2,25 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:http/io_client.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ping_notes/components/home/syncing_button.dart';
 import 'package:ping_notes/data/file_manager/file_manager.dart';
 import 'package:ping_notes/data/flavor_config.dart';
 import 'package:ping_notes/data/prefs.dart';
+import 'package:ping_notes/i18n/strings.g.dart';
+import 'package:ping_notes/pages/home/browse.dart';
 import 'package:ping_notes/pages/user/login.dart';
 import 'package:ping_notes/pin/app/notebook_screen.dart';
 import 'package:ping_notes/pin/app/pin_app.dart';
 import 'package:ping_notes/pin/app/pin_notebook_files.dart';
 import 'package:ping_notes/pin/app/pin_sync.dart';
+import 'package:ping_notes/pin/app/sync_badge.dart';
+import 'package:ping_notes/pin/app/trash_screen.dart';
 import 'package:ping_notes/pin/elements/markdown/markdown_element.dart';
 import 'package:ping_notes/pin/elements/markdown/md_view.dart';
 import 'package:ping_notes/pin/model/geometry.dart';
@@ -130,7 +136,7 @@ void main() {
       await pinSync.run();
     });
     await tester.pump();
-    expect(find.byTooltip('Synced'), findsOneWidget);
+    expect(find.byTooltip('Connected'), findsOneWidget);
     expect(
       server.files.keys.where((path) => path.endsWith('head.json')),
       hasLength(1),
@@ -279,6 +285,141 @@ void main() {
     expect(find.byTooltip('Connected'), findsNothing);
     await tester.pumpWidget(const SizedBox());
     await turns(5);
+    await tester.pump(const Duration(minutes: 6));
+  });
+
+  // Last: what began in the time of this test would stop the tests after it.
+  testWidgets('on the cards, in the list, in the trash and back', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1000, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    Future<void> turns([int count = 20]) async {
+      for (var i = 0; i < count; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 5)),
+        );
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+    }
+
+    // Not awaited outside of the time of the test, where it may have begun.
+    Future<void> during(Future<void> Function() action) async {
+      var over = false;
+      unawaited(action().whenComplete(() => over = true));
+      for (var i = 0; i < 100 && !over; i++) {
+        await turns(5);
+      }
+      expect(over, isTrue);
+    }
+
+    server.files.clear();
+    server.folders.clear();
+    FileManager.documentsDirectory = '${temp.path}/cards';
+    Directory('${temp.path}/cards').createSync();
+    File(at('/Old.sbn2').path).writeAsStringSync('{}');
+    await tester.runAsync(() async {
+      await NotebookDirectory.create(at('/Card.pin'), title: 'Card');
+    });
+    final router = GoRouter(
+      initialLocation: '/home/browse',
+      routes: [
+        GoRoute(
+          path: '/home/browse',
+          builder: (context, state) => const BrowsePage(),
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      TranslationProvider(child: MaterialApp.router(routerConfig: router)),
+    );
+    await turns();
+    Finder onCard(IconData icon) => find.descendant(
+      of: find.byType(SyncCardMark),
+      matching: find.byIcon(icon),
+    );
+    expect(find.byType(SyncCardMark), findsNWidgets(2));
+    expect(onCard(Icons.sync), findsNothing);
+
+    logIn();
+    await tester.pump();
+    expect(onCard(Icons.sync), findsOneWidget);
+    await during(pinSync.run);
+    await tester.pump();
+    // Only on the notebook: old notes are not synchronized.
+    expect(onCard(Icons.check_circle), findsOneWidget);
+
+    await tester.longPress(find.byType(SyncingButton));
+    await turns();
+    expect(find.text('Sent'), findsNothing);
+    expect(find.textContaining('Sent'), findsOneWidget);
+    await tester.tapAt(const Offset(5, 5));
+    await turns();
+
+    // Deleted without a connection: it says so until the server knows.
+    server.refuses = 500;
+    await during(() async {
+      await PinNotebookFiles.delete('/Card.pin');
+      await PinNotebookFiles.deleteNote('/Old');
+      await pinSync.run();
+    });
+    await turns();
+    expect(find.byType(SyncCardMark), findsNothing);
+    await tester.tap(find.byType(SyncingButton), buttons: kSecondaryButton);
+    await turns();
+    expect(find.textContaining('Deleting on the server'), findsOneWidget);
+    server.refuses = null;
+    await during(pinSync.run);
+    await turns();
+    expect(find.textContaining('Deleting on the server'), findsNothing);
+    expect(find.textContaining('Deleted'), findsOneWidget);
+    await tester.tapAt(const Offset(5, 5));
+    await turns();
+
+    await tester.tap(find.text('Trash'));
+    await turns(40);
+    expect(find.byType(TrashScreen), findsOneWidget);
+    expect(find.text('Card'), findsOneWidget);
+    expect(find.text('Old'), findsOneWidget);
+    expect(find.textContaining('30 days left'), findsNWidgets(2));
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(find.text('Restore').first);
+      await turns();
+    }
+    expect(find.text('The trash is empty.'), findsOneWidget);
+    expect(at('/Card.pin').existsSync(), isTrue);
+    expect(File(at('/Old.sbn2').path).existsSync(), isTrue);
+    await during(pinSync.run);
+    final head = server.files.entries.firstWhere(
+      (file) => file.key.endsWith('head.json'),
+    );
+    expect(
+      (jsonDecode(utf8.decode(head.value)) as Map)['deleted'],
+      isNot(true),
+    );
+
+    await tester.pageBack();
+    await turns(40);
+    for (
+      var i = 0;
+      i < 100 && onCard(Icons.check_circle).evaluate().isEmpty;
+      i++
+    ) {
+      await turns(10);
+    }
+    expect(onCard(Icons.check_circle), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    logOut();
+    // One that is still going on would never end in the next test.
+    await during(pinSync.run);
+    server.files.clear();
+    server.folders.clear();
+    await during(() async {
+      await PinNotebookFiles.delete('/Card.pin');
+      await PinNotebookFiles.deleteNote('/Old');
+    });
+    await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(minutes: 6));
   });
 }

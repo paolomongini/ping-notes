@@ -20,6 +20,7 @@ class GridFolders extends StatelessWidget {
     required this.deleteFolder,
     required this.doesFolderExist,
     required this.folders,
+    this.onTrash,
   });
 
   final bool isAtRoot;
@@ -34,6 +35,9 @@ class GridFolders extends StatelessWidget {
 
   final List<String> folders;
 
+  /// Pin: opens the trash, which is the last card. None without it.
+  final VoidCallback? onTrash;
+
   @override
   Widget build(BuildContext context) {
     /// The cards that come before the actual folders
@@ -45,11 +49,14 @@ class GridFolders extends StatelessWidget {
     return SliverPadding(
       padding: const .symmetric(horizontal: 12, vertical: 8),
       sliver: SliverAlignedGrid.count(
-        itemCount: folders.length + extraCards.length,
+        itemCount:
+            folders.length + extraCards.length + (onTrash == null ? 0 : 1),
         crossAxisCount: crossAxisCount,
         mainAxisSpacing: 8,
         itemBuilder: (context, index) {
-          final cardType = extraCards.getOrNull(index) ?? .realFolder;
+          final cardType = index == folders.length + extraCards.length
+              ? _FolderCardType.trash
+              : extraCards.getOrNull(index) ?? .realFolder;
           final folderName = cardType == .realFolder
               ? folders[index - extraCards.length]
               : null;
@@ -61,7 +68,7 @@ class GridFolders extends StatelessWidget {
             renameFolder: renameFolder,
             isFolderEmpty: isFolderEmpty,
             deleteFolder: deleteFolder,
-            onTap: onTap,
+            onTap: cardType == .trash ? (_) => onTrash!() : onTap,
           );
         },
       ),
@@ -123,6 +130,8 @@ class _GridFolderState extends State<_GridFolder> {
               );
             case .backFolder:
               widget.onTap('..');
+            case .trash:
+              widget.onTap('');
             case .realFolder:
               widget.onTap(widget.folderName!);
           }
@@ -148,19 +157,21 @@ class _GridFolderState extends State<_GridFolder> {
                           message: switch (widget.cardType) {
                             .backFolder => t.home.backFolder,
                             .newFolder => t.home.newFolder.newFolder,
-                            .realFolder => '',
+                            .realFolder || .trash => '',
                           },
                           child: AdaptiveIcon(
                             icon: switch (widget.cardType) {
                               .backFolder => Icons.folder_open,
                               .newFolder => Icons.create_new_folder,
                               .realFolder => Icons.folder,
+                              .trash => Icons.delete,
                             },
                             cupertinoIcon: switch (widget.cardType) {
                               .backFolder => CupertinoIcons.folder_open,
                               .newFolder =>
                                 CupertinoIcons.folder_fill_badge_plus,
                               .realFolder => CupertinoIcons.folder_fill,
+                              .trash => CupertinoIcons.trash_fill,
                             },
                             size: 50,
                           ),
@@ -230,6 +241,7 @@ class _GridFolderState extends State<_GridFolder> {
                   .backFolder => const Icon(Icons.arrow_back),
                   .newFolder => Text(t.home.newFolder.newFolder),
                   .realFolder => Text(widget.folderName!),
+                  .trash => const Text('Trash'),
                 },
               ],
             ),
@@ -240,4 +252,4 @@ class _GridFolderState extends State<_GridFolder> {
   }
 }
 
-enum _FolderCardType { backFolder, newFolder, realFolder }
+enum _FolderCardType { backFolder, newFolder, realFolder, trash }

@@ -7,6 +7,7 @@ import 'package:ping_notes/pin/import/new_notebook.dart';
 import 'package:ping_notes/pin/model/manifest.dart';
 import 'package:ping_notes/pin/model/pin_id.dart';
 import 'package:ping_notes/pin/storage/library_folder.dart';
+import 'package:ping_notes/pin/storage/library_trash.dart';
 import 'package:ping_notes/pin/storage/notebook_directory.dart';
 import 'package:ping_notes/pin/storage/notebook_store.dart';
 import 'package:ping_notes/pin/sync/deletions.dart';
@@ -15,6 +16,23 @@ import 'package:ping_notes/pin/sync/readable_copy.dart';
 import 'package:ping_notes/pin/sync/remote_store.dart';
 import 'package:ping_notes/pin/sync/sync_head.dart';
 import 'package:ping_notes/pin/sync/sync_state.dart';
+
+/// What happens to one notebook.
+enum SyncStep {
+  working,
+
+  /// The server has all of it and so has this device.
+  same,
+  sent,
+  received,
+
+  /// Deleted on another device: it is in the trash.
+  deleted,
+
+  /// What is there cannot be taken in now.
+  waiting,
+  failed,
+}
 
 /// Keeps the notebooks of the library and those on the server the same:
 /// which there are, where they are, and what is in them.
@@ -26,7 +44,8 @@ class LibrarySync {
     required this.deletions,
     this.onPlaced,
     this.onProgress,
-    this.onWork,
+    this.onStep,
+    this.onDeletion,
   }) : _readable = ReadableCopy(sync.remote);
 
   static final log = Logger('LibrarySync');
@@ -43,13 +62,16 @@ class LibrarySync {
   /// Called during a pass: how many notebooks are done, of how many.
   final void Function(int done, int total)? onProgress;
 
-  /// Called when there is something to exchange, not only to look.
-  final void Function()? onWork;
+  /// Called for a single notebook, with the folder it has or will have.
+  final void Function(Directory root, SyncStep step, [Object? error])? onStep;
+
+  /// Called when a deletion made here was told to the server, or turned out
+  /// not to be wanted ([done] false).
+  final void Function(SyncState state, {required bool done})? onDeletion;
 
   final ReadableCopy _readable;
 
-  static const trashName = '.trash';
-  Directory get trash => Directory(p.join(library.path, trashName));
+  late final _trash = LibraryTrash(library);
 
   /// What went wrong with single notebooks in the last pass, by folder name.
   final problems = <String, Object>{};
@@ -111,17 +133,21 @@ class LibrarySync {
     problems.clear();
     isWaiting = false;
     final there = await sync.ids();
-    await _emptyTrash();
+    await _trash.expire(now: sync.now());
     var here = await _scan();
 
     for (final state in await deletions.read()) {
       if (state.server != sync.server) continue;
       final id = state.head.manifest.id;
-      await _alone(id, state.head.manifest.title, () async {
-        if (!here.containsKey(id) && await sync.delete(state)) {
-          await _readable.delete(id);
+      await _alone(id, state.head.manifest.title, null, () async {
+        // Taken out of the trash: it is looked at again.
+        for (final root in here[id] ?? const <Directory>[]) {
+          _settled.remove(_keyOf(root));
         }
+        final done = !here.containsKey(id) && await sync.delete(state);
+        if (done) await _readable.delete(id);
         await deletions.remove(state);
+        onDeletion?.call(state, done: done);
       });
     }
 
@@ -153,14 +179,36 @@ class LibrarySync {
     for (final id in missing) {
       onProgress?.call(done++, total);
       if (here.containsKey(id) || deletedHere.contains(id)) continue;
-      await _alone(id, id, () async {
+      await _alone(id, id, null, () async {
         if (await sync.isDeleted(id)) {
           _gone[id] = there[id]!;
           return;
         }
-        onWork?.call();
-        final made = await sync.fetch(id, library, isStopped: () => _stopped);
-        if (made != null) onPlaced?.call(null, made.root);
+        Directory? expected;
+        final made = await sync.fetch(
+          id,
+          library,
+          isStopped: () => _stopped,
+          onFound: (head) {
+            expected = Directory(
+              p.joinAll([
+                library.path,
+                ...head.folder.split('/'),
+                '${safeFolderName(head.manifest.title)}'
+                    '${NotebookDirectory.extension}',
+              ]),
+            );
+            onStep?.call(expected!, SyncStep.working);
+          },
+        );
+        if (made == null) return;
+        if (expected case final expected?
+            when expected.path != made.root.path) {
+          // The name was taken.
+          onStep?.call(expected, SyncStep.waiting);
+        }
+        onPlaced?.call(null, made.root);
+        onStep?.call(made.root, SyncStep.received);
       });
     }
   }
@@ -170,15 +218,19 @@ class LibrarySync {
   Future<void> exchange(Directory root, {String? tag}) => _alone(
     p.basename(root.path),
     p.basenameWithoutExtension(root.path),
+    root,
     () => _locked(_keyOf(root), () => _exchange(root, tag)),
   );
 
   Future<void> _exchange(Directory root, String? tag) async {
     final key = _keyOf(root);
     if (!root.existsSync()) return;
-    if (tag != null && await _isSettled(root, tag)) return;
+    if (tag != null && await _isSettled(root, tag)) {
+      onStep?.call(root, SyncStep.same);
+      return;
+    }
     _settled.remove(key);
-    onWork?.call();
+    onStep?.call(root, SyncStep.working);
 
     final folder = _folderOf(root);
     final handle = await store.open(root);
@@ -186,7 +238,10 @@ class LibrarySync {
     var readable = false;
     try {
       final session = handle.session;
-      if (session.notebook.readOnly) return;
+      if (session.notebook.readOnly) {
+        onStep?.call(root, SyncStep.failed, NewerRemoteException());
+        return;
+      }
       done = await sync.exchange(
         session,
         folder: folder,
@@ -209,12 +264,21 @@ class LibrarySync {
     }
     if (done.waiting) {
       isWaiting = true;
+      onStep?.call(root, SyncStep.waiting);
       return;
     }
     if (done.deleted) return _toTrash(root);
     if (done.received) onPlaced?.call(root, root);
 
     final placed = await _place(root);
+    onStep?.call(
+      placed ?? root,
+      done.received
+          ? SyncStep.received
+          : done.sent
+          ? SyncStep.sent
+          : SyncStep.same,
+    );
     if (placed == null || done.sent || tag == null) return;
     final state = await SyncState.read(placed);
     if (state == null) return;
@@ -250,6 +314,7 @@ class LibrarySync {
           state.seen != tag ||
           state.folderHere != _folderOf(root) ||
           state.head.folder != state.folderHere ||
+          state.restored ||
           state.head.deleted) {
         return false;
       }
@@ -272,6 +337,7 @@ class LibrarySync {
   Future<void> _alone(
     String id,
     String name,
+    Directory? root,
     Future<void> Function() action,
   ) async {
     if (_stopped) throw SyncStoppedException();
@@ -292,6 +358,7 @@ class LibrarySync {
       if (!onlyThis) rethrow;
       log.warning('Cannot sync $id', e, st);
       problems[name] = e;
+      if (root != null) onStep?.call(root, SyncStep.failed, e);
     }
   }
 
@@ -311,6 +378,7 @@ class LibrarySync {
         (found[manifest.id] ??= []).add(root);
       } on NotebookFormatException catch (e) {
         problems[p.basenameWithoutExtension(root.path)] = e;
+        onStep?.call(root, SyncStep.failed, e);
         log.warning('Cannot read ${root.path}', e);
       }
     }
@@ -347,7 +415,7 @@ class LibrarySync {
         return byLength != 0 ? byLength : a.path.compareTo(b.path);
       });
     for (final root in sorted.skip(1)) {
-      await _alone(id, p.basenameWithoutExtension(root.path), () {
+      await _alone(id, p.basenameWithoutExtension(root.path), root, () {
         return _locked(_keyOf(root), () async {
           if (store.isOpen(root)) return;
           final directory = NotebookDirectory(root);
@@ -410,41 +478,15 @@ class LibrarySync {
     return target;
   }
 
-  // ---- Trash ----
-
-  static final _dated = RegExp(r'^(\d{13,16})-');
-
   /// For a notebook deleted on another device.
   Future<void> _toTrash(Directory root) async {
     // Still looked at: the next time, or it comes back if it is written.
-    if (store.isOpen(root)) return;
-    await trash.create(recursive: true);
-    if (store.isOpen(root)) return;
-    final time = sync.now().millisecondsSinceEpoch;
-    final target = p.join(trash.path, '$time-${p.basename(root.path)}');
-    root.renameSync(target);
+    bool isFree() => !store.isOpen(root);
+    if (!isFree()) return;
+    if (!await _trash.put(root, now: sync.now(), isFree: isFree)) return;
     _settled.remove(_keyOf(root));
-    // Taken out of the trash by hand, it must not go back there.
-    final state = SyncState.fileIn(Directory(target));
-    if (state.existsSync()) await state.delete();
     onPlaced?.call(root, null);
-  }
-
-  Future<void> _emptyTrash() async {
-    if (!trash.existsSync()) return;
-    final now = sync.now().millisecondsSinceEpoch;
-    for (final each in trash.listSync().whereType<Directory>()) {
-      final time = _dated.firstMatch(p.basename(each.path))?[1];
-      if (time == null ||
-          now - int.parse(time) <= NotebookSync.trashTime.inMilliseconds) {
-        continue;
-      }
-      try {
-        await each.delete(recursive: true);
-      } on FileSystemException catch (e) {
-        log.warning('Still in the trash: ${each.path}', e);
-      }
-    }
+    onStep?.call(root, SyncStep.deleted);
   }
 }
 
