@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:saber/pin/elements/markdown/md_parser.dart';
 import 'package:saber/pin/elements/markdown/md_view.dart';
 import 'package:saber/pin/model/geometry.dart';
+import 'package:saber/pin/model/manifest.dart';
 import 'package:saber/pin/model/page_data.dart';
 import 'package:saber/pin/paper/paper.dart';
 import 'package:saber/pin/paper/text_grid.dart';
@@ -83,6 +84,46 @@ void main() {
       {'size': 1e9, 'squaresPerLine': 1.5},
     ]) {
       expect(TextGrid.of({'text': bad}), usual);
+    }
+  });
+
+  test('a post-it has a margin only at its sticky side', () {
+    for (final (pattern, left) in [('college', true), ('college-rtl', false)]) {
+      const size = PageSize(170, 150);
+      final paper = PatternBackground(pattern: pattern);
+      final line = PageGrid.marginLineOf(paper, size.width)!;
+      final text = PageGrid.of(
+        size,
+        paper,
+        const TextGrid(),
+        stick: StickSide.top,
+      ).text;
+      // After the margin line of the paper.
+      expect(left ? text.left : size.width - text.right, greaterThan(line));
+      expect(left ? size.width - text.right : text.left, 8);
+    }
+    for (final grid in [
+      const TextGrid(),
+      const TextGrid(size: 14),
+      const TextGrid(squaresPerLine: 0),
+    ]) {
+      for (final stick in StickSide.values) {
+        const size = PageSize(170, 150);
+        final text = PageGrid.of(size, null, grid, stick: stick).text;
+        final margins = {
+          StickSide.top: text.top,
+          StickSide.right: size.width - text.right,
+          StickSide.bottom: size.height - text.bottom,
+          StickSide.left: text.left,
+        };
+        margins.forEach((side, margin) {
+          if (side == stick) {
+            expect(margin, greaterThanOrEqualTo(15), reason: '$side');
+          } else {
+            expect(margin, inInclusiveRange(4, 13), reason: '$side');
+          }
+        });
+      }
     }
   });
 

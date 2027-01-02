@@ -164,6 +164,12 @@ final class NotebookOutline {
     return null;
   }
 
+  /// The sticky side of [pageId] if it is a post-it, or null.
+  StickSide? stickOf(String pageId) {
+    final attachment = attachmentOf(pageId)?.attachment;
+    return attachment != null && attachment.isPostIt ? attachment.stick : null;
+  }
+
   /// The sheets at the [side] of [mother], from top to bottom.
   List<Attachment> sheetsOf(String mother, SheetSide side) => [
     for (final child in attachments[mother] ?? const <Attachment>[])

@@ -516,7 +516,9 @@ void main() {
       Rect sheet() => view.layout.slotOf('pg_s')!.rect;
       await tester.tapAt(at(view.layout.stripOf('pg_s')!.rect.center));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Write: Markdown text'));
+      await tester.tap(
+        find.byTooltip('Write: Markdown text (hold or right-click for others)'),
+      );
       await tester.pumpAndSettle();
       // At the top: lower, empty lines would be added above.
       await tester.tapAt(

@@ -500,17 +500,47 @@ class Stows {
     volatile: !_isOnMainIsolate,
   );
 
-  // Pin: what a double tap on the pages does, with one or two fingers.
+  // Pin: what taps on the pages do, with one or two fingers.
   final pinDoubleTap = PlainStow(
     'pinDoubleTap',
-    TapAction.undo,
+    TapAction.eraserOnce,
     codec: const EnumCodec(TapAction.values),
     volatile: !_isOnMainIsolate,
   );
   final pinTwoFingerDoubleTap = PlainStow(
     'pinTwoFingerDoubleTap',
+    TapAction.undo,
+    codec: const EnumCodec(TapAction.values),
+    volatile: !_isOnMainIsolate,
+  );
+  final pinTwoFingerTripleTap = PlainStow(
+    'pinTwoFingerTripleTap',
     TapAction.redo,
     codec: const EnumCodec(TapAction.values),
+    volatile: !_isOnMainIsolate,
+  );
+
+  // Pin: the zoom window. How wide the part of the page in it is, and how
+  // much lower the next line (0: as the paper says), in points; how tall it
+  // is on screen; whether it goes on by itself.
+  final pinZoomWindowWidth = PlainStow(
+    'pinZoomWindowWidth',
+    260.0,
+    volatile: !_isOnMainIsolate,
+  );
+  final pinZoomWindowLine = PlainStow(
+    'pinZoomWindowLine',
+    0.0,
+    volatile: !_isOnMainIsolate,
+  );
+  final pinZoomWindowHeight = PlainStow(
+    'pinZoomWindowHeight',
+    240.0,
+    volatile: !_isOnMainIsolate,
+  );
+  final pinZoomWindowAdvances = PlainStow(
+    'pinZoomWindowAdvances',
+    true,
     volatile: !_isOnMainIsolate,
   );
 

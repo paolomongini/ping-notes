@@ -52,9 +52,12 @@ import 'package:saber/pin/text/pdf_text_cache.dart';
 import 'package:saber/pin/viewport/page_layout.dart';
 import 'package:saber/pin/viewport/pdf/pdf_rasterizer.dart';
 import 'package:saber/pin/viewport/pdf/tile_cache.dart';
+import 'package:saber/pin/viewport/pen_presence.dart';
 import 'package:saber/pin/viewport/pin_page_view.dart';
 import 'package:saber/pin/viewport/pin_viewport.dart';
 import 'package:saber/pin/viewport/viewport_camera.dart';
+import 'package:saber/pin/zoom_window/zoom_window.dart';
+import 'package:saber/pin/zoom_window/zoom_window_view.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// A point of a page, in its own points.
@@ -92,7 +95,8 @@ class PinNotebookScreen extends StatefulWidget {
   State<PinNotebookScreen> createState() => _PinNotebookScreenState();
 }
 
-class _PinNotebookScreenState extends State<PinNotebookScreen> {
+class _PinNotebookScreenState extends State<PinNotebookScreen>
+    with TickerProviderStateMixin {
   NotebookHandle? _handle;
   Object? _error;
   PdfRasterizer? _rasterizer;
@@ -106,6 +110,8 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
   MarkdownEditing? _markdown;
   LassoController? _lasso;
 
+  final _pen = PenPresence();
+
   late final _ruler = RulerController(camera: _camera, linesAt: _linesAt);
 
   /// The lines of the paper at a point of the world.
@@ -117,6 +123,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
       notebook.loadedPage(slot.pageId)?.background,
       page: notebook.pageSize(slot.pageId),
       settings: notebook.outline.settings,
+      stick: notebook.outline.stickOf(slot.pageId),
     )?.lines;
     return lines == null
         ? null
@@ -127,10 +134,106 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
           );
   }
 
+  /// The part of the page to write on shown large, if it is.
+  ZoomWindow? _zoomWindow;
+
+  void _toggleZoomWindow() {
+    final ink = _ink;
+    if (_zoomWindow case final open?) {
+      open.save();
+      setState(() => _zoomWindow = null);
+      // The views still listen to it.
+      WidgetsBinding.instance.addPostFrameCallback((_) => open.dispose());
+      return;
+    }
+    final layout = _viewportKey.currentState?.layout;
+    if (ink == null || layout == null) return;
+    final view = _camera.visibleWorld;
+    final at = Offset(view.center.dx, view.top + view.height * 0.3);
+    final slot = layout.nearest(at);
+    if (slot == null) return;
+    _markdown?.stop();
+    if (!_tools.tool.draws) _tools.select(_tools.lastPen);
+    setState(() {
+      _zoomWindow = ZoomWindow(
+        left: Offset(_textOf(slot).left - 8, at.dy),
+        layout: () => _viewportKey.currentState?.layout ?? layout,
+        textOf: _textOf,
+        linesAt: _linesAt,
+        ink: ink,
+        tools: _tools,
+        vsync: this,
+        onFollow: _showBox,
+      );
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_zoomWindow case final window? when mounted) _showBox(window.box);
+    });
+  }
+
+  /// Where the text goes on a page, in the world.
+  Rect _textOf(PageSlot slot) {
+    final notebook = _handle!.notebook;
+    return PageGrid.of(
+      notebook.pageSize(slot.pageId),
+      notebook.loadedPage(slot.pageId)?.background,
+      TextGrid.of(notebook.outline.settings),
+      stick: notebook.outline.stickOf(slot.pageId),
+    ).text.shift(slot.rect.topLeft);
+  }
+
+  /// The pages follow what is written in the zoom window.
+  void _showBox(Rect box) {
+    final view = _camera.visibleWorld;
+    double by(double low, double high, double from, double to) =>
+        low >= from && high <= to ? 0 : (low + high - from - to) / 2;
+    final away = Offset(
+      by(box.left, box.right, view.left, view.right),
+      by(box.top, box.bottom, view.top, view.bottom),
+    );
+    if (away != Offset.zero) _camera.panByScreen(-away * _camera.scale);
+  }
+
+  /// The pages once more, large, to write on: see [ZoomWindow].
+  Widget _zoomPanel(
+    ZoomWindow window,
+    NotebookHandle handle,
+    TileCache tiles,
+    InkController ink,
+  ) => ZoomWindowPanel(
+    key: ObjectKey(window),
+    window: window,
+    onClose: _toggleZoomWindow,
+    onLastLine: () => _showMessage('This is the end of the last page'),
+    child: PinViewport(
+      notebook: handle.notebook,
+      camera: window.camera,
+      input: window,
+      sheets: _sheets,
+      pen: _pen,
+      onFingerTaps: (fingers, times, _) => _onFingerTaps(fingers, times, null),
+      overlayBuilder: (context, camera) => CustomPaint(
+        painter: LiveInkPainter(
+          live: ink.live,
+          origin: camera.origin,
+          scale: camera.scale,
+        ),
+      ),
+      pageBuilder: (context, info) => PinPageView(
+        notebook: handle.notebook,
+        info: info,
+        tiles: tiles,
+        hidden: ink.hidden,
+        assetPath: (asset) => handle.session.directory.assetFile(asset).path,
+      ),
+    ),
+  );
+
   /// Whether the pages show their text margins (the Write tool is on).
   final _writingGuides = ValueNotifier(false);
 
   void _onToolsChanged() {
+    if (_tools.tool != PinTool.eraser) _beforeEraser = null;
     _writingGuides.value = _tools.tool == PinTool.write;
     _markdown?.newFontSize = _tools.writeFontSize;
   }
@@ -205,7 +308,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
         tools: _tools,
         texts: texts,
         ruler: _ruler,
-      );
+      )..onErased = () => _leaveEraser(_beforeEraser);
       final selection = TextSelectionController(
         notebook: handle.notebook,
         texts: texts,
@@ -1028,7 +1131,11 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
           .then((_) => warmPdfText(handle.session.directory.root))
           .ignore();
     }
+    _zoomWindow
+      ?..save()
+      ..dispose();
     _ruler.dispose();
+    _pen.dispose();
     _camera.dispose();
     _place.dispose();
     _sheets.dispose();
@@ -1225,6 +1332,12 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
       _placePostIt(hit);
       return;
     }
+    // With the pens a tap of a finger says where to write.
+    if (_zoomWindow case final window?
+        when _tools.tool.draws || _tools.tool == PinTool.eraser) {
+      window.focusOn(hit.slot.rect.topLeft + hit.point);
+      return;
+    }
     // A code block's copy button works with every tool.
     if (_markdown?.tryCopy(hit.slot.pageId, global) ?? false) {
       return;
@@ -1262,10 +1375,11 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
   }
 
   /// Does what the settings say.
-  void _onFingerDoubleTap(int fingers, Offset at) {
-    final action = switch (fingers) {
-      1 => stows.pinDoubleTap.value,
-      2 => stows.pinTwoFingerDoubleTap.value,
+  void _onFingerTaps(int fingers, int times, Offset? at) {
+    final action = switch ((fingers, times)) {
+      (1, 2) => stows.pinDoubleTap.value,
+      (2, 2) => stows.pinTwoFingerDoubleTap.value,
+      (2, 3) => stows.pinTwoFingerTripleTap.value,
       _ => TapAction.nothing,
     };
     final history = _handle?.notebook.history;
@@ -1286,7 +1400,23 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
         _tools.select(
           _tools.tool == PinTool.eraser ? _tools.lastPen : PinTool.eraser,
         );
+      case TapAction.eraserOnce:
+        if (_tools.tool == PinTool.eraser) {
+          _leaveEraser(_beforeEraser ?? _tools.lastPen);
+        } else {
+          final before = _tools.tool;
+          _tools.select(PinTool.eraser);
+          _beforeEraser = before;
+        }
     }
+  }
+
+  /// The tool to go back to once something is erased.
+  PinTool? _beforeEraser;
+
+  void _leaveEraser(PinTool? tool) {
+    _beforeEraser = null;
+    if (tool != null) _tools.select(tool);
   }
 
   /// So that nothing changes without being noticed.
@@ -1647,9 +1777,8 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
                             ),
                         onTap: (hit, global) => unawaited(_onTap(hit, global)),
                         onDoubleTap: _onDoubleTap,
-                        onFingerDoubleTap: widget.preview
-                            ? null
-                            : _onFingerDoubleTap,
+                        onFingerTaps: widget.preview ? null : _onFingerTaps,
+                        pen: _pen,
                         takesTouch: (event) =>
                             _input?.movesRuler(event) ?? false,
                         cursorAt: _cursorAt,
@@ -1701,6 +1830,10 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
                                 ruler: _ruler,
                                 camera: camera,
                                 colors: Theme.of(context).colorScheme,
+                                font: Theme.of(context)
+                                    .textTheme
+                                    .bodyMedium
+                                    ?.fontFamily,
                               ),
                             ),
                             if (ink != null)
@@ -1726,6 +1859,14 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
                       ),
                     ),
                   ),
+                  if (_zoomWindow case final window?)
+                    Positioned.fill(
+                      child: ZoomWindowBox(
+                        window: window,
+                        camera: _camera,
+                        pen: _pen,
+                      ),
+                    ),
                   if (_lasso case final lasso?)
                     LassoMenu(lasso: lasso, camera: _camera),
                   if (_selection case final selection?)
@@ -1748,19 +1889,36 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
       bottomNavigationBar:
           widget.preview || handle == null || handle.notebook.readOnly
           ? null
-          : PinToolbar(
-              tools: _tools,
-              history: handle.notebook.history,
-              historyChanges: handle.notebook,
-              onUndo: _undo,
-              onRedo: _redo,
-              onColorPicked: _onColorPicked,
-              onPaste: _paste,
-              ruler: _ruler,
-              onInsertImage: (source) => unawaited(_pickImages(source)),
-              onFontSizePicked: _onFontSizePicked,
-              onInsert: (snippet) =>
-                  _markdown?.insertSnippet(snippet, pageId: _writingPage()),
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                MediaQuery.removePadding(
+                  context: context,
+                  removeBottom: _zoomWindow != null,
+                  child: PinToolbar(
+                    tools: _tools,
+                    history: handle.notebook.history,
+                    historyChanges: handle.notebook,
+                    onUndo: _undo,
+                    onRedo: _redo,
+                    onColorPicked: _onColorPicked,
+                    onPaste: _paste,
+                    ruler: _ruler,
+                    isZoomWindowOpen: _zoomWindow != null,
+                    onZoomWindow: _toggleZoomWindow,
+                    onInsertImage: (source) => unawaited(_pickImages(source)),
+                    onFontSizePicked: _onFontSizePicked,
+                    onInsert: (snippet) => _markdown?.insertSnippet(
+                      snippet,
+                      pageId: _writingPage(),
+                    ),
+                  ),
+                ),
+                // Under the tools: there the hand rests on nothing else.
+                if (_zoomWindow case final window?
+                    when tiles != null && ink != null)
+                  _zoomPanel(window, handle, tiles, ink),
+              ],
             ),
     );
   }

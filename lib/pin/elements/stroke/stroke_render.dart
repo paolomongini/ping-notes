@@ -125,7 +125,10 @@ class InkPainter extends CustomPainter {
   }
 
   /// The low quality skips points, and shapes would lose their corners.
-  Path _path(Stroke s) => scale < _zoomThreshold && s.toolId != ToolId.shapePen
+  Path _path(Stroke s) =>
+      scale < _zoomThreshold &&
+          s.toolId != ToolId.shapePen &&
+          !(s.options.smoothing == 0 && s.options.streamline == 0)
       ? s.lowQualityPath
       : s.highQualityPath;
 

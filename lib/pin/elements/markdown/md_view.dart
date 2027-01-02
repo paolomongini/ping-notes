@@ -25,8 +25,8 @@ abstract final class MdTypography {
   static const lineHeight = 1.4;
   static const headings = [22.0, 18.0, 15.0, 13.0, 12.0, 11.0];
 
-  /// Margins of `flow` text on the page.
-  static const pageMargin = 56.0;
+  /// Margins of `flow` text on the page: 1.27 cm, as Word's narrow ones.
+  static const pageMargin = 36.0;
 
   /// The margins of a page this wide: smaller on a small sheet, where the
   /// full ones would leave no room to write.

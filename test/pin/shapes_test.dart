@@ -298,7 +298,14 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      await pick('Shapes');
+      // Under the pens; off at first.
+      expect(find.byTooltip('Which shape'), findsNothing);
+      await tester.longPress(
+        find.byTooltip('Ballpoint pen (hold or right-click for others)'),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Shapes'));
+      await tester.pumpAndSettle();
 
       // Ready-made shapes, from corner to corner.
       await shape('Rectangle');
@@ -383,7 +390,7 @@ void main() {
       // One undo each, and the pen keeps its own color.
       expect(notebook.undo(), isTrue);
       expect(strokes(), hasLength(7));
-      expect(strokes().every((s) => s.tool == 'ShapePen'), isTrue);
+      expect(strokes().every((s) => s.tool == 'ballpointPen'), isTrue);
 
       // The eraser takes a shape by its border, not from inside.
       await pick('Eraser');

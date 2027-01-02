@@ -35,8 +35,13 @@ import 'package:saber/pin/model/manifest.dart';
 import 'package:saber/pin/model/outline.dart';
 import 'package:saber/pin/model/page_data.dart';
 import 'package:saber/pin/model/pin_id.dart';
+import 'package:saber/pin/paper/paper.dart';
+import 'package:saber/pin/paper/paper_dialog.dart';
+import 'package:saber/pin/ruler/ruler_controller.dart';
+import 'package:saber/pin/ruler/ruler_view.dart';
 import 'package:saber/pin/sidebar/notebook_sidebar.dart';
 import 'package:saber/pin/viewport/pin_viewport.dart';
+import 'package:saber/pin/zoom_window/zoom_window_view.dart';
 
 import '../utils/test_mock_channel_handlers.dart';
 
@@ -155,10 +160,11 @@ $$m\,\frac{d^2x}{dt^2} = -k\,x \quad\Rightarrow\quad x(t) = A\cos(\omega t + \va
 
 
 
+
 ## Graph'''),
       // The highlighter, over the first line.
       _ink(
-        _side(const Offset(158, 107), const Offset(194, 107)),
+        _side(const Offset(136, 92), const Offset(176, 92)),
         color: 0x64ffd600,
         size: 13,
         tool: 'Highlighter',
@@ -193,10 +199,13 @@ PageData _cell(String image) => PageData(
   id: 'pg_2',
   size: PageSize.a4Portrait,
   elements: [
-    _text('''
+    _text(
+      '''
 # The animal cell
 
-The main parts, seen under the microscope and **drawn again**.'''),
+The main parts, seen under the microscope and **drawn again**.''',
+      const PinRect(80, 44, 435, null),
+    ),
     ImageElement(
       id: PinId.element(),
       asset: image,
@@ -697,6 +706,33 @@ void main() {
       stylus.value = null;
     }
 
+    /// The point [at] of [page], on the screen.
+    Offset onScreen(PinViewportState view, String page, Offset at) =>
+        (view.context.findRenderObject()! as RenderBox).localToGlobal(
+          view.camera.toScreen(view.layout.slotOf(page)!.rect.topLeft + at),
+        );
+
+    /// Puts the point [corner] of [page] in the corner of the view.
+    Future<void> lookAt(
+      WidgetTester tester,
+      PinViewportState view,
+      String page,
+      double zoom,
+      Offset corner,
+    ) async {
+      await tester.pumpAndSettle();
+      final slot = view.layout.slotOf(page)!.rect;
+      view.camera
+        ..zoomAt(Offset.zero, zoom / view.camera.scale)
+        ..panByScreen(-view.camera.toScreen(slot.topLeft + corner));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> pick(WidgetTester tester, String label) async {
+      await tester.tap(find.byTooltip(label));
+      await tester.pumpAndSettle();
+    }
+
     testWidgets('all', (tester) async {
       addTearDown(tester.view.reset);
       void screen(double width, double height) {
@@ -717,27 +753,10 @@ void main() {
       });
 
       Offset at(String page, double x, double y) =>
-          (tester.renderObject(find.byType(PinViewport)) as RenderBox)
-              .localToGlobal(
-                view.camera.toScreen(
-                  view.layout.slotOf(page)!.rect.topLeft + Offset(x, y),
-                ),
-              );
-
-      /// Puts the point [corner] of [page] in the corner of the view.
-      Future<void> look(String page, double zoom, Offset corner) async {
-        await tester.pumpAndSettle();
-        final slot = view.layout.slotOf(page)!.rect;
-        view.camera
-          ..zoomAt(Offset.zero, zoom / view.camera.scale)
-          ..panByScreen(-view.camera.toScreen(slot.topLeft + corner));
-        await tester.pumpAndSettle();
-      }
-
-      Future<void> tool(String label) async {
-        await tester.tap(find.byTooltip(label));
-        await tester.pumpAndSettle();
-      }
+          onScreen(view, page, Offset(x, y));
+      Future<void> look(String page, double zoom, Offset corner) =>
+          lookAt(tester, view, page, zoom, corner);
+      Future<void> tool(String label) => pick(tester, label);
 
       Future<void> sidebar({required bool open}) async {
         if (find.byType(NotebookSidebar).evaluate().isNotEmpty != open) {
@@ -823,7 +842,7 @@ Does $v = \sqrt{F/\mu}$ hold for skewers too?''',
           _note('n_green', 170, 130, 0xffc8e6c9, [
             _text('**Next time**\n\n- film it\n- count the frames'),
           ]),
-          x: 535,
+          x: 566,
           y: 262,
         )
         ..addPostIt(
@@ -838,7 +857,7 @@ Does $v = \sqrt{F/\mu}$ hold for skewers too?''',
           'pg_project',
           _note('n_orange', 480, 64, 0xffffcc80, const []),
           x: 34,
-          y: 375,
+          y: 342,
           opacity: 0.4,
           stick: StickSide.left,
         );
@@ -887,7 +906,7 @@ $$\lambda = \frac{v}{f} = \frac{340}{680} = 0.5\,\text{m}$$
 > Where $\Delta r = 0.25\,\text{m}$''', const PinRect(14, 8, 222, null)),
             ..._written(
               'on the exam!',
-              const Offset(70, 300),
+              const Offset(64, 300),
               color: 0xffdc2626,
             ),
           ]),
@@ -956,7 +975,7 @@ $$\lambda = \frac{v}{f} = \frac{340}{680} = 0.5\,\text{m}$$
       await shot(tester, 'drawing');
 
       // ---- Writing in Markdown ----
-      await tool('Write: Markdown text');
+      await tool('Write: Markdown text (hold or right-click for others)');
       screen(900, 640);
       await look('pg_1', 1.3, const Offset(-20, 60));
       final click = await tester.startGesture(
@@ -1014,5 +1033,274 @@ $$\lambda = \frac{v}{f} = \frac{340}{680} = 0.5\,\text{m}$$
       await shot(tester, 'pdf-import');
       await close(tester);
     });
+    testWidgets('paper, ruler, images and zoom window', (tester) async {
+      tester.view.devicePixelRatio = 2;
+      tester.view.physicalSize = const Size(1000, 680) * 2;
+      addTearDown(tester.view.reset);
+      stows.pinSidebarOpen.value = false;
+      final squares = usualPaper(.grid);
+      await tester.runAsync(
+        () => createNotebook(
+          parent: folder,
+          title: 'My notes',
+          build: (staging) async {
+            final cell = await staging.putAsset(
+              File('test/pin/fixtures/readme/cell.png').readAsBytesSync(),
+              'png',
+            );
+            PageData page(
+              String id,
+              PageBackground paper, [
+              List<PinElement> elements = const [],
+            ]) => PageData(
+              id: id,
+              size: PageSize.a4Portrait,
+              background: paper,
+              elements: elements,
+            );
+            return (
+              pages: [
+                page('pg_squares', squares, [
+                  _text(r'''
+# Right triangles
+
+The two sides next to the right angle are the **legs**, and the
+longest one is the **hypotenuse**.
+
+> [!theorem] Pythagoras
+> The sides of a right triangle satisfy $a^2 + b^2 = c^2$'''),
+                ]),
+                page('pg_ruler', squares),
+                page('pg_arc', squares),
+                page('pg_zoom', usualPaper(.lined)),
+                page('pg_image', const PatternBackground(), [
+                  _text('''
+# Cells
+
+An animal cell, copied from the book and pasted on the page.'''),
+                  ImageElement(
+                    id: PinId.element(),
+                    asset: cell,
+                    rect: const PinRect(60, 165, 290, 213.3),
+                  ),
+                  ..._written('from the book', const Offset(385, 250)),
+                  _arrow(const Offset(420, 262), const Offset(362, 290)),
+                ]),
+              ],
+              settings: <String, Object?>{},
+            );
+          },
+        ),
+      );
+      await open(tester, p.join(p.dirname(path), 'My notes.pin'));
+      final view = tester.state<PinViewportState>(find.byType(PinViewport));
+      final notebook = view.widget.notebook;
+      await settle(tester, () => notebook.loadedPage('pg_squares') != null);
+      await tester.runAsync(() async {
+        for (final id in notebook.outline.pageIds) {
+          await notebook.page(id);
+        }
+      });
+      await tester.loadAssets();
+      final ruler = tester
+          .widget<RulerGestures>(find.byType(RulerGestures))
+          .ruler;
+      void add(String id, List<PinElement> elements) {
+        final page = notebook.loadedPage(id)!;
+        notebook.updatePages([
+          page.copyWith(elements: [...page.elements, ...elements]),
+        ]);
+      }
+
+      /// The crossing in [column] and [row] of the paper of [page].
+      Offset crossing(String page, int column, int row) {
+        final corner = view.layout.slotOf(page)!.rect.topLeft;
+        final lines = ruler.linesAt(corner + const Offset(200, 200))!;
+        return lines.corner -
+            corner +
+            Offset(column.toDouble(), row.toDouble()) * lines.step;
+      }
+
+      // ---- Squares, with the text and a drawing on them ----
+      Offset on(int column, int row) => crossing('pg_squares', column, row);
+      final [a, b, c] = [on(6, 23), on(18, 23), on(6, 14)];
+      add('pg_squares', [
+        for (final (from, to) in [(a, b), (b, c), (c, a)])
+          _ink([from, to], size: 2.2, tool: 'ShapePen'),
+        _ink(
+          [on(6, 22), on(7, 22), on(7, 23)],
+          color: 0xffdc2626,
+          tool: 'ShapePen',
+        ),
+        ..._written('leg', a + const Offset(75, 22), height: 20),
+        ..._written('leg', on(2, 19), height: 20),
+        ..._written('hypotenuse', on(13, 17), height: 20, color: 0xffdc2626),
+      ]);
+      await lookAt(tester, view, 'pg_squares', 1.5, const Offset(-20, 24));
+      stylus.value = onScreen(
+        view,
+        'pg_squares',
+        on(13, 17) + Offset(_width('hypotenuse', height: 20), 0),
+      );
+      await shot(tester, 'paper');
+
+      unawaited(
+        chooseNotebookPaper(
+          tester.element(find.byType(PinViewport)),
+          notebook,
+          onMessage: (_) {},
+        ),
+      );
+      await tester.pumpAndSettle();
+      await shot(
+        tester,
+        'paper-choice',
+        crop: tester
+            .getRect(
+              find
+                  .descendant(
+                    of: find.byType(Dialog),
+                    matching: find.byType(Material),
+                  )
+                  .first,
+            )
+            .inflate(12),
+      );
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+
+      // ---- The pens, and the shapes ----
+      await tester.longPress(
+        find.byTooltip('Ballpoint pen (hold or right-click for others)'),
+      );
+      await tester.pumpAndSettle();
+      await shot(tester, 'pens', crop: const Rect.fromLTRB(0, 420, 420, 680));
+      await tester.tapAt(const Offset(700, 200));
+      await tester.pumpAndSettle();
+
+      // ---- The ruler and the protractor, while the pen follows them ----
+      Future<void> draw(String name, List<Offset> line) async {
+        final pen = await tester.startGesture(
+          line.first,
+          kind: PointerDeviceKind.stylus,
+        );
+        for (final point in line.skip(1)) {
+          await pen.moveTo(point);
+          await tester.pump(const Duration(milliseconds: 8));
+        }
+        stylus.value = line.last;
+        await shot(tester, name);
+        await pen.up();
+        await tester.pumpAndSettle();
+      }
+
+      await lookAt(tester, view, 'pg_ruler', 1.5, const Offset(-20, 24));
+      final [left, right] = [
+        crossing('pg_ruler', 10, 21),
+        crossing('pg_ruler', 28, 21),
+      ];
+      add('pg_ruler', [
+        _ink([left, right], size: 2.2, tool: 'ShapePen'),
+      ]);
+      Offset screen(Offset world) =>
+          (view.context.findRenderObject()! as RenderBox).localToGlobal(
+            view.camera.toScreen(world),
+          );
+      ruler
+        ..setSnaps(snaps: true)
+        ..show(RulerKind.ruler)
+        ..setMeasure(30);
+      // Its upper line goes through the left end of the other one.
+      final start = view.layout.slotOf('pg_ruler')!.rect.topLeft + left;
+      final place = ruler.ruler;
+      ruler
+        ..dragStart(touch: false)
+        ..drag(
+          focal: Offset.zero,
+          by:
+              (start - place.across * place.above - place.center) *
+              view.camera.scale,
+          rotation: 0,
+          zoom: 1,
+        )
+        ..dragEnd();
+      await tester.pumpAndSettle();
+      await draw('ruler', [
+        for (var i = 0; i <= 20; i++)
+          screen(start + ruler.ruler.along * (180.0 * i / 20)),
+      ]);
+
+      await lookAt(tester, view, 'pg_arc', 1.5, const Offset(-20, 24));
+      final middle = crossing('pg_arc', 17, 14);
+      ruler
+        ..show(RulerKind.protractor)
+        ..setMeasure(5)
+        ..wheel(view.camera.toScreen(ruler.protractor.center), -1);
+      final away =
+          view.layout.slotOf('pg_arc')!.rect.topLeft +
+          middle -
+          ruler.protractor.center;
+      ruler
+        ..dragStart(touch: false)
+        ..drag(
+          focal: Offset.zero,
+          by: away * view.camera.scale,
+          rotation: 0,
+          zoom: 1,
+        )
+        ..dragEnd();
+      await tester.pumpAndSettle();
+      final (:center, :radius) = ruler.protractor;
+      await draw('protractor', [
+        for (var i = 0; i <= 30; i++)
+          screen(
+            center + Offset.fromDirection(-i / 30 * 2 * pi / 3, radius + 2),
+          ),
+      ]);
+      ruler.hide();
+
+      // ---- An image, with the hand ----
+      await lookAt(tester, view, 'pg_image', 1.5, const Offset(-20, 24));
+      await pick(tester, 'Hand: move objects, scroll');
+      await tester.tapAt(
+        onScreen(view, 'pg_image', const Offset(200, 250)),
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pump(const Duration(milliseconds: 500));
+      await shot(tester, 'image');
+
+      // ---- The zoom window ----
+      await pick(tester, 'Ballpoint pen (hold or right-click for others)');
+      tester.view.physicalSize = const Size(1000, 860) * 2;
+      await tester.pumpAndSettle();
+      await lookAt(tester, view, 'pg_zoom', 1, const Offset(-200, 0));
+      Offset line(int row) => crossing('pg_zoom', 0, row) + const Offset(70, 0);
+      add('pg_zoom', [
+        ..._written('Light', line(3), height: 22, color: 0xffdc2626),
+        ..._written('it is a wave too', line(5), height: 14),
+        ..._written('it travels in a vacuum', line(6), height: 14),
+        ..._written('300 000 km every second', line(7), height: 14),
+      ]);
+      await pick(tester, 'Zoom window: write large, see the whole page');
+      final window = tester
+          .widget<ZoomWindowPanel>(find.byType(ZoomWindowPanel))
+          .window;
+      final written = view.layout.slotOf('pg_zoom')!.rect.topLeft + line(7);
+      window.moveBy(written + const Offset(78, 4) - window.box.center);
+      await tester.pumpAndSettle();
+      final panel = tester.getRect(
+        find.descendant(
+          of: find.byType(ZoomWindowPanel),
+          matching: find.byType(PinViewport),
+        ),
+      );
+      final tip =
+          written +
+          Offset(_width('300 000 km every second', height: 14), 0) -
+          window.box.topLeft;
+      stylus.value = panel.topLeft + tip * (panel.width / window.box.width);
+      await shot(tester, 'zoom-window');
+      await close(tester);
+    }, timeout: const Timeout(Duration(minutes: 1)));
   }, skip: _folder == null ? 'set PIN_README_IMAGES to draw them' : null);
 }

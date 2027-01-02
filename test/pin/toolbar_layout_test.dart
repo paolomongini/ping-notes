@@ -72,11 +72,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull, reason: '$tool at $width');
         if (width < 1024) continue;
-        for (final label in [
-          'Highlighter',
-          'Shapes',
-          'Hand: move objects, scroll',
-        ]) {
+        for (final label in ['Highlighter', 'Hand: move objects, scroll']) {
           expect(
             find.byTooltip(label).hitTestable(),
             findsOneWidget,
@@ -255,11 +251,19 @@ void main() {
     expect(find.byType(ColorBar), findsOneWidget);
     expect(find.byTooltip('Highlight color'), findsNothing);
 
-    await tester.ensureVisible(
-      find.byTooltip('Text: select and copy from the PDF'),
+    final text = find.byTooltip(
+      'Write: Markdown text (hold or right-click for others)',
     );
-    await tester.pump();
-    await tester.tap(find.byTooltip('Text: select and copy from the PDF'));
+    await tester.ensureVisible(text);
+    await tester.pumpAndSettle();
+    await tester.tap(text);
+    await tester.pumpAndSettle();
+    expect(tools.tool, PinTool.write, reason: 'Write to begin with');
+    await tester.tap(text, buttons: kSecondaryMouseButton);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Text: select and copy from the PDF'));
+    await tester.pumpAndSettle();
+    expect(tools.tool, PinTool.text);
     await tester.pump();
     expect(find.byTooltip('Highlight color'), findsOneWidget);
     expect(find.byTooltip('Thicker'), findsNothing); // no size for text

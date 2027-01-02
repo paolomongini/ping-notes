@@ -424,6 +424,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 for (final (title, pref) in [
                   ('Double tap', stows.pinDoubleTap),
                   ('Double tap with two fingers', stows.pinTwoFingerDoubleTap),
+                  ('Triple tap with two fingers', stows.pinTwoFingerTripleTap),
                 ])
                   SettingsDropdown<TapAction>(
                     title: title,

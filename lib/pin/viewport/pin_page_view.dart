@@ -194,6 +194,9 @@ class _PinPageViewState extends State<PinPageView> {
                       page: page?.size ?? const PageSize(1, 1),
                       settings: widget.notebook.outline.settings,
                       opacity: postIt?.opacity ?? 1,
+                      stick: widget.notebook.outline.stickOf(
+                        widget.info.pageId,
+                      ),
                     )
                     case final paper?)
                   // Apart from the ink: writing does not draw it again.
@@ -352,8 +355,12 @@ class _PinPageViewState extends State<PinPageView> {
   }
 
   TextGrid get _grid => TextGrid.of(widget.notebook.outline.settings);
-  PageGrid _gridOf(PageData page) =>
-      PageGrid.of(page.size, page.background, _grid);
+  PageGrid _gridOf(PageData page) => PageGrid.of(
+    page.size,
+    page.background,
+    _grid,
+    stick: widget.notebook.outline.stickOf(page.id),
+  );
 
   /// A Markdown element, formatted. `flow` text fills the page inside the
   /// margins (what does not fit is cut until pagination arrives); a `free`

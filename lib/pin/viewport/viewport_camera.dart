@@ -11,7 +11,11 @@ import 'package:flutter/foundation.dart';
 /// sides move it only if they need the room), a wider one can be
 /// panned edge to edge, and vertical scrolling stops at the ends.
 class ViewportCamera extends ChangeNotifier {
-  new({this.minScale = 0.1, this.maxScale = 10});
+  new({this.minScale = 0.1, this.maxScale = 10, this.start});
+
+  /// What to show at first instead of the whole width: the middle of its left
+  /// side, and how wide it is, in the world.
+  final ({Offset left, double width})? start;
 
   final double minScale;
   final double maxScale;
@@ -80,8 +84,13 @@ class ViewportCamera extends ChangeNotifier {
     _column = pages;
     if (!_initialized && !view.isEmpty) {
       _initialized = true;
-      _scale = _fitWidthScale(_column);
-      _origin = Offset(_column.left, content.top);
+      if (start case (:final left, :final width)?) {
+        _scale = (view.width / width).clamp(minScale, maxScale);
+        _origin = left - Offset(0, view.height / _scale / 2);
+      } else {
+        _scale = _fitWidthScale(_column);
+        _origin = Offset(_column.left, content.top);
+      }
     } else if (refit != null) {
       _scale = _fitWidthScale(refit);
     }

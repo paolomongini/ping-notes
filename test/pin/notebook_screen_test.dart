@@ -31,6 +31,18 @@ import 'package:saber/pin/viewport/viewport_camera.dart';
 
 import '../utils/test_mock_channel_handlers.dart';
 
+/// Takes the Text tool from under the Write one.
+Future<void> pickTextTool(WidgetTester tester) async {
+  await tester.longPress(
+    find.byTooltip('Write: Markdown text (hold or right-click for others)'),
+  );
+  await tester.pump();
+  await tester.pump(const Duration(seconds: 1));
+  await tester.tap(find.text('Text: select and copy from the PDF'));
+  await tester.pump();
+  await tester.pump(const Duration(seconds: 1));
+}
+
 /// The whole notebook screen, as the app shows it: catches layout errors that
 /// tests of single parts miss (an empty screen in release builds).
 void main() {
@@ -165,7 +177,7 @@ void main() {
 
     // The Text tool on a page without a PDF: a drag explains why nothing
     // is selected, and nothing breaks.
-    await tester.tap(find.byTooltip('Text: select and copy from the PDF'));
+    await pickTextTool(tester);
     await tester.pump();
     final gesture = await tester.startGesture(
       const Offset(500, 300),
@@ -182,7 +194,7 @@ void main() {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 50)),
       );
-      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
     }
     expect(tester.takeException(), isNull);
     expect(find.textContaining('no text to select'), findsOneWidget);
@@ -230,7 +242,7 @@ void main() {
         MaterialApp(home: PinNotebookScreen(path: '$relativeFolder/Testo.pin')),
       );
       await settle(() => find.byType(PinPageView).evaluate().isNotEmpty);
-      await tester.tap(find.byTooltip('Text: select and copy from the PDF'));
+      await pickTextTool(tester);
       await tester.pump();
 
       // "Hello" sits at x 72..100 pt, ~66 pt from the top of page 1.
@@ -369,9 +381,13 @@ void main() {
       );
       await tester.pump();
     }
-    await tester.ensureVisible(find.byTooltip('Write: Markdown text'));
+    await tester.ensureVisible(
+      find.byTooltip('Write: Markdown text (hold or right-click for others)'),
+    );
     await tester.pump();
-    await tester.tap(find.byTooltip('Write: Markdown text'));
+    await tester.tap(
+      find.byTooltip('Write: Markdown text (hold or right-click for others)'),
+    );
     await tester.pump();
 
     // Page 2 is blank: a click starts its text.
@@ -558,9 +574,13 @@ void main() {
     final page2Id = viewport.layout.slots[1].pageId;
     viewport.showPage(page2Id);
     await settle();
-    await tester.ensureVisible(find.byTooltip('Write: Markdown text'));
+    await tester.ensureVisible(
+      find.byTooltip('Write: Markdown text (hold or right-click for others)'),
+    );
     await tester.pump();
-    await tester.tap(find.byTooltip('Write: Markdown text'));
+    await tester.tap(
+      find.byTooltip('Write: Markdown text (hold or right-click for others)'),
+    );
     await tester.pump();
     final page2 = tester.getRect(
       find.byWidgetPredicate(
@@ -655,7 +675,7 @@ void main() {
     current.showPage(page1Id);
     await settle();
     final g1 = await tester.startGesture(
-      Offset(page1.center.dx, page1.top + 60),
+      Offset(page1.center.dx, page1.top + 30),
       kind: PointerDeviceKind.mouse,
     );
     await g1.up();

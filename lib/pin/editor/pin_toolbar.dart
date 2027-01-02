@@ -31,6 +31,8 @@ class PinToolbar extends StatelessWidget {
     this.onPaste,
     this.onInsertImage,
     this.ruler,
+    this.onZoomWindow,
+    this.isZoomWindowOpen = false,
   });
 
   final PinToolState tools;
@@ -52,6 +54,10 @@ class PinToolbar extends StatelessWidget {
 
   /// The ruler and the protractor; no button for them without it.
   final RulerController? ruler;
+
+  /// Opens and closes the zoom window; no button without it.
+  final VoidCallback? onZoomWindow;
+  final bool isZoomWindowOpen;
 
   /// Lets the user pick images to put on the page.
   final ValueChanged<PinImageSource>? onInsertImage;
@@ -92,7 +98,6 @@ class PinToolbar extends StatelessWidget {
     PinTool.fountainPen: (Icons.edit, 'Fountain pen'),
     PinTool.highlighter: (Icons.highlight, 'Highlighter'),
     PinTool.pencil: (Icons.draw_outlined, 'Pencil'),
-    PinTool.shapes: (Icons.category_outlined, 'Shapes'),
     PinTool.eraser: (Icons.auto_fix_normal, 'Eraser'),
     PinTool.lasso: (Icons.highlight_alt, 'Lasso: circle to select'),
     PinTool.text: (Icons.text_fields, 'Text: select and copy from the PDF'),
@@ -231,9 +236,32 @@ class PinToolbar extends StatelessWidget {
                   () => tools.select(pen),
                   selected: pen == tools.plainPen,
                 ),
+              const PopupMenuDivider(),
+              _HoldButton.entry(Icons.category_outlined, 'Shapes', () {
+                tools.drawsShapes = !tools.drawsShapes;
+                if (tools.drawsShapes) tools.select(tools.plainPen);
+              }, selected: tools.drawsShapes),
             ],
           )
-        else if (!PinToolState.plainPens.contains(tool))
+        else if (tool == PinToolState.textTools.first)
+          _HoldButton(
+            icon: _toolIcons[tools.textTool]!.$1,
+            label: _toolIcons[tools.textTool]!.$2,
+            isSelected: PinToolState.textTools.contains(tools.tool),
+            style: selectedStyle(PinToolState.textTools.contains(tools.tool)),
+            onPressed: () => tools.select(tools.textTool),
+            menu: () => [
+              for (final text in PinToolState.textTools)
+                _HoldButton.entry(
+                  _toolIcons[text]!.$1,
+                  _toolIcons[text]!.$2,
+                  () => tools.select(text),
+                  selected: text == tools.textTool,
+                ),
+            ],
+          )
+        else if (!PinToolState.plainPens.contains(tool) &&
+            !PinToolState.textTools.contains(tool))
           IconButton(
             tooltip: label,
             isSelected: tools.tool == tool,
@@ -268,6 +296,14 @@ class PinToolbar extends StatelessWidget {
             ],
           ),
         ),
+      if (onZoomWindow case final toggle?)
+        IconButton(
+          tooltip: 'Zoom window: write large, see the whole page',
+          isSelected: isZoomWindowOpen,
+          icon: const Icon(Icons.center_focus_strong_outlined),
+          style: selectedStyle(isZoomWindowOpen),
+          onPressed: toggle,
+        ),
       if (PinImageSource.available case [final only])
         IconButton(
           tooltip: 'Insert an image',
@@ -293,7 +329,7 @@ class PinToolbar extends StatelessWidget {
               ),
           ],
         ),
-      if (tools.tool == PinTool.shapes) ...[
+      if (tools.activeShape != null) ...[
         const _Divider(),
         PopupMenuButton<ShapeKind>(
           tooltip: 'Which shape',

@@ -146,9 +146,13 @@ void main() {
     final view = tester.state<PinViewportState>(find.byType(PinViewport));
     await settle(tester, () => view.widget.notebook.loadedPage('pg_1') != null);
     await tester.pump();
-    await tester.ensureVisible(find.byTooltip('Write: Markdown text'));
+    await tester.ensureVisible(
+      find.byTooltip('Write: Markdown text (hold or right-click for others)'),
+    );
     await tester.pump();
-    await tester.tap(find.byTooltip('Write: Markdown text'));
+    await tester.tap(
+      find.byTooltip('Write: Markdown text (hold or right-click for others)'),
+    );
     await tester.pump();
     return view;
   }
@@ -629,7 +633,9 @@ void main() {
     // A click on the toolbar does not take the keyboard away.
     await click(
       tester,
-      tester.getCenter(find.byTooltip('Write: Markdown text')),
+      tester.getCenter(
+        find.byTooltip('Write: Markdown text (hold or right-click for others)'),
+      ),
     );
     expect(editor(tester).focusNode.hasFocus, isTrue);
 
