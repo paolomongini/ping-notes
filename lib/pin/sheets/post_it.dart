@@ -91,6 +91,7 @@ Future<void> showPostItMenu(
   required String pageId,
   required VoidCallback onDelete,
   required void Function(String message) onMessage,
+  List<PopupMenuEntry<VoidCallback>> before = const [],
 }) async {
   final overlay = Overlay.of(context).context.findRenderObject()! as RenderBox;
   // Its size and color are changed on the page itself; one that cannot be
@@ -199,6 +200,7 @@ Future<void> showPostItMenu(
       Offset.zero & overlay.size,
     ),
     items: [
+      ...before,
       PopupMenuItem(
         value: () => notebook.updateAttachment(
           pageId,

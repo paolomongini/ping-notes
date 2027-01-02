@@ -31,6 +31,7 @@ import 'package:saber/data/routes.dart';
 import 'package:saber/data/sentry/sentry_init.dart';
 import 'package:saber/data/tools/shape_pen.dart';
 import 'package:saber/i18n/strings.g.dart';
+import 'package:saber/pin/editor/tap_gestures.dart';
 import 'package:stow/stow.dart';
 
 class const SettingsPage({super.key}) extends StatefulWidget {
@@ -418,6 +419,21 @@ class _SettingsPageState extends State<SettingsPage> {
                     );
                   },
                 ),
+
+                const SettingsSubtitle(subtitle: 'Gestures in notebooks'),
+                for (final (title, pref) in [
+                  ('Double tap', stows.pinDoubleTap),
+                  ('Double tap with two fingers', stows.pinTwoFingerDoubleTap),
+                ])
+                  SettingsDropdown<TapAction>(
+                    title: title,
+                    iconBuilder: (action) => action.icon,
+                    pref: pref,
+                    options: [
+                      for (final action in TapAction.values)
+                        ToggleButtonsOption(action, Text(action.label)),
+                    ],
+                  ),
 
                 SettingsSubtitle(subtitle: t.settings.prefCategories.editor),
                 SettingsSelection(

@@ -426,7 +426,9 @@ void main() {
       await tester.tapAt(at('pg_2', 150, 60), kind: PointerDeviceKind.mouse);
       await tester.pumpAndSettle();
       expect(find.byTooltip('Duplicate'), findsOneWidget);
-      await tester.tap(find.byTooltip('Fountain pen'));
+      await tester.tap(
+        find.byTooltip('Ballpoint pen (hold or right-click for others)'),
+      );
       await tester.pumpAndSettle();
       expect(find.byTooltip('Duplicate'), findsNothing);
       expect(tester.takeException(), isNull);

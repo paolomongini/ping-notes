@@ -270,7 +270,7 @@ void main() {
       }
 
       const postIt = 'Post-it: click where to put it';
-      const pen = 'Fountain pen';
+      const pen = 'Ballpoint pen (hold or right-click for others)';
 
       // A drag with the tool puts nothing; a click does, and writing starts.
       await tool(postIt);

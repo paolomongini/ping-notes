@@ -2,11 +2,14 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/toolbar/color_bar.dart';
+import 'package:saber/pin/editor/number_panel.dart';
 import 'package:saber/pin/editor/pin_tools.dart';
 import 'package:saber/pin/editor/shapes.dart';
 import 'package:saber/pin/elements/markdown/md_view.dart';
 import 'package:saber/pin/elements/text_mark/text_mark_element.dart';
+import 'package:saber/pin/images/image_sources.dart';
 import 'package:saber/pin/model/edit_history.dart';
+import 'package:saber/pin/ruler/ruler_controller.dart';
 import 'package:saber/pin/sheets/post_it.dart';
 
 /// Tools, color, size and undo/redo for a Pin notebook.
@@ -26,6 +29,8 @@ class PinToolbar extends StatelessWidget {
     this.onFontSizePicked,
     this.onInsert,
     this.onPaste,
+    this.onInsertImage,
+    this.ruler,
   });
 
   final PinToolState tools;
@@ -42,8 +47,14 @@ class PinToolbar extends StatelessWidget {
   /// Inserts a ready-made Markdown block (`‸` marks the caret).
   final ValueChanged<String>? onInsert;
 
-  /// Pastes what the lasso copied; null if there is nothing.
-  final VoidCallback? Function()? onPaste;
+  /// Pastes objects, or an image from another app.
+  final VoidCallback? onPaste;
+
+  /// The ruler and the protractor; no button for them without it.
+  final RulerController? ruler;
+
+  /// Lets the user pick images to put on the page.
+  final ValueChanged<PinImageSource>? onInsertImage;
 
   /// The Insert menu of the Write tool: label, icon, snippet.
   static final insertables = <(String, IconData, String)>[
@@ -77,8 +88,8 @@ class PinToolbar extends StatelessWidget {
   static const height = 56.0;
 
   static const _toolIcons = <PinTool, (IconData, String)>{
-    PinTool.fountainPen: (Icons.edit, 'Fountain pen'),
     PinTool.ballpointPen: (Icons.create_outlined, 'Ballpoint pen'),
+    PinTool.fountainPen: (Icons.edit, 'Fountain pen'),
     PinTool.highlighter: (Icons.highlight, 'Highlighter'),
     PinTool.pencil: (Icons.draw_outlined, 'Pencil'),
     PinTool.shapes: (Icons.category_outlined, 'Shapes'),
@@ -90,7 +101,7 @@ class PinToolbar extends StatelessWidget {
       Icons.sticky_note_2_outlined,
       'Post-it: click where to put it',
     ),
-    PinTool.hand: (Icons.pan_tool_outlined, 'Hand: scroll with pen and mouse'),
+    PinTool.hand: (Icons.pan_tool_outlined, 'Hand: move objects, scroll'),
   };
 
   static const _shapeIcons = <ShapeKind, (IconData, String)>{
@@ -148,19 +159,7 @@ class PinToolbar extends StatelessWidget {
                   ),
                   if (tools.tool.draws) ...[
                     const _Divider(),
-                    SizedBox(
-                      width: _sliderWidth,
-                      child: Slider(
-                        value: tools.size.clamp(
-                          tools.currentPen.sizeMin,
-                          tools.currentPen.sizeMax,
-                        ),
-                        min: tools.currentPen.sizeMin,
-                        max: tools.currentPen.sizeMax,
-                        label: tools.size.round().toString(),
-                        onChanged: (value) => tools.size = value,
-                      ),
-                    ),
+                    SizedBox(width: _sizeWidth, child: _PenSize(tools)),
                   ],
                   const _Divider(),
                   // Only these depend on the history: the rest (and Saber's color
@@ -193,7 +192,7 @@ class PinToolbar extends StatelessWidget {
     );
   }
 
-  static const _sliderWidth = 140.0;
+  static const _sizeWidth = 140.0;
 
   bool get _showsColors =>
       tools.tool != PinTool.eraser &&
@@ -205,22 +204,94 @@ class PinToolbar extends StatelessWidget {
       2 * _Divider.width +
       2 * kMinInteractiveDimension +
       4 +
-      (tools.tool.draws ? _Divider.width + _sliderWidth : 0) +
+      (tools.tool.draws ? _Divider.width + _sizeWidth : 0) +
       (_showsColors ? 96 : 0);
 
   List<Widget> _tools(ColorScheme colors) {
     ButtonStyle selectedStyle(bool selected) => IconButton.styleFrom(
       backgroundColor: selected ? colors.primaryContainer : null,
+      // Some accent colors are not readable on it.
+      foregroundColor: selected ? colors.onPrimaryContainer : null,
     );
     return [
       for (final MapEntry(key: tool, value: (icon, label))
           in _toolIcons.entries)
+        if (tool == PinToolState.plainPens.first)
+          _HoldButton(
+            icon: _toolIcons[tools.plainPen]!.$1,
+            label: _toolIcons[tools.plainPen]!.$2,
+            isSelected: PinToolState.plainPens.contains(tools.tool),
+            style: selectedStyle(PinToolState.plainPens.contains(tools.tool)),
+            onPressed: () => tools.select(tools.plainPen),
+            menu: () => [
+              for (final pen in PinToolState.plainPens)
+                _HoldButton.entry(
+                  _toolIcons[pen]!.$1,
+                  _toolIcons[pen]!.$2,
+                  () => tools.select(pen),
+                  selected: pen == tools.plainPen,
+                ),
+            ],
+          )
+        else if (!PinToolState.plainPens.contains(tool))
+          IconButton(
+            tooltip: label,
+            isSelected: tools.tool == tool,
+            icon: Icon(icon),
+            style: selectedStyle(tools.tool == tool),
+            onPressed: () => tools.select(tool),
+          ),
+      if (ruler case final ruler?)
+        ValueListenableBuilder(
+          valueListenable: ruler.mode,
+          builder: (context, mode, _) => _HoldButton(
+            icon: ruler.last.icon,
+            label: ruler.last.label,
+            isSelected: mode.shown != null,
+            style: selectedStyle(mode.shown != null),
+            onPressed: ruler.toggle,
+            menu: () => [
+              for (final kind in RulerKind.values)
+                _HoldButton.entry(
+                  kind.icon,
+                  kind.label,
+                  () => ruler.show(kind),
+                  selected: kind == mode.shown,
+                ),
+              const PopupMenuDivider(),
+              _HoldButton.entry(
+                Icons.grid_4x4,
+                'Snap to the paper',
+                () => ruler.setSnaps(snaps: !mode.snaps),
+                selected: mode.snaps,
+              ),
+            ],
+          ),
+        ),
+      if (PinImageSource.available case [final only])
         IconButton(
-          tooltip: label,
-          isSelected: tools.tool == tool,
-          icon: Icon(icon),
-          style: selectedStyle(tools.tool == tool),
-          onPressed: () => tools.select(tool),
+          tooltip: 'Insert an image',
+          icon: const Icon(Icons.add_photo_alternate_outlined),
+          onPressed: () => onInsertImage?.call(only),
+        )
+      else
+        PopupMenuButton<PinImageSource>(
+          tooltip: 'Insert an image',
+          icon: const Icon(Icons.add_photo_alternate_outlined),
+          onSelected: onInsertImage,
+          itemBuilder: (context) => [
+            for (final source in PinImageSource.available)
+              PopupMenuItem(
+                value: source,
+                child: Row(
+                  children: [
+                    Icon(source.icon, size: 18),
+                    const SizedBox(width: 12),
+                    Text(source.label),
+                  ],
+                ),
+              ),
+          ],
         ),
       if (tools.tool == PinTool.shapes) ...[
         const _Divider(),
@@ -253,15 +324,12 @@ class PinToolbar extends StatelessWidget {
           ),
         ),
       ],
-      if (tools.tool == PinTool.lasso) ...[
+      if (tools.tool == PinTool.lasso || tools.tool == PinTool.hand) ...[
         const _Divider(),
-        ListenableBuilder(
-          listenable: historyChanges,
-          builder: (context, _) => IconButton(
-            tooltip: 'Paste (Ctrl+V)',
-            icon: const Icon(Icons.paste),
-            onPressed: onPaste?.call(),
-          ),
+        IconButton(
+          tooltip: 'Paste (Ctrl+V)',
+          icon: const Icon(Icons.paste),
+          onPressed: onPaste,
         ),
       ],
       if (tools.tool == PinTool.postIt) ...[
@@ -351,6 +419,185 @@ class PinToolbar extends StatelessWidget {
         ),
       ],
     ];
+  }
+}
+
+/// A button with more under it: held, or with the right button of the mouse,
+/// it opens a menu.
+class _HoldButton extends StatelessWidget {
+  const new({
+    required this.icon,
+    required this.label,
+    required this.isSelected,
+    required this.style,
+    required this.onPressed,
+    required this.menu,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool isSelected;
+  final ButtonStyle style;
+  final VoidCallback onPressed;
+
+  /// What the menu offers; picking an entry runs its value.
+  final List<PopupMenuEntry<VoidCallback>> Function() menu;
+
+  Future<void> _open(BuildContext context) async {
+    final overlay =
+        Overlay.of(context).context.findRenderObject()! as RenderBox;
+    final button = context.findRenderObject()! as RenderBox;
+    final action = await showMenu<VoidCallback>(
+      context: context,
+      position: RelativeRect.fromRect(
+        button.localToGlobal(Offset.zero, ancestor: overlay) & button.size,
+        Offset.zero & overlay.size,
+      ),
+      items: menu(),
+    );
+    action?.call();
+  }
+
+  static PopupMenuItem<VoidCallback> entry(
+    IconData icon,
+    String label,
+    VoidCallback action, {
+    bool selected = false,
+  }) => PopupMenuItem(
+    value: action,
+    child: Row(
+      children: [
+        Icon(icon, size: 20),
+        const SizedBox(width: 12),
+        Flexible(child: Text(label)),
+        if (selected) ...[
+          const SizedBox(width: 12),
+          const Icon(Icons.check, size: 18),
+        ],
+      ],
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: '$label (hold or right-click for others)',
+    // Holding it opens the menu.
+    triggerMode: TooltipTriggerMode.manual,
+    child: GestureDetector(
+      onLongPress: () {
+        Feedback.forLongPress(context);
+        _open(context);
+      },
+      onSecondaryTap: () => _open(context),
+      child: IconButton(
+        isSelected: isSelected,
+        style: style,
+        icon: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Icon(icon),
+            // There is more under it.
+            const Positioned(
+              right: -8,
+              bottom: -8,
+              child: Icon(Icons.arrow_drop_down, size: 14),
+            ),
+          ],
+        ),
+        onPressed: onPressed,
+      ),
+    ),
+  );
+}
+
+/// How thick the pen is, in millimetres: a little less, the value (tapped,
+/// another can be typed or picked), a little more.
+class _PenSize extends StatelessWidget {
+  const new(this.tools);
+
+  final PinToolState tools;
+
+  static const _usual = [0.3, 0.5, 0.7, 1.0, 1.5, 2.0, 3.0, 5.0];
+  static const _usualHighlighter = [3.0, 4.0, 5.0, 6.0, 8.0, 10.0, 15.0, 20.0];
+
+  bool get _isHighlighter => tools.tool == PinTool.highlighter;
+
+  /// To the next tenth of a millimetre, or whole one for the highlighter.
+  void _step(int by) {
+    final perMillimetre = _isHighlighter ? 1 : 10;
+    final at = tools.millimetres * perMillimetre;
+    final from = by > 0 ? (at + 1e-6).floor() : (at - 1e-6).ceil();
+    tools.millimetres = (from + by) / perMillimetre;
+  }
+
+  Future<void> _pick(BuildContext context) async {
+    final box = context.findRenderObject()! as RenderBox;
+    final tool = tools.tool;
+    final value = await showNumberPanel(
+      context,
+      anchor: box.localToGlobal(Offset.zero) & box.size,
+      label: 'Thickness',
+      value: tools.millimetres,
+      unit: 'mm',
+      usual: [
+        for (final size in _isHighlighter ? _usualHighlighter : _usual)
+          if (size <= tools.maxMillimetres) size,
+      ],
+      // On a tablet the keyboard comes only if the field is tapped.
+      typesAtOnce: switch (Theme.of(context).platform) {
+        TargetPlatform.iOS || TargetPlatform.android => false,
+        _ => true,
+      },
+    );
+    if (value != null && tools.tool == tool) tools.millimetres = value;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final size = tools.millimetres;
+    Widget step(IconData icon, String label, int by, {required bool can}) =>
+        IconButton(
+          tooltip: label,
+          icon: Icon(icon, size: 20),
+          padding: EdgeInsets.zero,
+          style: IconButton.styleFrom(
+            fixedSize: const Size(36, 44),
+            minimumSize: Size.zero,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          onPressed: can ? () => _step(by) : null,
+        );
+    return Row(
+      children: [
+        step(
+          Icons.remove,
+          'Thinner',
+          -1,
+          can: size > tools.minMillimetres + 1e-6,
+        ),
+        Expanded(
+          child: Builder(
+            builder: (context) => Tooltip(
+              message: 'Thickness: type it or pick one',
+              child: TextButton(
+                style: TextButton.styleFrom(
+                  foregroundColor: ColorScheme.of(context).onSurface,
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  minimumSize: const Size(0, 44),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                onPressed: () => _pick(context),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text('${shortNumber(size)} mm', maxLines: 1),
+                ),
+              ),
+            ),
+          ),
+        ),
+        step(Icons.add, 'Thicker', 1, can: size < tools.maxMillimetres - 1e-6),
+      ],
+    );
   }
 }
 

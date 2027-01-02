@@ -530,7 +530,7 @@ void main() {
         () => Future<void>.delayed(const Duration(milliseconds: 20)),
       );
     }
-  });
+  }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
   testWidgets('text past the bottom of a page goes on a new page', (
     tester,

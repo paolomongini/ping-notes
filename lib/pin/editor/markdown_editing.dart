@@ -2,8 +2,11 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:saber/pin/editor/touch_keyboard.dart';
 import 'package:saber/pin/elements/markdown/markdown_element.dart';
 import 'package:saber/pin/elements/markdown/md_parser.dart';
 import 'package:saber/pin/elements/markdown/md_source_style.dart';
@@ -65,6 +68,23 @@ class MarkdownEditing extends ChangeNotifier {
       PageGrid.of(page.size, page.background, _grid);
 
   final controller = MarkdownSourceController();
+
+  /// Between the field and [controller], where the keyboard is on screen.
+  late final TouchKeyboardController? _touchField =
+      TouchKeyboardController.isNeeded
+      ? TouchKeyboardController(controller, onDeleteBefore: _deleteBefore)
+      : null;
+
+  /// How many characters the field has before the block's text.
+  int get _lead => _touchField == null ? 0 : 1;
+
+  /// Whether [editor] is laid out with the text as it is now.
+  bool _isCurrent(RenderEditable editor) =>
+      editor.plainText ==
+      (_touchField == null
+          ? controller.text
+          : '${TouchKeyboardController.shownLead}${controller.text}');
+
   final focusNode = FocusNode(debugLabel: 'markdown editor');
   final editorKey = GlobalKey<EditableTextState>(debugLabel: 'md editor');
 
@@ -140,10 +160,18 @@ class MarkdownEditing extends ChangeNotifier {
     _source = _element?.source ?? '';
     _activate(caret, extent ?? caret);
     focusNode.requestFocus();
+    if (_touchField != null) _showKeyboard();
     notifyListeners();
     // E.g. a page made from lines that did not fit may not fit either.
     _scheduleOverflowCheck();
   }
+
+  /// The keyboard on screen may have been put away while writing: having the
+  /// focus already, the field would not ask for it again.
+  void _showKeyboard() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (_disposed || _target == null || !focusNode.hasFocus) return;
+    editorKey.currentState?.requestKeyboard();
+  });
 
   /// Ends writing. An element left empty is removed (in the same undo step
   /// as its creation and typing).
@@ -326,6 +354,21 @@ class MarkdownEditing extends ChangeNotifier {
       _setEditor(before);
       return;
     }
+    // Enter on a keyboard on screen: no key came before it (see [onKey]).
+    if (_touchField != null &&
+        _outerBase == null &&
+        before.selection.isCollapsed &&
+        !HardwareKeyboard.instance.isShiftPressed &&
+        value.text ==
+            before.text.replaceRange(
+              before.selection.start,
+              before.selection.start,
+              '\n',
+            )) {
+      _setEditor(before);
+      if (_continueList()) return;
+      _setEditor(value);
+    }
     if (_outerBase case final outer?) {
       // The editor replaced its part of the selection: the rest goes too.
       final old = before.selection;
@@ -396,6 +439,11 @@ class MarkdownEditing extends ChangeNotifier {
 
   var _followPending = false;
 
+  /// Brings the caret into view, e.g. when the keyboard has covered it.
+  void followCaret() {
+    if (_target != null) _followCaret();
+  }
+
   /// Once laid out, tells where the caret is.
   void _followCaret() {
     if (_followPending || onCaretMoved == null) return;
@@ -417,10 +465,15 @@ class MarkdownEditing extends ChangeNotifier {
         !editor.attached ||
         !editor.hasSize ||
         !selection.isValid ||
-        editor.plainText != controller.text) {
+        !_isCurrent(editor)) {
       return null;
     }
-    final caret = editor.getLocalRectForCaret(selection.extent);
+    final caret = editor.getLocalRectForCaret(
+      TextPosition(
+        offset: selection.extentOffset + _lead,
+        affinity: selection.affinity,
+      ),
+    );
     return Rect.fromPoints(
       editor.localToGlobal(caret.topLeft),
       editor.localToGlobal(caret.bottomRight),
@@ -451,6 +504,9 @@ class MarkdownEditing extends ChangeNotifier {
     _replace(_selected, '');
   }
 
+  /// Asked to paste when the clipboard has no text: it may have an image.
+  VoidCallback? onPasteOther;
+
   /// Puts the text of the clipboard in place of the selection.
   Future<void> paste() async {
     final target = _target;
@@ -458,7 +514,11 @@ class MarkdownEditing extends ChangeNotifier {
     final data = await Clipboard.getData(Clipboard.kTextPlain);
     final text = data?.text?.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
     // Writing may have ended or gone elsewhere meanwhile.
-    if (text == null || text.isEmpty || _disposed || _target != target) return;
+    if (_disposed || _target != target) return;
+    if (text == null || text.isEmpty) {
+      onPasteOther?.call();
+      return;
+    }
     focusNode.requestFocus();
     _replace(_selected, text);
   }
@@ -821,10 +881,10 @@ class MarkdownEditing extends ChangeNotifier {
         );
         if (nearest == null || distance <= nearest.distance) {
           return _active.start +
-              editor
-                  .getPositionForPoint(global)
-                  .offset
-                  .clamp(0, controller.text.length);
+              (editor.getPositionForPoint(global).offset - _lead).clamp(
+                0,
+                controller.text.length,
+              );
         }
       }
     }
@@ -890,6 +950,31 @@ class MarkdownEditing extends ChangeNotifier {
       final page = notebook.loadedPage(pageId);
       if (page != null && !isActive) _writePageAt(page, point);
     });
+  }
+
+  /// A tap or a double tap of a finger, whose drags scroll: as a click of the
+  /// mouse, already known to be single or double.
+  void tap(PageHit hit, Offset global, {bool twice = false}) {
+    _lastPress = null;
+    for (var i = 0; i < (twice ? 2 : 1); i++) {
+      pointerDown(
+        PointerDownEvent(
+          kind: PointerDeviceKind.touch,
+          position: global,
+          timeStamp: Duration(milliseconds: i),
+        ),
+        hit,
+      );
+      pointerUp(
+        PointerUpEvent(kind: PointerDeviceKind.touch, position: global),
+      );
+    }
+    final pending = _pendingClick;
+    if (pending == null) return;
+    pending.cancel();
+    _pendingClick = null;
+    final page = notebook.loadedPage(hit.slot.pageId);
+    if (page != null && !isActive) _writePageAt(page, hit.point);
   }
 
   /// A press on a text: starts selecting. The block under it shows its
@@ -1391,7 +1476,7 @@ class MarkdownEditing extends ChangeNotifier {
         selection.isCollapsed &&
         caret == 0 &&
         _active.start > 0) {
-      _removeAt(_active.start - 1, caretAfter: _active.start - 1);
+      _deleteBefore();
       return KeyEventResult.handled;
     }
     if (key == LogicalKeyboardKey.enter && !shift && selection.isCollapsed) {
@@ -1440,13 +1525,13 @@ class MarkdownEditing extends ChangeNotifier {
     final editor = editorKey.currentState?.renderEditable;
     if (text.isEmpty) return true; // the editor would say line -1
     // Keys may come faster than frames: then only the line breaks are known.
-    if (editor == null || !editor.attached || editor.plainText != text) {
+    if (editor == null || !editor.attached || !_isCurrent(editor)) {
       return !(up ? text.substring(0, caret) : text.substring(caret)).contains(
         '\n',
       );
     }
-    final line = editor.getLineAtOffset(TextPosition(offset: caret));
-    return up ? line.start == 0 : line.end >= text.length;
+    final line = editor.getLineAtOffset(TextPosition(offset: caret + _lead));
+    return up ? line.start == 0 : line.end >= text.length + _lead;
   }
 
   /// The position in the block above or below, in the caret's column.
@@ -1481,6 +1566,17 @@ class MarkdownEditing extends ChangeNotifier {
       offset++;
     }
     return _wordAt(_source, offset).$2;
+  }
+
+  /// Backspace at the start of the block: what is selected goes, or the line
+  /// joins the one above.
+  void _deleteBefore() {
+    if (_target == null || _drag != null) return;
+    if (_outerBase != null) {
+      _replace(_selected, '');
+    } else if (_active.start > 0) {
+      _removeAt(_active.start - 1, caretAfter: _active.start - 1);
+    }
   }
 
   /// Removes the source character at [index] (outside the active block)
@@ -1731,7 +1827,7 @@ class MarkdownEditing extends ChangeNotifier {
         controller.lineStyle,
         EditableText(
           key: editorKey,
-          controller: controller,
+          controller: _touchField ?? controller,
           focusNode: focusNode,
           style: metrics.base,
           strutStyle: metrics.strut(controller.lineStyle),
@@ -1786,6 +1882,7 @@ class MarkdownEditing extends ChangeNotifier {
     stop();
     _disposed = true;
     _sealTimer?.cancel();
+    _touchField?.dispose();
     controller.dispose();
     focusNode.dispose();
     super.dispose();

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
@@ -5,6 +6,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:saber/pin/editor/tap_gestures.dart';
 import 'package:saber/pin/model/manifest.dart';
 import 'package:saber/pin/model/open_notebook.dart';
 import 'package:saber/pin/sheets/sheet_strip_view.dart';
@@ -39,7 +41,8 @@ typedef PageHit = ({PageSlot slot, Offset point});
 /// pointer went down (a stroke stays on the page it started on).
 abstract class ViewportInput implements Listenable {
   /// Devices whose drags scroll and zoom; the others go to this input.
-  /// Null means every device scrolls (nothing is sent here).
+  /// Null means every device scrolls. A press of a device that scrolls comes
+  /// here too if [accepts] takes it, and then it does not scroll.
   Set<PointerDeviceKind>? get scrollDevices;
 
   /// Whether this input takes over [event]'s pointer.
@@ -63,9 +66,14 @@ class PinViewport extends StatefulWidget {
     this.input,
     this.overlayBuilder,
     this.onTap,
+    this.onDoubleTap,
+    this.onFingerDoubleTap,
+    this.takesTouch,
+    this.onWheel,
     this.cursorAt,
     this.sheets,
     this.onMenu,
+    this.menuOnLongPress,
     this.buildStrip,
     this.buildNoteStrip,
   });
@@ -75,6 +83,10 @@ class PinViewport extends StatefulWidget {
 
   /// A right click on a page or a sheet.
   final void Function(PageHit hit, Offset global)? onMenu;
+
+  /// Whether a finger held still asks for the menu too, with the current
+  /// tool. Never a pen; nor a finger while a pen is down (it is the palm).
+  final bool Function()? menuOnLongPress;
 
   /// The strip of a sheet, drawn at its place.
   final Widget Function(BuildContext context, SheetStrip strip, double scale)?
@@ -102,6 +114,21 @@ class PinViewport extends StatefulWidget {
   /// A tap on a page by a device that scrolls (a finger; any device with
   /// the hand tool), e.g. to follow a link.
   final void Function(PageHit hit, Offset global)? onTap;
+
+  /// Two taps by a device that scrolls; whether the tool has used them. If
+  /// not, they fit the page to the width.
+  final bool Function(PageHit hit, Offset global)? onDoubleTap;
+
+  /// Two quick taps of one or more fingers, unless [onDoubleTap] took them;
+  /// where they were, in the view. Without it one finger fits the width.
+  final void Function(int fingers, Offset at)? onFingerDoubleTap;
+
+  /// Whether something above the pages takes this touch.
+  final bool Function(PointerDownEvent event)? takesTouch;
+
+  /// The wheel at a point of the view, before it scrolls or zooms; whether
+  /// something there has used it.
+  final bool Function(PointerScrollEvent event)? onWheel;
 
   /// The mouse cursor over a point of a page.
   final MouseCursor Function(PageHit hit)? cursorAt;
@@ -195,6 +222,9 @@ class PinViewportState extends State<PinViewport>
     widget.input?.removeListener(_onInputChanged);
     widget.sheets?.removeListener(_relayout);
     _inertia.dispose();
+    _afterPen?.cancel();
+    _landing?.cancel();
+    _taps.dispose();
     if (widget.camera == null) camera.dispose();
     super.dispose();
   }
@@ -220,20 +250,126 @@ class PinViewportState extends State<PinViewport>
   int? _toolPointer;
   PageSlot? _toolSlot;
 
+  /// The last press went to the tool although its device scrolls: until the
+  /// next one, the gestures that see it too do nothing.
+  var _toolTookGesture = false;
+
+  /// Where that press began, and whether it has moved since.
+  Offset _toolStart = Offset.zero;
+  var _toolMoved = false;
+
+  // ---- The palm ----
+
+  /// Fingers, or a palm, on the pages now.
+  final _touches = <int>{};
+
+  /// The pen on the pages now.
+  int? _pen;
+
+  /// The pen has been used here: a hand may rest on the pages.
+  var _penUsed = false;
+
+  /// What touches the screen is the hand that holds the pen: until all of it
+  /// is lifted, it does not scroll, zoom or tap. It is so if the pen is down,
+  /// came down meanwhile, or was lifted just before.
+  var _isPalm = false;
+
+  /// Runs for a while after the pen is lifted: between two words the hand
+  /// moves too.
+  Timer? _afterPen;
+  static const _penPause = Duration(milliseconds: 400);
+
+  /// What the view showed when the first finger came down, for a while: if
+  /// the pen follows, it was the palm, and what it moved goes back.
+  ({Offset origin, double scale})? _beforeTouch;
+  Timer? _landing;
+  static const _landingTime = Duration(milliseconds: 500);
+
+  late final _taps = FingerTaps(
+    onDoubleTap: (fingers, at) {
+      if (_isPalm || _toolTookGesture) return;
+      widget.onFingerDoubleTap?.call(fingers, at);
+    },
+  );
+
+  static bool _isPen(PointerEvent event) =>
+      event.kind == PointerDeviceKind.stylus ||
+      event.kind == PointerDeviceKind.invertedStylus;
+
+  void _watchPalmDown(PointerDownEvent event) {
+    if (_isPen(event)) {
+      // With the Hand tool the pen scrolls, like the fingers.
+      if (widget.input?.scrollDevices?.contains(event.kind) ?? true) return;
+      _pen = event.pointer;
+      _penUsed = true;
+      _taps.spoil();
+      if (_touches.isEmpty) return;
+      _isPalm = true;
+      if (_beforeTouch case (:final origin, :final scale)?) {
+        camera.goBack(origin, scale);
+      }
+      _beforeTouch = null;
+    } else if (event.kind == PointerDeviceKind.touch) {
+      if (_touches.isEmpty) {
+        _isPalm = false;
+        _beforeTouch = (origin: camera.origin, scale: camera.scale);
+        _landing?.cancel();
+        _landing = Timer(_landingTime, () => _beforeTouch = null);
+      }
+      _touches.add(event.pointer);
+      if (_pen != null || (_afterPen?.isActive ?? false)) _isPalm = true;
+      _taps.down(
+        event,
+        counts:
+            !(widget.takesTouch?.call(event) ?? false) &&
+            !_onSheetControl(camera.toWorld(event.localPosition)),
+      );
+    }
+  }
+
+  void _watchPalmUp(PointerEvent event) {
+    _taps.up(event);
+    _touches.remove(event.pointer);
+    if (event.pointer != _pen) return;
+    _pen = null;
+    _afterPen?.cancel();
+    _afterPen = Timer(_penPause, () {});
+  }
+
   void _onPointerDown(PointerDownEvent event) {
     stopInertia();
+    _watchPalmDown(event);
     final input = widget.input;
-    if (input == null || _toolPointer != null || !input.accepts(event)) return;
+    if (input == null) return;
+    if (_toolPointer != null) {
+      // A second finger: they zoom, and what the first one did is undone.
+      if (_toolTookGesture && event.kind == PointerDeviceKind.touch) {
+        _cancelTool(event);
+      }
+      return;
+    }
+    _toolTookGesture = false;
+    if (!input.accepts(event)) return;
     final world = camera.toWorld(event.localPosition);
     if (_onSheetControl(world)) return;
     final slot = layout.nearest(world);
     if (slot == null) return;
     _toolPointer = event.pointer;
     _toolSlot = slot;
+    _toolTookGesture = input.scrollDevices?.contains(event.kind) ?? true;
+    _toolStart = event.localPosition;
+    _toolMoved = false;
     input.pointerDown(event, (
       slot: slot,
       point: _toPage(slot, event.localPosition),
     ), camera.scale);
+  }
+
+  void _cancelTool(PointerEvent event) {
+    _toolPointer = null;
+    _toolSlot = null;
+    _toolTookGesture = false;
+    widget.input?.pointerUp(PointerCancelEvent(kind: event.kind));
   }
 
   /// Whether [world] is on a strip or on the corner that resizes a sheet or
@@ -293,8 +429,10 @@ class PinViewportState extends State<PinViewport>
       : _rightCorner(note.note);
 
   void _onPointerMove(PointerMoveEvent event) {
+    _taps.move(event);
     final slot = _toolSlot;
     if (event.pointer != _toolPointer || slot == null) return;
+    if ((event.localPosition - _toolStart).distance >= 8) _toolMoved = true;
     widget.input?.pointerMove(
       event,
       _toPage(slot, event.localPosition),
@@ -303,6 +441,7 @@ class PinViewportState extends State<PinViewport>
   }
 
   void _onPointerEnd(PointerEvent event) {
+    _watchPalmUp(event);
     if (event.pointer != _toolPointer) return;
     _toolPointer = null;
     _toolSlot = null;
@@ -340,6 +479,8 @@ class PinViewportState extends State<PinViewport>
   }
 
   void _onTapUp(TapUpDetails details) {
+    if (_toolTookGesture || _isPalm) return;
+    if (details.kind == PointerDeviceKind.touch && _taps.fingers > 1) return;
     final hit = _hitAt(details.localPosition);
     if (hit != null) widget.onTap?.call(hit, details.globalPosition);
   }
@@ -349,13 +490,27 @@ class PinViewportState extends State<PinViewport>
     if (hit != null) widget.onMenu!(hit, details.globalPosition);
   }
 
+  void _onLongPress(LongPressStartDetails details) {
+    if (_isPalm) return;
+    if (_toolPointer != null) {
+      if (!_toolTookGesture || _toolMoved) return;
+      _cancelTool(const PointerCancelEvent(kind: PointerDeviceKind.touch));
+    }
+    final hit = _hitAt(details.localPosition);
+    if (hit == null) return;
+    Feedback.forLongPress(context);
+    widget.onMenu!(hit, details.globalPosition);
+  }
+
   // ---- Gestures ----
 
   void _onPointerSignal(PointerSignalEvent event) {
     if (event is! PointerScrollEvent) return;
-    stopInertia();
     final keys = HardwareKeyboard.instance;
-    if (keys.isControlPressed || keys.isMetaPressed) {
+    final zooms = keys.isControlPressed || keys.isMetaPressed;
+    if (!zooms && (widget.onWheel?.call(event) ?? false)) return;
+    stopInertia();
+    if (zooms) {
       camera.zoomAt(
         event.localPosition,
         ViewportCamera.wheelZoomFactor(event.scrollDelta.dy),
@@ -373,6 +528,7 @@ class PinViewportState extends State<PinViewport>
   }
 
   void _onScaleUpdate(ScaleUpdateDetails details) {
+    if (_toolTookGesture || _isPalm) return;
     if (details.scale != _gestureLastScale) {
       camera.zoomAt(details.localFocalPoint, details.scale / _gestureLastScale);
       _gestureLastScale = details.scale;
@@ -381,6 +537,7 @@ class PinViewportState extends State<PinViewport>
   }
 
   void _onScaleEnd(ScaleEndDetails details) {
+    if (_toolTookGesture || _isPalm) return;
     final velocity = details.velocity.pixelsPerSecond;
     final speed = velocity.distance;
     if (speed < 50) return;
@@ -428,6 +585,9 @@ class PinViewportState extends State<PinViewport>
               child: Listener(
                 onPointerSignal: _onPointerSignal,
                 onPointerDown: _onPointerDown,
+                // Two fingers on a trackpad always scroll.
+                onPointerPanZoomStart: (_) =>
+                    _toolTookGesture = _isPalm = false,
                 onPointerMove: _onPointerMove,
                 onPointerUp: _onPointerEnd,
                 onPointerCancel: _onPointerEnd,
@@ -435,59 +595,91 @@ class PinViewportState extends State<PinViewport>
                   // On its own: the tools take the mouse from the one below.
                   supportedDevices: const {PointerDeviceKind.mouse},
                   onSecondaryTapUp: widget.onMenu == null ? null : _onMenu,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        supportedDevices: widget.input?.scrollDevices,
-                        onScaleStart: _onScaleStart,
-                        onScaleUpdate: _onScaleUpdate,
-                        onScaleEnd: _onScaleEnd,
-                        onTapUp: widget.onTap == null ? null : _onTapUp,
-                        onDoubleTapDown: (details) =>
-                            camera.fitWidth(focal: details.localPosition),
-                        onDoubleTap: () {},
-                        child: ListenableBuilder(
-                          listenable: camera,
-                          builder: (context, _) => Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              _buildPages(context),
-                              if (widget.overlayBuilder case final overlay?)
-                                IgnorePointer(child: overlay(context, camera)),
-                            ],
-                          ),
-                        ),
-                      ),
-                      // Above the pages' gestures: a tap on a strip is only
-                      // for it, at once. Drags from a strip scroll as well.
-                      if (widget.buildStrip case final build?)
+                  child: GestureDetector(
+                    supportedDevices: const {PointerDeviceKind.touch},
+                    onLongPressStart:
+                        widget.onMenu != null &&
+                            widget.input != null &&
+                            (widget.menuOnLongPress?.call() ?? false)
+                        ? _onLongPress
+                        : null,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
                         GestureDetector(
+                          behavior: HitTestBehavior.opaque,
                           supportedDevices: widget.input?.scrollDevices,
                           onScaleStart: _onScaleStart,
                           onScaleUpdate: _onScaleUpdate,
                           onScaleEnd: _onScaleEnd,
+                          onTapUp: widget.onTap == null ? null : _onTapUp,
+                          onDoubleTapDown: (details) {
+                            if (_toolTookGesture || _isPalm) return;
+                            final hit = _hitAt(details.localPosition);
+                            if (hit != null &&
+                                (widget.onDoubleTap?.call(
+                                      hit,
+                                      details.globalPosition,
+                                    ) ??
+                                    false)) {
+                              _taps.spoil();
+                              return;
+                            }
+                            if (details.kind == PointerDeviceKind.touch &&
+                                widget.onFingerDoubleTap != null) {
+                              return; // see [FingerTaps]
+                            }
+                            // A palm that settles looks like a double tap.
+                            if (_penUsed &&
+                                widget.input?.scrollDevices != null) {
+                              return;
+                            }
+                            camera.fitWidth(focal: details.localPosition);
+                          },
+                          onDoubleTap: () {},
                           child: ListenableBuilder(
                             listenable: camera,
                             builder: (context, _) => Stack(
+                              fit: StackFit.expand,
                               children: [
-                                for (final strip in layout.visibleStrips(
-                                  camera.visibleWorld,
-                                ))
-                                  ..._stripAndCorner(
-                                    context,
-                                    strip,
-                                    layout.visibleNotes(camera.visibleWorld),
-                                    build,
+                                _buildPages(context),
+                                if (widget.overlayBuilder case final overlay?)
+                                  IgnorePointer(
+                                    child: overlay(context, camera),
                                   ),
-                                if (widget.buildNoteStrip case final build?)
-                                  ..._noteControls(context, build),
                               ],
                             ),
                           ),
                         ),
-                    ],
+                        // Above the pages' gestures: a tap on a strip is only
+                        // for it, at once. Drags from a strip scroll as well.
+                        if (widget.buildStrip case final build?)
+                          GestureDetector(
+                            supportedDevices: widget.input?.scrollDevices,
+                            onScaleStart: _onScaleStart,
+                            onScaleUpdate: _onScaleUpdate,
+                            onScaleEnd: _onScaleEnd,
+                            child: ListenableBuilder(
+                              listenable: camera,
+                              builder: (context, _) => Stack(
+                                children: [
+                                  for (final strip in layout.visibleStrips(
+                                    camera.visibleWorld,
+                                  ))
+                                    ..._stripAndCorner(
+                                      context,
+                                      strip,
+                                      layout.visibleNotes(camera.visibleWorld),
+                                      build,
+                                    ),
+                                  if (widget.buildNoteStrip case final build?)
+                                    ..._noteControls(context, build),
+                                ],
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),
