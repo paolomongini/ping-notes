@@ -10,7 +10,13 @@ import 'package:ping_notes/pin/app/pin_app.dart';
 import 'package:ping_notes/pin/app/pin_library.dart';
 import 'package:ping_notes/pin/app/pin_notebook_files.dart';
 import 'package:ping_notes/pin/app/pin_sync.dart';
+import 'package:ping_notes/pin/model/manifest.dart';
 import 'package:ping_notes/pin/storage/file_library.dart';
+import 'package:ping_notes/pin/storage/library_folder.dart';
+import 'package:ping_notes/pin/storage/notebook_directory.dart';
+import 'package:ping_notes/pin/storage/outside_files.dart';
+import 'package:ping_notes/pin/storage/ping_file.dart';
+import 'package:ping_notes/pin/sync/sync_head.dart';
 
 /// The `.ping` files of the library.
 final pinFiles = PinFiles();
@@ -30,6 +36,7 @@ class PinFiles extends ChangeNotifier with WidgetsBindingObserver {
   static const _whileOpen = Duration(minutes: 5);
 
   FileLibrary? _library;
+  OutsideFiles? _outside;
   Timer? _next, _ticker;
   StreamSubscription<FileOperation>? _writes;
   Duration _retry = _firstRetry;
@@ -59,6 +66,14 @@ class PinFiles extends ChangeNotifier with WidgetsBindingObserver {
       await library.bringFolders();
       PinLibrary.workDirectory = folders.path;
       _library = library;
+      _outside = OutsideFiles(
+        folders,
+        libraryOf: (files, folders) => FileLibrary(
+          files: files,
+          folders: folders,
+          store: pinNotebookStore,
+        ),
+      );
     } on Object catch (e, st) {
       log.severe('The notebooks stay folders', e, st);
     }
@@ -73,14 +88,126 @@ class PinFiles extends ChangeNotifier with WidgetsBindingObserver {
       soon();
     });
     WidgetsBinding.instance.addObserver(this);
-    _ticker = Timer.periodic(
-      _whileOpen,
-      (_) => unawaited(_library!.writeAll()),
-    );
+    _ticker = Timer.periodic(_whileOpen, (_) => unawaited(_writeAll()));
+    unawaited(_outside!.recover());
     soon(Duration.zero);
   }
 
+  Future<void> _writeAll() async {
+    await _library?.writeAll();
+    await _outside?.writeAll();
+  }
+
+  // ---- Files outside of the library ----
+
+  /// The file of the notebook at [path], if it is not in the library.
+  File? outsideFileOf(String path) => OutsideFiles.isOutside(path)
+      ? _outside?.fileOf(PinNotebookFiles.directoryOf(path))
+      : null;
+
+  /// Files that could not be written where they are.
+  Set<String> get unwritten => _unwritten.keys.toSet();
+  final _unwritten = <String, Directory>{};
+
+  /// The library path of the notebook [file] is, if it has one, and whether
+  /// they say the same.
+  Future<({String path, bool isSame})?> twinOf(File file) async {
+    final library = _library;
+    if (library == null || _pathInLibrary(file) != null) return null;
+    final theirs = await PingFile.readManifest(file);
+    for (final folder in await notebooksUnder(library.folders)) {
+      final Manifest ours;
+      try {
+        ours = await NotebookDirectory(folder).readManifest();
+      } on NotebookFormatException {
+        continue;
+      }
+      if (ours.id != theirs.id) continue;
+      return (
+        path: PinLibrary.relativePath(folder),
+        isSame: sameContent(ours, theirs),
+      );
+    }
+    return null;
+  }
+
+  /// Null if [file] is not one the library shows.
+  String? _pathInLibrary(File file) {
+    final root = p.canonicalize(_library!.files.path);
+    final path = p.canonicalize(file.path);
+    if (!p.isWithin(root, path)) return null;
+    final parts = p.split(p.relative(path, from: root));
+    return parts.any((each) => each.startsWith('.'))
+        ? null
+        : '/${parts.join('/')}';
+  }
+
+  /// Gets the notebook in [file] ready. Returns the library path to show it
+  /// with. Throws if it cannot be read.
+  Future<String> open(File file) async {
+    final library = _library;
+    if (library == null) {
+      throw const FileSystemException('The library cannot be used now');
+    }
+    if (_pathInLibrary(file) case final path?) {
+      if (!PinNotebookFiles.directoryOf(path).existsSync()) await look();
+      if (PinNotebookFiles.directoryOf(path).existsSync()) return path;
+      // It says what is wrong with it.
+      await PingFile.readManifest(file);
+      throw FileSystemException('It is not ready yet: try again', file.path);
+    }
+    return PinLibrary.relativePath(await _outside!.open(file));
+  }
+
+  /// Puts a copy of the notebook at [path], which is outside, in the library.
+  /// Returns its path there.
+  Future<String> addToLibrary(String path) async {
+    final library = _library!;
+    final folder = PinNotebookFiles.directoryOf(path);
+    await (await pinNotebookStore.sessionIfOpen(folder))?.saver.flush();
+    final base = p.basenameWithoutExtension(folder.path);
+    var name = '$base${NotebookDirectory.extension}';
+    for (
+      var n = 2;
+      library.fileAt(name).existsSync() ||
+          PinNotebookFiles.directoryOf('/$name').existsSync();
+      n++
+    ) {
+      name = '$base ($n)${NotebookDirectory.extension}';
+    }
+    await PingFile.write(NotebookDirectory(folder), library.fileAt(name));
+    await look();
+    return '/$name';
+  }
+
+  /// Tries once more to write the [unwritten].
+  void writeAgain() {
+    for (final folder in _unwritten.values.toList()) {
+      unawaited(_writeOutside(folder));
+    }
+  }
+
+  Future<void> _writeOutside(Directory folder) async {
+    final file = _outside!.fileOf(folder)?.path ?? folder.path;
+    var isDone = false;
+    try {
+      isDone = await _outside!.write(folder);
+    } on Object catch (e, st) {
+      log.warning('$file is not written', e, st);
+    }
+    if (isDone) {
+      if (_unwritten.remove(file) != null) notifyListeners();
+    } else {
+      _unwritten[file] = folder;
+      notifyListeners();
+    }
+  }
+
   void _onClosed(Directory folder) {
+    if (_outside!.has(folder)) {
+      unawaited(_writeOutside(folder));
+      return;
+    }
     if (!p.isWithin(_library!.folders.path, folder.path)) return;
     unawaited(
       _library!
@@ -187,7 +314,7 @@ class PinFiles extends ChangeNotifier with WidgetsBindingObserver {
           pinNotebookStore
               .flushAll()
               .catchError((_) {})
-              .then((_) => _library?.writeAll()),
+              .then((_) => _writeAll()),
         );
       case AppLifecycleState.paused ||
           AppLifecycleState.inactive ||
@@ -205,6 +332,8 @@ class PinFiles extends ChangeNotifier with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     PinLibrary.workDirectory = null;
     _library = null;
+    _outside = null;
+    _unwritten.clear();
     _vanished = const [];
   }
 }

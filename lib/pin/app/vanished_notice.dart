@@ -12,6 +12,21 @@ class const VanishedNotice({super.key}) extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: pinFiles,
     builder: (context, _) {
+      if (pinFiles.unwritten.firstOrNull case final file?) {
+        return MaterialBanner(
+          leading: const Icon(Icons.error_outline),
+          content: Text(
+            'Your changes are safe in Ping, but they could not be written in '
+            '$file.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: pinFiles.writeAgain,
+              child: const Text('Try again'),
+            ),
+          ],
+        );
+      }
       final paths = pinFiles.vanished;
       if (paths.isEmpty) return const SizedBox.shrink();
       final names = paths.take(3).map(PinLibrary.displayName).join(', ');

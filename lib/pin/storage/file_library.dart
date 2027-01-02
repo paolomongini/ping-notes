@@ -575,6 +575,32 @@ class FileLibrary {
     onPlaced?.call(null, target);
   }
 
+  /// The folder of the file at [path], which may be anywhere: made from it, or
+  /// with what somebody else wrote in it meanwhile. Throws if it cannot be
+  /// read.
+  Future<Directory> openFile(String path) => _locked(() async {
+    final file = fileAt(path), folder = _folderAt(path);
+    // While it is open here, [write] does this.
+    if (store.isOpen(folder)) return folder;
+    final found = await PingFile.readManifest(file);
+    if (_isThere(folder)) {
+      final place = await _placeOf(folder);
+      if (place?.manifest.id == found.id) {
+        if (!await _write(folder)) {
+          throw PingFileException('$path is still arriving');
+        }
+        return folder;
+      }
+      // That of another notebook which was there. What is in it may be
+      // nowhere else.
+      folder.renameSync(
+        p.join(folders.path, '.before-${PinId.generate('nb')}'),
+      );
+    }
+    await _unpack(file, path, found.id, isCopy: false);
+    return folder;
+  });
+
   /// Brings in what somebody else wrote in [file]. Returns false if it has to
   /// be tried again later: until then [file] must not be written over.
   Future<bool> _takeIn(

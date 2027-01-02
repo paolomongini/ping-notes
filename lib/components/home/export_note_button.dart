@@ -10,6 +10,7 @@ import 'package:ping_notes/data/editor/editor_exporter.dart';
 import 'package:ping_notes/data/file_manager/file_manager.dart';
 import 'package:ping_notes/i18n/strings.g.dart';
 import 'package:ping_notes/pin/app/pin_library.dart';
+import 'package:ping_notes/pin/app/share_notebook.dart';
 
 class ExportNoteButton extends StatefulWidget {
   const new({super.key, required this.selectedFiles});
@@ -81,6 +82,16 @@ class _ExportNoteButtonState extends State<ExportNoteButton> {
 
   @override
   Widget build(BuildContext context) {
+    // Ping: a notebook is given away as its file.
+    if (widget.selectedFiles.isNotEmpty &&
+        widget.selectedFiles.every(PinLibrary.isNotebookPath)) {
+      return IconButton(
+        padding: .zero,
+        tooltip: 'Share',
+        icon: const Icon(Icons.share),
+        onPressed: () => ShareNotebook.share(context, widget.selectedFiles),
+      );
+    }
     return SpeedDial(
       spacing: 3,
       mini: true,
@@ -93,9 +104,9 @@ class _ExportNoteButtonState extends State<ExportNoteButton> {
             ? AdaptiveCircularProgressIndicator.textStyled()
             : IconButton(
                 padding: .zero,
-                // Pin: notebooks cannot be exported yet.
+                // Ping: these are for the notes of Saber.
                 tooltip: _hasPinNotebook
-                    ? 'Ping notebooks cannot be exported yet'
+                    ? 'Share notebooks and Saber notes separately'
                     : t.home.tooltips.exportNote,
                 onPressed: _hasPinNotebook ? null : toggleChildren,
                 icon: const Icon(Icons.share),

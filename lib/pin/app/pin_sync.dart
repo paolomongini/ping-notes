@@ -16,6 +16,7 @@ import 'package:ping_notes/pin/app/pin_files.dart';
 import 'package:ping_notes/pin/app/pin_library.dart';
 import 'package:ping_notes/pin/app/pin_notebook_files.dart';
 import 'package:ping_notes/pin/storage/notebook_directory.dart';
+import 'package:ping_notes/pin/storage/outside_files.dart';
 import 'package:ping_notes/pin/sync/deletions.dart';
 import 'package:ping_notes/pin/sync/library_sync.dart';
 import 'package:ping_notes/pin/sync/nextcloud_remote.dart';
@@ -562,6 +563,8 @@ class PinSync extends ChangeNotifier with WidgetsBindingObserver {
   void _onSaved(Directory root) {
     if (!stows.loggedIn) return;
     final path = PinLibrary.relativePath(root);
+    // Only the library is on the server.
+    if (OutsideFiles.isOutside(path)) return;
     if (_pending.add(path)) notifyListeners();
     if (!_isHeld(path)) _sendSoon(root, _afterSave);
   }

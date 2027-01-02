@@ -29,6 +29,7 @@ import 'package:ping_notes/pages/home/home.dart';
 import 'package:ping_notes/pages/logs.dart';
 import 'package:ping_notes/pages/user/login.dart';
 import 'package:ping_notes/pin/app/old_names.dart';
+import 'package:ping_notes/pin/app/open_file.dart';
 import 'package:ping_notes/pin/app/pin_app.dart';
 import 'package:ping_notes/pin/app/pin_files.dart';
 import 'package:ping_notes/pin/app/pin_sync.dart';
@@ -135,6 +136,13 @@ Future<void> appRunner(List<String> args) async {
   runApp(SentryWidget(child: TranslationProvider(child: const App())));
   pinFiles.begin(); // Pin
   unawaited(pinSync.start()); // Pin
+  // Ping: files clicked on a computer, now and while the app is open.
+  OpenFile.listen((path) => unawaited(OpenFile.open(App._router, path)));
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    for (final path in parsedArgs.rest.where(OpenFile.isNotebook)) {
+      unawaited(OpenFile.open(App._router, path));
+    }
+  });
   if (Platform.isAndroid || Platform.isIOS) {
     // Pin: versions before the sync of notebooks left a task there.
     Workmanager().cancelAll().ignore();
@@ -208,7 +216,11 @@ class const App({super.key}) extends StatefulWidget {
       extension = '.sbn2';
     }
 
-    if (extension == '.sbn' || extension == '.sbn2' || extension == '.sba') {
+    if (OpenFile.isNotebook(filePath)) {
+      await OpenFile.open(_router, filePath); // Ping
+    } else if (extension == '.sbn' ||
+        extension == '.sbn2' ||
+        extension == '.sba') {
       final path = await FileManager.importFile(
         filePath,
         null,

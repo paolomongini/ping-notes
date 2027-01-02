@@ -9,8 +9,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:ping_notes/data/prefs.dart';
 import 'package:ping_notes/pin/app/pin_app.dart';
+import 'package:ping_notes/pin/app/pin_files.dart';
 import 'package:ping_notes/pin/app/pin_library.dart';
+import 'package:ping_notes/pin/app/pin_notebook_files.dart';
 import 'package:ping_notes/pin/app/pin_sync.dart';
+import 'package:ping_notes/pin/app/share_notebook.dart';
 import 'package:ping_notes/pin/app/sync_badge.dart';
 import 'package:ping_notes/pin/editor/ink_controller.dart';
 import 'package:ping_notes/pin/editor/laser.dart';
@@ -58,6 +61,7 @@ import 'package:ping_notes/pin/sidebar/page_commands.dart';
 import 'package:ping_notes/pin/sidebar/pdf_outline.dart';
 import 'package:ping_notes/pin/sidebar/view_position.dart';
 import 'package:ping_notes/pin/storage/notebook_store.dart';
+import 'package:ping_notes/pin/storage/outside_files.dart';
 import 'package:ping_notes/pin/text/pdf_links.dart';
 import 'package:ping_notes/pin/text/pdf_text_cache.dart';
 import 'package:ping_notes/pin/viewport/page_layout.dart';
@@ -314,7 +318,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
       }
       handle.session.busyChecks.add(_isBusy);
       if (widget.past != null) _tools.select(PinTool.hand);
-      if (!widget.preview && widget.past == null) {
+      if (!widget.preview && widget.past == null && !_isOutside) {
         PinLibrary.markRecentlyOpened(widget.path);
       }
       final directory = handle.session.directory;
@@ -1403,6 +1407,20 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
     if (page != null) _showPageOrSheet(page);
   }
 
+  /// Not one of the library: saved in its file, wherever that is.
+  bool get _isOutside => OutsideFiles.isOutside(widget.path);
+
+  Future<void> _addToLibrary() async {
+    if (!mounted) return;
+    await PinNotebookFiles.guarded(context, () async {
+      final path = await pinFiles.addToLibrary(widget.path);
+      if (!mounted) return;
+      _showMessage(
+        'A copy is in your library: ${PinLibrary.displayName(path)}',
+      );
+    });
+  }
+
   /// Opens this notebook full screen (from the preview), where it is shown.
   void _openFull() {
     var page = _pageOnScreen();
@@ -2057,8 +2075,29 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
               onPressed: handle == null ? null : _openFull,
             ),
           if (!widget.preview && widget.past == null) ...[
-            if (handle != null)
+            if (_isOutside)
+              IconButton(
+                tooltip:
+                    'Add to the library (this file is '
+                    '${pinFiles.outsideFileOf(widget.path)?.path})',
+                icon: const Icon(Icons.library_add_outlined),
+                onPressed: handle == null
+                    ? null
+                    : () => unawaited(_addToLibrary()),
+              )
+            else if (handle != null)
               SyncBadge(notebook: handle.notebook, path: widget.path),
+            Builder(
+              builder: (context) => IconButton(
+                tooltip: 'Share',
+                icon: const Icon(Icons.share),
+                onPressed: handle == null
+                    ? null
+                    : () => unawaited(
+                        ShareNotebook.share(context, [widget.path]),
+                      ),
+              ),
+            ),
             IconButton(
               tooltip: 'History',
               icon: const Icon(Icons.history),
