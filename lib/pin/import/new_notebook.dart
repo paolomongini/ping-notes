@@ -66,9 +66,14 @@ Directory uniqueNotebookFolder(Directory parent, String title) {
     final path = p.join(parent.path, name);
     final dir = Directory('$path${NotebookDirectory.extension}');
     final old = Directory('$path${NotebookDirectory.oldExtension}');
-    if (!dir.existsSync() && !old.existsSync()) return dir;
+    if (_isFree(dir) && _isFree(old)) return dir;
   }
 }
+
+/// A file may have the name too.
+bool _isFree(Directory folder) =>
+    FileSystemEntity.typeSync(folder.path, followLinks: false) ==
+    FileSystemEntityType.notFound;
 
 /// A folder name that is valid on every platform Pin runs on: characters
 /// Windows or POSIX forbid become `_`, Windows device names get a suffix,

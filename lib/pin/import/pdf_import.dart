@@ -9,6 +9,7 @@ import 'package:ping_notes/pin/model/pin_id.dart';
 import 'package:ping_notes/pin/paper/paper.dart';
 import 'package:ping_notes/pin/paper/text_grid.dart';
 import 'package:ping_notes/pin/storage/notebook_directory.dart';
+import 'package:ping_notes/pin/storage/ping_file.dart';
 
 /// Reads the size in points of every page of a PDF.
 typedef PdfPageSizeReader = Future<List<PageSize>> Function(File pdf);
@@ -60,9 +61,11 @@ Future<NotebookDirectory> importPdf({
               ),
             ),
         ],
-        settings: paper == null
-            ? const <String, Object?>{}
-            : text.writtenIn(withNotebookPaper(const {}, paper)),
+        settings: {
+          if (paper != null)
+            ...text.writtenIn(withNotebookPaper(const {}, paper)),
+          PingFile.fileNamesKey: {asset: p.basename(pdf.path)},
+        },
       );
     },
   );

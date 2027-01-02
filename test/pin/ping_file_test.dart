@@ -111,7 +111,7 @@ void main() {
 
   group('there and back', () {
     test('everything the notebook uses, and nothing else', () async {
-      expect(await PingFile.write(notebook, file), isEmpty);
+      expect((await PingFile.write(notebook, file)).problems, isEmpty);
       final back = await unpack();
       expect(back.problems, isEmpty);
       final manifest = await notebook.readManifest();
@@ -134,7 +134,7 @@ void main() {
       final source = at('conflict');
       await makeConflictedNotebook(source, title: 'Conflict');
       final from = NotebookDirectory(source);
-      expect(await PingFile.write(from, file), isEmpty);
+      expect((await PingFile.write(from, file)).problems, isEmpty);
       final back = await unpack();
       expect(back.problems, isEmpty);
       final manifest = await from.readManifest();
@@ -234,7 +234,7 @@ void main() {
       notebook.assetFile(image).writeAsBytesSync([5, 5]);
       notebook.assetFile(pdf).deleteSync();
       expect(
-        await PingFile.write(notebook, file),
+        (await PingFile.write(notebook, file)).problems,
         unorderedEquals([image, pdf]),
       );
       final back = await unpack();
@@ -243,7 +243,7 @@ void main() {
       expect(back.notebook.assetsDir.listSync(), isEmpty);
 
       notebook.pageFile(page).deleteSync();
-      expect(await PingFile.write(notebook, file), [page]);
+      expect((await PingFile.write(notebook, file)).problems, [page]);
       expect((await unpack('again')).problems, [page]);
     });
 
@@ -252,7 +252,7 @@ void main() {
       final source = notebook.pageFile(page);
       final text = source.readAsStringSync();
       source.writeAsStringSync(text.substring(0, text.length - 5));
-      expect(await PingFile.write(notebook, file), [page]);
+      expect((await PingFile.write(notebook, file)).problems, [page]);
       expect([
         for (final each in zip()) each.name,
       ], contains('files/Fisica è.pdf'));
@@ -438,5 +438,65 @@ void main() {
       standardElements,
     );
     expect(page.elements, hasLength(2));
+  });
+
+  test('a PDF has the name it was imported with', () async {
+    final before = await notebook.readManifest();
+    final json = before.toJson()
+      ..['settings'] = {
+        PingFile.fileNamesKey: {
+          pdf: 'Lecture 3.pdf',
+          image: r'..\..\LECTURE 3.png',
+        },
+      };
+    await notebook.commit(Manifest.fromJson(json), previous: before);
+    await PingFile.write(notebook, file);
+    final names = [
+      for (final entry in zip())
+        if (entry.name.startsWith('files/')) entry.name,
+    ];
+    expect(names, hasLength(2));
+    expect(names, contains('files/Lecture 3.pdf'));
+    expect(
+      names.every((name) => name.split(RegExp(r'[/\\]')).length == 2),
+      isTrue,
+    );
+  });
+
+  test(
+    'a PDF already checked is still compared with what was written',
+    () async {
+      final first = await PingFile.write(notebook, file);
+      expect(first.assets, {pdf, image});
+      final again = await PingFile.write(notebook, file, checked: first.assets);
+      expect(again.problems, isEmpty);
+      expect((await unpack()).problems, isEmpty);
+    },
+  );
+
+  test('a file that somebody else wrote meanwhile is left alone', () async {
+    await PingFile.write(notebook, file);
+    final stat = file.statSync();
+    file.writeAsStringSync('something else');
+    await expectLater(
+      PingFile.write(
+        notebook,
+        file,
+        replacing: (size: stat.size, modified: stat.modified),
+      ),
+      throwsA(isA<PingFileChangedException>()),
+    );
+    expect(file.readAsStringSync(), 'something else');
+    expectNothingLeft();
+  });
+
+  test('an id that leads out of a folder is refused', () async {
+    final before = await notebook.readManifest();
+    await notebook.commit(before.copyWith(id: '../../x'), previous: before);
+    await PingFile.write(notebook, file).then((_) {}, onError: (_) {});
+    await expectLater(
+      PingFile.readManifest(file),
+      throwsA(anyOf(isA<PingFileException>(), isA<FileSystemException>())),
+    );
   });
 }

@@ -41,6 +41,20 @@ class NewerPingFileException extends PingFileException {
   new(int version) : super('Written by a newer Ping (version $version)');
 }
 
+/// Somebody else wrote the file while it was being written here.
+class PingFileChangedException extends PingFileException {
+  new(String path) : super('$path was changed by somebody else');
+}
+
+/// What [PingFile.write] wrote: [assets] are those in the file and as they
+/// should be, [problems] the pages and assets missing or damaged in the
+/// notebook.
+typedef WrittenFile = ({
+  Manifest manifest,
+  Set<String> assets,
+  List<String> problems,
+});
+
 /// A notebook as one file, `Name.ping`: a zip, so that whoever opens it
 /// without Ping finds its texts, PDFs and images.
 ///
@@ -83,12 +97,27 @@ abstract final class PingFile {
   /// file that is there stays whole until the new one is complete, checked
   /// and on the disk.
   ///
-  /// Returns the pages and assets that are missing or damaged in [notebook]:
-  /// the others are in the file all the same.
-  static Future<List<String>> write(NotebookDirectory notebook, File target) {
+  /// Pages and assets missing or damaged in [notebook] do not stop the others
+  /// from being in the file.
+  ///
+  /// The content of the assets in [checked] is known to be good: hashing them
+  /// is most of the time it takes. [replacing]: the size and time of the file
+  /// that may be replaced; if it is another by then, it is left there and
+  /// [PingFileChangedException] is thrown.
+  static Future<WrittenFile> write(
+    NotebookDirectory notebook,
+    File target, {
+    Set<String> checked = const {},
+    ({int size, DateTime modified})? replacing,
+  }) {
     final from = notebook.root.path, to = target.path;
-    return Isolate.run(() => _write(NotebookDirectory(Directory(from)), to));
+    return Isolate.run(
+      () => _write(NotebookDirectory(Directory(from)), to, checked, replacing),
+    );
   }
+
+  /// The setting of a notebook with what its files were called, by asset.
+  static const fileNamesKey = 'fileNames';
 
   /// Which notebook [file] is, without unpacking it.
   static Future<Manifest> readManifest(File file) {
@@ -113,9 +142,11 @@ abstract final class PingFile {
 
   // ---- Writing ----
 
-  static Future<List<String>> _write(
+  static Future<WrittenFile> _write(
     NotebookDirectory notebook,
     String target,
+    Set<String> checked,
+    ({int size, DateTime modified})? replacing,
   ) async {
     final List<int> manifestBytes;
     final Manifest manifest;
@@ -162,7 +193,7 @@ abstract final class PingFile {
           return isMissing;
         });
 
-        names = _namesFor(assets, manifest.title);
+        names = _namesFor(assets, manifest);
         for (final MapEntry(key: asset, value: name) in names.entries) {
           final input = InputFileStream(notebook.assetFile(asset).path);
           final isStored = _stored.contains(p.extension(asset).substring(1));
@@ -216,14 +247,27 @@ abstract final class PingFile {
           sha256.convert(manifestBytes),
           pages,
           names,
+          checked,
         ),
       );
+      if (replacing != null) {
+        final now = File(target).statSync();
+        if (now.type != FileSystemEntityType.notFound &&
+            (now.size != replacing.size ||
+                now.modified != replacing.modified)) {
+          throw PingFileChangedException(target);
+        }
+      }
       temp.renameSync(target);
+      return (
+        manifest: manifest,
+        assets: assets.difference(problems),
+        problems: problems.toList()..sort(),
+      );
     } catch (_) {
       if (temp.existsSync()) temp.deleteSync();
       rethrow;
     }
-    return problems.toList()..sort();
   }
 
   static Future<List<int>?> _pageBytes(
@@ -256,17 +300,29 @@ abstract final class PingFile {
     }
   }
 
-  /// Names for people: what the files were called is not known.
-  static Map<String, String> _namesFor(Set<String> assets, String title) {
-    final pdfs = assets.where((asset) => asset.endsWith('.pdf')).length;
-    final base = safeFolderName(title);
+  /// Names for people: what the files were called, if it is known.
+  static Map<String, String> _namesFor(Set<String> assets, Manifest manifest) {
+    final known = switch (manifest.settings[fileNamesKey]) {
+      final Json names => names,
+      _ => const <String, Object?>{},
+    };
+    final title = safeFolderName(manifest.title);
     final names = <String, String>{};
-    var pdf = 0, other = 0;
+    // Unzipped, two names that differ in their case may be one file.
+    final taken = <String>{};
+    var images = 0;
     for (final asset in assets) {
       final extension = p.extension(asset);
-      names[asset] = extension == '.pdf'
-          ? '$_assets$base${pdfs > 1 ? ' ${++pdf}' : ''}.pdf'
-          : '${_assets}Image ${++other}$extension';
+      final base = switch (known[asset]) {
+        final String name => safeFolderName(p.basenameWithoutExtension(name)),
+        _ when extension == '.pdf' => title,
+        _ => 'Image ${++images}',
+      };
+      var name = '$base$extension';
+      for (var n = 2; !taken.add(name.toLowerCase()); n++) {
+        name = '$base ($n)$extension';
+      }
+      names[asset] = '$_assets$name';
     }
     return names;
   }
@@ -279,6 +335,7 @@ abstract final class PingFile {
     Digest manifest,
     Map<String, Digest> pages,
     Map<String, String> names,
+    Set<String> checked,
   ) => _reading(path, (zip) {
     void same(String name, Digest expected) {
       if (zip.hashOf(name) != expected) {
@@ -292,6 +349,12 @@ abstract final class PingFile {
     }
     final damaged = <String>[];
     for (final MapEntry(key: asset, value: name) in names.entries) {
+      if (checked.contains(asset)) {
+        if (!zip.isWhole(name, notebook.assetFile(asset).lengthSync())) {
+          throw FileSystemException('Not written as it should be: $name', path);
+        }
+        continue;
+      }
       final hash = zip.hashOf(name);
       if (asset.startsWith('$hash')) continue;
       final source = InputFileStream(notebook.assetFile(asset).path);
@@ -315,7 +378,7 @@ abstract final class PingFile {
     final temp = Directory(
       p.join(p.dirname(to), '.${PinId.generate('new')}$tempFileSuffix'),
     );
-    // Not flushed one by one: [from] is still there.
+    // Flushed: [from] may be written over from here.
     try {
       final notebook = NotebookDirectory(temp);
       notebook.pagesDir.createSync(recursive: true);
@@ -335,7 +398,7 @@ abstract final class PingFile {
           problems.add(file);
           continue;
         }
-        notebook.pageFile(file).writeAsBytesSync(bytes);
+        notebook.pageFile(file).writeAsBytesSync(bytes, flush: true);
       }
       final names = zip.names;
       for (final asset in assets) {
@@ -348,7 +411,7 @@ abstract final class PingFile {
             .any((other) => other != name && zip.extract(other, file, asset));
         if (!isFound) problems.add(asset);
       }
-      notebook.manifestFile.writeAsBytesSync(zip.read(_manifest)!);
+      notebook.manifestFile.writeAsBytesSync(zip.read(_manifest)!, flush: true);
       temp.renameSync(to);
     } catch (_) {
       if (temp.existsSync()) temp.deleteSync(recursive: true);
@@ -419,6 +482,10 @@ class _PingZip {
     _readNames();
     final bytes = read(PingFile._manifest)!;
     manifest = Manifest.decode(bytes);
+    // It becomes the name of a folder.
+    if (!SyncHead.isSafeName(manifest.id)) {
+      throw PingFileException('Bad notebook id: ${manifest.id}');
+    }
     for (final file in manifest.pageFiles) {
       if (!SyncHead.isSafeName(file)) {
         throw PingFileException('Bad file name: $file');
@@ -501,6 +568,15 @@ class _PingZip {
     return isThere ? hash : null;
   }
 
+  /// Whether [name] is [size] long and as it was when it was put in. Much
+  /// faster than [hashOf].
+  bool isWhole(String name, int size) {
+    final crc = _Crc();
+    return _pour(name, crc) &&
+        crc.length == size &&
+        crc.value == _entries['$_prefix$name']!.crc32;
+  }
+
   /// Writes [name] to [file] if its content is that of [asset].
   bool extract(String name, File file, String asset) {
     final handle = file.openSync(mode: FileMode.writeOnly);
@@ -511,6 +587,7 @@ class _PingZip {
         isThere = _pour(name, _WriteAndPass(handle, sink));
       });
       if (!isThere) hash = null;
+      handle.flushSync();
     } on FileSystemException {
       // The disk, and not a damaged zip.
       rethrow;
@@ -551,6 +628,19 @@ class _WriteAndPass implements Sink<List<int>> {
   void add(List<int> data) {
     _file.writeFromSync(data);
     _next.add(data);
+  }
+
+  @override
+  void close() {}
+}
+
+class _Crc implements Sink<List<int>> {
+  var value = 0, length = 0;
+
+  @override
+  void add(List<int> data) {
+    value = getCrc32(data, value);
+    length += data.length;
   }
 
   @override

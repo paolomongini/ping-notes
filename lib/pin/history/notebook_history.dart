@@ -5,6 +5,7 @@ import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
 import 'package:ping_notes/pin/model/manifest.dart';
 import 'package:ping_notes/pin/storage/atomic_file.dart';
+import 'package:ping_notes/pin/storage/file_place.dart';
 import 'package:ping_notes/pin/sync/sync_state.dart';
 
 /// A past state of a notebook: a manifest it had, kept in `history/`.
@@ -213,14 +214,17 @@ class NotebookHistory {
       _pageFiles.remove(point.name);
     }
 
-    // What the last exchange with the server left is where the next merge
-    // starts from.
+    // What the last exchange with the server left, and what was last written to
+    // the file, is where the next merge starts from.
     final Set<String> synced;
     try {
       final state = await SyncState.read(_root);
-      synced = state?.pageFiles ?? const {};
+      final place = await FilePlace.read(_root);
+      synced = {...?state?.pageFiles, ...?place?.manifest.pageFiles};
     } on Object catch (e) {
-      log.warning('Nothing cleaned up: the sync state cannot be read: $e');
+      log.warning(
+        'Nothing cleaned up: where a merge starts from cannot be read: $e',
+      );
       return result;
     }
 
