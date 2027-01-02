@@ -218,7 +218,7 @@ class NotebookHistory {
     final Set<String> synced;
     try {
       final state = await SyncState.read(_root);
-      synced = state?.head.manifest.pageFiles ?? const {};
+      synced = state?.pageFiles ?? const {};
     } on Object catch (e) {
       log.warning('Nothing cleaned up: the sync state cannot be read: $e');
       return result;

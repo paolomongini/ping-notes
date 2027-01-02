@@ -9,12 +9,35 @@ import 'package:ping_notes/pin/sync/sync_head.dart';
 /// The last state this device and the server both had: where a merge starts
 /// from. Kept in the `local/` folder of the notebook, never sent.
 final class SyncState {
-  const new({required this.server, required this.tag, required this.head});
+  const new({
+    required this.server,
+    required this.tag,
+    required this.head,
+    this.before,
+  });
 
   /// Which account it is about: with another one, the two never met.
   final String server;
   final String tag;
   final SyncHead head;
+
+  /// The state before [head] that the server had too: where a merge starts
+  /// from if [head] turns out to be lost.
+  final SyncHead? before;
+
+  /// What the next merge may need.
+  Set<String> get pageFiles => {
+    ...head.manifest.pageFiles,
+    ...?before?.manifest.pageFiles,
+  };
+
+  /// Where to start from to merge [theirs]; null if nothing in common is
+  /// known, and then nothing is deleted.
+  SyncHead? baseFor(SyncHead theirs) {
+    if (theirs.comesFrom(head)) return head;
+    final before = this.before;
+    return before != null && theirs.comesFrom(before) ? before : null;
+  }
 
   static const folderName = 'local';
 
@@ -30,6 +53,9 @@ final class SyncState {
       server: json['server']! as String,
       tag: json['tag']! as String,
       head: SyncHead.fromJson(json['head']! as Json),
+      before: json['before'] == null
+          ? null
+          : SyncHead.fromJson(json['before']! as Json),
     );
   }
 
@@ -39,7 +65,12 @@ final class SyncState {
     await writeFileAtomically(
       file,
       utf8.encode(
-        jsonEncode({'server': server, 'tag': tag, 'head': head.toJson()}),
+        jsonEncode({
+          'server': server,
+          'tag': tag,
+          'head': head.toJson(),
+          'before': ?before?.toJson(),
+        }),
       ),
     );
   }

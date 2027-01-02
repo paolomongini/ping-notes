@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math';
 
 import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
@@ -41,12 +42,16 @@ typedef Exchanged = ({bool sent, bool received, String folder});
 ///
 /// Everything a head names is there before it, here and on the server, so
 /// stopping at any moment leaves both with a whole notebook.
+///
+/// The server is not trusted to refuse one of two heads sent at the same
+/// moment: see [SyncHead.parents].
 class NotebookSync {
   new({
     required this.remote,
     required this.server,
     required this.device,
     this.now = DateTime.now,
+    this.retryDelay = const Duration(milliseconds: 300),
   });
 
   static final log = Logger('NotebookSync');
@@ -59,6 +64,7 @@ class NotebookSync {
   /// The name of this device, shown where two versions are compared.
   final String device;
   final DateTime Function() now;
+  final Duration retryDelay;
 
   /// Transfers at the same time.
   static const _parallel = 4;
@@ -98,12 +104,15 @@ class NotebookSync {
       if (found != null && found.tag != state?.tag) {
         final theirs = _decode(id, found.bytes);
         final ours = session.saver.committed;
-        final wasFolder = state?.head.folder;
+        final base = state?.baseFor(theirs);
+        if (state != null && base != state.head) {
+          log.info('What this device sent of $id was replaced: merged again');
+        }
         if (!sameContent(ours, theirs.manifest)) {
           final taken = await _receive(
             session,
             theirs,
-            state?.head.manifest,
+            base?.manifest,
             canApply,
           );
           if (!taken) {
@@ -114,12 +123,17 @@ class NotebookSync {
         }
         // Moved by both: as the server says.
         folder = threeWay(
-          wasFolder,
+          base?.folder,
           folder,
           theirs.folder,
           onBoth: () => theirs.folder,
         )!;
-        state = SyncState(server: server, tag: found.tag, head: theirs);
+        state = SyncState(
+          server: server,
+          tag: found.tag,
+          head: theirs,
+          before: base,
+        );
         await state.write(root);
       }
 
@@ -131,7 +145,8 @@ class NotebookSync {
         return (sent: sent, received: received, folder: folder);
       }
       try {
-        final head = SyncHead(
+        final head = SyncHead.after(
+          found == null ? null : state?.head,
           manifest: ours,
           device: device,
           time: now().toUtc(),
@@ -139,10 +154,17 @@ class NotebookSync {
         );
         final tag = await _send(session.directory, head, tag: found?.tag);
         sent = true;
-        await SyncState(server: server, tag: tag, head: head).write(root);
+        await SyncState(
+          server: server,
+          tag: tag,
+          head: head,
+          before: found == null ? null : state?.head,
+        ).write(root);
         return (sent: sent, received: received, folder: folder);
       } on RemoteChangedException {
         log.fine('$id changed while sending');
+        // Two that try again together would meet again.
+        await Future<void>.delayed(retryDelay * (1 + Random().nextDouble()));
       }
     }
     throw RemoteChangedException(_head(id));

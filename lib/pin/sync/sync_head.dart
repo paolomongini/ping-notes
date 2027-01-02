@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:ping_notes/pin/elements/pin_element.dart';
 import 'package:ping_notes/pin/merge/three_way.dart';
 import 'package:ping_notes/pin/model/manifest.dart';
+import 'package:ping_notes/pin/model/pin_id.dart';
 
 /// The state of a notebook on the server, `head.json`: its manifest, and what
 /// the other devices need to know about it.
@@ -14,8 +15,54 @@ final class SyncHead {
     required this.manifest,
     required this.device,
     required this.time,
+    required this.id,
+    this.parents = const [],
+    this.generation = 0,
     this.folder = '',
   });
+
+  /// The head that follows [before], or the first one.
+  factory after(
+    SyncHead? before, {
+    required Manifest manifest,
+    required String device,
+    required DateTime time,
+    required String folder,
+  }) => SyncHead(
+    id: PinId.generate('h'),
+    parents: [
+      if (before != null) ...[
+        before.id,
+        ...before.parents.take(maxParents - 1),
+      ],
+    ],
+    generation: before == null ? 0 : before.generation + 1,
+    manifest: manifest,
+    device: device,
+    time: time,
+    folder: folder,
+  );
+
+  /// A name for this state, and those it comes from, the last one first.
+  ///
+  /// A server may take two heads at the same moment although each was only to
+  /// replace the one before (Nextcloud does, now and then): the first is lost
+  /// without a word. Who sent it finds out because the head that is there
+  /// does not come from it.
+  final String id;
+  final List<String> parents;
+
+  /// How many heads came before.
+  final int generation;
+  static const maxParents = 500;
+
+  /// Whether this state was made knowing [other].
+  bool comesFrom(SyncHead other) =>
+      other.id == id ||
+      parents.contains(other.id) ||
+      // Too long ago for the list.
+      parents.length >= maxParents &&
+          generation - other.generation > parents.length;
 
   final Manifest manifest;
 
@@ -27,6 +74,9 @@ final class SyncHead {
   final String folder;
 
   Json toJson() => {
+    'id': id,
+    'parents': parents,
+    'generation': generation,
     'manifest': manifest.toJson(),
     'device': device,
     'time': time.toUtc().toIso8601String(),
@@ -53,6 +103,9 @@ final class SyncHead {
       if (!isSafeName(file)) throw FormatException('Bad file name', file);
     }
     return SyncHead(
+      id: json['id']! as String,
+      parents: (json['parents']! as List<Object?>).cast<String>().toList(),
+      generation: json['generation']! as int,
       manifest: manifest,
       device: json['device']! as String,
       time: DateTime.parse(json['time']! as String).toUtc(),

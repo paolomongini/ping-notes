@@ -39,7 +39,12 @@ class Device {
   late NotebookHandle handle;
   var folder = '';
 
-  late final sync = NotebookSync(remote: remote, server: 'me', device: name);
+  late final sync = NotebookSync(
+    remote: remote,
+    server: 'me',
+    device: name,
+    retryDelay: Duration.zero,
+  );
 
   Future<void> create() async => open(
     await NotebookDirectory.create(
@@ -222,6 +227,60 @@ void main() {
     await linux.exchange();
     expect((await ipad.texts()).keys, {'el_a', 'el_i', 'el_l'});
     expect(await ipad.texts(), await linux.texts());
+  });
+
+  test('the server takes two at the same moment: nothing is lost', () async {
+    await share();
+    for (var round = 0; round < 3; round++) {
+      final old = {...await linux.texts()}.keys.last;
+      await linux.add(text('el_l$round', 'Linux', y: 200));
+      if (round == 2) {
+        // A deletion that is lost on the way is done all the same.
+        linux.handle.notebook.removeElements(linux.page, {old});
+      }
+      await ipad.add(text('el_i$round', 'iPad', y: 100));
+      var once = true;
+      remote.before = (request) async {
+        if (!request.startsWith('replace') || !once) return;
+        once = false;
+        await linux.exchange();
+        remote.careless = true;
+      };
+      await ipad.exchange();
+      remote.before = null;
+      // Linux thinks that what it wrote is there, and it is not.
+      await linux.exchange();
+      await ipad.exchange();
+      expect(await ipad.texts(), await linux.texts());
+      expect(
+        (await ipad.texts()).keys,
+        containsAll(['el_l$round', 'el_i$round']),
+      );
+      if (round == 2) expect((await ipad.texts()).keys, isNot(contains(old)));
+    }
+    expect(ipad.handle.notebook.outline.conflicts, isEmpty);
+  });
+
+  test('away for longer than the list of heads', () {
+    SyncHead head(int generation, List<String> parents) => SyncHead(
+      id: 'h$generation',
+      parents: parents,
+      generation: generation,
+      manifest: ipad.handle.session.saver.committed,
+      device: 'x',
+      time: DateTime.utc(2027),
+    );
+    final now = head(900, [for (var i = 899; i >= 400; i--) 'h$i']);
+    expect(now.comesFrom(head(450, const [])), isTrue);
+    expect(now.comesFrom(head(3, const [])), isTrue);
+    final other = SyncHead(
+      id: 'lost',
+      generation: 899,
+      manifest: now.manifest,
+      device: 'x',
+      time: now.time,
+    );
+    expect(now.comesFrom(other), isFalse);
   });
 
   test('written here while receiving: nothing is lost', () async {

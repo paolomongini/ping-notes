@@ -19,6 +19,10 @@ class MemoryRemote implements RemoteStore {
 
   Future<void> Function(String request)? before;
 
+  /// Takes the next head whatever there is, as Nextcloud does now and then
+  /// with two at the same moment.
+  var careless = false;
+
   Future<T> _request<T>(String name, T Function() run) async {
     await before?.call(name);
     await Future<void>.delayed(Duration.zero);
@@ -59,7 +63,8 @@ class MemoryRemote implements RemoteStore {
     required String? tag,
   }) => _request('replace $path', () {
     final now = files[path]?.$2;
-    if (now?.toString() != tag) throw RemoteChangedException(path);
+    if (now?.toString() != tag && !careless) throw RemoteChangedException(path);
+    careless = false;
     files[path] = (bytes, ++_tags);
     return '$_tags';
   });
