@@ -110,11 +110,17 @@ class NotebookSaver {
   DateTime _committedAt() =>
       _committed.savedAt ?? directory.manifestFile.lastModifiedSync();
 
-  /// Keeps the state about to be replaced if it is the last of its slot.
+  /// Keeps the state about to be replaced by [next] if it is the last of its
+  /// slot, or if it has versions of a page in doubt that [next] has not: they
+  /// may be the only copy of what a device wrote.
   /// A problem here must not stop the new changes from being saved.
-  Future<bool> _keepForHistory(DateTime time) async {
+  Future<bool> _keepForHistory(Manifest next, DateTime time) async {
     try {
-      if (!NotebookHistory.startsNewSlot(_committedAt(), time)) {
+      final versions = {
+        for (final entry in _committed.pages.values) ...?entry.conflict?.files,
+      };
+      if (!NotebookHistory.startsNewSlot(_committedAt(), time) &&
+          next.pageFiles.containsAll(versions)) {
         return false;
       }
       await _keepCommitted();
@@ -160,7 +166,7 @@ class NotebookSaver {
         parentRevisionHash: _committed.revisionHash,
         savedAt: time,
       );
-      kept = await _keepForHistory(time);
+      kept = await _keepForHistory(manifest, time);
       await directory.commit(manifest, previous: _committed);
       _committed = manifest;
       notebook.markSaved(savedPages: pages, savedOutline: outline);

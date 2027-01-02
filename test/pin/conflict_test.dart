@@ -111,6 +111,25 @@ void main() {
       await again.close();
     });
 
+    test('a page in doubt deleted, and back with its versions', () async {
+      final conflict = handle.notebook.outline.conflicts[inDoubt]!;
+      await handle.notebook.deletePages({inDoubt});
+      await handle.flush();
+      await handle.session.saver.tidy();
+      handle.notebook.undo();
+      await handle.flush();
+      await handle.session.saver.tidy();
+      expect(handle.notebook.outline.conflicts[inDoubt], conflict);
+      for (final version in conflict.versions) {
+        final shown = await store.openVersion(root, inDoubt, version);
+        expect(
+          textOf(await shown.notebook.page(inDoubt)),
+          contains(version.device == 'iPad' ? 'Tuesday' : 'Friday'),
+        );
+        await shown.close();
+      }
+    });
+
     test('kept as it is', () async {
       final now = textOf(await handle.notebook.page(inDoubt));
       await handle.session.keepMerged(inDoubt);

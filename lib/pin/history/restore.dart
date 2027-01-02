@@ -124,7 +124,7 @@ extension RestoreFromHistory on NotebookSession {
         ],
         conflicts: {
           for (final MapEntry(:key, :value) in outline.conflicts.entries)
-            if (!removed.contains(key) && (asNew || key != pageId)) key: value,
+            if (!replaced.contains(key)) key: value,
         },
       );
       final id = brought[pageId]!.id;

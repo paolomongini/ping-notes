@@ -8,10 +8,14 @@ class SidewaysSwipe extends StatefulWidget {
     super.key,
     required this.child,
     required this.onSwipe,
+    required this.startsAt,
     required this.enabled,
   });
 
   final Widget child;
+
+  /// Whether a finger that comes down here is free: nothing under it takes it.
+  final bool Function(PointerDownEvent event) startsAt;
 
   /// Asked when the finger comes down and again when it goes up.
   final bool Function() enabled;
@@ -50,7 +54,9 @@ class _SidewaysSwipeState extends State<SidewaysSwipe> {
     onPointerDown: (event) {
       if (event.kind != PointerDeviceKind.touch) return;
       _down.add(event.pointer);
-      _start = _down.length == 1 && widget.enabled() ? event : null;
+      _start = _down.length == 1 && widget.enabled() && widget.startsAt(event)
+          ? event
+          : null;
     },
     onPointerUp: _onUp,
     onPointerCancel: _onUp,

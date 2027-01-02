@@ -647,7 +647,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
     ];
     if (ids.isEmpty) return;
     final id = ids[(ids.indexOf(_doubtOnScreen() ?? '') + 1) % ids.length];
-    _pickedDoubt = id;
+    setState(() => _pickedDoubt = id);
     if (outline.attachmentOf(id) == null) {
       _openPlace((pageId: id, y: 0));
     } else {
@@ -743,6 +743,7 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
       Expanded(
         child: SidewaysSwipe(
           enabled: _canSwipe,
+          startsAt: _isFreeForSwipe,
           onSwipe: _onSwipe,
           child: pages,
         ),
@@ -757,6 +758,19 @@ class _PinNotebookScreenState extends State<PinNotebookScreen>
       !_pen.isNear &&
       _camera.relativeZoom <= 1.02 &&
       _doubtOnScreen() != null;
+
+  /// Fingers scroll with every tool, but they also move the ruler, what is
+  /// picked and the post-its by their sticky side.
+  bool _isFreeForSwipe(PointerDownEvent event) {
+    if (_lasso?.selection != null) return false;
+    if (_input?.movesRuler(event) ?? false) return false;
+    final viewport = _viewportKey.currentState;
+    if (viewport == null) return false;
+    final world = viewport.worldAt(event.position);
+    return !viewport.layout
+        .visibleNotes(_camera.visibleWorld)
+        .any((strip) => strip.rect.inflate(8).contains(world));
+  }
 
   void _onSwipe(int by) {
     if (widget.version case final version?) {
