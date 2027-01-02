@@ -24,6 +24,7 @@ import 'package:ping_notes/data/routes.dart';
 import 'package:ping_notes/i18n/strings.g.dart';
 import 'package:ping_notes/pin/app/merge_notebooks.dart';
 import 'package:ping_notes/pin/app/notebook_paper.dart';
+import 'package:ping_notes/pin/app/pin_notebook_files.dart';
 import 'package:ping_notes/pin/app/trash_screen.dart';
 import 'package:ping_notes/pin/search/library_search_screen.dart'; // Pin
 
@@ -173,7 +174,11 @@ class _BrowsePageState extends State<BrowsePage> {
             },
             renameFolder: (String oldName, String newName) async {
               final oldPath = '${path ?? ''}/$oldName';
-              await FileManager.renameDirectory(oldPath, newName);
+              // Pin: if it is not done, it says why.
+              await PinNotebookFiles.guarded(
+                context,
+                () => FileManager.renameDirectory(oldPath, newName),
+              );
               findChildrenOfPath();
             },
             isFolderEmpty: (String folderName) async {
@@ -185,7 +190,11 @@ class _BrowsePageState extends State<BrowsePage> {
             },
             deleteFolder: (String folderName) async {
               final folderPath = '${path ?? ''}/$folderName';
-              await FileManager.deleteDirectory(folderPath);
+              // Pin: if it is not done, it says why.
+              await PinNotebookFiles.guarded(
+                context,
+                () => FileManager.deleteDirectory(folderPath),
+              );
               findChildrenOfPath();
             },
             folders: [

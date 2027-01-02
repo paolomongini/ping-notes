@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:ping_notes/data/file_manager/file_manager.dart';
@@ -157,6 +158,112 @@ void main() {
     await until(() => pinFiles.unwritten.isEmpty);
     expect(await titleIn(file), 'Not lost');
   }, skip: Platform.isWindows);
+
+  test('what fails is not tried again without a pause', () async {
+    final file = File('${desk.path}/Outside.ping');
+    await write(file, 'Outside');
+    final outside = await pinFiles.open(file);
+    final own = Directory('${library.path}/Own')..createSync();
+    await write(File('${own.path}/Inside.ping'), 'Inside');
+    await pinFiles.look();
+    final failures = <String>[];
+    final listening = Logger.root.onRecord.listen((record) {
+      if (record.message.contains('is not written')) {
+        failures.add(record.message);
+      }
+    });
+    await Process.run('chmod', ['555', desk.path, own.path]);
+    try {
+      await edit(outside, 'Outside 2');
+      await edit('/Own/Inside.ping', 'Inside 2');
+      await until(() => failures.length >= 2);
+      await Future<void>.delayed(const Duration(seconds: 1));
+      expect(failures, hasLength(2));
+    } finally {
+      await Process.run('chmod', ['755', desk.path, own.path]);
+      await listening.cancel();
+    }
+    pinFiles.writeAgain();
+    await untilTitle(file, 'Outside 2');
+    await pinFiles.look();
+    expect(await titleIn(File('${own.path}/Inside.ping')), 'Inside 2');
+    await FileManager.deleteDirectory('/Own');
+  }, skip: Platform.isWindows);
+
+  test('the disk of the file is taken away', () async {
+    final file = File('${desk.path}/Stick.ping');
+    await write(file, 'Stick');
+    final path = await pinFiles.open(file);
+    desk.renameSync('${desk.path}-away');
+    await edit(path, 'Changed');
+    await until(() => pinFiles.unwritten.isNotEmpty);
+    Directory('${desk.path}-away').renameSync(desk.path);
+    pinFiles.writeAgain();
+    await until(() => pinFiles.unwritten.isEmpty);
+    expect(await titleIn(file), 'Changed');
+  });
+
+  test('a file that comes while the library is looked at', () async {
+    final folder = Directory('${library.path}/Late');
+    for (var i = 0; i < 5; i++) {
+      final running = pinFiles.look();
+      await Future<void>.delayed(Duration(milliseconds: i));
+      await write(File('${folder.path}$i.ping'), 'Late');
+      await pinFiles.look();
+      expect(PinNotebookFiles.directoryOf('/Late$i.ping').existsSync(), isTrue);
+      await running;
+      await PinNotebookFiles.delete('/Late$i.ping');
+    }
+  });
+
+  test('a damaged notebook is not added to the library', () async {
+    final file = File('${desk.path}/Holes.ping');
+    await write(file, 'Holes');
+    final path = await pinFiles.open(file);
+    final folder = NotebookDirectory(PinNotebookFiles.directoryOf(path));
+    folder.pagesDir.listSync().single.deleteSync();
+    await expectLater(
+      pinFiles.addToLibrary(path),
+      throwsA(isA<NotWholeException>()),
+    );
+    expect(library.listSync().whereType<File>(), isEmpty);
+  });
+
+  test('a folder with a file that cannot be read is not deleted', () async {
+    final folder = Directory('${library.path}/School')..createSync();
+    await write(File('${folder.path}/Good.ping'), 'Good');
+    final bad = File('${folder.path}/Bad.ping')..writeAsStringSync('no');
+    await expectLater(
+      FileManager.deleteDirectory('/School'),
+      throwsA(isA<FileSystemException>()),
+    );
+    expect(bad.readAsStringSync(), 'no');
+    expect(File('${folder.path}/Good.ping').existsSync(), isTrue);
+
+    bad.deleteSync();
+    await FileManager.deleteDirectory('/School');
+    expect(folder.existsSync(), isFalse);
+    expect(PinNotebookFiles.directoryOf('/School').existsSync(), isFalse);
+    expect(
+      (await PinNotebookFiles.trashed()).map((each) => each.name),
+      contains('Good.ping'),
+    );
+  });
+
+  test('a folder whose files are gone is renamed and deleted', () async {
+    final folder = Directory('${library.path}/Gone')..createSync();
+    await write(File('${folder.path}/Left.ping'), 'Left');
+    await pinFiles.look();
+    folder.deleteSync(recursive: true);
+    await FileManager.renameDirectory('/Gone', 'Kept');
+    expect(
+      PinNotebookFiles.directoryOf('/Kept/Left.ping').existsSync(),
+      isTrue,
+    );
+    expect(PinNotebookFiles.directoryOf('/Gone').existsSync(), isFalse);
+    await FileManager.deleteDirectory('/Kept');
+    expect(PinNotebookFiles.directoryOf('/Kept').existsSync(), isFalse);
+  });
 
   test('after a sudden end, what was saved is written', () async {
     final file = File('${desk.path}/Sudden.ping');

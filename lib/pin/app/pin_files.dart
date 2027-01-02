@@ -33,17 +33,17 @@ class PinFiles extends ChangeNotifier with WidgetsBindingObserver {
   static const _afterChange = Duration(seconds: 1);
   static const _firstRetry = Duration(seconds: 6);
   static const _lastRetry = Duration(minutes: 2);
+  static const _retryOutside = Duration(seconds: 30);
 
   /// How often the file of a notebook that stays open is written.
   static const _whileOpen = Duration(minutes: 5);
 
   FileLibrary? _library;
   OutsideFiles? _outside;
-  Timer? _next, _ticker;
+  Timer? _next, _nextOutside, _ticker;
   StreamSubscription<FileOperation>? _writes;
   Duration _retry = _firstRetry;
-  Future<void>? _running;
-  var _again = false;
+  Future<void>? _running, _following;
 
   /// Library paths of the notebooks whose files vanished together.
   List<String> get vanished => _vanished;
@@ -174,7 +174,11 @@ class PinFiles extends ChangeNotifier with WidgetsBindingObserver {
     final folder = PinNotebookFiles.directoryOf(path);
     await (await pinNotebookStore.sessionIfOpen(folder))?.saver.flush();
     final name = _freeName(p.basenameWithoutExtension(folder.path));
-    await PingFile.write(NotebookDirectory(folder), library.fileAt(name));
+    await PingFile.write(
+      NotebookDirectory(folder),
+      library.fileAt(name),
+      onlyWhole: true,
+    );
     await look();
     return '/$name';
   }
@@ -228,7 +232,8 @@ class PinFiles extends ChangeNotifier with WidgetsBindingObserver {
     final file = _outside!.fileOf(folder)?.path ?? folder.path;
     var isDone = false;
     try {
-      isDone = await _outside!.write(folder);
+      // Twice: somebody may have written something during the first.
+      isDone = await _outside!.write(folder) && await _outside!.write(folder);
     } on Object catch (e, st) {
       log.warning('$file is not written', e, st);
     }
@@ -237,15 +242,26 @@ class PinFiles extends ChangeNotifier with WidgetsBindingObserver {
     } else {
       _unwritten[file] = folder;
       notifyListeners();
+      _nextOutside ??= Timer(_retryOutside, () {
+        _nextOutside = null;
+        writeAgain();
+      });
     }
   }
 
   void _onClosed(Directory folder) {
     if (_outside!.has(folder)) {
+      // It closes what it opened to write it: no reason to write again.
+      if (_outside!.isUsing(folder)) return;
       unawaited(_writeOutside(folder));
       return;
     }
     if (!p.isWithin(_library!.folders.path, folder.path)) return;
+    if (_library!.isUsing(folder)) {
+      // Somebody may have written something and closed it meanwhile.
+      soon(_retry);
+      return;
+    }
     unawaited(
       _library!
           .write(folder)
@@ -270,18 +286,18 @@ class PinFiles extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   /// Makes files and folders the same. Never throws.
+  ///
+  /// Whatever was there when it is called has been seen when it completes: if
+  /// it is already being done, it is done once more.
   Future<void> look() {
     if (_library == null) return Future.value();
     if (_running case final running?) {
-      _again = true;
-      return running;
+      return _following ??= running.then((_) {
+        _following = null;
+        return look();
+      });
     }
-    return _running = _look().whenComplete(() {
-      _running = null;
-      if (!_again) return;
-      _again = false;
-      soon();
-    });
+    return _running = _look().whenComplete(() => _running = null);
   }
 
   Future<void> _look() async {
@@ -363,6 +379,8 @@ class PinFiles extends ChangeNotifier with WidgetsBindingObserver {
   @visibleForTesting
   Future<void> stop() async {
     _next?.cancel();
+    _nextOutside?.cancel();
+    _nextOutside = null;
     _ticker?.cancel();
     await _writes?.cancel();
     pinNotebookStore.onClosed.remove(_onClosed);

@@ -79,8 +79,12 @@ abstract final class PinNotebookFiles {
   static Future<void> _delete(String path) async {
     await _requireClosed(path);
     final dir = directoryOf(path);
-    await pinSync.noteDeleted(dir);
-    if (dir.existsSync()) await _trash.put(dir);
+    // Its file must not be written while the folder goes away.
+    await pinFiles.exclusive(() async {
+      if (pinNotebookStore.isOpen(dir)) throw NotebookInUseException(path);
+      await pinSync.noteDeleted(dir);
+      if (dir.existsSync()) await _trash.put(dir);
+    });
     await pinFiles.deleteFile(path);
     placed(path, null);
   }
@@ -188,9 +192,14 @@ abstract final class PinNotebookFiles {
     String toFolder,
     String name,
   ) async {
-    final target = uniqueNotebookFolder(directoryOf(toFolder), name);
-    await target.parent.create(recursive: true);
-    await directoryOf(path).rename(target.path);
+    final from = directoryOf(path);
+    final target = await pinFiles.exclusive(() async {
+      if (pinNotebookStore.isOpen(from)) throw NotebookInUseException(path);
+      final target = uniqueNotebookFolder(directoryOf(toFolder), name);
+      await target.parent.create(recursive: true);
+      await from.rename(target.path);
+      return target;
+    });
     final targetPath = PinLibrary.relativePath(target);
     placed(path, targetPath);
     return targetPath;

@@ -57,10 +57,7 @@ abstract final class ShareNotebook {
         p.join(folder.path, '$name ($n)${NotebookDirectory.extension}'),
       );
     }
-    final written = await PingFile.write(NotebookDirectory(root), file);
-    if (written.problems.isNotEmpty) {
-      throw const FileSystemException('Some of its pages are damaged');
-    }
+    await PingFile.write(NotebookDirectory(root), file, onlyWhole: true);
     return file;
   }
 }

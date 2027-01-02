@@ -114,7 +114,7 @@ class NotebookStore {
   /// A notebook from a newer Pin opens read-only.
   Future<NotebookHandle> open(Directory root) async {
     final key = p.canonicalize(root.path);
-    final future = _sessions.putIfAbsent(key, () => _load(key));
+    final future = _sessions.putIfAbsent(key, () => _load(root));
     final NotebookSession session;
     try {
       session = await future;
@@ -173,8 +173,12 @@ class NotebookStore {
   bool isOpen(Directory root) =>
       _sessions.containsKey(p.canonicalize(root.path));
 
-  Future<NotebookSession> _load(String key) async {
-    final directory = NotebookDirectory(Directory(key));
+  Future<NotebookSession> _load(Directory root) async {
+    // As it is written, and not as the key: on Windows that is in small
+    // letters, and files are named after the folder.
+    final directory = NotebookDirectory(
+      Directory(p.normalize(p.absolute(root.path))),
+    );
     final original = await directory.readManifest();
     final readOnly = original.isNewerFormat;
 

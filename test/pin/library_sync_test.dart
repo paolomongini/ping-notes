@@ -8,6 +8,7 @@ import 'package:ping_notes/pin/app/old_names.dart';
 import 'package:ping_notes/pin/elements/markdown/markdown_element.dart';
 import 'package:ping_notes/pin/model/geometry.dart';
 import 'package:ping_notes/pin/model/manifest.dart';
+import 'package:ping_notes/pin/storage/file_place.dart';
 import 'package:ping_notes/pin/storage/library_folder.dart';
 import 'package:ping_notes/pin/storage/library_trash.dart';
 import 'package:ping_notes/pin/storage/notebook_directory.dart';
@@ -383,7 +384,10 @@ void main() {
       ipad.at('Notes copy.ping').path,
     ]);
     await ipad.write('Notes copy.ping', 'el_copy');
+    final place = FilePlace.fileIn(ipad.at('Notes copy.ping'))
+      ..writeAsStringSync('its own file');
     await settle();
+    expect(place.readAsStringSync(), 'its own file');
     for (final device in [ipad, linux]) {
       expect(await device.notebooks(), ['Notes copy.ping', 'Notes.ping']);
       expect(await device.texts('Notes.ping'), {'el_a'});

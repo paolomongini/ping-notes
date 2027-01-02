@@ -256,8 +256,9 @@ class PinSync extends ChangeNotifier with WidgetsBindingObserver {
 
   // ---- When ----
 
-  /// Whether the next pass also takes the notebooks that wait to be closed.
-  var _evenOpen = false;
+  /// Whether this pass also takes the notebooks that wait to be closed, and
+  /// whether the next one has to: what is asked during a pass is for the next.
+  var _evenOpen = false, _evenOpenNext = false;
 
   /// Whether the notebook at [path] waits to be closed.
   bool _isHeld(String path) =>
@@ -390,7 +391,7 @@ class PinSync extends ChangeNotifier with WidgetsBindingObserver {
   /// Asked by the user: now, whatever went wrong before, and also what is
   /// open. A pause stays.
   void now() {
-    _evenOpen = true;
+    _evenOpenNext = true;
     _look();
   }
 
@@ -419,6 +420,9 @@ class PinSync extends ChangeNotifier with WidgetsBindingObserver {
     if (!stows.loggedIn) return;
     if (_paused > 0 || isPaused) return;
     LibrarySync? library;
+    _evenOpen = _evenOpenNext;
+    _evenOpenNext = false;
+    var isDone = false;
     _progress = 'Syncing…';
     _failedNow.clear();
     if (!_checked) _set(SyncStatus.working, _progress);
@@ -447,7 +451,7 @@ class PinSync extends ChangeNotifier with WidgetsBindingObserver {
                 !_isHeld(path),
           );
         }
-        _evenOpen = false;
+        isDone = true;
         _status = SyncStatus.idle;
         _message = null;
         notifyListeners();
@@ -473,6 +477,8 @@ class PinSync extends ChangeNotifier with WidgetsBindingObserver {
       _message = messageFor(e);
       notifyListeners();
     } finally {
+      if (!isDone && _evenOpen) _evenOpenNext = true;
+      _evenOpen = false;
       _shown?.cancel();
       _shown = null;
     }
@@ -691,7 +697,7 @@ class PinSync extends ChangeNotifier with WidgetsBindingObserver {
         // The system may stop the app in a moment.
         if (_visible) {
           // Whoever leaves the app may go on elsewhere.
-          _evenOpen = true;
+          _evenOpenNext = true;
           unawaited(pinNotebookStore.flushAll().then((_) => soon()));
         }
         _visible = false;

@@ -211,7 +211,11 @@ class _MoveNoteDialogState extends State<_MoveNoteDialog> {
                     },
                     renameFolder: (String oldName, String newName) async {
                       final oldPath = '$currentFolder$oldName';
-                      await FileManager.renameDirectory(oldPath, newName);
+                      // Pin: if it is not done, it says why.
+                      await PinNotebookFiles.guarded(
+                        context,
+                        () => FileManager.renameDirectory(oldPath, newName),
+                      );
                       findChildrenOfCurrentFolder();
                     },
                     isFolderEmpty: (String folderName) async {
@@ -223,7 +227,11 @@ class _MoveNoteDialogState extends State<_MoveNoteDialog> {
                     },
                     deleteFolder: (String folderName) async {
                       final folderPath = '$currentFolder$folderName';
-                      await FileManager.deleteDirectory(folderPath);
+                      // Pin: if it is not done, it says why.
+                      await PinNotebookFiles.guarded(
+                        context,
+                        () => FileManager.deleteDirectory(folderPath),
+                      );
                       findChildrenOfCurrentFolder();
                     },
                     folders: [

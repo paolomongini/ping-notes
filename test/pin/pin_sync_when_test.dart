@@ -159,6 +159,15 @@ void main() {
     await until(() => isSent('asked for'));
     await until(() => pinSync.markOf('/When.ping')!.mark == SyncMark.synced);
 
+    // Also if a pass that leaves it out is already going on.
+    handle!.notebook.addElements(page, [text('el_d', 'asked during a pass')]);
+    await until(() => !handle!.notebook.hasUnsavedChanges);
+    unawaited(pinSync.run());
+    await turns(1);
+    pinSync.now();
+    await until(() => isSent('asked during a pass'));
+    await until(() => pinSync.markOf('/When.ping')!.mark == SyncMark.synced);
+
     // A pause holds everything, also what is closed.
     await tester.tap(find.text('While I write'));
     await turns();

@@ -6,6 +6,7 @@ import 'package:path/path.dart' as p;
 import 'package:ping_notes/pin/import/new_notebook.dart';
 import 'package:ping_notes/pin/model/manifest.dart';
 import 'package:ping_notes/pin/model/pin_id.dart';
+import 'package:ping_notes/pin/storage/file_place.dart';
 import 'package:ping_notes/pin/storage/library_folder.dart';
 import 'package:ping_notes/pin/storage/library_trash.dart';
 import 'package:ping_notes/pin/storage/notebook_directory.dart';
@@ -433,7 +434,14 @@ class LibrarySync {
           if (manifest.id != id || manifest.isNewerFormat) return;
           // First what ties it to the original: without it nothing is lost.
           final local = Directory(p.join(root.path, SyncState.folderName));
-          if (local.existsSync()) await local.delete(recursive: true);
+          // But not what ties it to its own `.ping` file.
+          final place = p.basename(FilePlace.fileIn(root).path);
+          if (local.existsSync()) {
+            for (final each in local.listSync(followLinks: false)) {
+              if (p.basename(each.path) == place) continue;
+              await each.delete(recursive: true);
+            }
+          }
           await directory.commit(
             manifest.copyWith(
               id: PinId.notebook(),

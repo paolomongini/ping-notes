@@ -317,6 +317,45 @@ void main() {
     expect(kept.readAsBytesSync(), broken);
   });
 
+  for (final isGone in [true, false]) {
+    test('a page lost here is taken back from the file ($isGone)', () async {
+      await look();
+      final folder = folderOf('Fisica.ping');
+      final notebook = NotebookDirectory(folder);
+      final manifest = await notebook.readManifest();
+      final page = notebook.pageFile(manifest.pages.values.single.file);
+      isGone ? page.deleteSync() : page.writeAsStringSync('{');
+      final handle = await store.open(folder);
+      handle.notebook.rename('Other');
+      await handle.close();
+      expect(await folders.write(folder), isTrue);
+      expect(await textsInFile(), {'a': 'one', 'b': 'two'});
+      expect((await PingFile.readManifest(file)).title, 'Other');
+      expect(await textsIn(notebook), {'a': 'one', 'b': 'two'});
+    });
+  }
+
+  test('while the disk is not there, it is not written', () async {
+    await look();
+    final folder = folderOf('Fisica.ping');
+    expect(await folders.write(folder), isTrue);
+    await edit(folder, {'a': 'changed'});
+    library.renameSync('${library.path}-away');
+    expect(await folders.write(folder), isFalse);
+    Directory('${library.path}-away').renameSync(library.path);
+    expect(await folders.write(folder), isTrue);
+    expect(await textsInFile(), {'a': 'changed'});
+  });
+
+  test('with a name as long as it can be', () async {
+    file = file.renameSync(p.join(library.path, '${'記' * 83}.ping'));
+    await look();
+    final folder = folderOf(p.basename(file.path));
+    await edit(folder, {'a': 'changed'});
+    expect(await folders.write(folder), isTrue);
+    expect(await textsInFile(), {'a': 'changed'});
+  }, skip: !Platform.isLinux);
+
   test('a file that is no notebook is left alone', () async {
     final other = at('Other.ping')..writeAsStringSync('hello');
     await look();

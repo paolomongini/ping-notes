@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
+import 'package:ping_notes/pin/import/new_notebook.dart';
 import 'package:ping_notes/pin/merge/notebook_merge.dart';
 import 'package:ping_notes/pin/model/manifest.dart';
 import 'package:ping_notes/pin/model/pin_id.dart';
@@ -706,9 +707,39 @@ class FileLibrary {
     }
   }
 
+  /// Takes back from [file] the pages and assets in [names] that are missing or
+  /// damaged in [to].
+  Future<void> _mend(
+    NotebookDirectory to,
+    File file,
+    List<String> names,
+  ) async {
+    final temp = _temporary();
+    try {
+      // Only what is as its name says is unpacked.
+      final (:notebook, problems: _) = await PingFile.unpack(file, temp);
+      for (final name in names) {
+        for (final (source, target) in [
+          (notebook.pageFile(name), to.pageFile(name)),
+          (notebook.assetFile(name), to.assetFile(name)),
+        ]) {
+          if (!source.existsSync()) continue;
+          await target.parent.create();
+          await source.rename(target.path);
+          log.warning('$name was damaged: it is back from ${file.path}');
+        }
+      }
+    } on PingFileException catch (e) {
+      log.warning('${file.path} cannot be read', e);
+      await _keepCopy(file);
+    } finally {
+      if (temp.existsSync()) await temp.delete(recursive: true);
+    }
+  }
+
   Future<void> _keepCopy(File file) async {
     await damaged.create(recursive: true);
-    final name = p.basenameWithoutExtension(file.path);
+    final name = safeFolderName(p.basenameWithoutExtension(file.path));
     final time = now().toIso8601String().replaceAll(RegExp('[:.]'), '-');
     final copy = p.join(damaged.path, '$name $time${p.extension(file.path)}');
     await file.copy(copy);
@@ -735,11 +766,23 @@ class FileLibrary {
   /// is still arriving, or it is another notebook.
   Future<bool> write(Directory folder) => _locked(() => _write(folder));
 
+  final _inUse = <String>{};
+
+  /// Whether the notebook in [folder] is open here, to write its file or to
+  /// read it. When this closes it, nobody has finished working on it.
+  bool isUsing(Directory folder) =>
+      _inUse.contains(p.canonicalize(folder.path));
+
   Future<bool> _write(Directory folder) async {
     folder = _folderAt(_pathOf(folder));
     final ours = await _manifestOf(folder);
     // Moved or deleted meanwhile, or damaged.
-    if (ours == null || !files.existsSync()) return true;
+    if (ours == null) return true;
+    if (!files.existsSync()) {
+      // A disk that is not connected.
+      final place = await _placeOf(folder);
+      return place != null && !_isChanged(ours, place);
+    }
     await _follow(folder);
     final path = _pathOf(folder);
     final file = fileAt(path);
@@ -751,8 +794,11 @@ class FileLibrary {
       if (isThere && place.isAsLeft(file.statSync())) return true;
     }
 
-    final handle = await store.open(folder);
+    final key = p.canonicalize(folder.path);
+    _inUse.add(key);
+    NotebookHandle? handle;
     try {
+      handle = await store.open(folder);
       final session = handle.session;
       await session.saver.flush();
       if (isThere) {
@@ -781,7 +827,7 @@ class FileLibrary {
       final history = session.directory.history..viewers += 1;
       try {
         final before = file.existsSync() ? file.statSync() : null;
-        final written = await PingFile.write(
+        Future<WrittenFile> put({required bool onlyWhole}) => PingFile.write(
           session.directory,
           file,
           checked: place?.checked ?? const {},
@@ -789,7 +835,16 @@ class FileLibrary {
           replacing: before == null
               ? null
               : (size: before.size, modified: before.modified),
+          onlyWhole: onlyWhole,
         );
+        WrittenFile written;
+        try {
+          written = await put(onlyWhole: before != null);
+        } on NotWholeException catch (e) {
+          // The file may be the only one that still has them.
+          await _mend(session.directory, file, e.problems);
+          written = await put(onlyWhole: false);
+        }
         if (written.problems.isNotEmpty) {
           log.warning('In ${file.path} are missing: ${written.problems}');
         }
@@ -811,7 +866,11 @@ class FileLibrary {
         history.viewers--;
       }
     } finally {
-      await handle.close();
+      try {
+        await handle?.close();
+      } finally {
+        _inUse.remove(key);
+      }
     }
   }
 }

@@ -503,13 +503,20 @@ class FileManager {
     directoryPath = _sanitisePath(directoryPath);
 
     final directory = Directory(documentsDirectory + directoryPath);
-    if (!directory.existsSync()) return;
+    // Pin: one whose files are not written, or are gone, is only there.
+    final notebooksHere = PinNotebookFiles.directoryOf(directoryPath);
+    if (!directory.existsSync() && !notebooksHere.existsSync()) return;
 
     /// recursively find children of [directory] for [_renameReferences]
-    final List<String> children = [];
-    await for (final entity in directory.list(recursive: true)) {
-      if (entity is File) {
-        children.add(entity.path.substring(directory.path.length));
+    final children = <String>{
+      for (final notebook in await notebooksUnder(notebooksHere)) // Pin
+        PinLibrary.relativePath(notebook).substring(directoryPath.length),
+    };
+    if (directory.existsSync()) {
+      await for (final entity in directory.list(recursive: true)) {
+        if (entity is File) {
+          children.add(entity.path.substring(directory.path.length));
+        }
       }
     }
 
@@ -519,8 +526,10 @@ class FileManager {
     // Pin: nothing may be written in the notebooks inside meanwhile.
     await pinSync.pausedWhile(
       () => pinFiles.exclusive(() async {
-        await directory.rename(documentsDirectory + newPath);
-        final notebooks = PinNotebookFiles.directoryOf(directoryPath);
+        if (directory.existsSync()) {
+          await directory.rename(documentsDirectory + newPath);
+        }
+        final notebooks = notebooksHere;
         final target = PinNotebookFiles.directoryOf(newPath);
         if (PinLibrary.workDirectory != null &&
             notebooks.existsSync() &&
@@ -544,16 +553,29 @@ class FileManager {
     directoryPath = _sanitisePath(directoryPath);
 
     final directory = Directory(documentsDirectory + directoryPath);
-    if (!directory.existsSync()) return;
+    // Pin: one whose files are not written, or are gone, is only there.
+    final notebooksHere = PinNotebookFiles.directoryOf(directoryPath);
+    if (!directory.existsSync() && !notebooksHere.existsSync()) return;
 
     if (recursive) {
       // Pin: notebooks are deleted whole, and on the server too.
       await pinFiles.look();
+      _requireNoOtherNotebooks(directory, besides: notebooksHere);
       for (final notebook in await notebooksUnder(
         PinNotebookFiles.directoryOf(directoryPath),
       )) {
         await PinNotebookFiles.delete(PinLibrary.relativePath(notebook));
       }
+      // Pin: a file that came meanwhile.
+      _requireNoOtherNotebooks(directory, besides: notebooksHere);
+      if (PinLibrary.workDirectory != null &&
+          notebooksHere.existsSync() &&
+          notebooksHere
+              .listSync(recursive: true, followLinks: false)
+              .every((each) => each is Directory)) {
+        await notebooksHere.delete(recursive: true);
+      }
+      if (!directory.existsSync()) return;
       // Pin: notes go to the trash too.
       for (final entity in await directory.list(recursive: true).toList()) {
         if (entity is! File) continue;
@@ -575,6 +597,26 @@ class FileManager {
     }
 
     await directory.delete(recursive: recursive);
+  }
+
+  /// Pin: throws if in [folder] there is a `.ping` that is not worked on in
+  /// [besides]: damaged, of a newer Ping, still arriving. It is in no other
+  /// place, and would not go to the trash.
+  static void _requireNoOtherNotebooks(
+    Directory folder, {
+    required Directory besides,
+  }) {
+    if (PinLibrary.workDirectory == null || !folder.existsSync()) return;
+    for (final each in folder.listSync(recursive: true, followLinks: false)) {
+      if (!NotebookDirectory.isNotebook(each.path)) continue;
+      final path = p.relative(each.path, from: folder.path);
+      if (Directory(p.join(besides.path, path)).existsSync()) continue;
+      throw FileSystemException(
+        'Ping cannot read "${p.basename(each.path)}" and has no copy of it: '
+        'move it or delete it first',
+        each.path,
+      );
+    }
   }
 
   /// Gets the children of a directory, separated into

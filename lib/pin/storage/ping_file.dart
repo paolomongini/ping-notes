@@ -46,6 +46,15 @@ class PingFileChangedException extends PingFileException {
   new(String path) : super('$path was changed by somebody else');
 }
 
+/// Pages or assets of the notebook are missing or damaged, and it was to be
+/// written only whole.
+class NotWholeException extends PingFileException {
+  new(this.problems) : super('Some of its pages or files are damaged');
+
+  /// The names of those pages and assets.
+  final List<String> problems;
+}
+
 /// What [PingFile.write] wrote: [assets] are those in the file and as they
 /// should be, [problems] the pages and assets missing or damaged in the
 /// notebook.
@@ -98,7 +107,8 @@ abstract final class PingFile {
   /// and on the disk.
   ///
   /// Pages and assets missing or damaged in [notebook] do not stop the others
-  /// from being in the file.
+  /// from being in the file. With [onlyWhole] they do: [NotWholeException] is
+  /// thrown, and [target] stays as it is.
   ///
   /// The content of the assets in [checked] is known to be good: hashing them
   /// is most of the time it takes. [replacing]: the size and time of the file
@@ -109,10 +119,17 @@ abstract final class PingFile {
     File target, {
     Set<String> checked = const {},
     ({int size, DateTime modified})? replacing,
+    bool onlyWhole = false,
   }) {
     final from = notebook.root.path, to = target.path;
     return Isolate.run(
-      () => _write(NotebookDirectory(Directory(from)), to, checked, replacing),
+      () => _write(
+        NotebookDirectory(Directory(from)),
+        to,
+        checked,
+        replacing,
+        onlyWhole: onlyWhole,
+      ),
     );
   }
 
@@ -146,8 +163,9 @@ abstract final class PingFile {
     NotebookDirectory notebook,
     String target,
     Set<String> checked,
-    ({int size, DateTime modified})? replacing,
-  ) async {
+    ({int size, DateTime modified})? replacing, {
+    required bool onlyWhole,
+  }) async {
     final List<int> manifestBytes;
     final Manifest manifest;
     try {
@@ -162,7 +180,8 @@ abstract final class PingFile {
     final temp = File(
       p.join(
         p.dirname(target),
-        '.${p.basename(target)}.${PinId.generate('w')}$tempFileSuffix',
+        // Without the name of the file, which may be as long as it can be.
+        '.${PinId.generate('w')}$tempFileSuffix',
       ),
     );
     try {
@@ -250,6 +269,9 @@ abstract final class PingFile {
           checked,
         ),
       );
+      if (onlyWhole && problems.isNotEmpty) {
+        throw NotWholeException(problems.toList()..sort());
+      }
       if (replacing != null) {
         final now = File(target).statSync();
         if (now.type != FileSystemEntityType.notFound &&

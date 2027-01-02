@@ -69,6 +69,10 @@ class OutsideFiles {
   Future<bool> write(Directory folder) async =>
       await _libraryFor(folder)?.write(folder) ?? true;
 
+  /// See [FileLibrary.isUsing].
+  bool isUsing(Directory folder) =>
+      _libraryFor(folder)?.isUsing(folder) ?? false;
+
   /// Writes the files of those in use that changed.
   Future<void> writeAll() async {
     for (final library in _libraries.values.toList()) {
