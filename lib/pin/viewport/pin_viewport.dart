@@ -6,6 +6,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:saber/pin/editor/tap_gestures.dart';
 import 'package:saber/pin/model/manifest.dart';
 import 'package:saber/pin/model/open_notebook.dart';
 import 'package:saber/pin/sheets/sheet_strip_view.dart';
@@ -66,6 +67,8 @@ class PinViewport extends StatefulWidget {
     this.overlayBuilder,
     this.onTap,
     this.onDoubleTap,
+    this.onFingerDoubleTap,
+    this.takesTouch,
     this.onWheel,
     this.cursorAt,
     this.sheets,
@@ -115,6 +118,13 @@ class PinViewport extends StatefulWidget {
   /// Two taps by a device that scrolls; whether the tool has used them. If
   /// not, they fit the page to the width.
   final bool Function(PageHit hit, Offset global)? onDoubleTap;
+
+  /// Two quick taps of one or more fingers, unless [onDoubleTap] took them;
+  /// where they were, in the view. Without it one finger fits the width.
+  final void Function(int fingers, Offset at)? onFingerDoubleTap;
+
+  /// Whether something above the pages takes this touch.
+  final bool Function(PointerDownEvent event)? takesTouch;
 
   /// The wheel at a point of the view, before it scrolls or zooms; whether
   /// something there has used it.
@@ -214,6 +224,7 @@ class PinViewportState extends State<PinViewport>
     _inertia.dispose();
     _afterPen?.cancel();
     _landing?.cancel();
+    _taps.dispose();
     if (widget.camera == null) camera.dispose();
     super.dispose();
   }
@@ -274,6 +285,13 @@ class PinViewportState extends State<PinViewport>
   Timer? _landing;
   static const _landingTime = Duration(milliseconds: 500);
 
+  late final _taps = FingerTaps(
+    onDoubleTap: (fingers, at) {
+      if (_isPalm || _toolTookGesture) return;
+      widget.onFingerDoubleTap?.call(fingers, at);
+    },
+  );
+
   static bool _isPen(PointerEvent event) =>
       event.kind == PointerDeviceKind.stylus ||
       event.kind == PointerDeviceKind.invertedStylus;
@@ -284,6 +302,7 @@ class PinViewportState extends State<PinViewport>
       if (widget.input?.scrollDevices?.contains(event.kind) ?? true) return;
       _pen = event.pointer;
       _penUsed = true;
+      _taps.spoil();
       if (_touches.isEmpty) return;
       _isPalm = true;
       if (_beforeTouch case (:final origin, :final scale)?) {
@@ -299,10 +318,17 @@ class PinViewportState extends State<PinViewport>
       }
       _touches.add(event.pointer);
       if (_pen != null || (_afterPen?.isActive ?? false)) _isPalm = true;
+      _taps.down(
+        event,
+        counts:
+            !(widget.takesTouch?.call(event) ?? false) &&
+            !_onSheetControl(camera.toWorld(event.localPosition)),
+      );
     }
   }
 
   void _watchPalmUp(PointerEvent event) {
+    _taps.up(event);
     _touches.remove(event.pointer);
     if (event.pointer != _pen) return;
     _pen = null;
@@ -403,6 +429,7 @@ class PinViewportState extends State<PinViewport>
       : _rightCorner(note.note);
 
   void _onPointerMove(PointerMoveEvent event) {
+    _taps.move(event);
     final slot = _toolSlot;
     if (event.pointer != _toolPointer || slot == null) return;
     if ((event.localPosition - _toolStart).distance >= 8) _toolMoved = true;
@@ -453,6 +480,7 @@ class PinViewportState extends State<PinViewport>
 
   void _onTapUp(TapUpDetails details) {
     if (_toolTookGesture || _isPalm) return;
+    if (details.kind == PointerDeviceKind.touch && _taps.fingers > 1) return;
     final hit = _hitAt(details.localPosition);
     if (hit != null) widget.onTap?.call(hit, details.globalPosition);
   }
@@ -594,7 +622,12 @@ class PinViewportState extends State<PinViewport>
                                       details.globalPosition,
                                     ) ??
                                     false)) {
+                              _taps.spoil();
                               return;
+                            }
+                            if (details.kind == PointerDeviceKind.touch &&
+                                widget.onFingerDoubleTap != null) {
+                              return; // see [FingerTaps]
                             }
                             // A palm that settles looks like a double tap.
                             if (_penUsed &&

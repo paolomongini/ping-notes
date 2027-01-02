@@ -18,6 +18,7 @@ import 'package:saber/pin/editor/markdown_editing.dart';
 import 'package:saber/pin/editor/number_panel.dart';
 import 'package:saber/pin/editor/pin_toolbar.dart';
 import 'package:saber/pin/editor/pin_tools.dart';
+import 'package:saber/pin/editor/tap_gestures.dart';
 import 'package:saber/pin/editor/text_selection_controller.dart';
 import 'package:saber/pin/editor/text_selection_overlay.dart';
 import 'package:saber/pin/editor/tool_input.dart';
@@ -1260,6 +1261,57 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
     return true;
   }
 
+  /// Does what the settings say.
+  void _onFingerDoubleTap(int fingers, Offset at) {
+    final action = switch (fingers) {
+      1 => stows.pinDoubleTap.value,
+      2 => stows.pinTwoFingerDoubleTap.value,
+      _ => TapAction.nothing,
+    };
+    final history = _handle?.notebook.history;
+    switch (action) {
+      case TapAction.nothing:
+        break;
+      case TapAction.undo:
+        if (!(history?.canUndo ?? false)) return;
+        _undo();
+        _showGesture(action);
+      case TapAction.redo:
+        if (!(history?.canRedo ?? false)) return;
+        _redo();
+        _showGesture(action);
+      case TapAction.fitWidth:
+        _camera.fitWidth(focal: at);
+      case TapAction.eraser:
+        _tools.select(
+          _tools.tool == PinTool.eraser ? _tools.lastPen : PinTool.eraser,
+        );
+    }
+  }
+
+  /// So that nothing changes without being noticed.
+  void _showGesture(TapAction action) => ScaffoldMessenger.of(context)
+    ..removeCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        behavior: SnackBarBehavior.floating,
+        width: 140,
+        duration: const Duration(milliseconds: 900),
+        content: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              action.icon,
+              size: 18,
+              color: ColorScheme.of(context).onInverseSurface,
+            ),
+            const SizedBox(width: 8),
+            Text(action.label),
+          ],
+        ),
+      ),
+    );
+
   /// Types the angle of the ruler or the radius of the protractor; [box] is
   /// where it is written, on the pages.
   Future<void> _typeMeasure(Rect box) async {
@@ -1595,6 +1647,11 @@ class _PinNotebookScreenState extends State<PinNotebookScreen> {
                             ),
                         onTap: (hit, global) => unawaited(_onTap(hit, global)),
                         onDoubleTap: _onDoubleTap,
+                        onFingerDoubleTap: widget.preview
+                            ? null
+                            : _onFingerDoubleTap,
+                        takesTouch: (event) =>
+                            _input?.movesRuler(event) ?? false,
                         cursorAt: _cursorAt,
                         overlayBuilder: (context, camera) => Stack(
                           fit: StackFit.expand,

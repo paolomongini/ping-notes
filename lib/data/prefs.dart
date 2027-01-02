@@ -14,6 +14,7 @@ import 'package:saber/data/quota.dart';
 import 'package:saber/data/sentry/sentry_consent.dart';
 import 'package:saber/data/tools/highlighter.dart';
 import 'package:saber/data/tools/pen.dart';
+import 'package:saber/pin/editor/tap_gestures.dart';
 import 'package:sbn/canvas_background_pattern.dart';
 import 'package:sbn/tool_id.dart';
 import 'package:stow/stow.dart';
@@ -496,6 +497,20 @@ class Stows {
   final pinHighlighterSnapsToText = PlainStow(
     'pinHighlighterSnapsToText',
     false,
+    volatile: !_isOnMainIsolate,
+  );
+
+  // Pin: what a double tap on the pages does, with one or two fingers.
+  final pinDoubleTap = PlainStow(
+    'pinDoubleTap',
+    TapAction.undo,
+    codec: const EnumCodec(TapAction.values),
+    volatile: !_isOnMainIsolate,
+  );
+  final pinTwoFingerDoubleTap = PlainStow(
+    'pinTwoFingerDoubleTap',
+    TapAction.redo,
+    codec: const EnumCodec(TapAction.values),
     volatile: !_isOnMainIsolate,
   );
 
