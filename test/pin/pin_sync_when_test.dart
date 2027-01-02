@@ -16,6 +16,7 @@ import 'package:ping_notes/pin/elements/markdown/markdown_element.dart';
 import 'package:ping_notes/pin/model/geometry.dart';
 import 'package:ping_notes/pin/storage/notebook_directory.dart';
 import 'package:ping_notes/pin/storage/notebook_store.dart';
+import 'package:ping_notes/pin/sync/sync_mode.dart';
 
 import '../utils/fake_nextcloud.dart';
 import '../utils/test_mock_channel_handlers.dart';
@@ -97,6 +98,13 @@ void main() {
       expect(done(), isTrue);
     }
 
+    SyncMode shownMode() => tester
+        .widget<SegmentedButton<SyncMode>>(
+          find.byType(SegmentedButton<SyncMode>),
+        )
+        .selected
+        .single;
+
     bool isSent(String text) => server.files.entries.any(
       (file) =>
           file.key.endsWith('.json.gz') &&
@@ -112,8 +120,10 @@ void main() {
     // Closed first: then it is sent.
     await tester.longPress(find.byType(SyncingButton));
     await turns();
+    expect(shownMode(), SyncMode.live);
     await tester.tap(find.text('When I close'));
     await turns();
+    expect(shownMode(), SyncMode.onClose);
     NotebookHandle? handle;
     unawaited(
       pinNotebookStore.open(at('/When.ping')).then((it) => handle = it),
@@ -152,10 +162,12 @@ void main() {
     // A pause holds everything, also what is closed.
     await tester.tap(find.text('While I write'));
     await turns();
+    expect(shownMode(), SyncMode.live);
     await tester.tap(find.text('Pause'));
     await turns();
     await tester.tap(find.text('1 hour'));
     await turns();
+    expect(find.text('Pause'), findsNothing);
     expect(find.textContaining('Paused until'), findsOneWidget);
     expect(pinSync.status, SyncStatus.paused);
     handle!.notebook.addElements(page, [text('el_c', 'in the pause')]);
@@ -168,6 +180,8 @@ void main() {
     expect(pinSync.markOf('/When.ping')!.mark, SyncMark.held);
     expect(find.textContaining('Waiting'), findsOneWidget);
     await tester.tap(find.text('Resume'));
+    await turns();
+    expect(find.text('Pause'), findsOneWidget);
     await until(() => isSent('in the pause'));
     await until(() => pinSync.status == SyncStatus.idle);
 

@@ -26,7 +26,8 @@ class const _SyncPanel() extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _header(context),
-            if (pinSync.status != SyncStatus.off) const _When(),
+            if (pinSync.status != SyncStatus.off)
+              _When(mode: stows.pinSyncMode.value, isPaused: pinSync.isPaused),
             const Divider(height: 1),
             Flexible(
               child: ListView(
@@ -70,9 +71,14 @@ class const _SyncPanel() extends StatelessWidget {
           const SizedBox(width: 16),
           Expanded(child: Text(text, style: TextTheme.of(context).titleMedium)),
           if (pinSync.isPaused && pinSync.status != SyncStatus.off)
-            TextButton(onPressed: pinSync.resume, child: const Text('Resume'))
+            OutlinedButton(
+              style: _readable(context),
+              onPressed: pinSync.resume,
+              child: const Text('Resume'),
+            )
           else
-            TextButton(
+            OutlinedButton(
+              style: _readable(context),
               onPressed: pinSync.status == SyncStatus.off ? null : pinSync.now,
               child: const Text('Sync now'),
             ),
@@ -82,8 +88,15 @@ class const _SyncPanel() extends StatelessWidget {
   }
 }
 
+/// The color of the system, that buttons have otherwise, may be so dark that
+/// they look disabled.
+ButtonStyle _readable(BuildContext context) => OutlinedButton.styleFrom(
+  foregroundColor: ColorScheme.of(context).onSurface,
+);
+
 /// When to synchronize, and a pause.
-class const _When() extends StatelessWidget {
+class const _When({required final SyncMode mode, required final bool isPaused})
+    extends StatelessWidget {
   static const _pauses = [
     ('30 minutes', Duration(minutes: 30)),
     ('1 hour', Duration(hours: 1)),
@@ -107,10 +120,10 @@ class const _When() extends StatelessWidget {
             ButtonSegment(value: SyncMode.live, label: Text('While I write')),
             ButtonSegment(value: SyncMode.onClose, label: Text('When I close')),
           ],
-          selected: {stows.pinSyncMode.value},
+          selected: {mode},
           onSelectionChanged: (chosen) => pinSync.setMode(chosen.single),
         ),
-        if (!pinSync.isPaused)
+        if (!isPaused)
           MenuAnchor(
             menuChildren: [
               for (final (label, time) in _pauses)
@@ -119,7 +132,8 @@ class const _When() extends StatelessWidget {
                   child: Text(label),
                 ),
             ],
-            builder: (context, menu, _) => TextButton.icon(
+            builder: (context, menu, _) => OutlinedButton.icon(
+              style: _readable(context),
               onPressed: () => menu.isOpen ? menu.close() : menu.open(),
               icon: const Icon(Icons.pause_circle_outline),
               label: const Text('Pause'),
