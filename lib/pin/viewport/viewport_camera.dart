@@ -110,6 +110,14 @@ class ViewportCamera extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Exactly there, as [origin] and [scale] were a moment ago.
+  void goBack(Offset origin, double scale) {
+    _scale = scale;
+    _origin = origin;
+    _clamp();
+    notifyListeners();
+  }
+
   void panByScreen(Offset delta) {
     _origin -= delta / _scale;
     _clamp();

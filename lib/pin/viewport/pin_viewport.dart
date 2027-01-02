@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
@@ -211,6 +212,8 @@ class PinViewportState extends State<PinViewport>
     widget.input?.removeListener(_onInputChanged);
     widget.sheets?.removeListener(_relayout);
     _inertia.dispose();
+    _afterPen?.cancel();
+    _landing?.cancel();
     if (widget.camera == null) camera.dispose();
     super.dispose();
   }
@@ -244,8 +247,72 @@ class PinViewportState extends State<PinViewport>
   Offset _toolStart = Offset.zero;
   var _toolMoved = false;
 
+  // ---- The palm ----
+
+  /// Fingers, or a palm, on the pages now.
+  final _touches = <int>{};
+
+  /// The pen on the pages now.
+  int? _pen;
+
+  /// The pen has been used here: a hand may rest on the pages.
+  var _penUsed = false;
+
+  /// What touches the screen is the hand that holds the pen: until all of it
+  /// is lifted, it does not scroll, zoom or tap. It is so if the pen is down,
+  /// came down meanwhile, or was lifted just before.
+  var _isPalm = false;
+
+  /// Runs for a while after the pen is lifted: between two words the hand
+  /// moves too.
+  Timer? _afterPen;
+  static const _penPause = Duration(milliseconds: 400);
+
+  /// What the view showed when the first finger came down, for a while: if
+  /// the pen follows, it was the palm, and what it moved goes back.
+  ({Offset origin, double scale})? _beforeTouch;
+  Timer? _landing;
+  static const _landingTime = Duration(milliseconds: 500);
+
+  static bool _isPen(PointerEvent event) =>
+      event.kind == PointerDeviceKind.stylus ||
+      event.kind == PointerDeviceKind.invertedStylus;
+
+  void _watchPalmDown(PointerDownEvent event) {
+    if (_isPen(event)) {
+      // With the Hand tool the pen scrolls, like the fingers.
+      if (widget.input?.scrollDevices?.contains(event.kind) ?? true) return;
+      _pen = event.pointer;
+      _penUsed = true;
+      if (_touches.isEmpty) return;
+      _isPalm = true;
+      if (_beforeTouch case (:final origin, :final scale)?) {
+        camera.goBack(origin, scale);
+      }
+      _beforeTouch = null;
+    } else if (event.kind == PointerDeviceKind.touch) {
+      if (_touches.isEmpty) {
+        _isPalm = false;
+        _beforeTouch = (origin: camera.origin, scale: camera.scale);
+        _landing?.cancel();
+        _landing = Timer(_landingTime, () => _beforeTouch = null);
+      }
+      _touches.add(event.pointer);
+      if (_pen != null || (_afterPen?.isActive ?? false)) _isPalm = true;
+    }
+  }
+
+  void _watchPalmUp(PointerEvent event) {
+    _touches.remove(event.pointer);
+    if (event.pointer != _pen) return;
+    _pen = null;
+    _afterPen?.cancel();
+    _afterPen = Timer(_penPause, () {});
+  }
+
   void _onPointerDown(PointerDownEvent event) {
     stopInertia();
+    _watchPalmDown(event);
     final input = widget.input;
     if (input == null) return;
     if (_toolPointer != null) {
@@ -347,6 +414,7 @@ class PinViewportState extends State<PinViewport>
   }
 
   void _onPointerEnd(PointerEvent event) {
+    _watchPalmUp(event);
     if (event.pointer != _toolPointer) return;
     _toolPointer = null;
     _toolSlot = null;
@@ -384,7 +452,7 @@ class PinViewportState extends State<PinViewport>
   }
 
   void _onTapUp(TapUpDetails details) {
-    if (_toolTookGesture) return;
+    if (_toolTookGesture || _isPalm) return;
     final hit = _hitAt(details.localPosition);
     if (hit != null) widget.onTap?.call(hit, details.globalPosition);
   }
@@ -395,6 +463,7 @@ class PinViewportState extends State<PinViewport>
   }
 
   void _onLongPress(LongPressStartDetails details) {
+    if (_isPalm) return;
     if (_toolPointer != null) {
       if (!_toolTookGesture || _toolMoved) return;
       _cancelTool(const PointerCancelEvent(kind: PointerDeviceKind.touch));
@@ -431,7 +500,7 @@ class PinViewportState extends State<PinViewport>
   }
 
   void _onScaleUpdate(ScaleUpdateDetails details) {
-    if (_toolTookGesture) return;
+    if (_toolTookGesture || _isPalm) return;
     if (details.scale != _gestureLastScale) {
       camera.zoomAt(details.localFocalPoint, details.scale / _gestureLastScale);
       _gestureLastScale = details.scale;
@@ -440,7 +509,7 @@ class PinViewportState extends State<PinViewport>
   }
 
   void _onScaleEnd(ScaleEndDetails details) {
-    if (_toolTookGesture) return;
+    if (_toolTookGesture || _isPalm) return;
     final velocity = details.velocity.pixelsPerSecond;
     final speed = velocity.distance;
     if (speed < 50) return;
@@ -489,7 +558,8 @@ class PinViewportState extends State<PinViewport>
                 onPointerSignal: _onPointerSignal,
                 onPointerDown: _onPointerDown,
                 // Two fingers on a trackpad always scroll.
-                onPointerPanZoomStart: (_) => _toolTookGesture = false,
+                onPointerPanZoomStart: (_) =>
+                    _toolTookGesture = _isPalm = false,
                 onPointerMove: _onPointerMove,
                 onPointerUp: _onPointerEnd,
                 onPointerCancel: _onPointerEnd,
@@ -516,7 +586,7 @@ class PinViewportState extends State<PinViewport>
                           onScaleEnd: _onScaleEnd,
                           onTapUp: widget.onTap == null ? null : _onTapUp,
                           onDoubleTapDown: (details) {
-                            if (_toolTookGesture) return;
+                            if (_toolTookGesture || _isPalm) return;
                             final hit = _hitAt(details.localPosition);
                             if (hit != null &&
                                 (widget.onDoubleTap?.call(
@@ -524,6 +594,11 @@ class PinViewportState extends State<PinViewport>
                                       details.globalPosition,
                                     ) ??
                                     false)) {
+                              return;
+                            }
+                            // A palm that settles looks like a double tap.
+                            if (_penUsed &&
+                                widget.input?.scrollDevices != null) {
                               return;
                             }
                             camera.fitWidth(focal: details.localPosition);

@@ -76,6 +76,78 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('the palm that rests while writing moves nothing', (
+    tester,
+  ) async {
+    await pump(tester);
+    camera.zoomAt(const Offset(400, 600), 4);
+    await tester.pump();
+    (Offset, double) view() => (camera.origin, camera.scale);
+    final start = view();
+    Future<TestGesture> touch(Offset at) =>
+        tester.startGesture(at, kind: PointerDeviceKind.touch);
+    Future<TestGesture> pen(Offset at) =>
+        tester.startGesture(at, kind: PointerDeviceKind.stylus);
+
+    // The palm lands in two points, slides, and then the pen comes.
+    final palm = await touch(const Offset(500, 900));
+    final side = await touch(const Offset(650, 1000));
+    for (var i = 0; i < 5; i++) {
+      await palm.moveBy(const Offset(12, 8));
+      await side.moveBy(const Offset(-12, -8));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(view(), isNot(start));
+    var tip = await pen(const Offset(300, 400));
+    expect(view(), start, reason: 'what the palm moved goes back');
+    for (var i = 0; i < 10; i++) {
+      await tip.moveBy(const Offset(10, 0));
+      await palm.moveBy(const Offset(-15, 10));
+      await side.moveBy(const Offset(15, 10));
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(view(), start);
+    }
+    await tip.up();
+    final points = strokes().single.points;
+    for (var i = 1; i < points.length; i += 3) {
+      expect(points[i], closeTo(points[1], 1e-3), reason: 'a straight line');
+    }
+
+    // Between two words it still rests there, then lands again.
+    await tester.pump(const Duration(seconds: 2));
+    await palm.moveBy(const Offset(0, 60));
+    await tester.pump();
+    await palm.up();
+    await side.up();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(view(), start);
+    tip = await pen(const Offset(300, 500));
+    await tip.moveBy(const Offset(40, 0));
+    await tip.up();
+    await tester.pump(const Duration(milliseconds: 100));
+    final again = await touch(const Offset(500, 900));
+    await again.moveBy(const Offset(0, 80));
+    await tester.pump();
+    await again.up();
+    await tester.pumpAndSettle();
+    expect(view(), start, reason: 'nor does it fling');
+
+    // It settles, after a while: not a double tap that zooms out.
+    await tester.pump(const Duration(seconds: 3));
+    await tester.tapAt(const Offset(500, 900));
+    await tester.pump(const Duration(milliseconds: 80));
+    await tester.tapAt(const Offset(520, 910));
+    await tester.pumpAndSettle();
+    expect(view(), start);
+
+    // Fingers go on working once the pen is away.
+    await tester.pump(const Duration(seconds: 1));
+    await drag(tester, kind: PointerDeviceKind.touch);
+    expect(camera.origin, isNot(start.$1));
+    expect(camera.scale, start.$2);
+    expect(strokes(), hasLength(2));
+  });
+
   testWidgets('a pen stroke becomes one element, in page points', (
     tester,
   ) async {
